@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { emptyDocumentUpdate, mergeDocumentUpdate, sameUpdate } from "./todo-document";
+import { documentMatchesRemote, emptyDocumentUpdate, mergeDocumentUpdate, sameUpdate } from "./todo-document";
 
 function replica(update = emptyDocumentUpdate()) {
   const doc = new Y.Doc();
@@ -25,6 +25,17 @@ describe("To Do document sync", () => {
     expect(body.toString()).toContain("one");
     expect(body.toString()).toContain("two");
   });
+  it("recognizes acknowledged edits after the server compacts local undo history", () => {
+    const doc = replica();
+    const text = doc.getText("sample");
+    const undo = new Y.UndoManager(text);
+    text.insert(0, "draft");
+    text.delete(0, 5);
+    const remote = mergeDocumentUpdate(emptyDocumentUpdate(), Y.encodeStateAsUpdate(doc));
+    expect(documentMatchesRemote(doc, remote, Y.encodeStateVectorFromUpdate(remote))).toBe(true);
+    undo.destroy();
+  });
+
   it("replays offline deletions even when clocks are unchanged", () => {
     const doc = replica();
     const title = doc.getText("sample");

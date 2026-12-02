@@ -3,7 +3,7 @@
 import { openDB, type IDBPDatabase } from "idb";
 import * as Y from "yjs";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
-import { emptyDocumentUpdate, sameUpdate } from "./todo-document";
+import { documentMatchesRemote, emptyDocumentUpdate } from "./todo-document";
 
 const REMOTE = Symbol("remote");
 const LOCAL_CACHE = Symbol("local-cache");
@@ -131,8 +131,8 @@ export class DocumentSession {
         this.remoteVector = Y.encodeStateVectorFromUpdate(update);
         Y.applyUpdate(this.doc, update, REMOTE);
         this.revision = response.headers.get("x-document-revision") ?? "";
-        // Compare full states on reads too. Clocks alone omit offline deletions.
-        this.dirty = changes !== this.changes || !sameUpdate(Y.encodeStateAsUpdate(this.doc), update);
+        // A successful write acknowledges the sent edit, even if server GC compacted its undo history.
+        this.dirty = changes !== this.changes || (!post && !documentMatchesRemote(this.doc, update, this.remoteVector));
       }
       this.setStatus(this.dirty ? "Saving…" : "Saved");
       if (this.dirty) this.schedule();

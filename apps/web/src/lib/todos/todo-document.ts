@@ -21,6 +21,13 @@ export function sameUpdate(a: Uint8Array, b: Uint8Array) {
   return a.length === b.length && a.every((value, index) => value === b[index]);
 }
 
+/** Retained undo history can encode a deleted item differently from the Worker.
+ * Compare clocks and deletion ranges to determine whether any edits are missing. */
+export function documentMatchesRemote(doc: Y.Doc, update: Uint8Array, vector: Uint8Array) {
+  const remote = Y.createSnapshot(Y.decodeUpdate(update).ds, Y.decodeStateVector(vector));
+  return Y.equalSnapshots(Y.snapshot(doc), remote);
+}
+
 export function mergeDocumentUpdate(current: Uint8Array, incoming: Uint8Array) {
   const doc = new Y.Doc();
   try {
