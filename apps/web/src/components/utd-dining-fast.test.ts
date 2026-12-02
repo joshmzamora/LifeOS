@@ -33,7 +33,7 @@ describe("Dining Hall West instant mobile menu", () => {
     expect(hub).not.toContain("const UtdCampusPanel = dynamic(");
   });
 
-  it("shows the meal first with accessible opt-in search and dietary controls", () => {
+  it("shows the meal first with accessible collapsible search and dietary controls", () => {
     const panel = readSource(import.meta.url, "./utd-dining-panel.tsx");
     const css = readSource(import.meta.url, "../app/lifeos.css");
     expect(panel).toContain('aria-expanded={showMenuOptions}');

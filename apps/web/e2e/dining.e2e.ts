@@ -32,6 +32,14 @@ test.describe("Dining on iPhone", () => {
 
     await expect(page).toHaveURL(/view=utd#dining/);
     await expect(page.getByText(/E2E (Breakfast|Lunch|Dinner) Dish/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText("E2E Ketchup")).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Search Dining Hall West menu" })).toBeVisible();
+    const condiments = page.getByRole("button", { name: /Condiments/ });
+    await expect(condiments).toHaveAttribute("aria-expanded", "true");
+    await condiments.click();
+    await expect(page.getByText("E2E Ketchup")).not.toBeVisible();
+    await condiments.click();
+    await expect(page.getByText("E2E Ketchup")).toBeVisible();
   });
 
   test("keeps today's saved dishes on screen when a refresh fails", async ({ page }) => {

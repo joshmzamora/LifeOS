@@ -80,17 +80,24 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("shows the nearest meal with one food station open and accessible meal switches", async () => {
+it("shows every station and search controls open by default and allows manual collapse", async () => {
   snapshots.set("2026-11-14", menuFor("2026-11-14"));
   await mount();
 
   expect(host.textContent).toContain("Breakfast eggs");
-  expect(host.textContent).not.toContain("Toast");
-  expect(host.textContent).not.toContain("Hot sauce");
+  expect(host.textContent).toContain("Toast");
+  expect(host.textContent).toContain("Hot sauce");
+  expect(host.querySelectorAll('.dhw-category-heading[aria-expanded="false"]')).toHaveLength(0);
+  expect(host.querySelector(".dhw-mobile-options-toggle")?.getAttribute("aria-expanded")).toBe("true");
+  await click(buttonNamed("Search & filters"));
+  expect(host.querySelector(".dhw-mobile-options-toggle")?.getAttribute("aria-expanded")).toBe("false");
   expect(host.querySelector<HTMLButtonElement>('.dhw-period-tabs button[aria-pressed="true"]')?.textContent).toContain("Breakfast");
 
   await click(buttonNamed("Lunch2"));
   expect(host.textContent).toContain("Lunch pasta");
+  expect(host.textContent).toContain("Cheese slice");
+  expect(host.querySelector(".dhw-mobile-options-toggle")?.getAttribute("aria-expanded")).toBe("true");
+  await click(buttonNamed("Pizza1"));
   expect(host.textContent).not.toContain("Cheese slice");
   await click(buttonNamed("Pizza1"));
   expect(host.textContent).toContain("Cheese slice");
@@ -196,7 +203,7 @@ it("keeps saved dishes and hides technical fetch errors after refresh failures",
   expect(host.textContent).not.toContain("HTTP 503 internal backend exception");
 });
 
-it("starts with one food station when the preferred meal changes at 10:30 in Dallas", async () => {
+it("opens every station when the preferred meal changes at 10:30 in Dallas", async () => {
   vi.setSystemTime(new Date("2026-11-14T16:29:00Z"));
   snapshots.set("2026-11-14", menuFor("2026-11-14"));
   await mount();
@@ -204,22 +211,22 @@ it("starts with one food station when the preferred meal changes at 10:30 in Dal
 
   await act(async () => { vi.advanceTimersByTime(120_000); });
   expect(host.textContent).toContain("Lunch pasta");
-  expect(host.textContent).not.toContain("Cheese slice");
-  expect(host.querySelector('.dhw-category-heading[aria-expanded="false"]')?.textContent).toContain("Pizza");
+  expect(host.textContent).toContain("Cheese slice");
+  expect(host.querySelectorAll('.dhw-category-heading[aria-expanded="false"]')).toHaveLength(0);
 });
 
-it("retains the chosen meal and expanded stations when a background update completes", async () => {
+it("retains the chosen meal and manually collapsed stations when a background update completes", async () => {
   snapshots.set("2026-11-14", menuFor("2026-11-14"));
   let finishRefresh!: (value: Menu) => void;
   fetchMock.mockImplementationOnce(() => new Promise<Menu>((resolve) => { finishRefresh = resolve; }) as never);
   await mount();
   await click(buttonNamed("Lunch2"));
   await click(buttonNamed("Pizza1"));
-  expect(host.textContent).toContain("Cheese slice");
+  expect(host.textContent).not.toContain("Cheese slice");
 
   await act(async () => { finishRefresh(menuFor("2026-11-14", "Breakfast eggs", "Fresh lunch pasta")); });
   expect(host.textContent).toContain("Fresh lunch pasta");
-  expect(host.textContent).toContain("Cheese slice");
+  expect(host.textContent).not.toContain("Cheese slice");
   expect(host.querySelector<HTMLButtonElement>('.dhw-period-tabs button[aria-pressed="true"]')?.textContent).toContain("Lunch");
 });
 
@@ -263,7 +270,7 @@ it("reselects the current meal when a hidden React Activity view resumes", async
   vi.setSystemTime(new Date("2026-11-14T16:31:00Z"));
   await act(async () => { root.render(<Activity mode="visible"><DhwMenuPanel loadingLocations={false} /></Activity>); });
   expect(host.textContent).toContain("Lunch pasta");
-  expect(host.textContent).not.toContain("Cheese slice");
+  expect(host.textContent).toContain("Cheese slice");
 });
 
 it.each([

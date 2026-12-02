@@ -211,8 +211,8 @@ Josh's list automatically uses one shared Cloudflare workspace (`lifeos-shared-j
 - Installed PWAs following Today advance to the new Dallas date at midnight or when the screen comes back. When browsing a future date, users can jump Back to today.
 - A failed refresh keeps saved dishes on screen and offers a manual retry.
 - Prepared-food stations come before condiments. Each dish is one line, with calories and diet tags on the right.
-- The breakfast/lunch/dinner change restores the matching station collapse state. Sections the user chose manually survive ordinary same-meal refreshes.
-- Phone search and dietary filters sit behind one 44px Search & filters control. Desktop keeps them visible. The zero-results state has the only filter reset. Unposted menus show one official-source link.
+- Every food and condiment station starts expanded on phone and desktop, including when switching meals or dates. Manual collapses survive ordinary same-meal refreshes.
+- Phone search and dietary filters are expanded by default and can be collapsed with the 44px Search & filters control. Desktop keeps them visible. The zero-results state has the only filter reset. Unposted menus show one official-source link.
 
 ### Hours
 

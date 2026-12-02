@@ -64,16 +64,6 @@ export function orderedDiningCategories(categories: UtdDiningMenuCategory[]): Ut
   return [...categories].sort((a, b) => Number(isCondimentStation(a.name)) - Number(isCondimentStation(b.name)));
 }
 
-function initialCollapsedCategories(periods: UtdDiningMenuPeriod[], periodId: string): Set<string> {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function" || !window.matchMedia("(max-width: 720px)").matches) return new Set();
-  const period = periods.find((item) => item.id === periodId) ?? periods[0];
-  const categories = orderedDiningCategories(period?.categories ?? []);
-  // One open food station keeps the first iPhone screen useful and the station list easy to scan.
-  const foodStations = categories.filter((category) => !isCondimentStation(category.name)).slice(0, 1);
-  const expanded = new Set((foodStations.length > 0 ? foodStations : categories.slice(0, 1)).map((category) => category.id));
-  return new Set(categories.filter((category) => !expanded.has(category.id)).map((category) => category.id));
-}
-
 export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLocation; loadingLocations: boolean }) {
   const [date, setDate] = useState(() => dallasDate());
   const [followToday, setFollowToday] = useState(true);
@@ -90,18 +80,13 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const [clock, setClock] = useState(() => new Date());
   const [menuQuery, setMenuQuery] = useState("");
   const [dietFilter, setDietFilter] = useState<DiningDietFilter>("all");
-  const [showMenuOptions, setShowMenuOptions] = useState(false);
+  const [showMenuOptions, setShowMenuOptions] = useState(true);
   const [loading, setLoading] = useState(() => !initialMenu);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [refreshError, setRefreshError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
-  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(
-    () => initialCollapsedCategories(
-      initialMenu?.periods ?? [],
-      preferredDiningMenuPeriodId(initialMenu?.periods ?? [], date) ?? "",
-    ),
-  );
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(() => new Set());
 
   useLayoutEffect(() => {
     const syncDay = () => {
@@ -124,7 +109,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
       setFollowCurrentPeriod(true);
       setMenuQuery("");
       setDietFilter("all");
-      setShowMenuOptions(false);
+      setShowMenuOptions(true);
       setRetryCount(0);
     };
     const timer = window.setInterval(syncDay, 60_000);
@@ -160,7 +145,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
       if (cached && retryCount === 0) {
         const nextPeriodId = preferredDiningMenuPeriodId(cached.periods, date) ?? "";
         setPeriodId(nextPeriodId);
-        setCollapsedCategories(initialCollapsedCategories(cached.periods, nextPeriodId));
+        setCollapsedCategories(new Set());
         setFollowCurrentPeriod(true);
       }
       try {
@@ -190,7 +175,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
         if (!cached) {
           const nextPeriodId = preferredDiningMenuPeriodId(body.periods, date) ?? "";
           setPeriodId(nextPeriodId);
-          setCollapsedCategories(initialCollapsedCategories(body.periods, nextPeriodId));
+          setCollapsedCategories(new Set());
         }
         // A quiet background refresh must not reset the user's chosen meal or open stations.
       } catch {
@@ -222,9 +207,8 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   useLayoutEffect(() => {
     if (previousCollapseScope.current === collapseScope) return;
     previousCollapseScope.current = collapseScope;
-    // A clock-driven meal switch must open the first station for that meal,
-    // not keep breakfast's station IDs (or expand every new lunch station).
-    setCollapsedCategories(initialCollapsedCategories(menu?.periods ?? [], activePeriod?.id ?? ""));
+    // Each newly selected meal starts fully expanded, without carrying over station IDs.
+    setCollapsedCategories(new Set());
   }, [collapseScope, menu?.periods, activePeriod?.id]);
   const today = dallasDate();
   const canGoBack = date > today;
@@ -251,7 +235,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     setFollowCurrentPeriod(true);
     setMenuQuery("");
     setDietFilter("all");
-    setShowMenuOptions(false);
+    setShowMenuOptions(true);
     setError("");
     setRefreshError("");
     setRetryCount(0);
@@ -259,11 +243,11 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const changeDate = (offset: number) => showDate(shiftDate(date, offset));
   const choosePeriod = (nextPeriodId: string) => {
     setPeriodId(nextPeriodId);
-    setCollapsedCategories(initialCollapsedCategories(menu?.periods ?? [], nextPeriodId));
+    setCollapsedCategories(new Set());
     setFollowCurrentPeriod(false);
     setMenuQuery("");
     setDietFilter("all");
-    setShowMenuOptions(false);
+    setShowMenuOptions(true);
   };
 
   return (
