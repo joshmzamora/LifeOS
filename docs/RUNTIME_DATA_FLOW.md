@@ -78,4 +78,4 @@ Gym is a profile-scoped local snapshot paired with the existing workspace `gym` 
 
 ### To Do document
 
-The rich-text body and title share one Yjs document. Each private workspace has a separate IndexedDB update log and Durable Object SQLite row. The editor opens from its local log, sends incremental changes after typing, and reconciles when visible or reconnected. The Worker merges with the latest state in one transaction. Scheduled tasks retain their original shared-task routing and storage.
+The rich-text body and title share one Yjs document. Each private workspace has a separate IndexedDB update log and Durable Object SQLite row. The editor opens from its local log, sends incremental changes after typing, and reconciles when visible or reconnected. The Worker merges with the latest state in one transaction. The first confirmed task snapshot is offered to the private document. The Worker inserts it and a Yjs import marker in one transaction, preventing concurrent clients from duplicating the list. Scheduled tasks retain their original shared-task routing and storage.

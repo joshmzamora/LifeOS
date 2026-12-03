@@ -3,6 +3,7 @@
 import { openDB, type IDBPDatabase } from "idb";
 import * as Y from "yjs";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { TASK_LIST_IMPORT, type DocumentTaskSections } from "./todo-document-import";
 import { documentMatchesRemote, emptyDocumentUpdate } from "./todo-document";
 
 const REMOTE = Symbol("remote");
@@ -41,6 +42,14 @@ export class DocumentSession {
   constructor(private workspaceId: string) {
     Y.applyUpdate(this.doc, emptyDocumentUpdate());
     this.ready = this.open();
+  }
+
+  private taskSource?: () => DocumentTaskSections;
+
+  offerTaskLists(source: () => DocumentTaskSections) {
+    if (this.doc.getMap("meta").has(TASK_LIST_IMPORT)) return;
+    this.taskSource = source;
+    this.schedule();
   }
 
   private async open() {
@@ -117,13 +126,19 @@ export class DocumentSession {
     if (!navigator.onLine) { this.markOffline(); return; }
     this.busy = true;
     const changes = this.changes;
-    const headers = { [WORKSPACE_HEADER]: this.workspaceId, "content-type": "application/octet-stream" };
+
     try {
       const post = this.dirty && this.remoteVector !== undefined;
-      const url = "/api/todo-document" + (!post && this.revision ? "?revision=" + this.revision : "");
+      const source = !post && this.remoteVector ? this.taskSource : undefined;
+      const sections = source?.();
+      const importing = !!sections?.length;
+      if (source && !importing) this.taskSource = undefined;
+      const query = importing ? "?import=task-lists" : !post && this.revision ? "?revision=" + this.revision : "";
+      const url = "/api/todo-document" + query;
+      const headers = { [WORKSPACE_HEADER]: this.workspaceId, "content-type": importing ? "application/json" : "application/octet-stream" };
       const response = await fetch(url, {
-        method: post ? "POST" : "GET", headers, cache: "no-store", signal: AbortSignal.timeout(15000),
-        ...(post ? { body: new Uint8Array(Y.encodeStateAsUpdate(this.doc, this.remoteVector)) } : {}),
+        method: post || importing ? "POST" : "GET", headers, cache: "no-store", signal: AbortSignal.timeout(15000),
+        body: importing ? JSON.stringify(sections) : post ? new Uint8Array(Y.encodeStateAsUpdate(this.doc, this.remoteVector)) : undefined,
       });
       if (response.status !== 304) {
         if (!response.ok) throw new Error(response.status === 413 ? "Document is too large to sync" : "Sync paused");
@@ -135,7 +150,8 @@ export class DocumentSession {
         this.dirty = changes !== this.changes || (!post && !documentMatchesRemote(this.doc, update, this.remoteVector));
       }
       this.setStatus(this.dirty ? "Saving…" : "Saved");
-      if (this.dirty) this.schedule();
+      if (this.doc.getMap("meta").has(TASK_LIST_IMPORT)) this.taskSource = undefined;
+      if (this.dirty || this.taskSource) this.schedule();
     } catch (error) {
       const reason = error instanceof Error && error.message === "Document is too large to sync" ? error.message : "Sync paused";
       this.setStatus(navigator.onLine ? reason + (this.cacheAvailable ? " · on this device" : " · keep this tab open") : this.offlineStatus());

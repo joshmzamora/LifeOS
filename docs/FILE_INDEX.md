@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 523 files in 40 sections (including this index).
+**Coverage:** 524 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -519,6 +519,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/simple-todo-model.ts` — Task list markers, ordering, due dates, and classification.
 - `apps/web/src/lib/todos/simple-todo-persistence.test.ts` — Regression tests for simple todo persistence.
 - `apps/web/src/lib/todos/simple-todo-persistence.ts` — Reusable todos module: simple todo persistence.
+- `apps/web/src/lib/todos/todo-document-import.ts` — One-time, atomic import of scheduled task text into private rich documents.
 - `apps/web/src/lib/todos/todo-document-session.ts` — Workspace editor session, IndexedDB log, and network reconciliation.
 - `apps/web/src/lib/todos/todo-document.test.ts` — Concurrent edits, replay, offline deletions, and invalid updates.
 - `apps/web/src/lib/todos/todo-document.ts` — Initial document identity, update comparison, and binary merge.

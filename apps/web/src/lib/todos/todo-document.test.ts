@@ -1,3 +1,4 @@
+import { importDocumentTasks } from "./todo-document-import";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { documentMatchesRemote, emptyDocumentUpdate, mergeDocumentUpdate, sameUpdate } from "./todo-document";
@@ -46,4 +47,26 @@ describe("To Do document sync", () => {
     expect(replica(merged).getText("sample").toString()).toBe("notes");
     expect(() => mergeDocumentUpdate(merged, new Uint8Array([255]))).toThrow();
   });
+});
+
+it("imports lists once alongside existing writing and respects later deletions", () => {
+  const original = replica();
+  const first = original.getXmlFragment("body").get(0) as Y.XmlElement;
+  first.insert(0, [new Y.XmlText("Keep this draft")]);
+  const groups = [{ name: "Physics", tasks: [{ title: "Lab", notes: "First line\nSecond line", checked: true }] }];
+  const migrated = importDocumentTasks(Y.encodeStateAsUpdate(original), groups);
+  const loaded = replica(migrated);
+  const body = loaded.getXmlFragment("body");
+  expect(body.toString()).toContain("Keep this draft");
+  expect(body.get(0).toString()).toBe("<paragraph>Keep this draft</paragraph>");
+  expect(body.get(1).toString()).toContain("Physics");
+  const list = body.get(2) as Y.XmlElement;
+  const item = list.get(0) as Y.XmlElement<{ checked: boolean }>;
+  expect(item.getAttribute("checked")).toBe(true);
+  expect(item.toArray().map(p => p.toString())).toEqual([
+    "<paragraph>Lab</paragraph>", "<paragraph>First line</paragraph>", "<paragraph>Second line</paragraph>",
+  ]);
+  body.delete(1, 2);
+  const cleared = Y.encodeStateAsUpdate(loaded);
+  expect(importDocumentTasks(cleared, groups)).toBe(cleared);
 });

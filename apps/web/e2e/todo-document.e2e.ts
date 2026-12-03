@@ -1,6 +1,10 @@
 import { devices } from "@playwright/test";
 import { expect, test, uniqueTitle } from "./fixtures";
 
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "none"));
+});
+
 test("opens a writing page, formats text, and keeps the document after reload", async ({ page }) => {
   await page.goto("/?view=todo");
   const body = page.getByRole("textbox", { name: "Document body" });
@@ -48,8 +52,43 @@ test("merges an offline edit with a linked device and isolates a fresh workspace
   const separate = await browser.newContext({ ...devices["iPhone 15"], baseURL });
   try {
     const fresh = await separate.newPage();
+    await fresh.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "none"));
     await fresh.goto("/?view=todo");
     await expect(fresh.getByRole("button", { name: "Document sync: Saved", exact: true })).toBeVisible();
     await expect(fresh.getByRole("textbox", { name: "Document body" })).toHaveText("");
   } finally { await separate.close(); }
+});
+
+test("restores saved task text and completion once into an existing draft", async ({ page }) => {
+  await page.goto("/?view=todo");
+  const body = page.getByRole("textbox", { name: "Document body" });
+  await body.fill("My existing draft");
+  const saved = page.getByRole("button", { name: "Document sync: Saved", exact: true });
+  await expect(saved).toBeVisible();
+  const workspace = await page.evaluate(() => localStorage.getItem("lifeos.profile-workspace.none.v1"));
+  expect(workspace).toBeTruthy();
+  await page.goto("about:blank");
+  for (const [index, title] of ["Lab report", "Problem set"].entries()) {
+    const result = await page.request.post("/api/shared-todos", {
+      headers: { "x-lifeos-profile": "none", "x-lifeos-workspace": workspace! },
+      data: { id: "op-" + index, taskId: "task-" + index, kind: "create", patch: {
+        title, notes: "LifeOS list: personal:Coursework\nLine one\nLine two", completed: index === 1,
+      } },
+    });
+    expect(result.ok()).toBe(true);
+  }
+  await page.goto("/?view=todo");
+  await expect(body.getByText("Lab report", { exact: true })).toHaveCount(1);
+  await expect(body.getByText("Coursework", { exact: true })).toBeVisible();
+  await expect(body.getByText("Completed", { exact: true })).toBeVisible();
+  await expect(body.getByText("Problem set", { exact: true })).toHaveCount(1);
+  await expect(body.getByRole("checkbox", { checked: true })).toHaveCount(1);
+  await expect(body).toContainText("My existing draft");
+  await expect(body).toContainText("Line two");
+  await expect(saved).toBeVisible();
+  await body.fill("I replaced the imported text");
+  await expect(saved).toBeVisible();
+  await page.reload();
+  await expect(saved).toBeVisible();
+  await expect(body).toHaveText("I replaced the imported text");
 });
