@@ -67,6 +67,7 @@ test("restores saved task text and completion once into an existing draft", asyn
   await expect(saved).toBeVisible();
   const workspace = await page.evaluate(() => localStorage.getItem("lifeos.profile-workspace.none.v1"));
   expect(workspace).toBeTruthy();
+  await page.goto("about:blank");
   for (const [index, title] of ["Lab report", "Problem set"].entries()) {
     const result = await page.request.post("/api/shared-todos", {
       headers: { "x-lifeos-profile": "none", "x-lifeos-workspace": workspace! },
@@ -76,7 +77,7 @@ test("restores saved task text and completion once into an existing draft", asyn
     });
     expect(result.ok()).toBe(true);
   }
-  await page.reload();
+  await page.goto("/?view=todo");
   await expect(body.getByText("Lab report", { exact: true })).toHaveCount(1);
   await expect(body.getByText("Coursework", { exact: true })).toBeVisible();
   await expect(body.getByText("Completed", { exact: true })).toBeVisible();
