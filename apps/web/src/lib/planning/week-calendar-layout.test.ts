@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   currentTimeTop,
+  todayEntryLabels,
   isAllDayLike,
   layoutOverlappingEntries,
   layoutTimedEntry,
@@ -12,6 +13,19 @@ import {
 } from "./week-calendar-layout";
 
 describe("week calendar layout", () => {
+  it("marks active events and the next timed start today, including at a shared boundary", () => {
+    const at = (day: number, hour: number) => new Date(2026, 11, day, hour);
+    const entries = [
+      { key: "later", start: at(8, 16), end: at(8, 17) },
+      { key: "all-day", start: at(8, 0), end: at(9, 0) },
+      { key: "ended", start: at(8, 8), end: at(8, 9) },
+      { key: "active", start: at(8, 9), end: at(8, 10) },
+      { key: "next", start: at(8, 11), end: at(8, 12) },
+      { key: "tomorrow", start: at(9, 8), end: at(9, 9) },
+    ];
+    expect([...todayEntryLabels(entries, at(8, 9))]).toEqual([["active", "Now"], ["next", "Next"]]);
+  });
+
   it("pads the planning window by one hour", () => {
     const window = weekVisibleWindow("08:00", "22:00");
     expect(window.startMinute).toBe(7 * 60);

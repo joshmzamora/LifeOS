@@ -3268,6 +3268,37 @@ body .workspace .simple-todo-view_view {
   font-weight: 700;
 }
 
+.calendar-agenda-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.calendar-agenda-heading > b, .calendar-time-label, .calendar-grid-time-label {
+  color: var(--lifeos-accent-calendar);
+  font-size: 11px;
+  font-weight: 700;
+}
+.calendar-agenda-clock { display: grid; align-content: center; gap: 2px; font-variant-numeric: tabular-nums; }
+.calendar-agenda-clock time { white-space: nowrap; }
+.calendar-agenda-clock time:first-child { color: var(--ink); font-weight: 650; }
+.calendar-time-label { display: inline-block; margin-inline-end: 6px; }
+.calendar-grid-time-label { font-size: .9em; }
+.week-view_agendaList button[data-time-label="Now"] {
+  box-shadow: inset 3px 0 var(--lifeos-accent-calendar);
+}
+.upcoming-event-heading { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.upcoming-event-heading > div { min-width: 0; }
+.upcoming-event-heading strong { display: block; color: var(--ink); font-size: 17px; line-height: 1.25; overflow-wrap: anywhere; }
+.upcoming-date-tile {
+  display: grid; flex: 0 0 44px; place-content: center; justify-items: center; gap: 2px;
+  min-height: 46px; border-radius: 10px;
+  color: var(--lifeos-accent-calendar);
+  background: color-mix(in srgb, var(--lifeos-accent-calendar) 10%, var(--surface));
+}
+.upcoming-date-tile span { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.upcoming-date-tile b { font-size: 22px; line-height: 1; font-variant-numeric: tabular-nums; }
+.upcoming-calendar-view_cardMeta svg, .upcoming-calendar-view_agendaMain small svg {
+  vertical-align: -.15em;
+  margin-inline-end: 5px;
+}
+.upcoming-calendar-view_cardMeta span:has(svg) { width: 100%; }
+
 .week-view_agendaList {
   display: grid;
 }

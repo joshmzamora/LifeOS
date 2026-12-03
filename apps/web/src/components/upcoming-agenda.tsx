@@ -1,5 +1,6 @@
 "use client";
 
+import { MapPin } from "lucide-react";
 import { isSameLocalDay } from "@/lib/dates/calendar";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import {
@@ -42,7 +43,7 @@ export function UpcomingAgenda({
               return (
                 <button key={event.externalId} type="button" className={styles.agendaRow} data-priority={event.priority} onClick={() => onSelect(event)}>
                   <span className={styles.agendaTime}>{eventTime(event)}</span>
-                  <span className={styles.agendaMain}><strong>{event.title}</strong><small>{[categoryLabel(event), event.location, sourceLabel(event)].filter(Boolean).join(" · ")}</small></span>
+                  <span className={styles.agendaMain}><strong>{event.title}</strong><small>{event.location ? <><MapPin size={12} aria-hidden="true" /> {event.location}</> : categoryLabel(event) || sourceLabel(event)}</small></span>
                   <span className={styles.agendaAside}>
                     {event.priority && (event.priority === "must_attend" || event.priority === "high_value") && <span className={styles.priorityPill} data-priority={event.priority}>{PRIORITY_LABELS[event.priority]}</span>}
                     {status && <span className={styles.statusPill} data-state={status.state}>{status.label}</span>}

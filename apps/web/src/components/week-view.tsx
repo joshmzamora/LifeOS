@@ -877,6 +877,7 @@ export function WeekView({
           />
 
           <WeekDayAgenda
+            now={now}
             selectedDay={selectedDay}
             entries={selectedEntries}
             tasks={selectedAgendaTasks}
