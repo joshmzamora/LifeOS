@@ -3854,6 +3854,24 @@ body .add-sheet .form-actions button { min-height: 44px; border-radius: 8px; }
 
 /* Native mobile navigation: one stable bar, quiet selection, safe-area aware. */
 
+/* Animate small content elements independently so retained views keep their scroll position. */
+@media (prefers-reduced-motion: no-preference) {
+  .workspace :is(.lifeos-page-title, .lifeos-outlook-date-title),
+  dialog[open] :is(.sheet-header, .upcoming-calendar-view_detailHeader, .upcoming-calendar-view_sheetHeader) {
+    animation: lifeos-heading-settle 165ms cubic-bezier(.2,.75,.25,1);
+  }
+  .workspace :is(.calendar-kind-switcher_switcher, .lifeos-calendar-display-options, .dhw-period-tabs) button:not(:disabled) {
+    transition: scale 110ms ease-out, background-color 140ms ease-out, color 140ms ease-out;
+  }
+  .workspace :is(.calendar-kind-switcher_switcher, .lifeos-calendar-display-options, .dhw-period-tabs) button:not(:disabled):active {
+    scale: .98;
+  }
+}
+@keyframes lifeos-heading-settle {
+  from { translate: 0 3px; opacity: .87; }
+  to { translate: 0 0; opacity: 1; }
+}
+
 /* Shared controls and calendar details. These selectors are owned by the views. */
 body .workspace .lifeos-filters { gap: 6px; overflow-x: auto; flex-wrap: nowrap; overscroll-behavior-x: contain; scroll-snap-type: x proximity; padding-block: 4px; }
 body .workspace .lifeos-filters > button { flex-shrink: 0; min-height: 36px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink-soft); font-size: 13px; font-weight: 600; scroll-snap-align: start; }

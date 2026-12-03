@@ -1,6 +1,7 @@
 "use client";
 
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import { Clock3, MapPin } from "lucide-react";
 import { useState } from "react";
 import {
   UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
@@ -17,6 +18,7 @@ import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-
 interface UpcomingForYouProps extends UpcomingModeSharedProps {
   recommendations: UtdEventCandidate[];
   nextEvents: UtdEventCandidate[];
+  nextTimedId?: string;
   ongoing: UtdEventCandidate[];
   weekAvailabilityResolved: boolean;
   weekAvailabilityError: boolean;
@@ -28,6 +30,7 @@ interface UpcomingForYouProps extends UpcomingModeSharedProps {
 export function UpcomingForYou({
   recommendations,
   nextEvents,
+  nextTimedId,
   ongoing,
   weekAvailabilityResolved,
   weekAvailabilityError,
@@ -70,12 +73,20 @@ export function UpcomingForYou({
                     <span>{event.priority && event.priority !== "optional" ? PRIORITY_LABELS[event.priority] : categoryLabel(event)}</span>
                     {status && <small data-state={status.state}>{status.label}</small>}
                   </div>
-                  <strong>{event.title}</strong>
+                  <div className="upcoming-event-heading">
+                    <time className="upcoming-date-tile" dateTime={event.start} aria-label={eventDay(event)}>
+                      <span>{new Date(event.start).toLocaleDateString(undefined, { month: "short" })}</span>
+                      <b>{new Date(event.start).getDate()}</b>
+                    </time>
+                    <div>
+                      {event.externalId === nextTimedId && <b className="calendar-time-label">Next up</b>}
+                      <strong>{event.title}</strong>
+                    </div>
+                  </div>
                   <p>{event.priorityReason || `${categoryLabel(event)} · ${sourceLabel(event)}`}</p>
                   <div className={styles.cardMeta}>
-                    <span>{eventDay(event)}</span>
-                    <span>{eventTime(event)}</span>
-                    {event.location && <span>{event.location}</span>}
+                    <span><Clock3 aria-hidden="true" size={13} />{new Date(event.start).toLocaleDateString(undefined, { weekday: "short" })} · {eventTime(event)}</span>
+                    {event.location && <span><MapPin aria-hidden="true" size={13} />{event.location}</span>}
                   </div>
                 </button>
               );
@@ -108,7 +119,7 @@ export function UpcomingForYou({
               return (
                 <button key={`next-${event.externalId}`} type="button" onClick={() => onSelect(event)}>
                   <span className={styles.compactDate}>{eventDay(event)}<small>{eventTime(event)}</small></span>
-                  <span className={styles.compactMain}><strong>{event.title}</strong><small>{[categoryLabel(event), event.location, sourceLabel(event)].filter(Boolean).join(" · ")}</small></span>
+                  <span className={styles.compactMain}>{event.externalId === nextTimedId && <b className="calendar-time-label">Next up</b>}<strong>{event.title}</strong><small>{[categoryLabel(event), event.location, sourceLabel(event)].filter(Boolean).join(" · ")}</small></span>
                   {status && <span className={styles.statusPill} data-state={status.state}>{status.label}</span>}
                 </button>
               );

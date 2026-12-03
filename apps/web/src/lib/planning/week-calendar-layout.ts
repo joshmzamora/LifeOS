@@ -38,6 +38,19 @@ export function weekVisibleWindow(planningDayStart: string, planningDayEnd: stri
   return { startMinute, endMinute, hours };
 }
 
+/** Highlight timed items for the current local day in both calendar layouts. */
+export function todayEntryLabels(entries: ReadonlyArray<{ key: string; start: Date; end: Date }>, now: Date) {
+  const labels = new Map<string, "Now" | "Next">();
+  let next: { key: string; start: Date } | undefined;
+  for (const entry of entries) {
+    if (entry.start.toDateString() !== now.toDateString() || isAllDayLike(entry.start, entry.end) || entry.end <= now) continue;
+    if (entry.start <= now) labels.set(entry.key, "Now");
+    else if (!next || entry.start < next.start) next = entry;
+  }
+  if (next) labels.set(next.key, "Next");
+  return labels;
+}
+
 export function localMinuteOfDay(date: Date): number {
   return date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
 }

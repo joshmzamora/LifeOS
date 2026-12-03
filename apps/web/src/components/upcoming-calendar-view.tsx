@@ -269,6 +269,7 @@ export function UpcomingCalendarView({
         <div className={styles.loadingState}>Loading Upcoming…</div>
       ) : displayMode === "for-you" ? (
         showEmptyWeek ? null : <UpcomingForYou
+          nextTimedId={filtered.find(event => !event.allDay && Date.parse(event.start) > now)?.externalId}
           recommendations={recommendations}
           nextEvents={nextEvents}
           ongoing={ongoing}

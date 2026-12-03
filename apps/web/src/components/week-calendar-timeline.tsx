@@ -11,6 +11,7 @@ import {
 import { formatTime, isSameLocalDay, localDayTimestamp } from "@/lib/dates/calendar";
 import {
   currentTimeTop,
+  todayEntryLabels,
   isAllDayLike,
   layoutOverlappingEntries,
   layoutTimedEntry,
@@ -146,6 +147,7 @@ export function WeekCalendarTimeline({
         <div ref={dayColumnsRef} className={styles.dayColumns}>
           {days.map((day, index) => {
             const timedEntries = (visibleEntriesByDay[index] ?? []).filter((entry) => !isAllDayLike(entry.start, entry.end));
+            const timeLabels = index === todayIndex ? todayEntryLabels(timedEntries, now) : undefined;
             const hiddenEarlierCount = timedEntries.filter((entry) => {
               const endMinute = entry.end.toDateString() === entry.start.toDateString()
                 ? entry.end.getHours() * 60 + entry.end.getMinutes()
@@ -238,6 +240,7 @@ export function WeekCalendarTimeline({
                         type="button"
                         className={`${styles.timedEvent} ${entry.kind === "event" ? "week-native-event" : ""}`}
                         data-category={entry.kind === "work" ? "work" : calendarCategory(entry.category)}
+                        data-time-label={timeLabels?.get(entry.key)}
                         data-calendar-task={entry.kind === "work" || undefined}
                         data-type={entry.schedulingType}
                         data-status={entry.kind === "work" ? entry.status : undefined}
@@ -258,7 +261,7 @@ export function WeekCalendarTimeline({
                         onPointerCancel={onCancelEventGesture}
                         onClick={() => entry.kind === "event" ? onPreviewEvent(entry) : onEditTask?.(entry.taskId)}
                       >
-                        <strong>{entry.title}</strong>
+                        <strong>{timeLabels?.has(entry.key) && <b className="calendar-grid-time-label">{timeLabels.get(entry.key)} </b>}{entry.title}</strong>
                         {showTime && <span>{formatTime(entry.start, timeFormat)}–{formatTime(entry.end, timeFormat)}</span>}
                         {showCategory && <small>{entry.kind === "work" ? sessionStatusLabel(entry.status) : calendarCategory(entry.category)}</small>}
                         {directManipulation && (

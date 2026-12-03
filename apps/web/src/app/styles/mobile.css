@@ -2130,6 +2130,8 @@ html[data-lifeos-mobile-browser="true"] .unified-more-list > .mobile-install-act
   }
   html body .workspace [data-week-calendar="true"] [class*="dayAgenda"] > header button { display: none; }
   html body .workspace [data-week-calendar="true"] [class*="agendaList"] button { min-height: 50px; grid-template-columns: 78px minmax(0, 1fr); gap: 2px 8px; padding: 7px 2px; }
+  html body .workspace [data-week-calendar="true"] .week-view_agendaList .calendar-agenda-clock { grid-row: 1 / span 2; align-self: stretch; }
+  html body .workspace [data-week-calendar="true"] .week-view_agendaList button[data-time-label] { padding-inline-start: 9px; }
   html body .workspace [data-week-calendar="true"] [class*="agendaList"] strong { grid-column: 2; grid-row: 1; white-space: normal; overflow-wrap: anywhere; font-size: 15px; line-height: 1.35; }
   html body .workspace [data-week-calendar="true"] [class*="agendaList"] span { grid-column: 1; grid-row: 1; font-size: 12px; line-height: 1.35; }
   html body .workspace [data-week-calendar="true"] [class*="agendaList"] small { grid-column: 2; grid-row: 2; font-size: 12px; }

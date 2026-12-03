@@ -29,6 +29,10 @@ Deterministic domain commands and the scheduler own real commitments. Upcoming a
 - `prefers-reduced-transparency` replaces every glass fill with an opaque surface and removes blur and the backdrop tint.
 - Hierarchy is content-first. Use list rows and grouped cards, not dashboard walls or nested cards. Spend the first screenful on content, not controls, helper copy or decoration.
 
+Calendar’s day schedule and week grid label timed events happening now and the next start today. Upcoming recommendations show a date tile, time and venue. The next timed discovery event within the selected week and filters is identified in For You.
+
+Titles and sheet headings settle into place over 165 ms. Calendar view and Dining meal controls give brief press feedback. Reduced motion disables these effects.
+
 ### Desktop
 
 - Sidebar navigation with subtle per-destination accent cues. Page headers keep the four-tile LifeOS title mark and an accent rail.
