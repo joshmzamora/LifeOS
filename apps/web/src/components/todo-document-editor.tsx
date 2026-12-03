@@ -13,6 +13,11 @@ import {
   Italic, Link2, List, ListChecks, ListOrdered, Printer, Redo2, RemoveFormatting, Underline, Undo2, type LucideIcon,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { Task } from "@lifeos/core";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
+import { loadAcademicWorkspace } from "@/lib/academics/academic-workspace";
+import { readCustomTodoCourses } from "@/lib/todos/simple-todo-persistence";
+import { documentTaskSections } from "@/lib/todos/todo-document-import";
 import { type DocumentSession, openTodoDocument } from "@/lib/todos/todo-document-session";
 import { DocumentMenu, downloadDocument, FindDocument, LinkForm } from "./todo-document-tools";
 
@@ -184,7 +189,7 @@ function DocumentPage({ session, openTasks }: { session: DocumentSession; openTa
   </section>;
 }
 
-export function TodoDocumentEditor({ openTasks }: { openTasks(): void }) {
+export function TodoDocumentEditor({ openTasks, originalTasks }: { openTasks(): void; originalTasks?: Task[] }) {
   const [session, setSession] = useState<DocumentSession | null>(null);
   useEffect(() => {
     const next = openTodoDocument();
@@ -192,5 +197,13 @@ export function TodoDocumentEditor({ openTasks }: { openTasks(): void }) {
     void next.ready.then(() => { if (active) setSession(next); });
     return () => { active = false; };
   }, []);
+  useEffect(() => {
+    if (!session || !originalTasks?.length) return;
+    session.offerTaskLists(() => {
+      const storage = profileLocalStorage();
+      const courses = [...loadAcademicWorkspace(storage).courses, ...readCustomTodoCourses(storage)];
+      return documentTaskSections(originalTasks, courses);
+    });
+  }, [session, originalTasks]);
   return session ? <DocumentPage session={session} openTasks={openTasks} /> : <p role="status">Opening document…</p>;
 }

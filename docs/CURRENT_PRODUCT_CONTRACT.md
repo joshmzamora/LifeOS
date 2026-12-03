@@ -137,7 +137,7 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
 
 ### Document editor
 
-Opening To Do starts a freeform document in the current private workspace. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. More → Track still opens the tracker directly.
+Opening To Do starts a freeform document in the current private workspace. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. On the first synced visit with saved tasks, the document imports the original section headings, task text, notes, due dates and checked state. Existing writing is preserved. The private document records the import once, so clearing it later is permanent. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. More → Track still opens the tracker directly.
 
 ### Task lists (File menu)
 

@@ -7,5 +7,6 @@ export function GET(request: Request) {
 }
 
 export function POST(request: Request) {
-  return forwardWorkspaceRequest(request, "/todo-document");
+  return forwardWorkspaceRequest(request, new URL(request.url).searchParams.get("import") === "task-lists"
+    ? "/todo-document?import=task-lists" : "/todo-document");
 }

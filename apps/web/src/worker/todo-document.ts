@@ -1,3 +1,4 @@
+import { importDocumentTasks } from "../lib/todos/todo-document-import";
 import { DOCUMENT_LIMIT_BYTES, emptyDocumentUpdate, mergeDocumentUpdate, sameUpdate } from "../lib/todos/todo-document";
 
 /** The freeform document belongs to the private workspace, alongside Calendar. */
@@ -26,7 +27,11 @@ export async function serveTodoDocument(request: Request, storage: DurableObject
     const row = read();
     const current = row ? new Uint8Array(row.content) : emptyDocumentUpdate();
     let merged;
-    try { merged = mergeDocumentUpdate(current, update); }
+    try {
+      merged = new URL(request.url).searchParams.get("import") === "task-lists"
+        ? importDocumentTasks(current, JSON.parse(new TextDecoder().decode(update)))
+        : mergeDocumentUpdate(current, update);
+    }
     catch { return new Response(null, { status: 400 }); }
     if (merged.length > DOCUMENT_LIMIT_BYTES) return new Response(null, { status: 413 });
     let revision = row?.revision ?? 0;

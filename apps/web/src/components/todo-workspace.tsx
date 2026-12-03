@@ -24,7 +24,7 @@ export function TodoWorkspace(props: ComponentProps<typeof SimpleTodoView>) {
   useEffect(() => {
     if (trackOpenRequest) onTrackRequestHandled?.(trackOpenRequest);
   }, [trackOpenRequest, onTrackRequestHandled]);
-  if (screen === "document") return <TodoDocumentEditor openTasks={() => setScreen("tasks")} />;
+  if (screen === "document") return <TodoDocumentEditor originalTasks={props.shared.status.startsWith("All changes saved") ? props.shared.tasks : undefined} openTasks={() => setScreen("tasks")} />;
   return <div className="view doc-secondary">
     <button type="button" className="lifeos-action" onClick={() => setScreen("document")}>Back to document</button>
     {screen === "track" ? <section aria-label="Daily tracking"><Tracker embedded compact showStudyPanel={false} /></section>
