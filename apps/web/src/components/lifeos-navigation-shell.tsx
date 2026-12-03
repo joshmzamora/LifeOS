@@ -57,7 +57,7 @@ export function LifeOSNavigationShell({
         </div>
         <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} />
         <button className="sidebar-add" type="button" onClick={openContextualAdd}>
-          <Plus aria-hidden="true" size={18} /> <span>{activeView === "todo" ? "New task" : "New item"}</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
+          <Plus aria-hidden="true" size={18} /> <span>{activeView === "todo" ? "Write in To Do" : "New item"}</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
         </button>
         <AppearanceQuickToggle />
         <p className="local-note" data-connection={connection}>

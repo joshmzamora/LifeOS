@@ -2,6 +2,7 @@
  * Authoritative shared tasks, tombstones, legacy recovery and WebSocket updates; preserve idempotency.
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
+import { serveTodoDocument } from "./todo-document";
 import { LifeOSUserWithCalendarFeed } from "./lifeos-user-with-calendar-feed";
 import type { Task } from "@lifeos/core";
 import { TODO_LEGACY_ID_PREFIX } from "../lib/todos/simple-todo-model";
@@ -192,6 +193,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
   }
 
   async fetch(request: Request): Promise<Response> {
+    if (new URL(request.url).pathname === "/todo-document") return serveTodoDocument(request, this.todoStorage);
     this.migrateTaskStorage();
     const path = new URL(request.url).pathname;
     const restoreFrom = request.headers.get(TODO_SOURCE_WORKSPACE_HEADER);

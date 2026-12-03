@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 514 files in 40 sections (including this index).
+**Coverage:** 523 files in 40 sections (including this index).
 
 ## Repository root
 
@@ -43,6 +43,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
+- `apps/web/e2e/todo-document.e2e.ts` — iPhone editing, persistence, offline merge, and workspace isolation checks.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
 - `apps/web/e2e/touch-targets.e2e.ts` — iPhone WebKit 44x44px hit-area audit (hit-tested, not CSS strings) across the main phone screens, editors and an active workout.
 - `apps/web/e2e/upcoming.e2e.ts` — iPhone WebKit flows for Upcoming with a stubbed feed: three For You recommendations, search, failed-feed retry.
@@ -123,6 +124,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/api/plan/route.ts` — API route for plan; inspect forwarding/scope.
 - `apps/web/src/app/api/proposals/[id]/apply/route.ts` — API route for proposals/[id]/apply; inspect forwarding/scope.
 - `apps/web/src/app/api/shared-todos/route.ts` — Scoped API forwarding for shared To Do GET/POST requests.
+- `apps/web/src/app/api/todo-document/route.ts` — Forward document requests to the active private workspace.
 - `apps/web/src/app/api/upcoming/events/route.ts` — API route for upcoming/events; inspect forwarding/scope.
 
 ## apps/web/src/components
@@ -220,10 +222,13 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/simple-todo-task-list.tsx` — Editable task rows, checkboxes, drag support, task details.
 - `apps/web/src/components/simple-todo-view.test.tsx` — Regression tests for simple todo view.
 - `apps/web/src/components/simple-todo-view.tsx` — To Do UI, flat mobile menu, composer connection, Completed state.
+- `apps/web/src/components/todo-document-editor.tsx` — Writing page, document menus, formatting toolbar, and heading outline.
+- `apps/web/src/components/todo-document-tools.tsx` — Find and replace, links, menu interactions, and file exports.
 - `apps/web/src/components/todo-task-actions.test.tsx` — Regression tests for todo task actions.
 - `apps/web/src/components/todo-task-actions.tsx` — UI module: todo task actions; style in app/lifeos.css.
 - `apps/web/src/components/todo-task-composer.test.tsx` — Regression tests for todo task composer.
 - `apps/web/src/components/todo-task-composer.tsx` — One per-list draft-preserving, multiline add-task composer.
+- `apps/web/src/components/todo-workspace.tsx` — To Do navigation between the document, scheduled lists, and Track.
 - `apps/web/src/components/tracker-dashboard-controls.tsx` — UI module: tracker dashboard controls; style in app/lifeos.css.
 - `apps/web/src/components/tracker-dashboard-sections.tsx` — UI module: tracker dashboard sections; style in app/lifeos.css.
 - `apps/web/src/components/tracker-dashboard-v2.test.ts` — Regression tests for tracker dashboard v2.
@@ -514,6 +519,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/simple-todo-model.ts` — Task list markers, ordering, due dates, and classification.
 - `apps/web/src/lib/todos/simple-todo-persistence.test.ts` — Regression tests for simple todo persistence.
 - `apps/web/src/lib/todos/simple-todo-persistence.ts` — Reusable todos module: simple todo persistence.
+- `apps/web/src/lib/todos/todo-document-session.ts` — Workspace editor session, IndexedDB log, and network reconciliation.
+- `apps/web/src/lib/todos/todo-document.test.ts` — Concurrent edits, replay, offline deletions, and invalid updates.
+- `apps/web/src/lib/todos/todo-document.ts` — Initial document identity, update comparison, and binary merge.
 - `apps/web/src/lib/todos/todo-draft.test.ts` — Regression tests for todo draft.
 - `apps/web/src/lib/todos/todo-draft.ts` — Multiline draft parsing, validation and partial-failure preservation.
 - `apps/web/src/lib/todos/todo-local-store.test.ts` — Regression tests for todo local store.
@@ -572,6 +580,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.
 - `apps/web/src/worker/shared-todos.test.ts` — Regression tests for shared todos.
+- `apps/web/src/worker/todo-document.ts` — Transactional storage for the private workspace document.
 
 ## Documentation
 
