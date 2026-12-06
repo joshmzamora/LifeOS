@@ -6,7 +6,7 @@ This file is the shared protocol for independent ChatGPT conversations, Codex ag
 
 1. **Current GitHub `main` SHA and source files** for merged behavior. Local or conversation copies may lag. Production is not necessarily at this SHA.
 2. **Open GitHub pull requests and their diffs** for *in-progress* changes. Draft PRs count; old unmerged branches without an open PR are not evidence that a feature is actively being built.
-3. **GitHub Actions `validate` on the reviewed PR head SHA**, followed by the **Cloudflare `Workers Builds: lifeos` check on the resulting `main` SHA**, for CI/build outcomes. Duplicate post-merge GitHub Actions CI is intentionally disabled. Pending, missing and failed are different.
+3. **Local verification results for the reviewed PR head**, followed by the **Cloudflare `Workers Builds: lifeos` check on the resulting `main` SHA**, for validation/build outcomes. GitHub Actions is not used. Pending, missing and failed are different.
 4. **Deployed/served revision** for claims about the app actually seen by users, including PWA/service-worker caching. Cloudflare check success does not prove an old installed client has refreshed.
 5. `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/CURRENT_PRODUCT_CONTRACT.md`, `docs/RUNTIME_DATA_FLOW.md`, `docs/FILE_INDEX.md`, nearest scoped `AGENTS.md` for policies and ownership. If text contradicts source or CI configuration, investigate and correct the instructions.
 
@@ -16,10 +16,10 @@ Do not commit a supposedly live status table or "latest deployed SHA" to this do
 
 1. Read root `AGENTS.md`, this file, `docs/AI_HANDOFF.md`, and relevant scoped/source documents. Re-fetch GitHub `main` when beginning work; record its SHA and capture time. If working locally, run `npm run agents:status` (with `GH_TOKEN` or `GITHUB_TOKEN` for the private repo); use `npm run agents:status -- --paths apps/web/src/components/gym-surface.tsx` for a live scope check. ChatGPT agents with a GitHub connector must fetch the equivalent live GitHub data; do not assume a local CLI or token exists.
 2. Inspect **all open PRs**, their descriptions and changed paths before editing. If another PR touches your source owner, coordinate through that PR or work on a non-overlapping change. Example: an active Gym PR means a new Gym redesign should not silently be merged over it. The branch list can contain old experiments; do not equate branch existence with current ownership.
-3. On every PR, GitHub Actions runs a read-only **parallel-agent preflight** before validation: it uses the current PR file list, checks every open PR for exact-file and source-owner collisions, and puts an advisory in the Actions job summary. Unknown/incomplete inspection is marked as such. This is deliberately **not merge-blocking**: source overlap does not prove a textual conflict. Agents still must inspect competing diffs, especially when the PR head or main changes after the preflight.
+3. Before merging, run the read-only **parallel-agent preflight** locally (`npm run agents:status -- --pr <number> --summary`) or inspect open PR diffs directly. Unknown/incomplete inspection is not a clean bill of health. These advisory overlap findings do not prove a textual conflict.
 4. For parallel feature work use a short-lived `agent/<area>-<outcome>` branch and a **draft PR early** to signal ownership. In its description include scope, primary files, base SHA, what is done, what remains and blockers. Transition to ready when verified. For isolated tiny fixes, direct `main` commits remain permitted when Josh explicitly authorizes them in that session (never in autonomous runs), but re-read head and use an expected-SHA/fast-forward update; never force-push `main`.
-5. Before final commit/merge, refresh `main` and the relevant open PRs. Rebase/merge new upstream changes as needed and rerun affected checks; do not overwrite another agent's files or delete branches by hand; closed-PR branches are removed automatically (see below). Prefer a single coherent PR to competing PRs for the same feature.
-6. Test the affected behavior. GitHub Actions validates PRs targeting `main` automatically (plus explicit manual dispatch); post-merge main pushes are validated by Cloudflare builds, not duplicate GitHub Actions runs. Cloudflare Workers Builds auto-builds/deploys eligible `main` pushes. Do **not** manually dispatch workflows or deploy without the user's explicit request.
+5. Before final commit/merge, refresh `main` and the relevant open PRs. Rebase/merge new upstream changes as needed and rerun affected checks; do not overwrite another agent's files or delete branches by hand; use native GitHub merged-branch cleanup or carefully remove inactive branches (see below). Prefer a single coherent PR to competing PRs for the same feature.
+6. Test the affected behavior locally per `docs/VALIDATION_AND_RELEASE.md`. GitHub Actions is not used; Cloudflare Workers Builds auto-builds/deploys eligible `main` pushes. Do **not** manually deploy without the user's explicit request.
 7. Just before writing the final ChatGPT response, recheck **the SHA you actually submitted** and its relevant checks. Do not imply that passing checks on a previous SHA validates the current one. Different chats should agree on verifiable status, although their writing styles may differ.
 
 ## Autonomous and scheduled runs
@@ -48,7 +48,7 @@ Use these facts, with explicit unknowns; keep it compact and conversational rath
 | **Scope** | What user-visible change was made, or what was only proposed |
 | **GitHub** | Actual branch and commit SHA or PR URL/number; state whether merged |
 | **Verification** | Tests *executed*, outcomes, and any skipped tests or device checks |
-| **CI** | `validate` status on the reviewed PR head SHA (main push CI intentionally absent): success, pending, failure, missing or unavailable |
+| **Local validation** | Actual checks run on the reviewed revision; explicitly report skipped checks |
 | **Cloudflare** | `Workers Builds: lifeos` status on the merged production main SHA, separately from PR CI |
 | **Live app** | "verified on device", "not verified", or "not published"; never infer device version from commit alone |
 | **Next/blockers** | Known conflicts, failures and actionable remaining work |
@@ -62,15 +62,15 @@ Update your open PR description/comment, not a frequently rewritten global progr
 ## Collision and release safeguards
 
 - One canonical production line and the only long-lived branch: `main`. Pre-cutover history lives in the read-only `legacy-main-2026-10-15` tag; it is not a current product.
-- **Branch hygiene:** `.github/workflows/branch-hygiene.yml` deletes a PR's head branch when the PR closes, if the branch still points at the PR's final head. Pushing to it after closing keeps it. Commits remain at `refs/pull/<n>/head`, so restore with `git fetch origin pull/<n>/head && git push origin FETCH_HEAD:refs/heads/<name>`. Agent sessions may lack permission to delete branches themselves; they don't need it.
+- **Branch hygiene:** use GitHub's native merged-branch deletion option or delete an inactive branch only after checking its SHA and open PRs. Never delete `main` or an open PR head. Commits remain at `refs/pull/<n>/head`, so restore with `git fetch origin pull/<n>/head && git push origin FETCH_HEAD:refs/heads/<name>`.
 - Overlap is determined by the affected source owner and behavior, **not just identical filenames**. Shared stylesheet changes can collide without changing the same line. The `agents:status -- --paths ...` command reads open PR file lists and labels exact collisions separately from source-owner review hints. An incomplete GitHub response is **unknown**, not "no conflicts"; inspect actual PR diffs before making a decision.
-- Use PR diff and check timestamps for current facts. A green PR check does not imply a later `main` commit is green. The status command pins CI and Cloudflare checks to the captured `main` SHA, and detects if `main` moves while it reads; a stale warning means re-fetch.
-- GitHub required status checks and protections are **optional repository settings**, not established by committing `AGENTS.md`. If available for this private repository, consider requiring the `validate` check on `main` and blocking force pushes. Do not assume an active ruleset unless verified through GitHub settings; never silently change protections.
+- Use PR diffs and check timestamps for current facts. A local check on a PR does not validate a later `main` commit. The status command pins Cloudflare and historical check results to the captured `main` SHA and detects if `main` moves while it reads.
+- GitHub required status checks and protections are optional repository settings. Do not require the retired `validate` Actions check. Keep force-push protections where available; never silently change protections.
 - Source of user/profile data remains existing Worker/storage; no agent-coordination mechanism should introduce new app authentication, notification, sync or data behavior.
 - Never publish private credentials, personal records, machine-local paths, or chat transcript contents in PRs/agent status reports.
 
 ## Quick start for a new ChatGPT conversation
 
-Ask: "Continue LifeOS from GitHub. Read `AGENTS.md`, `docs/AI_HANDOFF.md`, and `docs/AGENT_COORDINATION.md`; check current `main`, open PRs, CI and Cloudflare status. Coordinate conflicting work before editing, then report the actual commit and verification status."
+Ask: "Continue LifeOS from GitHub. Read `AGENTS.md`, `docs/AI_HANDOFF.md`, and `docs/AGENT_COORDINATION.md`; check current `main`, open PRs, local validation and Cloudflare status. Coordinate conflicting work before editing, then report the actual commit and verification status."
 
-The repository can make agents work from the same evidence; it cannot automatically make independent ChatGPT conversations share their hidden context or read GitHub without a connected tool. The automated PR preflight uses only a read-only `GITHUB_TOKEN` and `pull_request` (never privileged `pull_request_target`), and cannot lock files or reserve ownership. Its findings are advisory and can become stale after new pushes.
+The repository can make agents work from the same evidence; it cannot automatically make independent ChatGPT conversations share their hidden context or read GitHub without a connected tool. The local PR preflight uses a read-only GitHub token and cannot lock files or reserve ownership. Its findings are advisory and can become stale after new pushes.

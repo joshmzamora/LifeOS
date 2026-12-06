@@ -26,7 +26,7 @@ Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons 
 - **Notifications** stay removed.
 - **Josh's shared To Do** is intentionally unauthenticated. Never extend that to other data or profiles.
 - **Retired surfaces** (Today, Inbox, Plan Day, Notes, Coordinator, browser bridge, UTD popup, rest timers) stay retired unless Josh explicitly brings one back.
-- **Delivery:** `main` is canonical. PR CI validates, and Cloudflare Workers Builds deploys `main`. Never deploy or dispatch workflows manually without a request. Never claim checks you didn't run.
+- **Delivery:** `main` is canonical. Run applicable validation locally; GitHub Actions is not used. Cloudflare Workers Builds deploys `main`. Never manually deploy without a request. Never claim checks you didn't run.
 - **Scope:** edit existing owners, avoid unrelated refactors and chains of micro-commits. Autonomous runs work only from `agent-ready` issues (`docs/AGENT_COORDINATION.md`).
 
 ## Decision precedence

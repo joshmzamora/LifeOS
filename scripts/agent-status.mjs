@@ -5,7 +5,6 @@
  */
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { appendFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const REPOSITORY = "joshmzamora/LifeOS";
@@ -149,12 +148,12 @@ export function formatReport(snapshot) {
   if (remote.prListChangedDuringRead) lines.push("STALE SNAPSHOT: Open PRs changed during inspection; fetch the latest PR list.");
   if (remote.targetPrChangedDuringRead) lines.push("STALE SNAPSHOT: target PR head moved during inspection; recheck the current PR.");
   if (remote.error) lines.push(`Remote lookup: ${remote.error}`);
-  lines.push("Before editing: review PR diffs and owners. Before reporting success: check the submitted SHA, CI and Cloudflare separately.");
+  lines.push("Before editing: review PR diffs and owners. Before reporting success: check the submitted SHA, local validation and Cloudflare separately.");
   return lines.join("\n");
 }
 
 /**
- * Advisory GitHub Actions summary. Treat uninspected PR files as unknown, never
+ * Advisory local Markdown summary. Treat uninspected PR files as unknown, never
  * as a clean bill of health. No comments, labels, status writes or PR mutations.
  */
 export function formatMarkdownSummary(snapshot) {
@@ -367,9 +366,7 @@ async function main() {
   const snapshot = await getSnapshot({ paths: args.paths, pr: args.pr });
   process.stdout.write(args.json ? JSON.stringify(snapshot, null, 2) + "\n" : formatReport(snapshot) + "\n");
   if (args.releaseGate && !snapshot.remote.release.allowed) process.exitCode = 2;
-  if (args.summary && process.env.GITHUB_STEP_SUMMARY) {
-    appendFileSync(process.env.GITHUB_STEP_SUMMARY, formatMarkdownSummary(snapshot));
-  }
+  if (args.summary) process.stdout.write(formatMarkdownSummary(snapshot) + "\n");
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -1,6 +1,6 @@
 # Verification and release guide
 
-Cloudflare Workers Builds is connected to the GitHub repository and automatically builds/deploys successful pushes to canonical production `main`. GitHub Actions validates pull requests targeting `main` before merge; it does not repeat full CI on every production push. It can also be dispatched manually when explicitly requested. The pre-cutover history is the read-only `legacy-main-2026-10-15` tag. Cloudflare build failures block publication; a merged commit is not proof of a successful deployment. Verify the GitHub **Workers Builds: lifeos** check and the actual browser/PWA version before asserting the user sees new code.
+Cloudflare Workers Builds is connected to the GitHub repository and automatically builds/deploys successful pushes to canonical production `main`. GitHub Actions is not used. Run applicable local checks before merging. The pre-cutover history is the read-only `legacy-main-2026-10-15` tag. Cloudflare build failures block publication; a merged commit is not proof of a successful deployment. Verify the GitHub **Workers Builds: lifeos** check and the actual browser/PWA version before asserting the user sees new code.
 
 ## Which checks matter?
 
@@ -23,7 +23,7 @@ npm run agents:test
 npm run agents:status # read-only local snapshot; GitHub token needed for private remote status
 npm run agents:status -- --paths apps/web/src/components/gym-surface.tsx # PR overlap review for planned files
 npm run agents:status -- --pr 542 # review actual changed files for PR 542 (read-only)
-# CI automatically writes a PR overlap summary to GitHub Actions; not a merge gate
+npm run agents:status -- --pr 542 --summary # local Markdown overlap report; advisory
 npm run lint
 npm run typecheck
 npm test
@@ -43,7 +43,7 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - App feel: long-press doesn't select controls but inputs stay selectable, re-tapping the active tab scrolls to the top, More → Settings pushes and back pops, and every iPhone launch image is linked and loads.
 - Tap targets: every visible, enabled control on Upcoming, My Calendar and its editor, To Do, Dining, More, Settings, Roommates (chores, options, comparison), Track, Campus hours, Gym and an active workout has a 44x44px hit area. It hit-tests from each control's centre, so `::after` touch rows count and hidden or covered controls don't. Prefer this over a CSS-string assertion when adding a phone control.
 
-Each run starts from empty Wrangler state (`apps/web/.wrangler/e2e-state`) and stubs only third-party campus feeds, so it never touches production data or depends on UTD's servers. First-time local setup: `npx playwright install webkit` in `apps/web`. CI runs the suite on every PR after the Worker build (`E2E_SKIP_BUILD=1` reuses that build) and uploads the Playwright report on failure.
+Each run starts from empty Wrangler state (`apps/web/.wrangler/e2e-state`) and stubs only third-party campus feeds, so it never touches production data or depends on UTD's servers. First-time local setup: `npx playwright install webkit` in `apps/web`. Run the suite locally when applicable; `E2E_SKIP_BUILD=1` reuses a current Worker build. Playwright reports remain local.
 
 `npm run test:perf` (in `apps/web`, config `playwright.perf.config.ts`, specs `e2e/*.perf.ts`) is opt-in profiling and never runs in CI. It seeds thousands of tasks and workouts, checks that virtualized To Do and Gym History stay bounded, and logs launch, navigation and scroll timings. Compare numbers only between runs on the same machine.
 
@@ -63,7 +63,7 @@ Prefer an end-to-end test over a new source-shape "contract" test (asserting CSS
 
 ## Automatic Cloudflare deployment and manual recovery
 
-Cloudflare Workers Builds is configured outside this repository in the Cloudflare dashboard. Production branch: `main`; build command: `npm run build:worker`; expected deploy command: `npm run deploy --workspace @lifeos/web` from repository root. Confirm current dashboard settings when diagnosing a failed deployment. Successful build checks identify the published Worker version, but verifying what an individual device renders still requires a browser/PWA check. Do not add a redundant GitHub Actions push-deploy workflow. To control build minutes, keep Cloudflare production branch `main` and disable Preview Builds if not needed under Settings > Build > Branch control. Under Build watch paths, include `*` but exclude known documentation-only paths (`docs/*`, `.github/*`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), never runtime code or package/configuration files. Cloudflare dashboard configuration cannot be enforced by this repository. Because post-merge GitHub Actions is intentionally omitted, require a successful PR `validate` check before merging and use the Cloudflare build check on the resulting `main` commit to verify publication. Avoid direct pushes to `main` without local verification.
+Cloudflare Workers Builds is configured outside this repository in the Cloudflare dashboard. Production branch: `main`; build command: `npm run build:worker`; expected deploy command: `npm run deploy --workspace @lifeos/web` from repository root. Confirm current dashboard settings when diagnosing a failed deployment. Successful build checks identify the published Worker version, but verifying what an individual device renders still requires a browser/PWA check. Do not add GitHub Actions workflows. To control build minutes, keep Cloudflare production branch `main` and disable Preview Builds if not needed under Settings > Build > Branch control. Under Build watch paths, include `*` but exclude known documentation-only paths (`docs/*`, `.github/*`, `README.md`, `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`), never runtime code or package/configuration files. Cloudflare dashboard configuration cannot be enforced by this repository. Run applicable local checks before merging and use the Cloudflare build check on the resulting `main` commit to verify publication. Avoid direct pushes to `main` without local verification.
 
 The `README.md` includes manual OpenNext commands for an explicitly requested recovery deploy. Agents must not execute those commands during normal code editing. If access to the deployment dashboard is unavailable, report that limitation rather than asserting the deployment is missing.
 

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import {
   checkResult, summarizeChecks, releaseEligibility, formatReport, formatMarkdownSummary, sourceOwner, classifyOverlap, parseArgs, getSnapshot,
 } from "./agent-status.mjs";
@@ -122,16 +122,10 @@ test("CLI provides safe offline JSON without claiming private GitHub state", () 
   assert.match(snapshot.remote.error, /GitHub status unavailable/);
 });
 
-test("agent instructions agree with actual automatic CI trigger", () => {
-  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
-  const githubInstructions = readFileSync(".github/AGENTS.md", "utf8");
-  const copilot = readFileSync(".github/copilot-instructions.md", "utf8");
-  assert.match(workflow, /pull_request:/);
-  assert.doesNotMatch(workflow, /^\s+push:/m); // Cloudflare already builds main pushes
-  assert.match(workflow, /branches:\s*\n\s*- main\s*\n/);
-  assert.match(githubInstructions, /automatically/);
-  assert.match(copilot, /automatically/);
-  assert.doesNotMatch(githubInstructions + copilot, /CI (?:is|runs) manual-only/);
+test("agent instructions keep GitHub Actions disabled", () => {
+  const files = readdirSync(".github");
+  assert.ok(!files.includes("workflows"), "No GitHub Actions workflow directory should be tracked");
+  assert.match(readFileSync(".github/AGENTS.md", "utf8"), /Do not add or run GitHub Actions workflows/);
 });
 
 
@@ -192,15 +186,6 @@ test("updated PR head is detected and uninspected PR scope stays unknown", async
   });
   assert.equal(unknown.remote.overlaps, null);
   assert.match(formatMarkdownSummary(unknown), /Unknown/);
-});
-
-test("workflow emits automatic advisory preflight on PRs using read-only token", () => {
-  const workflow = readFileSync(".github/workflows/ci.yml", "utf8");
-  assert.match(workflow, /pull-requests: read/);
-  assert.match(workflow, /checks: read/);
-  assert.match(workflow, /if: github.event_name == 'pull_request'/);
-  assert.match(workflow, /agent-status\.mjs --pr/);
-  assert.match(workflow, /GITHUB_STEP_SUMMARY|--summary/);
 });
 
 test("Markdown summary preserves normal source file names without mangling letters", () => {
