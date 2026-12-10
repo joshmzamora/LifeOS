@@ -110,7 +110,7 @@ describe("service worker offline fallback", () => {
       },
     };
     const cacheStorage = {
-      keys: async () => ["unrelated-app-cache", "lifeos-shell-v30", "lifeos-shell-v31", "third-party-assets"],
+      keys: async () => ["unrelated-app-cache", "lifeos-shell-v30", "lifeos-shell-v31", "lifeos-shell-v32", "third-party-assets"],
       delete: async (name: string) => { deleted.push(name); return true; },
     };
 
@@ -119,7 +119,7 @@ describe("service worker offline fallback", () => {
     onActivate?.({ waitUntil: (work) => { activation = work; } });
     await activation;
 
-    expect(deleted).toEqual(["lifeos-shell-v30"]);
+    expect(deleted).toEqual(["lifeos-shell-v30", "lifeos-shell-v31"]);
   });
 
   it.each([500, 502, 503, 504, 520, 521, 522, 523, 524])(

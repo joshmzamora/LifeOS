@@ -12,12 +12,15 @@ import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profi
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   SUITE_PROFILE_HEADER,
+  SUITE_QUEUE_STORAGE_KEY,
   SUITE_WORKSPACE,
   emptySuiteSnapshot,
   parseSuiteOperation,
   parseSuiteSnapshot,
   projectSuite,
+  readSuiteQueue,
   sameSuiteSnapshot,
+  writeSuiteQueue,
   type SuiteOperation,
   type SuiteOperationDraft,
   type SuiteSnapshot,
@@ -28,7 +31,6 @@ import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { isSuitePersonId } from "@/lib/suite/suite-model";
 
-const QUEUE_KEY = "lifeos.shared-suite.queue.v1";
 const CACHE_KEY = "lifeos.shared-suite.snapshot.v1";
 
 interface SuiteScope {
@@ -40,23 +42,6 @@ interface SuiteScope {
 function activeSuiteScope(storage: Storage): SuiteScope {
   const profileId = resolvePersonalProfile(storage)?.id ?? "none";
   return { workspaceId: getWorkspaceId(), profileId, active: isSuitePersonId(profileId) };
-}
-
-function readQueue(storage: Storage): SuiteOperation[] {
-  try {
-    const parsed = JSON.parse(storage.getItem(QUEUE_KEY) ?? "[]") as unknown;
-    if (!Array.isArray(parsed)) return [];
-    return parsed.map(parseSuiteOperation).filter((op): op is SuiteOperation => op !== null);
-  } catch {
-    return [];
-  }
-}
-
-function writeQueue(storage: Storage, ops: SuiteOperation[]): void {
-  try {
-    if (ops.length) storage.setItem(QUEUE_KEY, JSON.stringify(ops));
-    else storage.removeItem(QUEUE_KEY);
-  } catch { /* The in-memory queue still drives this session. */ }
 }
 
 function readCache(storage: Storage): SuiteSnapshot | null {
@@ -107,7 +92,7 @@ export function useSharedSuite(): SharedSuite {
   const redraw = useCallback(() => {
     if (!alive.current) return;
     const storage = getStorage();
-    const state = readQueue(storage).reduce(
+    const state = readSuiteQueue(storage).reduce(
       (current, op) => projectSuite(current, op, new Date(op.at ?? Date.now()).toISOString()),
       { instances: base.current.instances, xpEvents: base.current.xpEvents },
     );
@@ -130,7 +115,7 @@ export function useSharedSuite(): SharedSuite {
       }
       try {
         for (;;) {
-          const queue = readQueue(storage);
+          const queue = readSuiteQueue(storage);
           const op = queue[0];
           const response = await fetch("/api/shared-suite", {
             method: op ? "POST" : "GET",
@@ -147,16 +132,16 @@ export function useSharedSuite(): SharedSuite {
           const incoming = parseSuiteSnapshot(await response.json());
           if (!incoming) throw new Error("Invalid suite response.");
           if (incoming.revision >= base.current.revision) base.current = incoming;
-          if (op) writeQueue(storage, readQueue(storage).filter((entry) => entry.id !== op.id));
+          if (op) writeSuiteQueue(storage, readSuiteQueue(storage).filter((entry) => entry.id !== op.id));
           writeCache(storage, base.current);
           if (alive.current) setReady(true);
           redraw();
           channel.current?.postMessage("changed");
-          if (!op && !readQueue(storage).length) break;
+          if (!op && !readSuiteQueue(storage).length) break;
         }
-        if (alive.current) setStatus(readQueue(storage).length ? "Saving…" : "All changes saved");
+        if (alive.current) setStatus(readSuiteQueue(storage).length ? "Saving…" : "All changes saved");
       } catch {
-        if (alive.current) setStatus(readQueue(storage).length ? "Saved on this device · Waiting to sync" : "Offline · Showing saved suite");
+        if (alive.current) setStatus(readSuiteQueue(storage).length ? "Saved on this device · Waiting to sync" : "Offline · Showing saved suite");
       } finally {
         syncing.current = null;
       }
@@ -169,8 +154,8 @@ export function useSharedSuite(): SharedSuite {
     const storage = getStorage();
     const op = parseSuiteOperation({ ...draft, id: draft.id ?? crypto.randomUUID(), at: Date.now() });
     if (!op) throw new Error("That suite change could not be saved.");
-    const queue = [...readQueue(storage), op];
-    writeQueue(storage, queue);
+    const queue = [...readSuiteQueue(storage), op];
+    writeSuiteQueue(storage, queue);
     redraw();
     setStatus("Saving…");
     void sync();
@@ -205,7 +190,7 @@ export function useSharedSuite(): SharedSuite {
       writeCache(storage, incoming);
       setReady(true);
       redraw();
-      setStatus(readQueue(storage).length ? "Saving…" : "All changes saved");
+      setStatus(readSuiteQueue(storage).length ? "Saving…" : "All changes saved");
     }, (connected) => { live.current = connected; }, scope.workspaceId, scope.profileId);
 
     const initialFrame = requestAnimationFrame(() => {
@@ -229,11 +214,11 @@ export function useSharedSuite(): SharedSuite {
       void sync();
     };
     const onStorage = (event: StorageEvent) => {
-      if (profileStorageEventKey(event.key) === QUEUE_KEY) resume();
+      if (profileStorageEventKey(event.key) === SUITE_QUEUE_STORAGE_KEY) resume();
     };
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible" || navigator.onLine === false) return;
-      if (!live.current || readQueue(storage).length || Date.now() - lastPollAt >= 60_000) resume();
+      if (!live.current || readSuiteQueue(storage).length || Date.now() - lastPollAt >= 60_000) resume();
     }, 2000);
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);

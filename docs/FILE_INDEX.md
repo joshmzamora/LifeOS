@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 522 files in 40 sections (including this index).
+**Coverage:** 539 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -121,6 +121,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/api/personal-state/[namespace]/route.ts` — API route for personal state/[namespace]; inspect forwarding/scope.
 - `apps/web/src/app/api/plan/route.ts` — API route for plan; inspect forwarding/scope.
 - `apps/web/src/app/api/proposals/[id]/apply/route.ts` — API route for proposals/[id]/apply; inspect forwarding/scope.
+- `apps/web/src/app/api/shared-suite/route.ts` — Validates suite profile routing and forwards GET/POST to the shared-suite Durable Object.
 - `apps/web/src/app/api/shared-todos/route.ts` — Scoped API forwarding for shared To Do GET/POST requests.
 - `apps/web/src/app/api/todo-document/route.ts` — Forward document requests to the active private workspace.
 - `apps/web/src/app/api/upcoming/events/route.ts` — API route for upcoming/events; inspect forwarding/scope.
@@ -220,6 +221,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/simple-todo-task-list.tsx` — Editable task rows, checkboxes, drag support, task details.
 - `apps/web/src/components/simple-todo-view.test.tsx` — Regression tests for simple todo view.
 - `apps/web/src/components/simple-todo-view.tsx` — To Do UI, flat mobile menu, composer connection, Completed state.
+- `apps/web/src/components/suite-chores-board.tsx` — Shared suite board UI: rotation instances, leaderboard, badges, quests and XP reward moments.
 - `apps/web/src/components/todo-document-editor.tsx` — Writing page, document menus, formatting toolbar, and heading outline.
 - `apps/web/src/components/todo-document-tools.tsx` — Find and replace, links, menu interactions, and file exports.
 - `apps/web/src/components/todo-task-actions.test.tsx` — Regression tests for todo task actions.
@@ -319,6 +321,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-surface-helpers.test.ts` — Regression tests for gym surface helpers.
 - `apps/web/src/lib/gym/gym-surface-helpers.ts` — Reusable gym module: gym surface helpers.
 - `apps/web/src/lib/gym/joel-program.test.ts` — Regression tests for Joel’s shareable three-day workout program and isolated copies.
+- `apps/web/src/lib/gym/rec-center-west-program.test.ts` — Regression tests for Rec Center West templates, RCW-only equipment and fresh-ID copies.
+- `apps/web/src/lib/gym/rec-center-west-program.ts` — Published Rec Center West routine templates and facility details for copyable dumbbell/cardio/court workouts.
 - `apps/web/src/lib/gym/use-gym-runtime.test.tsx` — Regression tests for stale, disabled, and current Gym geolocation auto-open callbacks.
 - `apps/web/src/lib/gym/use-gym-runtime.ts` — Reusable gym module: use gym runtime.
 
@@ -343,6 +347,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/hooks/use-lifeos-store-sync-contract.test.ts` — Regression tests for use lifeos store sync contract.
 - `apps/web/src/lib/hooks/use-lifeos-store.ts` — Entity snapshot, cache, offline mutation and sync orchestration.
 - `apps/web/src/lib/hooks/use-mobile-profiles-surface.ts` — Reusable hooks module: use mobile profiles surface.
+- `apps/web/src/lib/hooks/use-shared-suite.ts` — Shared-suite live sync: optimistic queue, snapshot cache, WebSocket updates and 60-second reconciliation.
 - `apps/web/src/lib/hooks/use-shared-todos.ssr.test.tsx` — Regression tests for use shared todos ssr.
 - `apps/web/src/lib/hooks/use-shared-todos.ts` — To Do live updates, per-profile queue and local optimistic state.
 
@@ -415,6 +420,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/personalization/josh-profile.ts` — Reusable personalization module: josh profile.
 - `apps/web/src/lib/personalization/personal-profile.test.ts` — Regression tests for personal profile.
 - `apps/web/src/lib/personalization/personal-profile.ts` — Reusable personalization module: personal profile.
+- `apps/web/src/lib/personalization/profile-access.test.ts` — Regression tests for the Joel/Arav basic-profile route guard and profile resolution.
+- `apps/web/src/lib/personalization/profile-access.ts` — Pure basic-profile policy: which profiles are restricted and how disallowed views redirect.
 - `apps/web/src/lib/personalization/profile-courses.ts` — Reusable personalization module: profile courses.
 - `apps/web/src/lib/personalization/profile-personal-state.test.ts` — Regression tests for profile personal state.
 
@@ -494,6 +501,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/storage/profile-todos-routing.test.ts` — Regression tests for profile todos routing.
 - `apps/web/src/lib/storage/profile-todos-routing.ts` — Validate shared-To-Do profile/workspace routing headers and allowed profile IDs.
 - `apps/web/src/lib/storage/profile-workspace-bridge.ts` — Reusable storage module: profile workspace bridge.
+- `apps/web/src/lib/storage/shared-suite-live.ts` — WebSocket live updates for shared-suite snapshots with reconnect and heartbeat recovery.
+- `apps/web/src/lib/storage/shared-suite.test.ts` — Regression tests for shared-suite operation parsing, projection, idempotency and routing.
+- `apps/web/src/lib/storage/shared-suite.ts` — Validated shared-suite operations, deterministic projection, queue storage and fixed suite routing.
 - `apps/web/src/lib/storage/shared-todo-references.test.ts` — Verifies unchanged shared tasks retain identity while same-timestamp edits, additions, deletions and incoming order remain correct.
 - `apps/web/src/lib/storage/shared-todos-live.test.ts` — Regression tests for shared todos live.
 - `apps/web/src/lib/storage/shared-todos-live.ts` — Reusable storage module: shared todos live.
@@ -505,6 +515,15 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/storage/workspace-identity.ts` — Workspace identifier and header validation contract.
 - `apps/web/src/lib/storage/workspace.test.ts` — Regression tests for workspace.
 - `apps/web/src/lib/storage/workspace.ts` — Resolve and persist profile-specific workspace ID and bridge cookie.
+
+## apps/web/src/lib/suite
+
+- `apps/web/src/lib/suite/gamification.test.ts` — Regression tests for levels, weekly streaks, badges, quests, leaderboard and gym XP.
+- `apps/web/src/lib/suite/gamification.ts` — Pure suite gamification derivations: levels, badges, forgiving weekly streaks, quests, leaderboard and gym XP.
+- `apps/web/src/lib/suite/post-xp.test.ts` — Regression tests for queue-first suite XP operations and corrupt-queue handling.
+- `apps/web/src/lib/suite/post-xp.ts` — Queue-first posting and flushing of suite XP events from Gym finishes, reversals and restores.
+- `apps/web/src/lib/suite/suite-model.test.ts` — Regression tests for suite templates, deterministic rotation fairness and period windows.
+- `apps/web/src/lib/suite/suite-model.ts` — Suite chore templates and the deterministic three-person rotation over weekly/monthly periods.
 
 ## apps/web/src/lib/todos
 
@@ -576,6 +595,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/lifeos-device-link.ts` — Issues and redeems expiring, profile-bound device invitations.
 - `apps/web/src/worker/lifeos-user-with-calendar-feed.ts` — Inherited Durable Object calendar feeds, availability and upcoming event source handling.
 - `apps/web/src/worker/lifeos-user-with-personal-state.ts` — Inherited Durable Object routes for versioned personal-state namespaces.
+- `apps/web/src/worker/lifeos-user-with-shared-suite.ts` — Authoritative shared-suite Durable Object: rotation instances, idempotent ops, XP ledger and fan-out.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.
 - `apps/web/src/worker/shared-todos.test.ts` — Regression tests for shared todos.

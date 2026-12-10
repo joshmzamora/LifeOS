@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, ChevronRight, Copy, Dumbbell, Pencil, Plus, RotateCcw, Zap } from "lucide-react";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
+import { REC_CENTER_WEST_FACILITY, REC_CENTER_WEST_PROGRAM } from "@/lib/gym/rec-center-west-program";
 import {
   completedSetCount,
   formatGymDate,
@@ -18,6 +19,7 @@ interface GymHomeViewProps {
   recentSeven: GymWorkoutLog[];
   onEditRoutine(id: string): void;
   onOpenJoelProgram(): void;
+  onCopyWestProgram(routineId?: string): void;
   onStartQuickWorkout(): void;
   onStartRoutine(routine: GymRoutine): void;
   onResumeRecoveredWorkout(workoutId: string): void;
@@ -29,6 +31,7 @@ export function GymHomeView({
   recentSeven,
   onEditRoutine,
   onOpenJoelProgram,
+  onCopyWestProgram,
   onStartQuickWorkout,
   onStartRoutine,
   onResumeRecoveredWorkout,
@@ -88,6 +91,34 @@ export function GymHomeView({
           ))}
         </div>
       </div>
+
+      <section className="gym-rcw-card" aria-label={`${REC_CENTER_WEST_FACILITY.name} routines`}>
+        <div className="gym-rcw-head">
+          <div>
+            <h3>{REC_CENTER_WEST_FACILITY.name}</h3>
+            <p>{REC_CENTER_WEST_FACILITY.subtitle} · dumbbells, cardio machines and courts</p>
+          </div>
+        </div>
+        <ul className="gym-rcw-chips" aria-label="Rec Center West features">
+          {REC_CENTER_WEST_FACILITY.features.map((feature) => (
+            <li key={feature}>{feature}</li>
+          ))}
+        </ul>
+        <div className="gym-rcw-routines">
+          {REC_CENTER_WEST_PROGRAM.map((routine) => (
+            <div className="gym-rcw-routine" key={routine.id}>
+              <span>
+                <strong>{routine.name}</strong>
+                <small>{routine.exerciseIds.length} exercises · West workouts earn suite XP</small>
+              </span>
+              <button type="button" className="gym-rcw-copy" aria-label={`Copy ${routine.name} to my workouts`}
+                onClick={() => onCopyWestProgram(routine.id)}>
+                <Copy size={15} aria-hidden="true" /> Copy
+              </button>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {Boolean(state.recoveredActiveWorkouts?.length) && (
         <section className={styles.nativeSection} aria-label="Unfinished workout recovery">

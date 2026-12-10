@@ -38,7 +38,7 @@ describe("Roommates navigation via More", () => {
     expect(readLifeosAppSource()).toContain('const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);');
     expect(readLifeosAppSource()).toContain("onRoommates={onOpenRoommates}");
     expect(routing).toContain('if (value === "gym") return "roommates"');
-    expect(readLifeosAppSource()).toContain("<RoommatesView onBack=");
+    expect(readLifeosAppSource()).toContain("<RoommatesView basic={basic} onBack=");
     expect(shell).toContain('<UtdCampusPanel part="gym" />');
   });
 

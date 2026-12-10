@@ -65,6 +65,10 @@ import {
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { playHaptic } from "@/lib/haptics";
+import { REC_CENTER_WEST_PROGRAM } from "@/lib/gym/rec-center-west-program";
+import { gymXpForWorkout } from "@/lib/suite/gamification";
+import { postSuiteXpEvent } from "@/lib/suite/post-xp";
+import { isSuitePersonId } from "@/lib/suite/suite-model";
 
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
@@ -115,6 +119,7 @@ export function GymSurface({
   const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
+  const [xpToast, setXpToast] = useState<{ xp: number; pr: boolean } | null>(null);
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
   const swipeRef = useRef<SwipeState | null>(null);
   const finishingWorkoutIdRef = useRef<string | null>(null);
@@ -206,6 +211,12 @@ export function GymSurface({
     return () => window.clearTimeout(timer);
   }, [prToast]);
 
+  useEffect(() => {
+    if (!xpToast) return;
+    const timer = window.setTimeout(() => setXpToast(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [xpToast]);
+
   const updateActive = (change: (workout: ActiveGymWorkout) => ActiveGymWorkout) => {
     setState((current) => current.activeWorkout
       ? { ...current, activeWorkout: change(current.activeWorkout) }
@@ -286,6 +297,27 @@ export function GymSurface({
     return isCardioWorkoutExercise(exercise, definition);
   };
 
+  const postGymXp = (
+    log: GymWorkoutLog,
+    priorHistory: GymWorkoutLog[],
+    mode: "forward" | "reversal" | "restore",
+  ) => {
+    let actorId: string | null = null;
+    try { actorId = resolvePersonalProfile(profileLocalStorage())?.id ?? null; } catch { return null; }
+    if (!isSuitePersonId(actorId)) return null;
+    const result = gymXpForWorkout(log, priorHistory);
+    void postSuiteXpEvent({
+      id: mode === "forward" ? `xp:gym:${log.id}` : mode === "restore" ? `xp:gym-restore:${log.id}` : `xp:gym-reversal:${log.id}`,
+      actor: actorId,
+      kind: mode === "reversal" ? "gym-reversal" : "gym",
+      refId: log.id,
+      xp: mode === "reversal" ? -result.xp : result.xp,
+      ...(log.name.startsWith("West") ? { rcw: true } : {}),
+      ...(result.pr ? { pr: true } : {}),
+    });
+    return result;
+  };
+
   const completeWorkout = () => {
     if (!active) return;
     if (finishingWorkoutIdRef.current === active.id) return;
@@ -310,6 +342,8 @@ export function GymSurface({
     setView("history");
     window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
     playHaptic("celebration");
+    const awarded = postGymXp(log, state.history, "forward");
+    if (awarded) setXpToast({ xp: awarded.xp, pr: awarded.pr });
   };
 
   const undoFinish = () => {
@@ -329,6 +363,8 @@ export function GymSurface({
       activeWorkout: { ...restored, exercises: convertWorkoutLogUnit(justFinished, justFinished.snapshotUnit, current.unit).exercises },
       history: current.history.filter((workout) => workout.id !== justFinished.id),
     }));
+    postGymXp(justFinished, state.history.filter((workout) => workout.id !== justFinished.id), "reversal");
+    setXpToast(null);
     setJustFinished(null);
     setView("workout");
   };
@@ -746,6 +782,17 @@ export function GymSurface({
     playHaptic("confirm");
   };
 
+  const copyWestProgram = (routineId?: string) => {
+    const originals = routineId ? REC_CENTER_WEST_PROGRAM.filter((routine) => routine.id === routineId) : REC_CENTER_WEST_PROGRAM;
+    if (!originals.length) return;
+    const copies = copyGymRoutines(originals);
+    setState((current) => ({ ...current, routines: [...current.routines, ...copies] }));
+    setRoutinePanel("mine");
+    setEditingRoutineId(routineId ? copies[0].id : null);
+    setProgramNotice(`Copied ${copies.length} ${copies.length === 1 ? "West workout" : "West workouts"} into your Gym. Your copies are independent and editable.`);
+    playHaptic("confirm");
+  };
+
   const removeRoutineExercise = (routineId: string, exerciseId: string) => {
     setState((current) => ({
       ...current,
@@ -784,6 +831,8 @@ export function GymSurface({
   const deleteHistory = (id: string) => {
     const entry = state.history.find((workout) => workout.id === id);
     if (!entry || !window.confirm("Delete workout?")) return;
+    postGymXp(entry, state.history.filter((workout) => workout.id !== id), "reversal");
+    setXpToast(null);
     setDeletedWorkout({ ...entry, snapshotUnit: state.unit });
     setState((current) => ({ ...current, history: current.history.filter((workout) => workout.id !== id) }));
     setJustFinished(null);
@@ -795,6 +844,7 @@ export function GymSurface({
     setState((current) => current.history.some((entry) => entry.id === deletedWorkout.id)
       ? current
       : { ...current, history: [...current.history, convertWorkoutLogUnit(log, snapshotUnit, current.unit)].sort((a,b) => b.endedAt.localeCompare(a.endedAt)) });
+    postGymXp(log, state.history, "restore");
     setDeletedWorkout(null);
   };
 
@@ -976,6 +1026,7 @@ export function GymSurface({
           onMoveRoutine={moveRoutine}
           onMoveRoutineExercise={moveRoutineExercise}
           onCopyJoelProgram={copyJoelProgram}
+          onCopyWestProgram={copyWestProgram}
           onRemoveRoutineExercise={removeRoutineExercise}
           onOpenRoutineExercisePicker={(routineId) => openExercisePicker({ kind: "routine", routineId })}
           onDeleteRoutine={deleteRoutine}
@@ -998,6 +1049,13 @@ export function GymSurface({
             : current)}
         />
       </div>
+
+      {xpToast && (
+        <div className="gym-xp-toast" role="status">
+          <span>+{xpToast.xp} XP{xpToast.pr ? " · New PR bonus" : ""}</span>
+          <span className="gym-xp-confetti" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
+        </div>
+      )}
 
       <nav className={styles.bottomTabs} aria-label="Gym navigation" onKeyDown={onGymTabKeyDown}>
         {GYM_TABS.map((tab) => {

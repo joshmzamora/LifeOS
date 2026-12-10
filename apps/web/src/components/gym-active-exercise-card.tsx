@@ -17,13 +17,14 @@ import {
   setType,
   setTypeName,
 } from "@/lib/gym/gym-surface-helpers";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   FocusEvent as ReactFocusEvent,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { playHaptic } from "@/lib/haptics";
 
 // Keep a user's unfinished decimal (such as "2." or "0.5") visible while
 // editing; the workout model still receives parsed numbers for autosave.
@@ -57,6 +58,46 @@ function GymDecimalInput({ value, ariaLabel, placeholder, enterKeyHint, inputRef
       }}
       onKeyDown={onKeyDown}
     />
+  );
+}
+
+function HoldButton({ label, ariaLabel, onStep }: { label: string; ariaLabel: string; onStep(): void }) {
+  const timer = useRef<number | null>(null);
+  const delay = useRef(110);
+  useEffect(() => () => {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+  }, []);
+  const stop = () => {
+    if (timer.current !== null) {
+      window.clearTimeout(timer.current);
+      timer.current = null;
+    }
+  };
+  const step = () => {
+    onStep();
+    playHaptic("selection");
+  };
+  function loop() {
+    step();
+    delay.current = Math.max(45, delay.current * 0.88);
+    timer.current = window.setTimeout(loop, delay.current);
+  }
+  return (
+    <button
+      type="button"
+      aria-label={ariaLabel}
+      onPointerDown={(event) => {
+        event.preventDefault();
+        stop();
+        delay.current = 110;
+        step();
+        timer.current = window.setTimeout(loop, 300);
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onClick={(event) => { if (event.detail === 0) step(); }}
+    >{label}</button>
   );
 }
 
@@ -123,12 +164,14 @@ export function GymActiveExerciseCard({
   onNotesChange,
 }: GymActiveExerciseCardProps) {
   const completedSets = exercise.sets.filter((set) => set.completed).length;
+  const smallStep = weightStep / 2;
+  const formatStep = (value: number) => `${Math.round(value * 100) / 100}`;
   const previousSets = useMemo(
     () => previousSetsForExercise(history, exercise.exerciseId, exercise.sets.length),
     [history, exercise.exerciseId, exercise.sets.length],
   );
   return (
-    <article id={`gym-session-${exercise.id}`} className={styles.exerciseCard} data-superset={Boolean(exercise.supersetGroup)} data-finished={exercise.sets.every((set) => set.completed)}>
+    <article id={`gym-session-${exercise.id}`} className={styles.exerciseCard} data-superset={Boolean(exercise.supersetGroup)} data-finished={exercise.sets.every((set) => set.completed)} data-focused={exercise.sets.some((set) => set.id === focusedSetId)}>
       {groupLabel && <div className={styles.supersetTag}><Link2 size={12} />{groupLabel}</div>}
       <header className={styles.exerciseHeader}>
         <div>
@@ -226,9 +269,11 @@ export function GymActiveExerciseCard({
 
               {isFocused && !isCardio && (
                 <div className={styles.quickSetTools}>
-                  <button type="button" onClick={() => onAdjustWeight(exercise.id, set.id, -weightStep)}>−{weightStep}</button>
-                  <button type="button" disabled={!hasPrevious} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)}>Previous</button>
-                  <button type="button" onClick={() => onAdjustWeight(exercise.id, set.id, weightStep)}>+{weightStep}</button>
+                  <HoldButton label={`−${formatStep(smallStep)}`} ariaLabel={`Decrease ${exercise.name} set ${setIndex + 1} weight by ${formatStep(smallStep)}`} onStep={() => onAdjustWeight(exercise.id, set.id, -smallStep)} />
+                  <HoldButton label={`−${formatStep(weightStep)}`} ariaLabel={`Decrease ${exercise.name} set ${setIndex + 1} weight by ${formatStep(weightStep)}`} onStep={() => onAdjustWeight(exercise.id, set.id, -weightStep)} />
+                  <button type="button" className="gym-quick-previous" disabled={!hasPrevious} onClick={() => onFillPrevious(exercise.id, set.id, setIndex)}>{previous ? `${previousSetDisplayLabel(previous)} →` : "Previous"}</button>
+                  <HoldButton label={`+${formatStep(weightStep)}`} ariaLabel={`Increase ${exercise.name} set ${setIndex + 1} weight by ${formatStep(weightStep)}`} onStep={() => onAdjustWeight(exercise.id, set.id, weightStep)} />
+                  <HoldButton label={`+${formatStep(smallStep)}`} ariaLabel={`Increase ${exercise.name} set ${setIndex + 1} weight by ${formatStep(smallStep)}`} onStep={() => onAdjustWeight(exercise.id, set.id, smallStep)} />
                   <button type="button" onClick={() => onOpenPlate(exercise.id, set.id)}><Calculator size={14} />Plates</button>
                 </div>
               )}

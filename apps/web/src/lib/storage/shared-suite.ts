@@ -107,6 +107,31 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
   return null;
 }
 
+/** Profile-scoped offline queue key shared by the suite hook and XP posters. */
+export const SUITE_QUEUE_STORAGE_KEY = "lifeos.shared-suite.queue.v1";
+
+export function readSuiteQueue(
+  storage: Pick<Storage, "getItem">,
+): SuiteOperation[] {
+  try {
+    const parsed = JSON.parse(storage.getItem(SUITE_QUEUE_STORAGE_KEY) ?? "[]") as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(parseSuiteOperation).filter((op): op is SuiteOperation => op !== null);
+  } catch {
+    return [];
+  }
+}
+
+export function writeSuiteQueue(
+  storage: Pick<Storage, "setItem" | "removeItem">,
+  ops: SuiteOperation[],
+): void {
+  try {
+    if (ops.length) storage.setItem(SUITE_QUEUE_STORAGE_KEY, JSON.stringify(ops));
+    else storage.removeItem(SUITE_QUEUE_STORAGE_KEY);
+  } catch { /* The in-memory queue still drives this session. */ }
+}
+
 function opTime(op: SuiteOperation, now: string): string {
   if (op.at !== undefined) return new Date(op.at).toISOString();
   if (op.kind === "post-xp" && op.event.at) return op.event.at;

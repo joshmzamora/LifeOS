@@ -99,7 +99,7 @@ describe("instant navigation and compact shared layout", () => {
 
     expect(app).toContain("const activeViewRef = useRef(activeView)");
     expect(app).toContain("const previousView = activeViewRef.current;");
-    expect(app).toContain("}, [navigate]);");
+    expect(app).toContain("}, [navigate, profileId]);");
     expect(views).toContain("const WeekView = memo(dynamic(");
     expect(views).toContain("const UpcomingView = memo(UpcomingViewComponent)");
     expect(views).toContain("const TodoWorkspace = memo(");

@@ -1,6 +1,6 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-12-01. This is an orientation document, not a substitute for reading current source code.
+Updated 2026-12-10. This is an orientation document, not a substitute for reading current source code.
 
 ## First five minutes
 
@@ -12,19 +12,19 @@ Updated 2026-12-01. This is an orientation document, not a substitute for readin
 
 ## Product in one paragraph
 
-LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. The primary navigation prioritizes Upcoming, To Do, Dining, and More. My Calendar remains accessible from Upcoming; Gym, campus hours, Roommates, and Settings remain accessible from More. Deterministic domain commands and the scheduler own actual commitments. Personalized profile data must remain isolated by profile/workspace, **except the user-explicit original Josh To Do shared-list mode** which uses one predictable Cloudflare Durable Object without login. Never carry that exception over to Calendar or other profiles; do not hardcode personal information into shared UI.
+LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. The primary navigation prioritizes Upcoming, To Do, Dining, and More. My Calendar remains accessible from Upcoming; Gym, campus hours, Roommates, and Settings remain accessible from More. Deterministic domain commands and the scheduler own actual commitments. Personalized profile data must remain isolated by profile/workspace, **except two user-explicit shared modes**: Josh's original shared To Do list, and the shared suite board (all three profiles, suite chores + XP summaries only) — both use one predictable Cloudflare Durable Object without login. Never carry either exception over to Calendar, Gym details, or other profiles' To Do; do not hardcode personal information into shared UI. Joel and Arav run the restricted basic shell (Calendar discovery-only, Gym, Chores, Dining) owned by `lib/personalization/profile-access.ts`.
 
 ## Guardrails that must survive future edits
 
 Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons behind it are in `docs/DECISIONS.md`. The rules most often broken by accident:
 
 - **Phone presentation** is the Liquid Glass material in `glass.css`, phone media query only (`docs/LIQUID_GLASS.md`). Blur is only for floating chrome. Write unprefixed `backdrop-filter` only.
-- **Dock:** Upcoming, To Do, Dining, More. The floating + exists only on Calendar and Upcoming.
+- **Dock:** Upcoming, To Do, Dining, More. The floating + exists only on Calendar and Upcoming. Joel/Arav basic dock is Calendar, Gym, Chores, Dining plus the discreet profile avatar; no floating + for basic profiles.
 - **To Do:** the default is a rich-text document in the private workspace. File → Open task lists opens the scheduled lists with their flat phone picker. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
 - **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-ownership-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the launch splash, regenerate the iOS launch images with `apps/web/scripts/generate-launch-images.mjs`.
 - **Notifications** stay removed.
-- **Josh's shared To Do** is intentionally unauthenticated. Never extend that to other data or profiles.
+- **Shared exceptions stay narrow:** Josh's shared To Do and the all-profile shared suite are intentionally unauthenticated (honor system). Never extend either to Calendar, Gym details, or other profiles' To Do.
 - **Retired surfaces** (Today, Inbox, Plan Day, Notes, Coordinator, browser bridge, UTD popup, rest timers) stay retired unless Josh explicitly brings one back.
 - **Delivery:** `main` is canonical. Run applicable validation locally; GitHub Actions is not used. Cloudflare Workers Builds deploys `main`. Never manually deploy without a request. Never claim checks you didn't run.
 - **Scope:** edit existing owners, avoid unrelated refactors and chains of micro-commits. Autonomous runs work only from `agent-ready` issues (`docs/AGENT_COORDINATION.md`).
@@ -38,6 +38,9 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 | Change | Source owner | Further reading |
 | --- | --- | --- |
 | App shell, mobile bottom navigation, + | `components/lifeos-app.tsx`, `lifeos-navigation-shell.tsx`, `navigation.tsx`, `lib/hooks/use-app-navigation.ts` | `docs/CURRENT_PRODUCT_CONTRACT.md` |
+| Basic profiles (Joel/Arav restricted shell) | `lib/personalization/profile-access.ts`, `components/navigation.tsx`, `lifeos-app.tsx`, `lifeos-workspace-views.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Navigation |
+| Shared suite (rotation chores, XP, gamification) | `components/suite-chores-board.tsx`, `lib/hooks/use-shared-suite.ts`, `lib/suite/`, `lib/storage/shared-suite.ts`, `worker/lifeos-user-with-shared-suite.ts` | `docs/RUNTIME_DATA_FLOW.md` Shared suite |
+| Gym RCW templates, weight stepper, suite XP posting | `lib/gym/rec-center-west-program.ts`, `lib/suite/post-xp.ts`, `components/gym-home-view.tsx`, `gym-active-exercise-card.tsx`, `gym-surface.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Gym |
 | Week / Upcoming Calendar | `components/week-view.tsx`, `upcoming-view.tsx`, `lib/planning/` | `docs/RUNTIME_DATA_FLOW.md` |
 | To Do | `components/simple-todo-*.tsx`, `todo-task-composer.tsx`, `lib/todos/`, `lib/hooks/use-shared-todos.ts` | `/AGENTS.md` To Do section |
 | UTD Dining / hours / gym | `components/utd-*.tsx`, `lib/integrations/utd/` | `lib/integrations/utd/README.md` |

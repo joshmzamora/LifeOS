@@ -3009,7 +3009,8 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_swipeHint { justify-content: center; overflow: hidden; color: color-mix(in srgb, var(--ink) 58%, transparent) !important; font-size: 12px !important; text-overflow: ellipsis; white-space: nowrap; }
 
 .gym-surface_exerciseStack { width: 100%; max-width: 680px; display: grid; gap: 10px; margin: 0 auto; }
-.gym-surface_exerciseCard { position: relative; transition: box-shadow 160ms ease, opacity 160ms ease; }
+.gym-surface_exerciseCard { position: relative; transition: transform 240ms ease, box-shadow 160ms ease, opacity 160ms ease; }
+.gym-surface_exerciseCard[data-focused="true"] { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,.14); }
 .gym-surface_exerciseCard[data-superset="true"] { border-left: 3px solid color-mix(in srgb,var(--green) 72%,white); }
 .gym-surface_supersetTag { min-height: 25px; display: flex; align-items: center; gap: 5px; padding: 5px 11px 0; color: var(--green); font-size: 12px; font-weight: 760; }
 
@@ -3049,10 +3050,13 @@ html[data-lifeos-keyboard="true"] .gym-surface_bottomTabs { opacity: 0; pointer-
 .gym-surface_setRow input:focus { border-color: color-mix(in srgb,var(--green) 42%,color-mix(in srgb, var(--ink) 14%, transparent)); background: var(--surface); box-shadow: 0 0 0 2px color-mix(in srgb,var(--green) 7%,transparent); }
 .gym-surface_completeSet { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--lifeos-panel-border); border-radius: 11px; background: var(--lifeos-segment-background); color: var(--ink-soft); }
 .gym-surface_completeSet[data-complete="true"] { border-color: var(--green); background: var(--green); color: white; }
+.gym-surface_completeSet[data-complete="true"] svg { animation: gym-check-pop 220ms ease-out; }
+@keyframes gym-check-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
 
-.gym-surface_quickSetTools { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 4px; padding: 4px 0 2px; }
+.gym-surface_quickSetTools { position: relative; z-index: 2; display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 4px; padding: 4px 0 2px; }
 .gym-surface_quickSetTools button { min-width: 0; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border: 0; border-radius: 9px; background: var(--paper); color: var(--green); font-size: 12px; font-weight: 730; }
 .gym-surface_quickSetTools button:nth-child(2) { color: var(--ink-soft); }
+.gym-surface_quickSetTools .gym-quick-previous { color: var(--ink-soft); }
 
 .gym-surface_addSet { width: calc(100% - 16px); min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 5px; margin: 0 8px 4px; border: 0; border-radius: 10px; background: var(--surface); color: var(--ink); font-size: 12px; font-weight: 720; }
 .gym-surface_exerciseNotes { margin: 0 8px 8px; border-top: 1px solid var(--lifeos-panel-border); }
@@ -6881,6 +6885,34 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .gym-home-program-link { min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 13px; border: 0; border-top: 1px solid var(--lifeos-panel-border); background: color-mix(in srgb, var(--green) 4%, var(--lifeos-panel-raised)); color: var(--green); text-align: left; }
 .gym-home-program-link > span { min-width: 0; flex: 1; display: grid; gap: 3px; color: var(--ink); font-size: 13px; font-weight: 720; }
 .gym-home-program-link small { color: var(--ink-soft); font-size: 12px; font-weight: 450; }
+.gym-rcw-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--lifeos-panel-border); border-radius: var(--lifeos-panel-radius); background: var(--lifeos-panel-raised); }
+.gym-rcw-head h3 { margin: 0; color: var(--ink); font-size: 17px; font-weight: 750; }
+.gym-rcw-head p { margin: 2px 0 0; color: var(--ink-soft); font-size: 12px; }
+.gym-rcw-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.gym-rcw-chips li { padding: 4px 9px; border-radius: 999px; border: 1px solid var(--lifeos-panel-border); color: var(--ink-soft); font-size: 11px; font-weight: 680; }
+.gym-rcw-routines { display: grid; gap: 6px; }
+.gym-rcw-routine { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; }
+.gym-rcw-routine > span { min-width: 0; display: grid; gap: 1px; }
+.gym-rcw-routine strong { color: var(--ink); font-size: 14px; font-weight: 700; }
+.gym-rcw-routine small { color: var(--ink-soft); font-size: 12px; }
+.gym-rcw-copy { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 44px; min-height: 44px; padding: 0 13px; border: 0; border-radius: 999px; background: var(--green); color: var(--surface); font: inherit; font-size: 13px; font-weight: 720; cursor: pointer; flex: none; }
+.gym-xp-toast { position: fixed; left: 50%; bottom: calc(88px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; background: var(--green); color: var(--surface); font-size: 14px; font-weight: 800; box-shadow: 0 10px 24px rgba(0,0,0,.18); animation: gym-xp-in 220ms ease-out; pointer-events: none; }
+@keyframes gym-xp-in { from { opacity: 0; transform: translateX(-50%) translateY(8px) scale(.94); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+.gym-xp-confetti { position: relative; width: 0; height: 0; }
+.gym-xp-confetti i { position: absolute; left: 0; top: 0; width: 6px; height: 10px; border-radius: 2px; background: var(--surface); opacity: 0; animation: gym-confetti 900ms ease-out forwards; }
+.gym-xp-confetti i:nth-child(1) { --dx: -34px; --dy: -30px; --r: -120deg; }
+.gym-xp-confetti i:nth-child(2) { --dx: -16px; --dy: -42px; --r: 80deg; animation-delay: 40ms; }
+.gym-xp-confetti i:nth-child(3) { --dx: 2px; --dy: -48px; --r: 200deg; animation-delay: 80ms; }
+.gym-xp-confetti i:nth-child(4) { --dx: 20px; --dy: -40px; --r: -70deg; animation-delay: 120ms; }
+.gym-xp-confetti i:nth-child(5) { --dx: 36px; --dy: -26px; --r: 140deg; animation-delay: 160ms; }
+.gym-xp-confetti i:nth-child(6) { --dx: -26px; --dy: -18px; --r: 300deg; animation-delay: 200ms; }
+@keyframes gym-confetti { 0% { opacity: 0; transform: translate(0,0) rotate(0deg); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, -28px)) rotate(var(--r, 120deg)); } }
+@media (prefers-reduced-motion: reduce) {
+  .gym-surface_exerciseCard[data-focused="true"] { transform: none; }
+  .gym-surface_completeSet[data-complete="true"] svg { animation: none; }
+  .gym-xp-toast { animation: none; }
+  .gym-xp-confetti i { display: none; }
+}
 .gym-history-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .gym-history-heading h2 { margin: 0; color: var(--ink); font-size: 18px; font-weight: 750; }
 .gym-history-heading span { color: var(--ink-soft); font-size: 12px; }
