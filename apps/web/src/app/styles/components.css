@@ -5687,16 +5687,16 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 /* Discreet profile-switch avatar for the Joel/Arav basic dock. */
 .lifeos-profile-avatar-dot {
-  display: grid;
+  display: inline-grid;
   place-items: center;
-  width: 28px;
+  min-width: 36px;
   height: 28px;
-  border-radius: 50%;
-  background: var(--surface-raised);
+  padding-inline: 5px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--green) 12%, var(--surface-raised));
   color: var(--ink);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 720;
-  flex: none;
 }
 
 .lifeos-profile-avatar-item {
@@ -6943,10 +6943,6 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 
 /* ===== shared suite board (rotation chores, XP, badges, quests) ===== */
 .suite-board { position: relative; display: grid; gap: 16px; margin-bottom: 22px; }
-.suite-board-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.suite-board-header h2 { margin: 0; color: var(--ink); font-size: 20px; font-weight: 750; }
-.suite-board-header p { margin: 4px 0 0; color: var(--ink-soft); font-size: 13px; line-height: 1.4; }
-.suite-sync-status { flex: none; color: var(--ink-soft); font-size: 12px; font-weight: 640; padding-top: 4px; }
 .suite-section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .suite-section-title h3 { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--ink); font-size: 15px; font-weight: 720; }
 .suite-section-title > span { color: var(--ink-soft); font-size: 12px; font-weight: 640; }
@@ -6981,6 +6977,28 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
 .suite-quest-reward, .suite-quest-claimed { display: inline-flex; align-items: center; gap: 4px; flex: none; color: var(--ink-soft); font-size: 12px; font-weight: 700; }
 .suite-quest-claimed { color: var(--green); }
 .suite-section { display: grid; gap: 8px; }
+.suite-personal {
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid color-mix(in srgb, var(--green) 30%, var(--line));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--green) 5%, var(--surface));
+}
+.suite-personal .suite-section-title { margin-bottom: 4px; }
+.suite-personal .suite-section-title h3 { font-size: 18px; }
+.suite-personal p { margin: 0; color: var(--ink-soft); }
+@media (min-width: 1025px) {
+  .suite-board { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .suite-personal, .suite-skeleton, .suite-gain-toast { grid-column: 1 / -1; }
+  .suite-personal .suite-instances { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mobile-profiles-surface_list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lifeos-profile-appearance { width: min(100%, 940px); margin: 28px auto 0; }
+  .lifeos-profile-appearance-options { width: min(100%, 380px); }
+}
+@media (max-width: 480px) {
+  .suite-instances .suite-instance { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .suite-instance-copy { grid-column: 1 / -1; }
+  .suite-instance-reassign select { width: 100%; }
+}
 .suite-instances { display: grid; gap: 6px; }
 .suite-instance { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 10px; border: 1px solid var(--lifeos-panel-border); border-radius: 12px; background: var(--lifeos-panel-raised); }
 .suite-instance[data-done="true"] { opacity: .66; }

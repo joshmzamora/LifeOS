@@ -1,21 +1,11 @@
-/**
- * Restricted ("basic") shell rules for the Joel and Arav profiles.
- *
- * Joel and Arav get exactly four destinations — Calendar (Upcoming only),
- * Gym, Chores and Dining — while Josh keeps the full shell. This module is
- * the single pure owner of that policy: navigation tabs, route guards and
- * view gating all consult it instead of re-checking profile ids. It never
- * touches browser storage at module scope; callers pass a storage adapter
- * or use the guarded browser helper below.
- */
 import type { AppView, UtdSection } from "@/components/navigation";
 import { resolvePersonalProfile } from "./personal-profile";
 
-export const BASIC_PROFILE_IDS = ["joel", "arav"] as const;
+export const BASIC_PROFILE_IDS = ["josh", "joel", "arav"] as const;
 export type BasicProfileId = (typeof BASIC_PROFILE_IDS)[number];
 
 export function isBasicProfile(profileId: string | null | undefined): profileId is BasicProfileId {
-  return profileId === "joel" || profileId === "arav";
+  return profileId === "josh" || profileId === "joel" || profileId === "arav";
 }
 
 export const BASIC_ALLOWED_VIEWS: readonly AppView[] = ["upcoming", "utd", "roommates"];

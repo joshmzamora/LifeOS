@@ -127,7 +127,7 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
         <div className="suite-instance-copy">
           <strong>{instance.title}</strong>
           <small>
-            {personLabel(instance.assignee)} · {dueLabelFor(instance)} · +{instance.xp} XP
+            {dueLabelFor(instance)} · +{instance.xp} XP
           </small>
           {doneLabel && <small className="suite-instance-done-label"><Check size={13} aria-hidden="true" /> {doneLabel}</small>}
         </div>
@@ -157,18 +157,11 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
     );
   }
 
+  const yourWeek = weekly.filter((instance) => instance.assignee === actor);
   const loading = !ready && snapshot.instances.length === 0;
 
   return (
     <section className="suite-board" aria-label="Suite chores and XP">
-      <header className="suite-board-header">
-        <div>
-          <h2>Suite chores</h2>
-          <p>Shared rotation for Josh, Joel and Arav. Whoever finishes a chore earns its XP.</p>
-        </div>
-        <span className="suite-sync-status" role="status">{status}</span>
-      </header>
-
       {xpFloat && (
         <span key={xpFloat.key} className="suite-xp-float" aria-hidden="true">+{xpFloat.amount} XP</span>
       )}
@@ -185,6 +178,20 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
         </div>
       ) : (
         <>
+          <section className="suite-section suite-personal" aria-label="Yours this week">
+            <div className="suite-section-title"><h3>Yours this week</h3><span role="status">{status}</span></div>
+            {yourWeek.length ? <ul className="suite-instances">{yourWeek.map(renderInstance)}</ul>
+              : <p>No chores assigned to you this week.</p>}
+          </section>
+          <div className="suite-section">
+            <div className="suite-section-title"><h3>Suite this week</h3><span>{weekly.filter((instance) => instance.completedBy).length}/{weekly.length} done</span></div>
+            <ul className="suite-instances">{weekly.map(renderInstance)}</ul>
+          </div>
+
+          <div className="suite-section">
+            <div className="suite-section-title"><h3>Suite this month</h3><span>{monthly.filter((instance) => instance.completedBy).length}/{monthly.length} done</span></div>
+            <ul className="suite-instances">{monthly.map(renderInstance)}</ul>
+          </div>
           <div className="lifeos-panel suite-leaderboard">
             <div className="suite-section-title">
               <h3><Trophy size={16} aria-hidden="true" /> Leaderboard</h3>
@@ -254,15 +261,6 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
             </ul>
           </div>
 
-          <div className="suite-section">
-            <div className="suite-section-title"><h3>This week</h3><span>{weekly.filter((instance) => instance.completedBy).length}/{weekly.length} done</span></div>
-            <ul className="suite-instances">{weekly.map(renderInstance)}</ul>
-          </div>
-
-          <div className="suite-section">
-            <div className="suite-section-title"><h3>This month</h3><span>{monthly.filter((instance) => instance.completedBy).length}/{monthly.length} done</span></div>
-            <ul className="suite-instances">{monthly.map(renderInstance)}</ul>
-          </div>
         </>
       )}
     </section>

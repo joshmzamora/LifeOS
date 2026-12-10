@@ -30,7 +30,7 @@ const ITEMS: NavItem[] = [
   { id: "more", label: "More", icon: LayoutGrid },
 ];
 
-/** Joel/Arav basic shell: Calendar (Upcoming only), Gym, Chores, Dining. */
+/** Shared suite shell: Calendar (Upcoming only), Gym, Chores, Dining. */
 const BASIC_ITEMS: NavItem[] = [
   { id: "upcoming", label: "Calendar", icon: CalendarDays },
   { id: "utd", label: "Gym", icon: Dumbbell, utdSection: "gym" },
@@ -42,10 +42,10 @@ interface NavigationProps {
   activeView: AppView;
   onChange(view: AppView): void;
   onUtdShortcut?(section: UtdSection): void;
-  /** Basic (Joel/Arav) dock variant; see lib/personalization/profile-access.ts. */
+  /** Shared suite dock variant; see lib/personalization/profile-access.ts. */
   basic?: boolean;
-  /** Initial shown on the discreet profile-switch avatar (basic only). */
-  profileInitial?: string | null;
+  /** Name shown on the profile switcher (basic only). */
+  profileName?: string | null;
   onOpenProfiles?(): void;
 }
 
@@ -55,7 +55,7 @@ function scrollWorkspaceToTop() {
   window.scrollTo({ top: 0, behavior });
 }
 
-export function Navigation({ activeView, onChange, onUtdShortcut, basic = false, profileInitial = null, onOpenProfiles }: NavigationProps) {
+export function Navigation({ activeView, onChange, onUtdShortcut, basic = false, profileName = null, onOpenProfiles }: NavigationProps) {
   const items = basic ? BASIC_ITEMS : ITEMS;
   const start = useRef<{ x: number; y: number; pointerId: number; view: AppView | null } | null>(null);
   const suppressClick = useRef(false);
@@ -193,12 +193,12 @@ export function Navigation({ activeView, onChange, onUtdShortcut, basic = false,
           </button>
         );
       })}
-      {basic && profileInitial && (
+      {basic && profileName && (
         <button type="button" className={styles.item + " nav-item lifeos-profile-avatar-item"}
-          aria-label="Switch profile" title="Switch profile"
+          aria-label={`Switch profile, current profile ${profileName}`} title="Switch profile"
           onClick={() => onOpenProfiles?.()}>
-          <span className="lifeos-profile-avatar-dot" aria-hidden="true">{profileInitial}</span>
-          <span className={styles.label}>Profile</span>
+          <span className="lifeos-profile-avatar-dot" aria-hidden="true">{profileName}</span>
+          <span className={styles.label}>Switch profile</span>
         </button>
       )}
     </nav>
