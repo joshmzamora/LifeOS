@@ -1,0 +1,208 @@
+/**
+ * Validated shared-suite operation format and deterministic projection.
+ *
+ * The suite board is truly shared across Josh, Joel and Arav through one
+ * Durable Object (see worker/lifeos-user-with-shared-suite.ts). Clients
+ * queue the same idempotent operations the server applies, so offline
+ * edits paint immediately and reconcile to the authoritative snapshot.
+ * XP lives in the suite ledger: completing a chore instance awards its
+ * template XP to the completer exactly once per completion, and gym
+ * finishes post XP events by workout id so retries cannot double-pay.
+ */
+import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "./workspace-identity";
+import {
+  SUITE_EPOCH_MONDAY,
+  isSuitePersonId,
+  type SuiteInstance,
+  type SuitePersonId,
+} from "@/lib/suite/suite-model";
+
+export const SUITE_WORKSPACE = "lifeos-shared-suite-v1";
+export const SUITE_PROFILE_HEADER = "x-lifeos-profile";
+
+export type XpEventKind = "chore" | "gym" | "quest" | "gym-reversal" | "chore-reversal";
+
+export interface XpEvent {
+  /** Idempotency key; a second event with the same id never pays twice. */
+  id: string;
+  actor: SuitePersonId;
+  kind: XpEventKind;
+  /** Chore instance id, workout id, or quest key the XP came from. */
+  refId: string;
+  templateId?: string;
+  xp: number;
+  at: string;
+  rcw?: boolean;
+  pr?: boolean;
+}
+
+export interface SuiteSnapshot {
+  revision: number;
+  epochMonday: string;
+  instances: SuiteInstance[];
+  xpEvents: XpEvent[];
+}
+
+export interface SuiteState {
+  instances: SuiteInstance[];
+  xpEvents: XpEvent[];
+}
+
+export type SuiteOperation =
+  | { id: string; kind: "complete-instance"; instanceId: string; actor: SuitePersonId; at?: number }
+  | { id: string; kind: "uncomplete-instance"; instanceId: string; actor: SuitePersonId; at?: number }
+  | { id: string; kind: "reassign-instance"; instanceId: string; assignee: SuitePersonId; at?: number }
+  | { id: string; kind: "post-xp"; event: Omit<XpEvent, "at"> & { at?: string }; at?: number };
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
+
+/** A suite operation before id/timestamp assignment by the sync hook. */
+export type SuiteOperationDraft = DistributiveOmit<SuiteOperation, "id" | "at"> & { id?: string };
+
+const ID_PATTERN = /^[\w:-]{1,200}$/;
+
+function validId(value: unknown): value is string {
+  return typeof value === "string" && ID_PATTERN.test(value);
+}
+
+function parseXpEvent(value: unknown): Omit<XpEvent, "at"> & { at?: string } | null {
+  if (!value || typeof value !== "object") return null;
+  const event = value as Partial<XpEvent>;
+  if (!validId(event.id) || !isSuitePersonId(event.actor) || !validId(event.refId)) return null;
+  if (event.kind !== "chore" && event.kind !== "gym" && event.kind !== "quest"
+    && event.kind !== "gym-reversal" && event.kind !== "chore-reversal") return null;
+  if (typeof event.xp !== "number" || !Number.isInteger(event.xp) || event.xp === 0 || Math.abs(event.xp) > 500) return null;
+  if (event.templateId !== undefined && !validId(event.templateId)) return null;
+  if (event.at !== undefined && (typeof event.at !== "string" || !Number.isFinite(Date.parse(event.at)))) return null;
+  return {
+    id: event.id,
+    actor: event.actor,
+    kind: event.kind,
+    refId: event.refId,
+    ...(event.templateId ? { templateId: event.templateId } : {}),
+    xp: event.xp,
+    ...(event.at ? { at: event.at } : {}),
+    ...(event.rcw === true ? { rcw: true } : {}),
+    ...(event.pr === true ? { pr: true } : {}),
+  };
+}
+
+export function parseSuiteOperation(value: unknown): SuiteOperation | null {
+  if (!value || typeof value !== "object") return null;
+  const op = value as Record<string, unknown>;
+  if (!validId(op.id)) return null;
+  const at = typeof op.at === "number" && Number.isFinite(op.at) && op.at > 0 ? op.at : undefined;
+  if (op.kind === "complete-instance" || op.kind === "uncomplete-instance") {
+    if (!validId(op.instanceId) || !isSuitePersonId(op.actor)) return null;
+    return { id: op.id, kind: op.kind, instanceId: op.instanceId, actor: op.actor, at };
+  }
+  if (op.kind === "reassign-instance") {
+    if (!validId(op.instanceId) || !isSuitePersonId(op.assignee)) return null;
+    return { id: op.id, kind: "reassign-instance", instanceId: op.instanceId, assignee: op.assignee, at };
+  }
+  if (op.kind === "post-xp") {
+    const event = parseXpEvent(op.event);
+    return event ? { id: op.id, kind: "post-xp", event, at } : null;
+  }
+  return null;
+}
+
+function opTime(op: SuiteOperation, now: string): string {
+  if (op.at !== undefined) return new Date(op.at).toISOString();
+  if (op.kind === "post-xp" && op.event.at) return op.event.at;
+  return now;
+}
+
+/**
+ * Apply one operation to suite state. Pure: the same operation applied to
+ * the same state always yields the same result, which is what makes the
+ * client optimistic queue and the server authoritative copy converge.
+ */
+export function projectSuite(state: SuiteState, op: SuiteOperation, now: string): SuiteState {
+  if (op.kind === "post-xp") {
+    if (state.xpEvents.some((event) => event.id === op.event.id)) return state;
+    return { ...state, xpEvents: [...state.xpEvents, { ...op.event, at: opTime(op, now) }] };
+  }
+  const index = state.instances.findIndex((instance) => instance.id === op.instanceId);
+  if (index < 0) return state;
+  const instance = state.instances[index];
+  if (op.kind === "reassign-instance") {
+    if (instance.assignee === op.assignee) return state;
+    const instances = [...state.instances];
+    instances[index] = { ...instance, assignee: op.assignee };
+    return { ...state, instances };
+  }
+  if (op.kind === "complete-instance") {
+    if (instance.completedBy) return state;
+    const at = opTime(op, now);
+    const instances = [...state.instances];
+    instances[index] = { ...instance, completedBy: op.actor, completedAt: at };
+    const event: XpEvent = {
+      id: `xp:chore:${instance.id}:${at}`,
+      actor: op.actor,
+      kind: "chore",
+      refId: instance.id,
+      templateId: instance.templateId,
+      xp: instance.xp,
+      at,
+    };
+    if (state.xpEvents.some((entry) => entry.id === event.id)) return { ...state, instances };
+    return { instances, xpEvents: [...state.xpEvents, event] };
+  }
+  const completer = instance.completedBy;
+  if (!completer || !instance.completedAt) return state;
+  const at = opTime(op, now);
+  const instances = [...state.instances];
+  instances[index] = { ...instance, completedBy: null, completedAt: null };
+  const event: XpEvent = {
+    id: `xp:chore-reversal:${instance.id}:${instance.completedAt}`,
+    actor: completer,
+    kind: "chore-reversal",
+    refId: instance.id,
+    templateId: instance.templateId,
+    xp: -instance.xp,
+    at,
+  };
+  if (state.xpEvents.some((entry) => entry.id === event.id)) return { ...state, instances };
+  return { instances, xpEvents: [...state.xpEvents, event] };
+}
+
+export function emptySuiteSnapshot(): SuiteSnapshot {
+  return { revision: 0, epochMonday: SUITE_EPOCH_MONDAY, instances: [], xpEvents: [] };
+}
+
+export function parseSuiteSnapshot(value: unknown): SuiteSnapshot | null {
+  if (!value || typeof value !== "object") return null;
+  const snapshot = value as Partial<SuiteSnapshot>;
+  if (!Number.isSafeInteger(snapshot.revision) || (snapshot.revision as number) < 0) return null;
+  if (!Array.isArray(snapshot.instances) || !Array.isArray(snapshot.xpEvents)) return null;
+  if (snapshot.epochMonday !== undefined && typeof snapshot.epochMonday !== "string") return null;
+  return {
+    revision: snapshot.revision as number,
+    epochMonday: snapshot.epochMonday ?? SUITE_EPOCH_MONDAY,
+    instances: snapshot.instances as SuiteInstance[],
+    xpEvents: snapshot.xpEvents as XpEvent[],
+  };
+}
+
+export function sameSuiteSnapshot(previous: SuiteSnapshot, incoming: SuiteSnapshot): boolean {
+  return previous.revision === incoming.revision
+    && previous.epochMonday === incoming.epochMonday
+    && JSON.stringify(previous.instances) === JSON.stringify(incoming.instances)
+    && JSON.stringify(previous.xpEvents) === JSON.stringify(incoming.xpEvents);
+}
+
+/** All three suite profiles share one workspace; `none` is rejected. */
+export function suiteWorkspaceForProfile(profileId: string | null | undefined): string | null {
+  return isSuitePersonId(profileId) ? SUITE_WORKSPACE : null;
+}
+
+/** Browser workspace travels only as proof of a live client; routing is fixed. */
+export function suiteRoute(request: Request, live = false): { workspaceId: string } | null {
+  const url = new URL(request.url);
+  const source = live ? url.searchParams.get("workspace") : request.headers.get(WORKSPACE_HEADER);
+  const profile = live ? url.searchParams.get("profile") : request.headers.get(SUITE_PROFILE_HEADER);
+  if (!source || !WORKSPACE_ID_PATTERN.test(source)) return null;
+  const workspaceId = suiteWorkspaceForProfile(profile);
+  return workspaceId ? { workspaceId } : null;
+}

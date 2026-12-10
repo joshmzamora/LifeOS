@@ -80,13 +80,13 @@ export function Navigation({ activeView, onChange, onUtdShortcut, basic = false,
   function choose(view: AppView, section?: UtdSection) {
     playHaptic("selection");
     // Like an iOS tab bar, tapping the tab you're already on returns to the top.
-    const onSameSection = view === "utd" && activeView === "utd" && section !== undefined && section === utdSection;
+    const onSameSection = view === "utd" && activeView === "utd" && section === utdSection;
     const onDining = view === "utd" && activeView === "utd" && section === undefined && ["", "#dining"].includes(window.location.hash);
     if ((view === activeView && view !== "utd") || onSameSection || onDining) {
       scrollWorkspaceToTop();
       return;
     }
-    if (basic) setUtdSection(section ?? utdSection);
+    if (basic && section) setUtdSection(section);
     if (view === "utd" && onUtdShortcut) onUtdShortcut(section ?? "dining");
     else onChange(view);
   }
@@ -110,7 +110,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, basic = false,
       const button = (event.target as Element).closest<HTMLButtonElement>("button[data-view]");
       const section = button?.dataset.section === "gym" || button?.dataset.section === "dining"
         ? button.dataset.section : undefined;
-      if (button?.dataset.view === origin.view && (section ?? "") === (button?.dataset.section ?? "")) {
+      if (button?.dataset.view === origin.view) {
         earlyTouchButton.current = button;
         choose(origin.view, section);
       }
@@ -163,7 +163,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, basic = false,
     <nav className={styles.nav + " primary-nav"} data-lifeos-haptic="manual"
       aria-label="Primary navigation" data-active-view={activeView}
       data-basic-nav={basic || undefined}
-      data-destination-count={items.length} data-swipe-navigation="true"
+      data-swipe-navigation="true"
       onPointerDown={onPointerDown} onPointerUp={onPointerUp}
       onPointerCancel={() => { start.current = null; }}
       onClickCapture={onClickCapture} onKeyDown={onKeyDown}>

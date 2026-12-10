@@ -20,7 +20,7 @@ function isUtdTab(value: string): value is UtdTab {
   return UTD_TABS.some((tab) => tab === value);
 }
 
-export function UtdHub({ basic = false }: { basic?: boolean } = {}) {
+export function UtdHub({ basic = false }: { basic?: boolean }) {
   const [activeTab, setActiveTab] = useState<UtdTab>("dining");
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollByTab = useRef<Record<UtdTab, number>>({

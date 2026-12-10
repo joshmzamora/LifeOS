@@ -6,6 +6,7 @@ import { CalendarRange, ChevronLeft, ListChecks, UsersRound, X } from "lucide-re
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { CalendarProfileCompare } from "@/components/calendar-profile-compare";
 import { ChoreBoard } from "@/components/chore-board";
+import { SuiteChoresBoard } from "@/components/suite-chores-board";
 import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";
 import { useLifeOSStore, type NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { loadPreferences } from "@/lib/preferences/preferences";
@@ -81,7 +82,9 @@ export function RoommatesView({ onBack, basic = false }: { onBack?: () => void; 
   }, [editingTask]);
 
   useEffect(() => {
-    if (basic && tab !== "chores") setTab("chores");
+    if (!basic || tab === "chores") return;
+    const frame = window.requestAnimationFrame(() => setTab("chores"));
+    return () => window.cancelAnimationFrame(frame);
   }, [basic, tab]);
 
   useEffect(() => {
@@ -171,6 +174,7 @@ export function RoommatesView({ onBack, basic = false }: { onBack?: () => void; 
 
       {tab === "chores" ? (
         <section className={styles.content} role="tabpanel">
+          <SuiteChoresBoard />
           {store.loading && store.data.tasks.length === 0 ? (
             <p className="lifeos-load-state" role="status">Loading chores…</p>
           ) : store.error && store.data.tasks.length === 0 ? (

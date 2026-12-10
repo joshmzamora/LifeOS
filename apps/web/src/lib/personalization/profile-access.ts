@@ -18,7 +18,6 @@ export function isBasicProfile(profileId: string | null | undefined): profileId 
   return profileId === "joel" || profileId === "arav";
 }
 
-/** Views basic profiles may open directly; everything else redirects. */
 export const BASIC_ALLOWED_VIEWS: readonly AppView[] = ["upcoming", "utd", "roommates"];
 
 export interface RestrictedRoute {
@@ -52,7 +51,6 @@ export function isViewAllowedForProfile(
   return resolved.view === view && resolved.utdSection === utdSection;
 }
 
-/** Active profile id from an explicit storage adapter; defaults to Josh. */
 export function activeProfileId(
   storage?: Pick<Storage, "getItem">,
 ): string {

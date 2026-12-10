@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  BASIC_ALLOWED_VIEWS,
   activeProfileId,
   isBasicProfile,
   isViewAllowedForProfile,
@@ -19,7 +18,9 @@ describe("profile-access restricted shell", () => {
     expect(isBasicProfile("none")).toBe(false);
     expect(isBasicProfile(null)).toBe(false);
     expect(isBasicProfile(undefined)).toBe(false);
-    expect(BASIC_ALLOWED_VIEWS).toEqual(["upcoming", "utd", "roommates"]);
+    expect(isViewAllowedForProfile("joel", "upcoming")).toBe(true);
+    expect(isViewAllowedForProfile("joel", "utd", "dining")).toBe(true);
+    expect(isViewAllowedForProfile("joel", "roommates")).toBe(true);
   });
 
   it("leaves Josh routes untouched, including Week, To Do and Hours", () => {

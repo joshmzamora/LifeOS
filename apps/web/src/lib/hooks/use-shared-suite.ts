@@ -1,0 +1,257 @@
+"use client";
+
+/**
+ * Live shared suite (chores board + XP ledger) with an optimistic local
+ * queue, a profile-scoped snapshot cache, WebSocket updates and 60-second
+ * reconciliation — the same invariants as use-shared-todos. Browser
+ * storage resolves lazily so server prerendering never touches it. The
+ * signed-in profile is fixed for the mounted app (profile switches
+ * reload), so the hook keeps one scope for its whole lifetime.
+ */
+import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  SUITE_PROFILE_HEADER,
+  SUITE_WORKSPACE,
+  emptySuiteSnapshot,
+  parseSuiteOperation,
+  parseSuiteSnapshot,
+  projectSuite,
+  sameSuiteSnapshot,
+  type SuiteOperation,
+  type SuiteOperationDraft,
+  type SuiteSnapshot,
+  type XpEvent,
+} from "@/lib/storage/shared-suite";
+import { connectSharedSuite } from "@/lib/storage/shared-suite-live";
+import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { isSuitePersonId } from "@/lib/suite/suite-model";
+
+const QUEUE_KEY = "lifeos.shared-suite.queue.v1";
+const CACHE_KEY = "lifeos.shared-suite.snapshot.v1";
+
+interface SuiteScope {
+  workspaceId: string;
+  profileId: string;
+  active: boolean;
+}
+
+function activeSuiteScope(storage: Storage): SuiteScope {
+  const profileId = resolvePersonalProfile(storage)?.id ?? "none";
+  return { workspaceId: getWorkspaceId(), profileId, active: isSuitePersonId(profileId) };
+}
+
+function readQueue(storage: Storage): SuiteOperation[] {
+  try {
+    const parsed = JSON.parse(storage.getItem(QUEUE_KEY) ?? "[]") as unknown;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map(parseSuiteOperation).filter((op): op is SuiteOperation => op !== null);
+  } catch {
+    return [];
+  }
+}
+
+function writeQueue(storage: Storage, ops: SuiteOperation[]): void {
+  try {
+    if (ops.length) storage.setItem(QUEUE_KEY, JSON.stringify(ops));
+    else storage.removeItem(QUEUE_KEY);
+  } catch { /* The in-memory queue still drives this session. */ }
+}
+
+function readCache(storage: Storage): SuiteSnapshot | null {
+  try {
+    return parseSuiteSnapshot(JSON.parse(storage.getItem(CACHE_KEY) ?? "null"));
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(storage: Storage, snapshot: SuiteSnapshot): void {
+  try { storage.setItem(CACHE_KEY, JSON.stringify(snapshot)); } catch { /* Optional cache. */ }
+}
+
+export interface SharedSuite {
+  snapshot: SuiteSnapshot;
+  status: string;
+  ready: boolean;
+  mutate(op: SuiteOperationDraft): SuiteOperation;
+  completeInstance(instanceId: string, actor: XpEvent["actor"]): void;
+  uncompleteInstance(instanceId: string, actor: XpEvent["actor"]): void;
+  reassignInstance(instanceId: string, assignee: XpEvent["actor"]): void;
+  postXp(event: Omit<XpEvent, "at"> & { at?: string }): void;
+  retry(): Promise<void>;
+}
+
+export function useSharedSuite(): SharedSuite {
+  const storageRef = useRef<Storage | null>(null);
+  const scopeRef = useRef<SuiteScope | null>(null);
+  const getStorage = useCallback(() => {
+    storageRef.current ??= profileLocalStorage();
+    return storageRef.current;
+  }, []);
+  const getScope = useCallback(() => {
+    scopeRef.current ??= activeSuiteScope(getStorage());
+    return scopeRef.current;
+  }, [getStorage]);
+  const base = useRef<SuiteSnapshot>(emptySuiteSnapshot());
+  const rendered = useRef<SuiteSnapshot>(base.current);
+  const syncing = useRef<Promise<void> | null>(null);
+  const alive = useRef(true);
+  const live = useRef(false);
+  const channel = useRef<BroadcastChannel | null>(null);
+  const [snapshot, setSnapshot] = useState<SuiteSnapshot>(base.current);
+  const [status, setStatus] = useState("Connecting…");
+  const [ready, setReady] = useState(false);
+
+  const redraw = useCallback(() => {
+    if (!alive.current) return;
+    const storage = getStorage();
+    const state = readQueue(storage).reduce(
+      (current, op) => projectSuite(current, op, new Date(op.at ?? Date.now()).toISOString()),
+      { instances: base.current.instances, xpEvents: base.current.xpEvents },
+    );
+    const next: SuiteSnapshot = { ...base.current, ...state };
+    if (!sameSuiteSnapshot(rendered.current, next)) {
+      rendered.current = next;
+      setSnapshot(next);
+    }
+  }, [getStorage]);
+
+  const sync = useCallback(async () => {
+    if (syncing.current) return syncing.current;
+    if (!alive.current) return;
+    const run = (async () => {
+      const storage = getStorage();
+      const scope = getScope();
+      if (!scope.active) {
+        if (alive.current) { setReady(true); setStatus("Suite unavailable for this profile."); }
+        return;
+      }
+      try {
+        for (;;) {
+          const queue = readQueue(storage);
+          const op = queue[0];
+          const response = await fetch("/api/shared-suite", {
+            method: op ? "POST" : "GET",
+            cache: "no-store",
+            signal: AbortSignal.timeout(8000),
+            headers: {
+              [WORKSPACE_HEADER]: scope.workspaceId,
+              [SUITE_PROFILE_HEADER]: scope.profileId,
+              "content-type": "application/json",
+            },
+            ...(op ? { body: JSON.stringify(op) } : {}),
+          });
+          if (!response.ok) throw new Error(`Sync failed (${response.status}).`);
+          const incoming = parseSuiteSnapshot(await response.json());
+          if (!incoming) throw new Error("Invalid suite response.");
+          if (incoming.revision >= base.current.revision) base.current = incoming;
+          if (op) writeQueue(storage, readQueue(storage).filter((entry) => entry.id !== op.id));
+          writeCache(storage, base.current);
+          if (alive.current) setReady(true);
+          redraw();
+          channel.current?.postMessage("changed");
+          if (!op && !readQueue(storage).length) break;
+        }
+        if (alive.current) setStatus(readQueue(storage).length ? "Saving…" : "All changes saved");
+      } catch {
+        if (alive.current) setStatus(readQueue(storage).length ? "Saved on this device · Waiting to sync" : "Offline · Showing saved suite");
+      } finally {
+        syncing.current = null;
+      }
+    })();
+    syncing.current = run;
+    return run;
+  }, [getScope, getStorage, redraw]);
+
+  const mutate = useCallback<SharedSuite["mutate"]>((draft) => {
+    const storage = getStorage();
+    const op = parseSuiteOperation({ ...draft, id: draft.id ?? crypto.randomUUID(), at: Date.now() });
+    if (!op) throw new Error("That suite change could not be saved.");
+    const queue = [...readQueue(storage), op];
+    writeQueue(storage, queue);
+    redraw();
+    setStatus("Saving…");
+    void sync();
+    return op;
+  }, [getStorage, redraw, sync]);
+
+  const completeInstance = useCallback<SharedSuite["completeInstance"]>((instanceId, actor) => {
+    mutate({ kind: "complete-instance", instanceId, actor });
+  }, [mutate]);
+  const uncompleteInstance = useCallback<SharedSuite["uncompleteInstance"]>((instanceId, actor) => {
+    mutate({ kind: "uncomplete-instance", instanceId, actor });
+  }, [mutate]);
+  const reassignInstance = useCallback<SharedSuite["reassignInstance"]>((instanceId, assignee) => {
+    mutate({ kind: "reassign-instance", instanceId, assignee });
+  }, [mutate]);
+  const postXp = useCallback<SharedSuite["postXp"]>((event) => {
+    mutate({ kind: "post-xp", event, id: `post-xp:${event.id}` });
+  }, [mutate]);
+
+  useEffect(() => {
+    alive.current = true;
+    const storage = getStorage();
+    const scope = getScope();
+    if (!scope.active) {
+      setReady(true);
+      setStatus("Suite unavailable for this profile.");
+      return () => { alive.current = false; };
+    }
+    const stopLive = connectSharedSuite((incoming) => {
+      if (incoming.revision < base.current.revision) return;
+      base.current = incoming;
+      writeCache(storage, incoming);
+      setReady(true);
+      redraw();
+      setStatus(readQueue(storage).length ? "Saving…" : "All changes saved");
+    }, (connected) => { live.current = connected; }, scope.workspaceId, scope.profileId);
+
+    const initialFrame = requestAnimationFrame(() => {
+      try {
+        const cached = readCache(storage);
+        if (cached && cached.revision >= base.current.revision) base.current = cached;
+        redraw();
+        if (cached) setReady(true);
+      } catch { /* The server can still load a fresh suite. */ }
+      void sync();
+    });
+    if (typeof BroadcastChannel !== "undefined") {
+      channel.current = new BroadcastChannel(`lifeos-suite:${SUITE_WORKSPACE}`);
+      channel.current.onmessage = () => { void sync(); };
+    }
+    let lastPollAt = Date.now();
+    const resume = () => {
+      if (document.visibilityState !== "visible") return;
+      lastPollAt = Date.now();
+      redraw();
+      void sync();
+    };
+    const onStorage = (event: StorageEvent) => {
+      if (profileStorageEventKey(event.key) === QUEUE_KEY) resume();
+    };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible" || navigator.onLine === false) return;
+      if (!live.current || readQueue(storage).length || Date.now() - lastPollAt >= 60_000) resume();
+    }, 2000);
+    window.addEventListener("online", resume);
+    window.addEventListener("focus", resume);
+    window.addEventListener("storage", onStorage);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      alive.current = false;
+      stopLive();
+      cancelAnimationFrame(initialFrame);
+      clearInterval(timer);
+      window.removeEventListener("online", resume);
+      window.removeEventListener("focus", resume);
+      window.removeEventListener("storage", onStorage);
+      document.removeEventListener("visibilitychange", resume);
+      channel.current?.close();
+      channel.current = null;
+    };
+  }, [getScope, getStorage, redraw, sync]);
+
+  return { snapshot, status, ready, mutate, completeInstance, uncompleteInstance, reassignInstance, postXp, retry: sync };
+}

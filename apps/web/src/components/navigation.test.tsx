@@ -42,12 +42,15 @@ describe("daily-first primary navigation", () => {
     ];
     for (const [activeView, expected] of cases) {
       const html = renderToStaticMarkup(createElement(Navigation, { activeView, onChange: () => undefined }));
-      expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-      expect(html).toContain('data-destination-count="4"');
-      expect(html).toContain('data-view="' + expected + '" data-section="" data-active="true" aria-current="page"');
-      expect(html).toContain('aria-label="Upcoming"');
-      expect(html).toContain('aria-label="Dining"');
-      expect(html).not.toContain("lifeos-utd-shortcuts");
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const buttons = Array.from(doc.querySelectorAll("button"));
+      expect(buttons.map(button => button.getAttribute("aria-label"))).toEqual(["Upcoming", "To Do", "Dining", "More"]);
+      const active = buttons.filter(button => button.getAttribute("aria-current") === "page");
+      expect(active).toHaveLength(1);
+      expect(active[0]?.getAttribute("data-view")).toBe(expected);
+      expect(active[0]?.getAttribute("data-section")).toBe("");
+      expect(active[0]?.getAttribute("data-active")).toBe("true");
+      expect(doc.querySelector(".lifeos-utd-shortcuts")).toBeNull();
     }
   });
 
@@ -106,16 +109,12 @@ describe("daily-first primary navigation", () => {
     const html = renderToStaticMarkup(createElement(Navigation, {
       activeView: "utd", onChange: () => undefined, basic: true, profileInitial: "J", onOpenProfiles,
     }));
-    expect(html).toContain('data-basic-nav="true"');
-    expect(html).toContain('data-destination-count="4"');
-    expect(html).toContain('aria-label="Calendar"');
-    expect(html).toContain('aria-label="Gym"');
-    expect(html).toContain('aria-label="Chores"');
-    expect(html).toContain('aria-label="Dining"');
-    expect(html).not.toContain('aria-label="To Do"');
-    expect(html).not.toContain('aria-label="More"');
-    expect(html).toContain('aria-label="Switch profile"');
-    expect(html).toContain("lifeos-profile-avatar-dot");
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const buttons = Array.from(doc.querySelectorAll("button"));
+    expect(doc.querySelector("nav")?.getAttribute("data-basic-nav")).toBe("true");
+    expect(buttons.map(button => button.getAttribute("aria-label"))).toEqual(
+      ["Calendar", "Gym", "Chores", "Dining", "Switch profile"]);
+    expect(doc.querySelector(".lifeos-profile-avatar-dot")?.textContent).toBe("J");
   });
 
   it("opens Gym and Dining sections from the basic dock", () => {
@@ -151,6 +150,10 @@ describe("daily-first primary navigation", () => {
       act(() => first.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true })));
       expect(document.activeElement).toBe(nav.button("todo"));
       act(() => nav.button("todo").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(nav.button("more"));
+      act(() => nav.button("more").dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(nav.button("upcoming"));
+      act(() => nav.button("upcoming").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true })));
       expect(document.activeElement).toBe(nav.button("more"));
       act(() => nav.button("more").click());
       expect(onChange).toHaveBeenCalledWith("more");

@@ -7,11 +7,12 @@
 import handler from "./.open-next/worker.js";
 import type { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
 import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, profileTodoRoute } from "./src/lib/storage/profile-todos-routing";
+import { suiteRoute } from "./src/lib/storage/shared-suite";
 
 import { deviceLinkResponse } from "./src/worker/lifeos-device-link";
 export { LifeOSDeviceLink } from "./src/worker/lifeos-device-link";
 export { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
-export { LifeOSUserWithSharedTodos as LifeOSUser } from "./src/worker/lifeos-user-with-shared-todos";
+export { LifeOSUserWithSharedSuite as LifeOSUser } from "./src/worker/lifeos-user-with-shared-suite";
 
 type LifeOSWorkerEnv = CloudflareEnv & {
   LIFEOS_CALENDAR_FEEDS: DurableObjectNamespace<LifeOSCalendarFeed>;
@@ -35,6 +36,12 @@ export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/api/device-link") return deviceLinkResponse(request, env);
+    if (url.pathname === "/api/shared-suite/live") {
+      const route = suiteRoute(request, true);
+      if (!route) return jsonError("A valid suite profile is required.", 400);
+      const id = env.LIFEOS_USERS.idFromName(route.workspaceId);
+      return env.LIFEOS_USERS.get(id).fetch("https://lifeos.internal/shared-suite/live", request);
+    }
     if (url.pathname === "/api/shared-todos/live") {
       const route = profileTodoRoute(request, true);
       if (!route) return jsonError("A valid profile workspace is required.", 400);

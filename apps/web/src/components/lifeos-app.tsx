@@ -117,10 +117,12 @@ export function LifeOSApp() {
   // open (Week/To Do/More/Settings/Hours). Redirect once navigation is ready.
   useEffect(() => {
     if (!navigationReady || !basic) return;
-    const route = resolveRestrictedView(profileId, activeView, utdSectionFromHash());
-    const currentSection = utdSectionFromHash() ?? "dining";
+    const requestedSection = utdSectionFromHash();
+    const route = resolveRestrictedView(profileId, activeView, requestedSection);
+    const currentSection = requestedSection ?? "dining";
     if (route.view !== activeView || (route.view === "utd" && route.utdSection !== currentSection)) {
-      changeActiveView(route.view, route.utdSection);
+      const frame = window.requestAnimationFrame(() => changeActiveView(route.view, route.utdSection));
+      return () => window.cancelAnimationFrame(frame);
     }
   }, [activeView, basic, changeActiveView, navigationReady, profileId]);
 
@@ -248,7 +250,6 @@ export function LifeOSApp() {
         basic={basic}
         profileInitial={basic ? profileId.charAt(0).toUpperCase() : null}
         onAdd={() => {
-          if (basic) return;
           if (activeView === "todo") window.dispatchEvent(new Event("lifeos:focus-todo-composer"));
           else if (activeView === "week" || activeView === "upcoming") openCalendarAdd(selectedDate);
           else openAdd("event");

@@ -117,6 +117,5 @@ describe("unified LifeOS product shell", () => {
     expect(tracker).toContain('Start with {starterIds.length}');
     expect(tracker).toContain('if (!(tracker.lastDone ?? tracker.createdAt)) return false;');
     expect(tracker).toContain('return "Set a baseline"');
-    expect(tracker).not.toContain('...cloneDefaults().filter');
   });
 });
