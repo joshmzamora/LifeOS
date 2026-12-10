@@ -5178,6 +5178,41 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   color: var(--green);
 }
 
+/* Basic profiles have no Settings tab; appearance lives in Profiles. */
+.lifeos-profile-appearance {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.lifeos-profile-appearance > strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.lifeos-profile-appearance-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.lifeos-profile-appearance-options button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 640;
+  cursor: pointer;
+}
+
+.lifeos-profile-appearance-options button[data-active="true"] {
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
 @media (max-width: 720px) {
   .mobile-profiles-surface_surface {
     position: fixed;
@@ -5643,6 +5678,35 @@ html[data-lifeos-standalone="true"] .mobile-calendar-profile-compare_done { font
   .navigation-simple_glyph,
   .navigation-simple_selection {
     transition: none;
+  }
+}
+
+/* Discreet profile-switch avatar for the Joel/Arav basic dock. */
+.lifeos-profile-avatar-dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 720;
+  flex: none;
+}
+
+.lifeos-profile-avatar-item {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+@media (max-width: 1024px) {
+  .mobile-nav-wrap .primary-nav[data-basic-nav="true"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(44px, .55fr) !important;
+  }
+
+  .mobile-nav-wrap .lifeos-profile-avatar-item .navigation-simple_label {
+    display: none;
   }
 }
 

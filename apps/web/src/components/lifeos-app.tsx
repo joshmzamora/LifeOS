@@ -8,7 +8,7 @@ import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
 import { RefreshCw, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MobileInstallGate } from "@/components/ios-install-prompt";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
@@ -27,6 +27,17 @@ import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
 import { useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import { browserActiveProfileId, isBasicProfile, resolveRestrictedView } from "@/lib/personalization/profile-access";
+
+function subscribeActiveProfile(onStoreChange: () => void): () => void {
+  window.addEventListener("storage", onStoreChange);
+  return () => window.removeEventListener("storage", onStoreChange);
+}
+
+function utdSectionFromHash(): UtdSection | undefined {
+  const hash = window.location.hash.slice(1);
+  return hash === "gym" || hash === "hours" || hash === "dining" ? hash : undefined;
+}
 
 // Editors are only needed after an explicit action, not to display a saved plan.
 const AddItemSheet = dynamic(() => import("@/components/add-item-sheet").then(module => module.AddItemSheet));
@@ -37,6 +48,8 @@ const MobileCalendarNextUp = dynamic(() => import("@/components/mobile-calendar-
 const MobileCalendarGestures = dynamic(() => import("@/components/mobile-calendar-gestures").then(module => module.MobileCalendarGestures));
 
 export function LifeOSApp() {
+  const profileId = useSyncExternalStore(subscribeActiveProfile, browserActiveProfileId, () => "josh");
+  const basic = isBasicProfile(profileId);
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
   const [visited, setVisited] = useState<Set<AppView>>(() => new Set());
   const activeViewRef = useRef(activeView);
@@ -80,7 +93,10 @@ export function LifeOSApp() {
   const applyStoreProposal = store.applyLifeChangeProposal;
   const calendarEvents = store.data.events;
 
-  const changeActiveView = useCallback((view: AppView, utdSection?: UtdSection) => {
+  const changeActiveView = useCallback((requestedView: AppView, requestedSection?: UtdSection) => {
+    const route = resolveRestrictedView(profileId, requestedView, requestedSection);
+    const view = route.view;
+    const utdSection = route.utdSection;
     setChangeError(null);
     window.dispatchEvent(new Event("lifeos:close-profiles"));
     // Keep navigation callbacks stable so previously mounted, memoized workspaces
@@ -95,7 +111,18 @@ export function LifeOSApp() {
     if (view === "utd" && (!utdSection || utdSection === "dining")) {
       window.requestAnimationFrame(() => warmLifeOSView("utd"));
     }
-  }, [navigate]);
+  }, [navigate, profileId]);
+
+  // Deep links and saved sessions can restore a view basic profiles may not
+  // open (Week/To Do/More/Settings/Hours). Redirect once navigation is ready.
+  useEffect(() => {
+    if (!navigationReady || !basic) return;
+    const route = resolveRestrictedView(profileId, activeView, utdSectionFromHash());
+    const currentSection = utdSectionFromHash() ?? "dining";
+    if (route.view !== activeView || (route.view === "utd" && route.utdSection !== currentSection)) {
+      changeActiveView(route.view, route.utdSection);
+    }
+  }, [activeView, basic, changeActiveView, navigationReady, profileId]);
 
   useEffect(() => {
     if (!navigationReady) return;
@@ -218,7 +245,10 @@ export function LifeOSApp() {
         navigationReady={navigationReady}
         onChange={view => changeActiveView(view === "week" ? "upcoming" : view)}
         onUtdShortcut={section => changeActiveView("utd", section)}
+        basic={basic}
+        profileInitial={basic ? profileId.charAt(0).toUpperCase() : null}
         onAdd={() => {
+          if (basic) return;
           if (activeView === "todo") window.dispatchEvent(new Event("lifeos:focus-todo-composer"));
           else if (activeView === "week" || activeView === "upcoming") openCalendarAdd(selectedDate);
           else openAdd("event");
@@ -245,6 +275,7 @@ export function LifeOSApp() {
           <button type="button" onClick={() => void store.refresh()}><RefreshCw size={15} aria-hidden="true" /> Retry</button>
         </div>}
         <LifeOSWorkspaceViews
+          basic={basic}
           activeView={activeView}
           visited={visited}
           navigationReady={navigationReady}
@@ -274,8 +305,8 @@ export function LifeOSApp() {
 
 
 
-      {navigationReady && activeView === "week" && <MobileCalendarNextUp />}
-      {navigationReady && (activeView === "week" || activeView === "roommates") && <MobileCalendarGestures />}
+      {navigationReady && !basic && activeView === "week" && <MobileCalendarNextUp />}
+      {navigationReady && !basic && (activeView === "week" || activeView === "roommates") && <MobileCalendarGestures />}
 
       {detailTaskId && detailTask && <TodoTaskActions key={detailTaskId} task={detailTask} tasks={sharedTodos.tasks} sessions={store.data.workSessions} timeFormat={preferences.timeFormat}
           onSave={patch => sharedTodos.mutate(deletedDetailTask ? "restore" : "update", detailTask.id, patch).then(() => { setDeletedDetailTask(null); })}

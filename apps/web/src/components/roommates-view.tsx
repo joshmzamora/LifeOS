@@ -38,9 +38,9 @@ function taskUpdateInput(task: Task, title: string): NewTaskInput {
   };
 }
 
-export function RoommatesView({ onBack }: { onBack?: () => void } = {}) {
+export function RoommatesView({ onBack, basic = false }: { onBack?: () => void; basic?: boolean } = {}) {
   const store = useLifeOSStore();
-  const [tab, setTab] = useState<RoommatesTab>(readTab);
+  const [tab, setTab] = useState<RoommatesTab>(() => (basic ? "chores" : readTab()));
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [savingTitle, setSavingTitle] = useState(false);
@@ -79,6 +79,10 @@ export function RoommatesView({ onBack }: { onBack?: () => void } = {}) {
       if (opener?.isConnected) opener.focus({ preventScroll: true });
     };
   }, [editingTask]);
+
+  useEffect(() => {
+    if (basic && tab !== "chores") setTab("chores");
+  }, [basic, tab]);
 
   useEffect(() => {
     try { profileSessionStorage().setItem(TAB_STORAGE_KEY, tab); } catch { /* Optional view memory. */ }
@@ -149,19 +153,19 @@ export function RoommatesView({ onBack }: { onBack?: () => void } = {}) {
     <div className={styles.view} data-roommates-view="true">
       <header className={styles.header}>
         <div className="lifeos-secondary-heading">
-          {onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" /> More</button>}
-          <h1 className="lifeos-page-title">Roommates</h1>
+          {onBack && !basic && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" /> More</button>}
+          <h1 className="lifeos-page-title">{basic ? "Chores" : "Roommates"}</h1>
         </div>
       </header>
 
-      <div className={`${styles.tabs} lifeos-segmented`} role="tablist" aria-label="Roommates sections" onKeyDown={handleTabKeyDown}>
+      {!basic && <div className={`${styles.tabs} lifeos-segmented`} role="tablist" aria-label="Roommates sections" onKeyDown={handleTabKeyDown}>
         {(["chores", "compare"] as const).map((section) => (
           <button key={section} type="button" role="tab" tabIndex={tab === section ? 0 : -1} aria-selected={tab === section} data-roommates-tab={section} data-active={tab === section} onClick={() => chooseTab(section)}>
             {section === "compare" ? <CalendarRange aria-hidden="true" size={16} /> : <ListChecks aria-hidden="true" size={16} />}
             {section === "compare" ? "Calendars" : "Chores"}
           </button>
         ))}
-      </div>
+      </div>}
 
       {message ? <p className={styles.message} role="status">{message}</p> : null}
 
@@ -207,8 +211,8 @@ export function RoommatesView({ onBack }: { onBack?: () => void } = {}) {
         </div>
       ) : null}
 
-      <CalendarProfileCompare />
-      <MobileCalendarProfileCompare />
+      {!basic && <CalendarProfileCompare />}
+      {!basic && <MobileCalendarProfileCompare />}
     </div>
   );
 }

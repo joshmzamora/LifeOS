@@ -76,11 +76,11 @@ describe("unified LifeOS product shell", () => {
     expect(app).toContain('onChangeView("todo")');
     expect(app).toContain('lifeos:open-profiles');
     expect(app).toContain('<div className="mobile-nav-wrap">');
-    expect(app).toContain("<Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} />");
+    expect(app).toContain("<Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileInitial={profileInitial}");
     expect(app).toContain('onChangeView("settings")');
     expect(app).not.toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");
-    expect(navigation).toContain('if (view === "utd" && onUtdShortcut) onUtdShortcut("dining")');
+    expect(navigation).toContain('onUtdShortcut(section ?? "dining")');
   });
 
   it("owns one main workspace landmark and keeps retained screens as sections", () => {

@@ -44,7 +44,7 @@ describe("daily-first primary navigation", () => {
       const html = renderToStaticMarkup(createElement(Navigation, { activeView, onChange: () => undefined }));
       expect(html.match(/aria-current="page"/g)).toHaveLength(1);
       expect(html).toContain('data-destination-count="4"');
-      expect(html).toContain('data-view="' + expected + '" data-active="true" aria-current="page"');
+      expect(html).toContain('data-view="' + expected + '" data-section="" data-active="true" aria-current="page"');
       expect(html).toContain('aria-label="Upcoming"');
       expect(html).toContain('aria-label="Dining"');
       expect(html).not.toContain("lifeos-utd-shortcuts");
@@ -99,6 +99,47 @@ describe("daily-first primary navigation", () => {
       touch(upcoming, "pointerup", 180, 600);
       expect(onChange).not.toHaveBeenCalled();
     } finally { nav.cleanup(); }
+  });
+
+  it("shows the basic Calendar, Gym, Chores and Dining dock with a profile avatar", () => {
+    const onOpenProfiles = vi.fn();
+    const html = renderToStaticMarkup(createElement(Navigation, {
+      activeView: "utd", onChange: () => undefined, basic: true, profileInitial: "J", onOpenProfiles,
+    }));
+    expect(html).toContain('data-basic-nav="true"');
+    expect(html).toContain('data-destination-count="4"');
+    expect(html).toContain('aria-label="Calendar"');
+    expect(html).toContain('aria-label="Gym"');
+    expect(html).toContain('aria-label="Chores"');
+    expect(html).toContain('aria-label="Dining"');
+    expect(html).not.toContain('aria-label="To Do"');
+    expect(html).not.toContain('aria-label="More"');
+    expect(html).toContain('aria-label="Switch profile"');
+    expect(html).toContain("lifeos-profile-avatar-dot");
+  });
+
+  it("opens Gym and Dining sections from the basic dock", () => {
+    const onChange = vi.fn();
+    const onShortcut = vi.fn();
+    const host = document.createElement("div");
+    host.className = "mobile-nav-wrap";
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    try {
+      act(() => root.render(createElement(Navigation, {
+        activeView: "upcoming", onChange, onUtdShortcut: onShortcut, basic: true, profileInitial: "A",
+      })));
+      const gym = host.querySelector<HTMLButtonElement>('button[data-section="gym"]');
+      const dining = host.querySelector<HTMLButtonElement>('button[data-section="dining"]');
+      act(() => gym?.click());
+      expect(onShortcut).toHaveBeenCalledWith("gym");
+      act(() => dining?.click());
+      expect(onShortcut).toHaveBeenCalledWith("dining");
+      expect(onChange).not.toHaveBeenCalled();
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
   });
 
   it("supports arrow, Home and End keys and direct mouse navigation", () => {

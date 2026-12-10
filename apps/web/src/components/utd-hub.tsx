@@ -20,7 +20,7 @@ function isUtdTab(value: string): value is UtdTab {
   return UTD_TABS.some((tab) => tab === value);
 }
 
-export function UtdHub() {
+export function UtdHub({ basic = false }: { basic?: boolean } = {}) {
   const [activeTab, setActiveTab] = useState<UtdTab>("dining");
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollByTab = useRef<Record<UtdTab, number>>({
@@ -44,7 +44,8 @@ export function UtdHub() {
 
     const restore = () => {
       const hash = location.hash.slice(1);
-      const nextTab = isUtdTab(hash) ? hash : "dining";
+      const requested = isUtdTab(hash) ? hash : "dining";
+      const nextTab = basic && requested === "hours" ? "dining" : requested;
       setActiveTab(nextTab);
       setVisited((current) => current.has(nextTab) ? current : new Set([...current, nextTab]));
     };
@@ -57,7 +58,7 @@ export function UtdHub() {
       window.removeEventListener("lifeos:utd-route", restore);
       if (scrollSaveFrame.current !== null) window.cancelAnimationFrame(scrollSaveFrame.current);
     };
-  }, []);
+  }, [basic]);
 
   useLayoutEffect(() => {
     try {
@@ -99,6 +100,7 @@ export function UtdHub() {
   }
 
   function chooseTab(tab: UtdTab) {
+    if (basic && tab === "hours") return;
     if (tab === activeTab) return;
     rememberCurrentScroll(activeTab);
     window.history.pushState({ ...window.history.state }, "", `#${tab}`);
@@ -116,7 +118,7 @@ export function UtdHub() {
         onScroll={() => rememberCurrentScroll()}
       >
         {(activeTab === "gym" || visited.has("gym")) && <Activity mode={activeTab === "gym" ? "visible" : "hidden"}><div className="lifeos-content-panel"><UtdCampusPanel part="gym" /></div></Activity>}
-        {(["hours", "dining"] as const).map(tab => (activeTab === tab || visited.has(tab)) && (
+        {(["hours", "dining"] as const).filter(tab => !basic || tab === "dining").map(tab => (activeTab === tab || visited.has(tab)) && (
           <Activity key={tab} mode={activeTab === tab ? "visible" : "hidden"}><div className="lifeos-content-panel">
             <UtdCampusPanel part={tab} onOpenDining={() => chooseTab("dining")} />
           </div></Activity>

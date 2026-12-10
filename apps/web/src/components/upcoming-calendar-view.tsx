@@ -40,7 +40,8 @@ interface UpcomingCalendarViewProps {
   workSessions: WorkSession[];
   tasks: Task[];
   onChangeAnchor(date: Date): void;
-  onAddEvent(event: UtdEventCandidate): Promise<void>;
+  onAddEvent?(event: UtdEventCandidate): Promise<void>;
+  discoveryOnly?: boolean;
 }
 
 export function UpcomingCalendarView({
@@ -51,6 +52,7 @@ export function UpcomingCalendarView({
   tasks,
   onChangeAnchor,
   onAddEvent,
+  discoveryOnly = false,
 }: UpcomingCalendarViewProps) {
   const [displayMode, setDisplayMode] = useState<DisplayMode>("for-you");
   const [filter, setFilter] = useState<FilterId>("all");
@@ -161,7 +163,7 @@ export function UpcomingCalendarView({
   }
 
   async function addSelected() {
-    if (!selected || adding || addedEventIds.has(selected.externalId)) return;
+    if (!selected || !onAddEvent || adding || addedEventIds.has(selected.externalId)) return;
     setAdding(true);
     setMessage(null);
     try {
@@ -244,10 +246,12 @@ export function UpcomingCalendarView({
               <button key={option.id} type="button" data-active={filter === option.id} aria-pressed={filter === option.id} onClick={() => setFilter(option.id)}>{option.label}</button>
             ))}
           </div>
-          <label className={styles.checkboxRow}>
-            <input type="checkbox" checked={hideAdded} onChange={(event) => setHideAdded(event.currentTarget.checked)} />
-            <span><strong>Hide events already on My Calendar</strong><small>They stay saved. This only removes them from discovery.</small></span>
-          </label>
+          {!discoveryOnly && (
+            <label className={styles.checkboxRow}>
+              <input type="checkbox" checked={hideAdded} onChange={(event) => setHideAdded(event.currentTarget.checked)} />
+              <span><strong>Hide events already on My Calendar</strong><small>They stay saved. This only removes them from discovery.</small></span>
+            </label>
+          )}
         </section>
       )}
 
@@ -352,7 +356,7 @@ export function UpcomingCalendarView({
           alreadyAdded={addedEventIds.has(selected.externalId)}
           adding={adding}
           onClose={() => setSelected(null)}
-          onAdd={() => void addSelected()}
+          onAdd={discoveryOnly ? undefined : () => void addSelected()}
         />
       )}
     </div>

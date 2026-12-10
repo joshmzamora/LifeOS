@@ -42,6 +42,7 @@ const UpcomingView = memo(UpcomingViewComponent);
 const LifeOSMoreView = memo(LifeOSMoreViewComponent);
 
 interface LifeOSWorkspaceViewsProps {
+  basic?: boolean;
   activeView: AppView;
   visited: Set<AppView>;
   navigationReady: boolean;
@@ -75,6 +76,7 @@ interface LifeOSWorkspaceViewsProps {
 }
 
 export function LifeOSWorkspaceViews({
+  basic = false,
   activeView,
   visited,
   navigationReady,
@@ -141,10 +143,10 @@ export function LifeOSWorkspaceViews({
 
   return (
     <>
-      {navigationReady && (activeView === "week" || activeView === "upcoming") && (
+      {navigationReady && !basic && (activeView === "week" || activeView === "upcoming") && (
         <CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />
       )}
-      {navigationReady && (activeView === "week" || visited.has("week")) && (
+      {navigationReady && !basic && (activeView === "week" || visited.has("week")) && (
         <Activity mode={activeView === "week" ? "visible" : "hidden"}>
           <WeekView
             data={weekData}
@@ -176,12 +178,13 @@ export function LifeOSWorkspaceViews({
             calendarEvents={store.data.events}
             workSessions={store.data.workSessions}
             tasks={store.data.tasks}
-            onAddEvent={onAddUpcomingEvent}
+            discoveryOnly={basic}
+            onAddEvent={basic ? undefined : onAddUpcomingEvent}
           />
         </Activity>
       )}
 
-      {navigationReady && (activeView === "todo" || visited.has("todo")) && (
+      {navigationReady && !basic && (activeView === "todo" || visited.has("todo")) && (
         <Activity mode={activeView === "todo" ? "visible" : "hidden"}>
           <TodoWorkspace shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} trackOpenRequest={trackOpenRequest} onTrackRequestHandled={onTrackRequestHandled} />
         </Activity>
@@ -189,17 +192,17 @@ export function LifeOSWorkspaceViews({
 
       {navigationReady && (activeView === "roommates" || visited.has("roommates")) && (
         <Activity mode={activeView === "roommates" ? "visible" : "hidden"}>
-          <div className="view unified-campus-view"><RoommatesView onBack={() => onChangeView("more")} /></div>
+          <div className="view unified-campus-view"><RoommatesView basic={basic} onBack={basic ? undefined : () => onChangeView("more")} /></div>
         </Activity>
       )}
 
       {navigationReady && (activeView === "utd" || visited.has("utd")) && (
         <Activity mode={activeView === "utd" ? "visible" : "hidden"}>
-          <div className="view unified-campus-view"><UtdHub /></div>
+          <div className="view unified-campus-view"><UtdHub basic={basic} /></div>
         </Activity>
       )}
 
-      {navigationReady && (activeView === "more" || visited.has("more")) && (
+      {navigationReady && !basic && (activeView === "more" || visited.has("more")) && (
         <Activity mode={activeView === "more" ? "visible" : "hidden"}>
           <LifeOSMoreView
             onSettings={onOpenSettings}
@@ -210,7 +213,7 @@ export function LifeOSWorkspaceViews({
         </Activity>
       )}
 
-      {navigationReady && (activeView === "settings" || visited.has("settings")) && (
+      {navigationReady && !basic && (activeView === "settings" || visited.has("settings")) && (
         <Activity mode={activeView === "settings" ? "visible" : "hidden"}>
           <SettingsView
             onBack={() => onChangeView("more")}

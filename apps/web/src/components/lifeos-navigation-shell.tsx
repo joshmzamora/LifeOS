@@ -19,6 +19,8 @@ interface LifeOSNavigationShellProps {
   onCalendarAdd(): void;
   loading: boolean;
   connection: string;
+  basic?: boolean;
+  profileInitial?: string | null;
 }
 
 export function LifeOSNavigationShell({
@@ -30,11 +32,14 @@ export function LifeOSNavigationShell({
   onCalendarAdd,
   loading,
   connection,
+  basic = false,
+  profileInitial = null,
 }: LifeOSNavigationShellProps) {
   const openContextualAdd = onAdd;
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
+      if (basic) return;
       if (event.key.toLowerCase() !== "n" || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (!window.matchMedia("(min-width: 721px)").matches) return;
       const target = event.target;
@@ -45,7 +50,7 @@ export function LifeOSNavigationShell({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [openContextualAdd]);
+  }, [basic, openContextualAdd]);
 
   return (
     <>
@@ -55,10 +60,12 @@ export function LifeOSNavigationShell({
           <span className="brand-mark" aria-hidden="true">L</span>
           <strong>LifeOS</strong>
         </div>
-        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} />
-        <button className="sidebar-add" type="button" onClick={openContextualAdd}>
-          <Plus aria-hidden="true" size={18} /> <span>{activeView === "todo" ? "Write in To Do" : "New item"}</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
-        </button>
+        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileInitial={profileInitial} onOpenProfiles={() => window.dispatchEvent(new Event("lifeos:open-profiles"))} />
+        {!basic && (
+          <button className="sidebar-add" type="button" onClick={openContextualAdd}>
+            <Plus aria-hidden="true" size={18} /> <span>{activeView === "todo" ? "Write in To Do" : "New item"}</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
+          </button>
+        )}
         <AppearanceQuickToggle />
         <p className="local-note" data-connection={connection}>
           <span />
@@ -73,9 +80,9 @@ export function LifeOSNavigationShell({
       </aside>
 
       <div className="mobile-nav-wrap">
-        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} />
+        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileInitial={profileInitial} onOpenProfiles={() => window.dispatchEvent(new Event("lifeos:open-profiles"))} />
       </div>
-      {navigationReady && (activeView === "week" || activeView === "upcoming") && (
+      {navigationReady && !basic && (activeView === "week" || activeView === "upcoming") && (
         <button className="mobile-quick-add" type="button" aria-label="Add calendar event" onClick={onCalendarAdd}>
           <Plus aria-hidden="true" size={20} />
         </button>

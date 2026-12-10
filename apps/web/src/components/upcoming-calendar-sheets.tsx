@@ -79,7 +79,7 @@ interface UpcomingDetailSheetProps {
   alreadyAdded: boolean;
   adding: boolean;
   onClose(): void;
-  onAdd(): void;
+  onAdd?(): void;
 }
 
 export function UpcomingDetailSheet({
@@ -133,7 +133,7 @@ export function UpcomingDetailSheet({
 
       <div className={styles.detailActions}>
         <a href={event.url} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Official source</a>
-        {!ongoing && (
+        {!ongoing && onAdd && (
           <button type="button" className={styles.addButton} disabled={adding || alreadyAdded} onClick={onAdd}>
             <Plus size={15} />
             {alreadyAdded ? "Already in My Calendar" : adding ? "Adding…" : availability && !availability.free ? "Add anyway" : "Add to My Calendar"}
