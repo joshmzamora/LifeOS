@@ -9,7 +9,6 @@ import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import dynamic from "next/dynamic";
 import { Activity, memo, useCallback, useMemo, useRef, useState } from "react";
 import { LifeOSMoreView as LifeOSMoreViewComponent } from "@/components/lifeos-more-view";
-import { CalendarKindSwitcher } from "@/components/calendar-kind-switcher";
 import { UpcomingView as UpcomingViewComponent } from "@/components/upcoming-view";
 import type { AppView, UtdSection } from "@/components/navigation";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -143,9 +142,6 @@ export function LifeOSWorkspaceViews({
 
   return (
     <>
-      {navigationReady && !basic && (activeView === "week" || activeView === "upcoming") && (
-        <CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />
-      )}
       {navigationReady && !basic && (activeView === "week" || visited.has("week")) && (
         <Activity mode={activeView === "week" ? "visible" : "hidden"}>
           <WeekView
@@ -178,8 +174,7 @@ export function LifeOSWorkspaceViews({
             calendarEvents={store.data.events}
             workSessions={store.data.workSessions}
             tasks={store.data.tasks}
-            discoveryOnly={basic}
-            onAddEvent={basic ? undefined : onAddUpcomingEvent}
+            discoveryOnly
           />
         </Activity>
       )}

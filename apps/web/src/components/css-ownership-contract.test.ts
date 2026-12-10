@@ -296,7 +296,7 @@ describe("LifeOS stylesheet ownership contract", () => {
   });
 
   it("keeps shared segmented navigation and a single Calendar route switch", () => {
-    expect(read("./roommates-view.tsx")).toContain("lifeos-segmented");
+    expect(read("./roommates-view.tsx")).not.toContain("lifeos-segmented");
     expect(read("./utd-hub.tsx")).not.toContain("lifeos-segmented");
     expect(read("./navigation.tsx")).toContain('onUtdShortcut(section ?? "dining")');
     expect(read("./calendar-kind-switcher.tsx")).toContain('aria-label="Calendar sections"');

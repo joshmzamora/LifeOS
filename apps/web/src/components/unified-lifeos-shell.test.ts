@@ -35,10 +35,10 @@ describe("unified LifeOS product shell", () => {
     expect(navigation).toContain("onPointerUp={onPointerUp}");
     expect(navigation).toContain("onClickCapture={onClickCapture}");
     expect(navigation).toContain('case "ArrowRight":');
-    expect(shell).toContain('className="mobile-quick-add"');
-    expect(shell).toContain('aria-label="Add calendar event"');
-    expect(shell).toContain('onClick={onCalendarAdd}');
-    expect(shell).toContain('activeView === "week" || activeView === "upcoming"');
+    expect(shell).not.toContain('className="mobile-quick-add"');
+    expect(shell).not.toContain('aria-label="Add calendar event"');
+    expect(shell).not.toContain('onClick={onCalendarAdd}');
+    expect(shell).toContain('!basic && activeView === "todo"');
     expect(shell).toContain('window.addEventListener("keydown", onKeyDown)');
     expect(shell).toContain('if (!window.matchMedia("(min-width: 721px)").matches) return;');
     expect(shell).not.toContain('dataset.lifeosStandalone === "true") return;');
@@ -58,7 +58,7 @@ describe("unified LifeOS product shell", () => {
     expect(page).not.toContain("<ProactiveWhatNowSurface />");
     expect(navigation).not.toContain('{ id: "today", label: "Today"');
     expect(navigation).toContain('{ id: "upcoming", label: "Upcoming"');
-    expect(app).toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
+    expect(app).not.toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
     expect(app).not.toContain("<strong>Upcoming events</strong>");
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
     expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');

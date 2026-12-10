@@ -252,7 +252,7 @@ export interface QuestDefinition {
 export const QUEST_DEFINITIONS: QuestDefinition[] = [
   { id: "westside-2", title: "Westside 2x", description: "Two Rec Center West workouts this week", rewardXp: 40, goal: 2 },
   { id: "clean-sweep", title: "Clean Sweep", description: "Finish your assigned chores by Friday", rewardXp: 30, goal: 3 },
-  { id: "trash-trio", title: "Trash Trio", description: "Complete all three trash runs", rewardXp: 25, goal: 3 },
+  { id: "trash-trio", title: "Weekly trash", description: "Take out the trash this week", rewardXp: 25, goal: 1 },
 ];
 
 export function questEventId(weekKey: string, questId: string, actor: SuitePersonId): string {
@@ -271,12 +271,12 @@ export function weeklyQuestProgress(state: SuiteState, actor: SuitePersonId, now
   const progressById: Record<string, number> = {
     "westside-2": events.filter((event) => event.kind === "gym" && event.rcw && inWeek(event.at)).length,
     "clean-sweep": assignedDone,
-    "trash-trio": Math.min(3, trashDone),
+    "trash-trio": Math.min(1, trashDone),
   };
   const goalById: Record<string, number> = {
     "westside-2": 2,
-    "clean-sweep": assigned.length || 3,
-    "trash-trio": 3,
+    "clean-sweep": assigned.length || 2,
+    "trash-trio": 1,
   };
   return QUEST_DEFINITIONS.map((definition) => {
     const goal = goalById[definition.id] ?? definition.goal;

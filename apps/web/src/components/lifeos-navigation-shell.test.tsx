@@ -23,7 +23,7 @@ describe("Calendar-only mobile quick add", () => {
 
   const screens: AppView[] = ["week", "upcoming", "todo", "roommates", "utd", "more", "settings"];
 
-  it("renders the floating plus only in Calendar and its Upcoming view", () => {
+  it("keeps calendar creation hidden and retains the To Do shortcut", () => {
     for (const activeView of screens) {
       const html = renderToStaticMarkup(createElement(LifeOSNavigationShell, {
         activeView,
@@ -34,10 +34,10 @@ describe("Calendar-only mobile quick add", () => {
         loading: false,
         connection: "online",
       }));
-      const calendar = activeView === "week" || activeView === "upcoming";
-      expect(html.includes('class="mobile-quick-add"')).toBe(calendar);
-      expect(html.includes('aria-label="Add calendar event"')).toBe(calendar);
-      expect(html).toContain('class="sidebar-add"');
+
+      expect(html.includes('class="mobile-quick-add"')).toBe(false);
+      expect(html.includes('aria-label="Add calendar event"')).toBe(false);
+      expect(html.includes('class="sidebar-add"')).toBe(activeView === "todo");
     }
   });
 

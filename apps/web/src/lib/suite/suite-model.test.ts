@@ -24,12 +24,12 @@ describe("suite rotation model", () => {
     expect(weekIndexForMonday("2026-11-30")).toBe(-1);
   });
 
-  it("assigns three weekly and two monthly instances to each person", () => {
+  it("assigns two weekly and two monthly instances to each person", () => {
     const weekly = generateInstances(["2026-12-07"], []);
-    expect(weekly).toHaveLength(9);
-    expect(WEEKLY_TEMPLATES).toHaveLength(9);
+    expect(weekly).toHaveLength(6);
+    expect(WEEKLY_TEMPLATES).toHaveLength(6);
     for (const person of ["josh", "joel", "arav"]) {
-      expect(weekly.filter((instance) => instance.assignee === person)).toHaveLength(3);
+      expect(weekly.filter((instance) => instance.assignee === person)).toHaveLength(2);
     }
     const monthly = generateInstances([], ["2026-12"]);
     expect(monthly).toHaveLength(6);
@@ -52,9 +52,9 @@ describe("suite rotation model", () => {
     expect(assigneeFor(8, 0)).toBe("arav");
   });
 
-  it("schedules trash on Monday, Wednesday and Friday slots", () => {
+  it("schedules trash once per week", () => {
     const trash = WEEKLY_TEMPLATES.filter((template) => template.id.startsWith("trash"));
-    expect(trash.map((template) => template.dueWeekday)).toEqual([1, 3, 5]);
+    expect(trash).toHaveLength(1);
     expect(trash.every((template) => template.xp === 10)).toBe(true);
   });
 
@@ -75,7 +75,7 @@ describe("suite rotation model", () => {
     expect(monthKeys).toContain("2027-01");
     const instances = generateInstances(weekMondays, monthKeys);
     const currentWeek = instances.filter((instance) => instance.periodKey === "2026-12-07");
-    expect(currentWeek).toHaveLength(9);
+    expect(currentWeek).toHaveLength(6);
     expect(currentWeek[0].id).toBe("weekly:2026-12-07:trash-mon");
     expect(generateInstances(weekMondays, monthKeys)).toEqual(instances);
   });

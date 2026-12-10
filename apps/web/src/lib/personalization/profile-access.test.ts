@@ -23,8 +23,8 @@ describe("profile-access restricted shell", () => {
     expect(isViewAllowedForProfile("joel", "roommates")).toBe(true);
   });
 
-  it("leaves Josh routes untouched, including Week, To Do and Hours", () => {
-    expect(resolveRestrictedView("josh", "week")).toEqual({ view: "week", utdSection: undefined });
+  it("redirects Josh to Upcoming and preserves his other destinations", () => {
+    expect(resolveRestrictedView("josh", "week")).toEqual({ view: "upcoming" });
     expect(resolveRestrictedView("josh", "todo")).toEqual({ view: "todo", utdSection: undefined });
     expect(resolveRestrictedView("josh", "utd", "hours")).toEqual({ view: "utd", utdSection: "hours" });
     expect(resolveRestrictedView("josh", "settings")).toEqual({ view: "settings", utdSection: undefined });

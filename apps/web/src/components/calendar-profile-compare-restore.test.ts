@@ -13,15 +13,15 @@ function readCalendarProfileCompareSource(): string {
 }
 
 describe("calendar profile compare restoration", () => {
-  it("mounts comparison from Roommates without a hidden calendar launcher", () => {
+  it("keeps personal calendar comparison out of Roommates", () => {
     const compare = readCalendarProfileCompareSource();
     const roommates = read("./roommates-view.tsx");
     const moduleCss = read("../app/lifeos.css");
     const page = read("../app/page.tsx");
 
-    expect(roommates).toContain('import { CalendarProfileCompare } from "@/components/calendar-profile-compare";');
-    expect(roommates).toContain("<CalendarProfileCompare />");
-    expect(roommates).toContain("lifeos:open-calendar-profile-compare");
+    expect(roommates).not.toContain('import { CalendarProfileCompare } from "@/components/calendar-profile-compare";');
+    expect(roommates).not.toContain("<CalendarProfileCompare />");
+    expect(roommates).not.toContain("lifeos:open-calendar-profile-compare");
     expect(roommates).not.toContain("compareHost");
     expect(roommates).not.toContain('data-week-calendar="true"');
 

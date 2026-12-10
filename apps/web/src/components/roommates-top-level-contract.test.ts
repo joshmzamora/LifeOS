@@ -47,8 +47,8 @@ describe("Roommates navigation via More", () => {
     const chores = readChoreBoardSource();
     const todo = readSimpleTodoViewSource();
     expect(roommates).toContain("Chores");
-    expect(roommates).toContain("Compare Calendar");
-    expect(roommates).toContain("lifeos:open-calendar-profile-compare");
+    expect(roommates).not.toContain("Compare Calendar");
+    expect(roommates).not.toContain("lifeos:open-calendar-profile-compare");
     expect(chores).not.toContain("CHORE_SEEDS");
     expect(chores).toContain("Add one above when it becomes real.");
     expect(todo).not.toContain('<ChoreBoard');

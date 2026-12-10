@@ -114,8 +114,6 @@ describe("quests and leaderboard", () => {
       gymEvent("w1", "joel", "2026-12-08T10:00:00Z", { rcw: true }),
       gymEvent("w2", "joel", "2026-12-09T10:00:00Z", { rcw: true }),
       choreEvent("t1", "joel", "trash-mon", "2026-12-08T10:00:00Z"),
-      choreEvent("t2", "joel", "trash-wed", "2026-12-09T10:00:00Z"),
-      choreEvent("t3", "joel", "trash-fri", "2026-12-10T09:00:00Z"),
     ];
     const quests = weeklyQuestProgress({ instances: filled, xpEvents: events }, "joel", NOW);
     const westside = quests.find((quest) => quest.id === "westside-2")!;
@@ -123,7 +121,7 @@ describe("quests and leaderboard", () => {
     const cleanSweep = quests.find((quest) => quest.id === "clean-sweep")!;
     expect(cleanSweep).toMatchObject({ progress: joelAssigned.length, complete: true });
     const trashTrio = quests.find((quest) => quest.id === "trash-trio")!;
-    expect(trashTrio).toMatchObject({ progress: 3, goal: 3, complete: true });
+    expect(trashTrio).toMatchObject({ progress: 1, goal: 1, complete: true });
   });
 
   it("ranks the leaderboard and filters to the current week", () => {

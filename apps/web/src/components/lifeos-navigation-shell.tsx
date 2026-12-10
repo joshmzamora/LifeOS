@@ -25,11 +25,9 @@ interface LifeOSNavigationShellProps {
 
 export function LifeOSNavigationShell({
   activeView,
-  navigationReady,
   onChange,
   onUtdShortcut,
   onAdd,
-  onCalendarAdd,
   loading,
   connection,
   basic = false,
@@ -40,7 +38,7 @@ export function LifeOSNavigationShell({
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (basic) return;
+      if (basic || activeView !== "todo") return;
       if (event.key.toLowerCase() !== "n" || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
       if (!window.matchMedia("(min-width: 721px)").matches) return;
       const target = event.target;
@@ -51,7 +49,7 @@ export function LifeOSNavigationShell({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [basic, openContextualAdd]);
+  }, [activeView, basic, openContextualAdd]);
 
   return (
     <>
@@ -62,7 +60,7 @@ export function LifeOSNavigationShell({
           <strong>LifeOS</strong>
         </div>
         <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileInitial={profileInitial} onOpenProfiles={openProfiles} />
-        {!basic && (
+        {!basic && activeView === "todo" && (
           <button className="sidebar-add" type="button" onClick={openContextualAdd}>
             <Plus aria-hidden="true" size={18} /> <span>{activeView === "todo" ? "Write in To Do" : "New item"}</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
           </button>
@@ -83,11 +81,6 @@ export function LifeOSNavigationShell({
       <div className="mobile-nav-wrap">
         <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileInitial={profileInitial} onOpenProfiles={openProfiles} />
       </div>
-      {navigationReady && !basic && (activeView === "week" || activeView === "upcoming") && (
-        <button className="mobile-quick-add" type="button" aria-label="Add calendar event" onClick={onCalendarAdd}>
-          <Plus aria-hidden="true" size={20} />
-        </button>
-      )}
     </>
   );
 }

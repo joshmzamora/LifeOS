@@ -1,9 +1,9 @@
 /**
  * Shared-suite chore templates and the deterministic 3-person rotation.
  *
- * Weekly cadence has 9 instances (trash runs Mon/Wed/Fri plus six cleaning
+ * Weekly cadence has 6 instances (one trash run plus five cleaning
  * chores) and monthly cadence has 6, so every period splits evenly across
- * Josh, Joel and Arav: 3 weekly and 2 monthly instances each. Rotation is
+ * Josh, Joel and Arav: 2 weekly and 2 monthly instances each. Rotation is
  * pure and testable: assignee = PEOPLE[(templateIndex + periodIndex) % 3],
  * where periodIndex counts weeks (or months) from the epoch stored in
  * suite state. Over any 3 consecutive periods everyone has done every
@@ -38,21 +38,18 @@ export interface SuiteTemplate {
 }
 
 export const WEEKLY_TEMPLATES: SuiteTemplate[] = [
-  { id: "trash-mon", title: "Trash & recycling run", cadence: "weekly", xp: 10, dueWeekday: 1 },
+  { id: "trash-mon", title: "Trash & recycling run", cadence: "weekly", xp: 10 },
   { id: "vacuum", title: "Vacuum common area", cadence: "weekly", xp: 15 },
   { id: "mop", title: "Mop hard floors", cadence: "weekly", xp: 20 },
-  { id: "trash-wed", title: "Trash & recycling run", cadence: "weekly", xp: 10, dueWeekday: 3 },
   { id: "shower", title: "Shower/tub scrub", cadence: "weekly", xp: 20 },
   { id: "toilet", title: "Toilet + bathroom sink/mirror", cadence: "weekly", xp: 15 },
-  { id: "trash-fri", title: "Trash & recycling run", cadence: "weekly", xp: 10, dueWeekday: 5 },
-  { id: "kitchen", title: "Kitchen counters, sink + stove", cadence: "weekly", xp: 15 },
   { id: "reset", title: "Common-area reset (couch/entry)", cadence: "weekly", xp: 10 },
 ];
 
 export const MONTHLY_TEMPLATES: SuiteTemplate[] = [
   { id: "couch-deep", title: "Deep clean behind/under couch", cadence: "monthly", xp: 30 },
   { id: "fridge", title: "Fridge wipe + expired-food toss", cadence: "monthly", xp: 25 },
-  { id: "kitchen-deep", title: "Kitchen deep clean", cadence: "monthly", xp: 35, detail: "Stove, hood filter, microwave, dishwasher seals" },
+  { id: "kitchen-deep", title: "Wipe shared surfaces", cadence: "monthly", xp: 35, detail: "Tables, shelves and baseboards" },
   { id: "bathroom-deep", title: "Bathroom deep clean", cadence: "monthly", xp: 30, detail: "Grout, faucets, cabinets, exhaust fan" },
   { id: "dust", title: "Dust fans, fixtures + blinds", cadence: "monthly", xp: 20 },
   { id: "windows", title: "Windows, mirrors + entry tidy", cadence: "monthly", xp: 20 },

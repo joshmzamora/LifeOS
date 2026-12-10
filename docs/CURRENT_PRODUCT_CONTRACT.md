@@ -1,5 +1,7 @@
 # Current product contract
 
+Current release: Calendar opens Upcoming for every profile, including old My Calendar links. Saved events remain intact. Roommates opens chores. Six weekly jobs rotate evenly (one trash run, vacuuming, mopping, shower, toilet and common-area reset), with six monthly deep cleans.
+
 This file describes how LifeOS behaves **today**. It is the single current UX specification. Source code and tests decide what is true. When this file disagrees with them, fix this file.
 
 Rules for editing this file:
@@ -289,7 +291,7 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
 ## Roommates, More and Settings
 
 - **Roommates:**
-  - **Suite board (all profiles):** sits above the custom chore board in the Chores tab. Weekly rotation is 9 instances (trash & recycling Mon/Wed/Fri plus vacuum, mop, shower/tub, toilet+sink/mirror, kitchen counters/sink/stove, common-area reset) and monthly is 6 deep cleans (couch, fridge, kitchen, bathroom, dust, windows/mirrors). Assignment rotates deterministically (`lib/suite/suite-model.ts`): everyone gets 3 weekly and 2 monthly instances, and over any 3 periods everyone has done every chore. Manual swaps are allowed; whoever completes an instance earns its XP, labelled e.g. "Joel's · done by Arav", and uncompleting posts a reversal. XP, levels, 12 badges, forgiving weekly streaks (gym: 2+ workouts/week; chores: all assigned done; current week can't break you, one missed week is frozen) and weekly quests feed one suite leaderboard (This Week / All-Time, chore-vs-gym split). Reward moments (+XP float, level/badge toasts) appear at completion and respect reduced motion. Existing custom per-profile chores stay as a separate section below the suite board.
+  - **Suite board (all profiles):** sits above the custom chore board in the Chores tab. Weekly rotation is 6 instances (one trash & recycling run plus vacuum, mop, shower, toilet/sink/mirror and common-area reset) and monthly is 6 deep cleans (couch, fridge, shared surfaces, bathroom, dust, windows/mirrors). Assignment rotates deterministically (`lib/suite/suite-model.ts`): everyone gets 2 weekly and 2 monthly instances, and over any 3 periods everyone has done every chore. Manual swaps are allowed; whoever completes an instance earns its XP, labelled e.g. "Joel's · done by Arav", and uncompleting posts a reversal. XP, levels, 12 badges, forgiving weekly streaks (gym: 2+ workouts/week; chores: all assigned done; current week can't break you, one missed week is frozen) and weekly quests feed one suite leaderboard (This Week / All-Time, chore-vs-gym split). Reward moments (+XP float, level/badge toasts) appear at completion and respect reduced motion. Existing custom per-profile chores stay as a separate section below the suite board.
   - **Basic profiles:** this destination is titled "Chores" and shows only the suite board plus the signed-in profile's own custom chores — no Calendars compare, no back-to-More.
   - Chores and calendar comparison (Josh/full profiles).
   - Chore capture is compact: the name and Add sit together, and assignment and repeat expand on demand.

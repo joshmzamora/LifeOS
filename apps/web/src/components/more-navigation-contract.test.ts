@@ -35,7 +35,7 @@ describe("More navigation contract", () => {
     expect(app).toContain('const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);');
     expect(app).toContain("onRoommates={onOpenRoommates}");
     expect(app).not.toContain("<strong>Upcoming events</strong>");
-    expect(app).toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
+    expect(app).not.toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
     const calendarSwitcher = read("./calendar-kind-switcher.tsx");
     expect(calendarSwitcher).toContain('onClick={() => onChangeView("upcoming")}');
     expect(app).toContain("<strong>Settings</strong>");

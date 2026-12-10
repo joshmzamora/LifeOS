@@ -19,13 +19,13 @@ function readCalendarProfileCompareSource(): string {
 }
 
 describe("mobile calendar refresh", () => {
-  it("mounts the mobile day and comparison enhancements", () => {
+  it("keeps the mobile calendar comparison out of Roommates", () => {
     const shell = read("./lifeos-app.tsx");
     const roommates = read("./roommates-view.tsx");
     expect(shell).toContain('import("@/components/mobile-calendar-next-up")');
     expect(shell).toContain('activeView === "week" && <MobileCalendarNextUp />');
-    expect(roommates).toContain('import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";');
-    expect(roommates).toContain("<MobileCalendarProfileCompare />");
+    expect(roommates).not.toContain('import { MobileCalendarProfileCompare } from "@/components/mobile-calendar-profile-compare";');
+    expect(roommates).not.toContain("<MobileCalendarProfileCompare />");
   });
 
   it("mounts the mobile comparison at the document root so it fills the phone viewport", () => {

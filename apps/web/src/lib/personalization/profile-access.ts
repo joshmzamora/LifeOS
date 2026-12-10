@@ -36,6 +36,7 @@ export function resolveRestrictedView(
   view: AppView,
   utdSection?: UtdSection,
 ): RestrictedRoute {
+  if (view === "week") return { view: "upcoming" };
   if (!isBasicProfile(profileId)) return { view, utdSection };
   if (view === "upcoming" || view === "roommates") return { view };
   if (view === "utd") return { view: "utd", utdSection: utdSection === "gym" ? "gym" : "dining" };
