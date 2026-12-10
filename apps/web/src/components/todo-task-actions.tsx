@@ -21,14 +21,13 @@ interface TodoTaskActionsProps {
   onApply(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
   onToggle(): Promise<void>;
   onDelete(): Promise<void>;
-  onOpenCalendar(date: Date): void;
   onClose(): void;
 }
 
 const noop = () => {};
 
 /** One detail sheet and task identity from either To Do or Calendar. */
-export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onPreview, onApply, onToggle, onDelete, onOpenCalendar, onClose }: TodoTaskActionsProps) {
+export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onPreview, onApply, onToggle, onDelete, onClose }: TodoTaskActionsProps) {
   const dialog = useRef<HTMLDialogElement>(null);
   const openedTask = useRef(task);
   const [busy, setBusy] = useState(false);
@@ -126,14 +125,14 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
           <p className="task-detail-summary">{title}</p>
           {blocks.length ? <ul className="task-schedule-preview">{blocks.map(block => <li key={block.id}><CalendarClock size={18} aria-hidden="true" /><div><strong>{new Date(block.start).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })}</strong><span>{formatTime(new Date(block.start), timeFormat)}–{formatTime(new Date(block.end), timeFormat)}</span></div></li>)}</ul> : <p role="status">No new time was found. Your task is saved; try another day or check its existing sessions.</p>}
           {proposal.preview?.schedule.unscheduled.map(item => <p key={item.entityId} className="task-detail-hint">{item.detail}</p>)}
-          <div className="task-detail-footer"><button className="lifeos-action" type="button" disabled={busy} onClick={() => setProposal(null)}>Back to details</button><button className="lifeos-action task-detail-primary" type="button" disabled={busy || !blocks.length} onClick={() => void run(async () => { await onApply(proposal.id); onOpenCalendar(new Date(blocks[0].start)); onClose(); })}>{busy ? "Saving…" : "Reserve time"}</button></div>
+          <div className="task-detail-footer"><button className="lifeos-action" type="button" disabled={busy} onClick={() => setProposal(null)}>Back to details</button><button className="lifeos-action task-detail-primary" type="button" disabled={busy || !blocks.length} onClick={() => void run(async () => { await onApply(proposal.id); onClose(); })}>{busy ? "Saving…" : "Reserve time"}</button></div>
         </div> : <form onSubmit={event => { event.preventDefault(); void run(async () => { await save(); setNotice("Task saved."); }); }}>
           <div className="task-detail-body"><label>Title<input disabled={busy} className="lifeos-field" aria-label="Task title" value={title} maxLength={500} onChange={event => setTitle(event.target.value)} required /></label>
             <label>List<select disabled={busy} value={list} aria-label="Task list" onChange={event => setList(event.target.value)}>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
             <div className="task-detail-fields"><label>Due date<input disabled={busy} className="lifeos-field" type="date" aria-label="Task due date" value={due} onInput={event => setDue(event.currentTarget.value)} /></label><label>Minutes<input disabled={busy} className="lifeos-field" type="number" aria-label="Estimated minutes" min={1} max={10080} value={minutes} placeholder="e.g. 30" onChange={event => setMinutes(event.target.value)} /></label></div>
             <label>Priority<select disabled={busy} aria-label="Task priority" value={priority} onChange={event => setPriority(event.target.value as Task["priority"])}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></select></label>
             <label>Notes<textarea disabled={busy} className="lifeos-field" aria-label="Task notes" value={notes} maxLength={18000} rows={3} onChange={event => setNotes(event.target.value)} /></label>
-            {activeSessions.length > 0 && <section className="task-existing-sessions" aria-label="Scheduled work"><h3>On your calendar</h3>{activeSessions.map(session => <button className="lifeos-action" key={session.id} type="button" disabled={busy} onClick={() => { onOpenCalendar(new Date(session.plannedStart)); onClose(); }}>{new Date(session.plannedStart).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {formatTime(new Date(session.plannedStart), timeFormat)}</button>)}</section>}
+            {activeSessions.length > 0 && <section className="task-existing-sessions" aria-label="Scheduled work"><h3>Scheduled work</h3>{activeSessions.map(session => <p key={session.id}>{new Date(session.plannedStart).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" })} · {formatTime(new Date(session.plannedStart), timeFormat)}</p>)}</section>}
             {!task.completed && <section className="task-schedule-controls" aria-label="Schedule task"><h3>Find time</h3><p className="task-detail-hint">Choose a day. Review the available time before saving.</p><label>Schedule on<input disabled={busy} className="lifeos-field" type="date" aria-label="Schedule on" value={date} min={toDateInputValue(new Date())} onInput={event => setDate(event.currentTarget.value)} /></label><button className="lifeos-action" type="button" disabled={busy} onClick={() => void run(preview)}><CalendarClock size={18} aria-hidden="true" /> Find available time</button></section>}
           </div>
           <div className="task-detail-footer"><button className="lifeos-action" type="button" disabled={busy} onClick={() => void run(async () => { await save(true); await onToggle(); onClose(); })}><Check size={16} aria-hidden="true" />{task.completed ? "Reopen" : "Complete"}</button><button className="lifeos-action task-detail-primary" type="submit" disabled={busy}>{busy ? "Saving…" : "Save details"}</button></div>
