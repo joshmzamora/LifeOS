@@ -166,7 +166,7 @@ describe("Upcoming calendar view", () => {
     expect(switcher).toContain('aria-label="Calendar sections"');
     expect(switcher).toContain('onChangeView("week")');
     expect(switcher).toContain('onChangeView("upcoming")');
-    expect(workspace).toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
+    expect(workspace).not.toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
     expect(workspace).toContain('anchorDate={weekAnchor}');
     expect(workspace).toContain('onChangeAnchor={onSelectFromWeek}');
     expect(view).not.toContain("useState");

@@ -54,11 +54,11 @@ describe("UTD hub", () => {
     const navigation = read("./navigation.tsx");
 
     expect(page).toContain("<LifeOSApp />");
-    expect(app).toContain('<RoommatesView onBack=');
-    expect(app).toContain('<UtdHub />');
+    expect(app).toContain('<RoommatesView basic={basic} onBack=');
+    expect(app).toContain('<UtdHub basic={basic} />');
     expect(shell).not.toContain('id: "tracker", label: "Tracker"');
     expect(shell).toContain('const UTD_TABS = ["gym", "hours", "dining"] as const;');
-    expect(navigation).toContain('onUtdShortcut("dining")');
+    expect(navigation).toContain('onUtdShortcut(section ?? "dining")');
     expect(shell).toContain('window.addEventListener("lifeos:utd-route", restore)');
     expect(shell).not.toContain('role="tablist"');
     expect(shell).toContain('<UtdCampusPanel part="gym" />');

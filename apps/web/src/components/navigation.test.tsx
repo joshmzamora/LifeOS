@@ -42,12 +42,15 @@ describe("daily-first primary navigation", () => {
     ];
     for (const [activeView, expected] of cases) {
       const html = renderToStaticMarkup(createElement(Navigation, { activeView, onChange: () => undefined }));
-      expect(html.match(/aria-current="page"/g)).toHaveLength(1);
-      expect(html).toContain('data-destination-count="4"');
-      expect(html).toContain('data-view="' + expected + '" data-active="true" aria-current="page"');
-      expect(html).toContain('aria-label="Upcoming"');
-      expect(html).toContain('aria-label="Dining"');
-      expect(html).not.toContain("lifeos-utd-shortcuts");
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const buttons = Array.from(doc.querySelectorAll("button"));
+      expect(buttons.map(button => button.getAttribute("aria-label"))).toEqual(["Upcoming", "To Do", "Dining", "More"]);
+      const active = buttons.filter(button => button.getAttribute("aria-current") === "page");
+      expect(active).toHaveLength(1);
+      expect(active[0]?.getAttribute("data-view")).toBe(expected);
+      expect(active[0]?.getAttribute("data-section")).toBe("");
+      expect(active[0]?.getAttribute("data-active")).toBe("true");
+      expect(doc.querySelector(".lifeos-utd-shortcuts")).toBeNull();
     }
   });
 
@@ -101,6 +104,43 @@ describe("daily-first primary navigation", () => {
     } finally { nav.cleanup(); }
   });
 
+  it("shows the basic Calendar, Gym, Chores and Dining dock with a profile avatar", () => {
+    const onOpenProfiles = vi.fn();
+    const html = renderToStaticMarkup(createElement(Navigation, {
+      activeView: "utd", onChange: () => undefined, basic: true, profileInitial: "J", onOpenProfiles,
+    }));
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const buttons = Array.from(doc.querySelectorAll("button"));
+    expect(doc.querySelector("nav")?.getAttribute("data-basic-nav")).toBe("true");
+    expect(buttons.map(button => button.getAttribute("aria-label"))).toEqual(
+      ["Calendar", "Gym", "Chores", "Dining", "Switch profile"]);
+    expect(doc.querySelector(".lifeos-profile-avatar-dot")?.textContent).toBe("J");
+  });
+
+  it("opens Gym and Dining sections from the basic dock", () => {
+    const onChange = vi.fn();
+    const onShortcut = vi.fn();
+    const host = document.createElement("div");
+    host.className = "mobile-nav-wrap";
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    try {
+      act(() => root.render(createElement(Navigation, {
+        activeView: "upcoming", onChange, onUtdShortcut: onShortcut, basic: true, profileInitial: "A",
+      })));
+      const gym = host.querySelector<HTMLButtonElement>('button[data-section="gym"]');
+      const dining = host.querySelector<HTMLButtonElement>('button[data-section="dining"]');
+      act(() => gym?.click());
+      expect(onShortcut).toHaveBeenCalledWith("gym");
+      act(() => dining?.click());
+      expect(onShortcut).toHaveBeenCalledWith("dining");
+      expect(onChange).not.toHaveBeenCalled();
+    } finally {
+      act(() => root.unmount());
+      host.remove();
+    }
+  });
+
   it("supports arrow, Home and End keys and direct mouse navigation", () => {
     const onChange = vi.fn();
     const nav = mountNav(onChange);
@@ -110,6 +150,10 @@ describe("daily-first primary navigation", () => {
       act(() => first.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, cancelable: true })));
       expect(document.activeElement).toBe(nav.button("todo"));
       act(() => nav.button("todo").dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(nav.button("more"));
+      act(() => nav.button("more").dispatchEvent(new KeyboardEvent("keydown", { key: "Home", bubbles: true, cancelable: true })));
+      expect(document.activeElement).toBe(nav.button("upcoming"));
+      act(() => nav.button("upcoming").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true })));
       expect(document.activeElement).toBe(nav.button("more"));
       act(() => nav.button("more").click());
       expect(onChange).toHaveBeenCalledWith("more");

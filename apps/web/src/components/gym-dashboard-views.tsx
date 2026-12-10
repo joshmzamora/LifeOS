@@ -38,6 +38,7 @@ interface GymDashboardViewsProps {
   onRoutinePanelChange(panel: GymRoutinePanel): void;
   onEditRoutine(id: string): void;
   onOpenJoelProgram(): void;
+  onCopyWestProgram(routineId?: string): void;
   newRoutineName: string;
   importNotice: string | null;
   bodyweightInput: string;
@@ -85,6 +86,7 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
         recentSeven={props.recentSeven}
         onEditRoutine={props.onEditRoutine}
         onOpenJoelProgram={props.onOpenJoelProgram}
+        onCopyWestProgram={props.onCopyWestProgram}
         onStartQuickWorkout={props.onStartQuickWorkout}
         onStartRoutine={props.onStartRoutine}
         onResumeRecoveredWorkout={props.onResumeRecoveredWorkout}

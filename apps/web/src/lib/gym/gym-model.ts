@@ -157,6 +157,18 @@ export const EXERCISE_LIBRARY: GymExerciseDefinition[] = [
   { id: "plank", name: "Plank", muscle: "Core", equipment: "Bodyweight" },
   { id: "treadmill", name: "Treadmill", muscle: "Cardio", equipment: "Cardio" },
   { id: "stair-climber", name: "Stair Climber", muscle: "Cardio", equipment: "Cardio" },
+  { id: "goblet-squat", name: "Goblet Squat", muscle: "Quads", equipment: "Dumbbells" },
+  { id: "one-arm-dumbbell-row", name: "One-arm Dumbbell Row", muscle: "Back", equipment: "Dumbbells" },
+  { id: "walking-lunge", name: "Walking Lunge", muscle: "Quads", equipment: "Dumbbells" },
+  { id: "push-up", name: "Push-up", muscle: "Chest", equipment: "Bodyweight" },
+  { id: "db-overhead-extension", name: "Dumbbell Overhead Extension", muscle: "Triceps", equipment: "Dumbbells" },
+  { id: "db-shrugs", name: "Dumbbell Shrugs", muscle: "Traps", equipment: "Dumbbells" },
+  { id: "standing-calf-raise", name: "Standing Calf Raise", muscle: "Calves", equipment: "Dumbbells" },
+  { id: "stationary-bike", name: "Stationary Bike", muscle: "Cardio", equipment: "Cardio" },
+  { id: "elliptical", name: "Elliptical", muscle: "Cardio", equipment: "Cardio" },
+  { id: "badminton", name: "Badminton", muscle: "Cardio", equipment: "Courts" },
+  { id: "volleyball", name: "Volleyball", muscle: "Cardio", equipment: "Courts" },
+  { id: "basketball", name: "Basketball", muscle: "Cardio", equipment: "Courts" },
 ];
 
 const DEFAULT_ROUTINES: GymRoutine[] = [

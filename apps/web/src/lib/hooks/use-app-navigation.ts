@@ -17,7 +17,7 @@ export function resolveUtdTab(value: unknown): "gym" | "hours" | "dining" {
 }
 
 export function resolveView(value: unknown): AppView {
-  if (value === "today") return "week";
+  if (value === "today" || value === "week") return "upcoming";
   if (value === "campus") return "utd";
   if (value === "gym") return "roommates";
   if (value === "track" || value === "inbox") return "todo";
@@ -103,7 +103,7 @@ export function useAppNavigation() {
   useLayoutEffect(() => {
     const restore = (animate: boolean) => {
       const url = new URL(location.href);
-      // Keep explicit My Calendar links working; retire the old saved default.
+      // Restore legacy calendar links and saved sessions to Upcoming.
       const savedView = stored(KEY);
       const requested = url.searchParams.get("view") ?? (savedView === "week" ? "upcoming" : savedView);
       const view = requested === "utd" && url.hash === "#upcoming" ? "upcoming" : resolveView(requested);

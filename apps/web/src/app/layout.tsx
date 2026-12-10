@@ -25,6 +25,7 @@ const APPEARANCE_INIT = `(() => {
       : appearance === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
       : appearance;
     const root = document.documentElement;
+    root.dataset.lifeosProfile = profile;
     root.dataset.lifeosAppearance = appearance;
     root.dataset.lifeosTheme = resolved;
     root.style.colorScheme = resolved;

@@ -7,6 +7,7 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 - **Server workspace snapshot:** SQLite Durable Object (`worker/lifeos-user.ts` and subclasses). Do not invent a new browser-only source of truth.
 - **Entity cache:** `lib/hooks/use-lifeos-store.ts` with `lib/storage/indexed-db-snapshot-cache.ts`. Cached/offline state improves first paint; the server still resolves the current revision. Unsynced user actions must be projected instead of discarded.
 - **Shared To Do:** `lib/hooks/use-shared-todos.ts` queues optimistic operations in `lib/todos/todo-local-store.ts`. `lib/storage/shared-todos.ts` validates and projects operations. `worker/lifeos-user-with-shared-todos.ts` owns authoritative state, idempotency, tombstones, migration and live fan-out.
+- **Shared suite:** `lib/hooks/use-shared-suite.ts` queues optimistic operations in the profile-scoped `lifeos.shared-suite.queue.v1` key. `lib/storage/shared-suite.ts` validates and projects operations (instances + XP ledger). `worker/lifeos-user-with-shared-suite.ts` owns authoritative suite state, idempotency and live fan-out in its own `lifeos-shared-suite-v1` Durable Object.
 - **Personal state:** `worker/lifeos-user-with-personal-state.ts` keeps namespaced state separate from generic event/task entities. `lib/storage/profile-storage.ts` scopes browser-side preferences and recovery snapshots. If a queued IndexedDB upload remains dirty after a failed flush, hydration must retain those unsent edits across every namespace instead of replacing them with a newer cloud read; clean caches can still accept newer cloud state.
 
 ## Workspace and profile scope
@@ -14,12 +15,14 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 `lib/storage/workspace.ts` resolves the workspace ID and bridge cookie. `lib/storage/profile-todos-routing.ts` requires an allowed profile (`josh`, `joel`, `arav`, `none`) with a valid workspace identifier for shared To Do routing. A legacy physical key containing `shared-josh-todos` does **not** mean all profiles should use Josh's data. Profile switches intentionally remount/reload scoped clients. Do not lift browser storage reads into module initialization or server rendering.
 
 - Original Josh zero-setup sync is explicitly restored. A known shared workspace ID `lifeos-shared-josh-todos-v1` is used for Josh tasks across all devices (no authentication). All other profiles stay per-device. To Do works independently of optional device pairing. Explicit private pairing keeps the original calendar workspace and local queues recoverable on the joining device. Old profile-scoped browser keys (`lifeos.todo-linked-workspace.v1`, queue, snapshot cache) and per-device server workspaces remain readable as recovery sources. Worker migrations are one-time per source and insert-only, with divergent same-ID copies preserved separately and deleted-task tombstones respected. Failed source recovery must fail the request rather than falsely reporting the shared list saved. The cache must not trust a private list’s revision as a shared-list revision. **Privacy warning:** users selecting Josh can read/write this shared list until an access-control mechanism is introduced.
+- Shared suite is the second explicit exception, chosen by the user: `lifeos-shared-suite-v1` is the one suite workspace for josh/joel/arav (no authentication, honor system — anyone picking one of the three profiles can read/write it and post XP as anyone). Suite routing (`lib/storage/shared-suite.ts`, `suiteRoute`) accepts only those three profiles; `none` is rejected, and the browser workspace id is liveness proof only. The suite queue key (`lifeos.shared-suite.queue.v1`), snapshot cache, operation/event ids, `shared_suite_ops`/`shared_suite_snapshot` tables and the snapshot `epochMonday` are compatibility structures; do not rename them. Nothing migrates: existing To Do tasks, custom chores, Gym state and profile keys are untouched, and suite instances are new authoritative state generated idempotently by instance id inside the new Durable Object (tables created by `LifeOSUserWithSharedSuite`'s constructor).
 
 ## Explicitly preserve
 
 - Historical physical storage keys and namespaced profile mappings.
 - To Do task markers: unmarked = Personal; `personal:<encoded name>` = named Personal list; academic markers have separate meaning; unknown markers must remain unknown.
 - Offline queue records, optimistic operation IDs, import markers and tombstones; deduplication depends on them.
+- Shared-suite queue/snapshot keys, operation and XP event ids, `shared_suite_ops`/`shared_suite_snapshot` tables, and the snapshot `epochMonday`.
 - WorkSessions, event/task references and revision checks during migrations.
 - SQLite schema and idempotent one-time migration flags; never delete tables to "reset" a failing view.
 - Cached snapshots as fallback but not a license to overwrite later authoritative data.
@@ -29,7 +32,8 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 `worker/lifeos-user.ts` (base entity/Durable Object)
 → `worker/lifeos-user-with-personal-state.ts`
 → `worker/lifeos-user-with-calendar-feed.ts`
-→ `worker/lifeos-user-with-shared-todos.ts`.
+→ `worker/lifeos-user-with-shared-todos.ts`
+→ `worker/lifeos-user-with-shared-suite.ts` (shared-suite instances/XP; routes `/shared-suite*` before delegating to `super.fetch`).
 
 `custom-worker.ts` exports the most derived class as `LifeOSUser`, so read the entire fetch-override chain when changing a route; `super.fetch(request)` may handle paths in an ancestor. Notes and notifications are retired and their routes are removed. Existing legacy SQL/KV rows are left untouched rather than deleted; The `legacy-main-2026-10-15` tag preserves the historical implementation if recovery is ever required.
 

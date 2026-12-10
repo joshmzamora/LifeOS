@@ -1,9 +1,31 @@
 "use client";
 
 import { Check, UserRound, X } from "lucide-react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profiles-surface";
 import { mobileProfilesSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { APPEARANCE_CHANGE_EVENT, loadAppearance, saveAppearance, type LifeOSAppearance } from "@/lib/preferences/appearance";
+import { profileLocalStorage } from "@/lib/storage/profile-storage";
+import { isBasicProfile } from "@/lib/personalization/profile-access";
+
+function subscribeAppearance(onStoreChange: () => void): () => void {
+  window.addEventListener(APPEARANCE_CHANGE_EVENT, onStoreChange);
+  window.addEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener(APPEARANCE_CHANGE_EVENT, onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
+}
+
+function clientAppearance(): LifeOSAppearance {
+  try { return loadAppearance(profileLocalStorage()); } catch { return "system"; }
+}
+
+const BASIC_APPEARANCE_OPTIONS: Array<{ id: LifeOSAppearance; label: string }> = [
+  { id: "light", label: "Light" },
+  { id: "dark", label: "Dark" },
+  { id: "system", label: "System" },
+];
 
 const PROFILE_FOCUSABLE = [
   "button:not([disabled])",
@@ -16,6 +38,7 @@ const PROFILE_FOCUSABLE = [
 
 export function MobileProfilesSurface() {
   const { open, activeProfile, switching, selectProfile } = useMobileProfilesSurface();
+  const appearance = useSyncExternalStore(subscribeAppearance, clientAppearance, () => "system" as LifeOSAppearance);
   const surfaceRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
 
@@ -99,6 +122,19 @@ export function MobileProfilesSurface() {
           );
         })}
       </section>
+      {isBasicProfile(activeProfile) && (
+        <section className="lifeos-profile-appearance" aria-label="Appearance">
+          <strong>Appearance</strong>
+          <div className="lifeos-segmented lifeos-profile-appearance-options" role="group" aria-label="Appearance mode">
+            {BASIC_APPEARANCE_OPTIONS.map((option) => (
+              <button key={option.id} type="button" data-active={appearance === option.id} aria-pressed={appearance === option.id}
+                onClick={() => saveAppearance(option.id)}>
+                {option.label}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
     </section>
   );
 }

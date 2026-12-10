@@ -1,5 +1,7 @@
 # Current product contract
 
+Current release: Calendar opens Upcoming for every profile, including old My Calendar links. Saved events remain intact. Roommates opens chores. Six weekly jobs rotate evenly (one trash run, vacuuming, mopping, shower, toilet and common-area reset), with six monthly deep cleans.
+
 This file describes how LifeOS behaves **today**. It is the single current UX specification. Source code and tests decide what is true. When this file disagrees with them, fix this file.
 
 Rules for editing this file:
@@ -12,7 +14,9 @@ Rules for editing this file:
 
 LifeOS is a personal scheduling, tasks, routines and campus companion. It is used mostly as an **installed iPhone PWA**. Desktop is a supported second surface with a sidebar, keyboard shortcuts and denser layouts.
 
-Profiles: Josh, Joel and Arav. Each profile has its own workspace. The one deliberate exception is Josh's To Do list (see [To Do](#to-do)).
+Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are Josh's To Do list (see [To Do](#to-do)) and the shared suite board (see [Roommates, More and Settings](#roommates-more-and-settings)), which is shared across all three profiles for suite chores and XP summaries only.
+
+**Basic profiles (Joel and Arav)** get exactly four destinations — **Calendar** (Upcoming discovery only), **Gym**, **Chores** and **Dining**. Everything else is unreachable from the UI and from deep links or saved sessions: Week, To Do, More, Settings and Campus hours redirect to the closest basic destination (Upcoming, or Dining for Hours). A discreet avatar button in the dock/sidebar opens the Profiles switcher. Light/Dark/System appearance lives inside Profiles for basic profiles, since there is no Settings tab. Josh keeps the full shell.
 
 Settings → Calendar → Link devices lets a second device join the same profile’s private workspace with a single-use code. Returning to the original workspace restores that device’s separate data. Calendar edits refresh on return to the app and within a minute while both devices remain online and visible.
 
@@ -56,11 +60,12 @@ Titles and sheet headings settle into place over 165 ms. Calendar view and Dinin
   - Horizontal dock swipes and arrow/Home/End keyboard navigation work.
   - The Dining tab always selects the Dining section, even when another UTD section is showing.
   - Tapping the tab you're already on scrolls that screen back to the top, as on iOS. Tapping Upcoming from My Calendar, or More from Settings/Roommates, returns to that tab's root.
+- **Basic dock (Joel/Arav):** Calendar (`upcoming`), Gym (`utd#gym`), Chores (`roommates`) and Dining (`utd#dining`), plus a discreet 44px profile-avatar button that opens Profiles. The My Calendar/Upcoming switch never renders for basic profiles, and there is no floating + or sidebar New item / `N` create action. Deep links and saved sessions that restore Week/To Do/More/Settings redirect to Upcoming; `#hours` lands on Dining. The policy owner is `lib/personalization/profile-access.ts` (`resolveRestrictedView`).
 - **My Calendar** (`week`) is one tap away through the persistent My calendar / Upcoming switch above both surfaces. `?view=week` links still work.
 - **More** has direct rows for Gym (`utd#gym`), Campus hours (`utd#hours`), Roommates, Settings and Profiles. There is no intermediate UTD shortcuts menu.
 - **Desktop** has a sidebar with the same destinations, a **New item** action and the `N` shortcut.
 - **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. Full-screen Gym hides the dock only while Gym is the visible UTD destination. A hidden retained Gym never hides the dock on other screens.
-- **Create button:** the floating create button exists **only** on My Calendar and Upcoming. It is a 54px circular control that opens a new event for the selected day. Never show a global + on To Do, UTD, Roommates, More or Settings. The Calendar header does not duplicate it.
+- **Create button:** the floating create button exists **only** on My Calendar and Upcoming. It is a 54px circular control that opens a new event for the selected day. Never show a global + on To Do, UTD, Roommates, More or Settings. The Calendar header does not duplicate it. Basic profiles never show it (their Calendar is discovery-only).
 - **Retained screens:**
   - `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state.
   - Upcoming loads eagerly. Other screens lazy-load on first visit, and editors load when opened.
@@ -72,13 +77,13 @@ Titles and sheet headings settle into place over 165 ms. Calendar view and Dinin
 - **First-use loading never drops a request:** More → Track, and Gym start/resume taps, are kept until the lazily loaded screen mounts, then run once.
 - Secondary Roommates and Settings screens show an explicit back-to-More action on phones.
 - Desktop Calendar keyboard commands yield to open dialogs. The `N` shortcut has one owner.
-- **Profiles** is a fast switcher. On phones it is a full-screen modal: the dock and create button hide, focus is trapped, Escape closes it, and focus returns to the opener. Switching profiles reloads the app.
+- **Profiles** is a fast switcher. On phones it is a full-screen modal: the dock and create button hide, focus is trapped, Escape closes it, and focus returns to the opener. Switching profiles reloads the app. Basic profiles also get a Light/Dark/System appearance control inside Profiles (there is no Settings tab for them).
 
 ## Upcoming and My Calendar
 
 ### Upcoming
 
-Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event without an explicit Add.
+Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event without an explicit Add. For Joel/Arav basic profiles Upcoming is discovery-only: no floating +, no Add to My Calendar / Add anyway, and the hide-added filter is hidden. Schedule-fit checks still use that profile's own calendar.
 
 **Modes**
 
@@ -199,13 +204,13 @@ Josh's list automatically uses one shared Cloudflare workspace (`lifeos-shared-j
 
 - The Worker restores tasks from Josh's older per-device workspaces once per source without deleting the originals. Recovery failure never blocks the current list.
 - Joel and Arav keep isolated workspaces.
-- **Accepted security tradeoff:** anyone who can open LifeOS and pick Josh can read and change this list. Never extend this exception to Calendar or other profiles.
+- **Accepted security tradeoff:** anyone who can open LifeOS and pick Josh can read and change this list. Never extend this exception to Calendar or other profiles' To Do. The separate shared-suite exception (Roommates) covers suite chores and XP summaries only; it does not share Calendar, Gym details, or tasks.
 
 ## UTD: Dining, Hours and Gym
 
 ### General
 
-- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained.
+- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained. Joel/Arav basic profiles see only Gym and Dining here; `#hours` redirects to Dining and the Hours panel never mounts.
 - Dining, Hours and Gym data fail independently. Dining never waits on Gym or campus status.
 - NetID-only tools stay links. LifeOS never scrapes authenticated data.
 
@@ -239,12 +244,13 @@ See the next section. Gym Home is a facility card with one full-width **Workout 
 
 - Sessions, logs, routines and targets are scoped to the selected profile.
 - Joel's original Push/Pull/Legs program is a **read-only published reference** that every profile can view and copy, one routine or all three. Copies get fresh IDs and never link to Joel's data.
+- Rec Center West templates are published the same way (`lib/gym/rec-center-west-program.ts`): West Dumbbell Full-Body, West Push/Pull/Legs and West Cardio + Core use only dumbbells, bodyweight, RCW cardio machines and courts — never barbell-rack or plate-loaded-machine dependent. Court sports (badminton, volleyball, basketball) are library cardio exercises.
 - New Joel profiles start with that program. Only untouched legacy Joel defaults with no history migrate automatically. An intentionally empty routine list stays empty.
 - Routines has My workouts / Joel's program switching. Personal workouts open a dedicated editor for renaming, reordering, adding and removing exercises and editing set and rep targets. The editor autosaves, and a failed save shows a warning without losing the editor.
 
 ### Home
 
-On phones, Home has one primary training action, an optional empty-workout action, quiet routine rows and a seven-day training rhythm. The rhythm comes from actual completed sessions, with no synthetic streaks or goals. Gym's own tab bar is the only route to Routines and History. Desktop Home uses two columns.
+On phones, Home has one primary training action, an optional empty-workout action, quiet routine rows and a seven-day training rhythm. The rhythm comes from actual completed sessions, with no synthetic streaks or goals. Gym's own tab bar is the only route to Routines and History. Desktop Home uses two columns. Home also carries a Rec Center West facility card (next to Dining Hall West; cardio space, free weights, multipurpose room, badminton/volleyball courts) with one-tap Copy for each West routine.
 
 ### Active workout
 
@@ -262,8 +268,9 @@ On phones, Home has one primary training action, an optional empty-workout actio
   - A partial finish needs confirmation.
   - Repeated Finish taps save the session only once.
   - The saved workout can be undone from History.
+  - **Suite XP:** finishing posts one XP summary to the shared suite ledger (40 base + 5 per completed working set capped at +30, cardio-only 25, +15 once for a new PR) with a +XP toast. Undoing or deleting posts a matching reversal; restoring re-posts. Only the summary is shared — exercises, sets and weights stay in the private profile Gym.
 - **Removed:** there are no rest countdowns, rest dock, rest selection or rest vibration. Old `restSeconds`/`restEndsAt` fields stay readable.
-- **Weights and clock:** rapid +5/−5 taps accumulate against the latest state. The workout clock keeps running in background tabs and its minute label updates at the real minute boundary, without re-rendering every exercise card each second.
+- **Weights and clock:** rapid +5/−5 taps accumulate against the latest state. The focused set also shows an always-visible 44px stepper row (`−small −big Previous +big +small Plates`); press-and-hold repeats with accelerating ticks and a haptic per change, tap Previous fills the previous weight/reps, and the existing select-on-focus, Enter-advance and plate calculator stay. The focused card lifts and the completed check pops; reduced motion disables lift/pop. The workout clock keeps running in background tabs and its minute label updates at the real minute boundary, without re-rendering every exercise card each second.
 
 ### History, progress and recovery
 
@@ -284,7 +291,9 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
 ## Roommates, More and Settings
 
 - **Roommates:**
-  - Chores and calendar comparison.
+  - **Suite board (all profiles):** sits above the custom chore board in the Chores tab. Weekly rotation is 6 instances (one trash & recycling run plus vacuum, mop, shower, toilet/sink/mirror and common-area reset) and monthly is 6 deep cleans (couch, fridge, shared surfaces, bathroom, dust, windows/mirrors). Assignment rotates deterministically (`lib/suite/suite-model.ts`): everyone gets 2 weekly and 2 monthly instances, and over any 3 periods everyone has done every chore. Manual swaps are allowed; whoever completes an instance earns its XP, labelled e.g. "Joel's · done by Arav", and uncompleting posts a reversal. XP, levels, 12 badges, forgiving weekly streaks (gym: 2+ workouts/week; chores: all assigned done; current week can't break you, one missed week is frozen) and weekly quests feed one suite leaderboard (This Week / All-Time, chore-vs-gym split). Reward moments (+XP float, level/badge toasts) appear at completion and respect reduced motion. Existing custom per-profile chores stay as a separate section below the suite board.
+  - **Basic profiles:** this destination is titled "Chores" and shows only the suite board plus the signed-in profile's own custom chores — no Calendars compare, no back-to-More.
+  - Chores and calendar comparison (Josh/full profiles).
   - Chore capture is compact: the name and Add sit together, and assignment and repeat expand on demand.
   - The roommate filter (Mine, Everyone, each roommate, Unassigned) is a row of flat capsules on every width, never a dropdown.
   - A newly created chore stays visible. If the current roommate filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter.

@@ -35,10 +35,10 @@ describe("unified LifeOS product shell", () => {
     expect(navigation).toContain("onPointerUp={onPointerUp}");
     expect(navigation).toContain("onClickCapture={onClickCapture}");
     expect(navigation).toContain('case "ArrowRight":');
-    expect(shell).toContain('className="mobile-quick-add"');
-    expect(shell).toContain('aria-label="Add calendar event"');
-    expect(shell).toContain('onClick={onCalendarAdd}');
-    expect(shell).toContain('activeView === "week" || activeView === "upcoming"');
+    expect(shell).not.toContain('className="mobile-quick-add"');
+    expect(shell).not.toContain('aria-label="Add calendar event"');
+    expect(shell).not.toContain('onClick={onCalendarAdd}');
+    expect(shell).toContain('!basic && activeView === "todo"');
     expect(shell).toContain('window.addEventListener("keydown", onKeyDown)');
     expect(shell).toContain('if (!window.matchMedia("(min-width: 721px)").matches) return;');
     expect(shell).not.toContain('dataset.lifeosStandalone === "true") return;');
@@ -58,7 +58,7 @@ describe("unified LifeOS product shell", () => {
     expect(page).not.toContain("<ProactiveWhatNowSurface />");
     expect(navigation).not.toContain('{ id: "today", label: "Today"');
     expect(navigation).toContain('{ id: "upcoming", label: "Upcoming"');
-    expect(app).toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
+    expect(app).not.toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
     expect(app).not.toContain("<strong>Upcoming events</strong>");
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
     expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
@@ -76,11 +76,11 @@ describe("unified LifeOS product shell", () => {
     expect(app).toContain('onChangeView("todo")');
     expect(app).toContain('lifeos:open-profiles');
     expect(app).toContain('<div className="mobile-nav-wrap">');
-    expect(app).toContain("<Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} />");
+    expect(app).toContain("<Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileInitial={profileInitial}");
     expect(app).toContain('onChangeView("settings")');
     expect(app).not.toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");
-    expect(navigation).toContain('if (view === "utd" && onUtdShortcut) onUtdShortcut("dining")');
+    expect(navigation).toContain('onUtdShortcut(section ?? "dining")');
   });
 
   it("owns one main workspace landmark and keeps retained screens as sections", () => {
@@ -117,6 +117,5 @@ describe("unified LifeOS product shell", () => {
     expect(tracker).toContain('Start with {starterIds.length}');
     expect(tracker).toContain('if (!(tracker.lastDone ?? tracker.createdAt)) return false;');
     expect(tracker).toContain('return "Set a baseline"');
-    expect(tracker).not.toContain('...cloneDefaults().filter');
   });
 });

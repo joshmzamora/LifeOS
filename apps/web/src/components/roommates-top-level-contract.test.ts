@@ -38,7 +38,7 @@ describe("Roommates navigation via More", () => {
     expect(readLifeosAppSource()).toContain('const onOpenRoommates = useCallback(() => onChangeView("roommates"), [onChangeView]);');
     expect(readLifeosAppSource()).toContain("onRoommates={onOpenRoommates}");
     expect(routing).toContain('if (value === "gym") return "roommates"');
-    expect(readLifeosAppSource()).toContain("<RoommatesView onBack=");
+    expect(readLifeosAppSource()).toContain("<RoommatesView basic={basic} onBack=");
     expect(shell).toContain('<UtdCampusPanel part="gym" />');
   });
 
@@ -47,8 +47,8 @@ describe("Roommates navigation via More", () => {
     const chores = readChoreBoardSource();
     const todo = readSimpleTodoViewSource();
     expect(roommates).toContain("Chores");
-    expect(roommates).toContain("Compare Calendar");
-    expect(roommates).toContain("lifeos:open-calendar-profile-compare");
+    expect(roommates).not.toContain("Compare Calendar");
+    expect(roommates).not.toContain("lifeos:open-calendar-profile-compare");
     expect(chores).not.toContain("CHORE_SEEDS");
     expect(chores).toContain("Add one above when it becomes real.");
     expect(todo).not.toContain('<ChoreBoard');

@@ -1,0 +1,106 @@
+import { describe, expect, it } from "vitest";
+import {
+  SUITE_WORKSPACE,
+  parseSuiteOperation,
+  parseSuiteSnapshot,
+  projectSuite,
+  suiteRoute,
+  suiteWorkspaceForProfile,
+  type SuiteState,
+} from "./shared-suite";
+import { generateInstances, type SuiteInstance } from "@/lib/suite/suite-model";
+
+const NOW = "2026-12-10T12:00:00.000Z";
+
+function stateWithWeek(): { state: SuiteState; trash: SuiteInstance; vacuum: SuiteInstance } {
+  const instances = generateInstances(["2026-12-07"], ["2026-12"]);
+  return {
+    state: { instances, xpEvents: [] },
+    trash: instances.find((instance) => instance.templateId === "trash-mon")!,
+    vacuum: instances.find((instance) => instance.templateId === "vacuum")!,
+  };
+}
+
+describe("shared-suite operations", () => {
+  it("validates actors, XP amounts and instance ids at the boundary", () => {
+    expect(parseSuiteOperation({ id: "op-1", kind: "complete-instance", instanceId: "weekly:2026-12-07:trash-mon", actor: "joel" }))
+      .toMatchObject({ id: "op-1", kind: "complete-instance", instanceId: "weekly:2026-12-07:trash-mon", actor: "joel" });
+    expect(parseSuiteOperation({ id: "op-1", kind: "complete-instance", instanceId: "weekly:x", actor: "none" })).toBeNull();
+    expect(parseSuiteOperation({ id: "bad id!", kind: "complete-instance", instanceId: "weekly:x", actor: "josh" })).toBeNull();
+    expect(parseSuiteOperation({ id: "op-1", kind: "post-xp", event: { id: "xp:gym:1", actor: "arav", kind: "gym", refId: "workout-1", xp: 40 } }))
+      .toMatchObject({ kind: "post-xp", event: { id: "xp:gym:1", actor: "arav", kind: "gym", refId: "workout-1", xp: 40 } });
+    expect(parseSuiteOperation({ id: "op-1", kind: "post-xp", event: { id: "xp:gym:1", actor: "arav", kind: "gym", refId: "workout-1", xp: 0 } })).toBeNull();
+    expect(parseSuiteOperation({ id: "op-1", kind: "post-xp", event: { id: "xp:gym:1", actor: "arav", kind: "gym", refId: "workout-1", xp: 999 } })).toBeNull();
+    expect(parseSuiteOperation({ id: "op-1", kind: "post-xp", event: { id: "xp:gym:1", actor: "nobody", kind: "gym", refId: "workout-1", xp: 40 } })).toBeNull();
+    expect(parseSuiteOperation(null)).toBeNull();
+    expect(parseSuiteOperation({ id: "op-1", kind: "explode" })).toBeNull();
+  });
+
+  it("awards completion XP to the completer exactly once", () => {
+    const { state, trash } = stateWithWeek();
+    const otherActor = trash.assignee === "arav" ? "joel" : "arav";
+    const first = projectSuite(state, { id: "op-1", kind: "complete-instance", instanceId: trash.id, actor: otherActor }, NOW);
+    const done = first.instances.find((instance) => instance.id === trash.id)!;
+    expect(done.completedBy).toBe(otherActor);
+    expect(first.xpEvents).toHaveLength(1);
+    expect(first.xpEvents[0]).toMatchObject({ actor: otherActor, kind: "chore", xp: 10, refId: trash.id });
+    const second = projectSuite(first, { id: "op-2", kind: "complete-instance", instanceId: trash.id, actor: trash.assignee }, NOW);
+    expect(second.xpEvents).toHaveLength(1);
+    expect(second.instances.find((instance) => instance.id === trash.id)!.completedBy).toBe(otherActor);
+  });
+
+  it("nets XP back to zero on uncomplete via a reversal event", () => {
+    const { state, vacuum } = stateWithWeek();
+    const completed = projectSuite(state, { id: "op-1", kind: "complete-instance", instanceId: vacuum.id, actor: "joel" }, NOW);
+    const undone = projectSuite(completed, { id: "op-2", kind: "uncomplete-instance", instanceId: vacuum.id, actor: "joel" }, "2026-12-10T13:00:00.000Z");
+    expect(undone.instances.find((instance) => instance.id === vacuum.id)!.completedBy).toBeNull();
+    expect(undone.xpEvents.map((event) => event.xp)).toEqual([15, -15]);
+    expect(undone.xpEvents.reduce((sum, event) => sum + event.xp, 0)).toBe(0);
+    const redone = projectSuite(undone, { id: "op-3", kind: "complete-instance", instanceId: vacuum.id, actor: "arav" }, "2026-12-10T14:00:00.000Z");
+    expect(redone.xpEvents.reduce((sum, event) => sum + event.xp, 0)).toBe(15);
+    const again = projectSuite(redone, { id: "op-3", kind: "complete-instance", instanceId: vacuum.id, actor: "arav" }, "2026-12-10T14:00:00.000Z");
+    expect(again.xpEvents).toHaveLength(redone.xpEvents.length);
+  });
+
+  it("supports manual reassignment without touching completion", () => {
+    const { state, trash } = stateWithWeek();
+    const target = trash.assignee === "joel" ? "arav" : "joel";
+    const moved = projectSuite(state, { id: "op-1", kind: "reassign-instance", instanceId: trash.id, assignee: target }, NOW);
+    expect(moved.instances.find((instance) => instance.id === trash.id)!.assignee).toBe(target);
+    expect(moved.xpEvents).toHaveLength(0);
+  });
+
+  it("dedupes posted XP events by id so retries cannot double-pay", () => {
+    const { state } = stateWithWeek();
+    const op = parseSuiteOperation({
+      id: "op-gym-1", kind: "post-xp",
+      event: { id: "xp:gym:workout-1", actor: "joel", kind: "gym", refId: "workout-1", xp: 55, rcw: true },
+    })!;
+    const once = projectSuite(state, op, NOW);
+    const twice = projectSuite(once, { ...op, id: "op-gym-1-retry" }, NOW);
+    expect(twice.xpEvents).toHaveLength(1);
+    expect(twice.xpEvents[0]).toMatchObject({ xp: 55, rcw: true, at: NOW });
+  });
+
+  it("parses snapshots defensively", () => {
+    expect(parseSuiteSnapshot({ revision: 3, instances: [], xpEvents: [] })).toMatchObject({ revision: 3, epochMonday: "2026-12-07" });
+    expect(parseSuiteSnapshot({ revision: -1, instances: [], xpEvents: [] })).toBeNull();
+    expect(parseSuiteSnapshot({ revision: 1 })).toBeNull();
+    expect(parseSuiteSnapshot("nope")).toBeNull();
+  });
+
+  it("routes all three profiles to the one suite workspace and rejects none", () => {
+    expect(suiteWorkspaceForProfile("josh")).toBe(SUITE_WORKSPACE);
+    expect(suiteWorkspaceForProfile("joel")).toBe(SUITE_WORKSPACE);
+    expect(suiteWorkspaceForProfile("arav")).toBe(SUITE_WORKSPACE);
+    expect(suiteWorkspaceForProfile("none")).toBeNull();
+    expect(suiteWorkspaceForProfile(null)).toBeNull();
+    const request = (profile: string) => new Request("https://lifeos.example/api/shared-suite", {
+      headers: { "x-lifeos-workspace": "123e4567-e89b-12d3-a456-426614174000", "x-lifeos-profile": profile },
+    });
+    expect(suiteRoute(request("joel"))).toEqual({ workspaceId: SUITE_WORKSPACE });
+    expect(suiteRoute(request("none"))).toBeNull();
+    const live = new Request("https://lifeos.example/api/shared-suite/live?workspace=123e4567-e89b-12d3-a456-426614174000&profile=arav");
+    expect(suiteRoute(live, true)).toEqual({ workspaceId: SUITE_WORKSPACE });
+  });
+});

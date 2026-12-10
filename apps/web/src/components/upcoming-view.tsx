@@ -12,10 +12,11 @@ interface UpcomingViewProps {
   calendarEvents: LifeOSEvent[];
   workSessions: WorkSession[];
   tasks: Task[];
-  onAddEvent(event: UtdEventCandidate): Promise<void>;
+  onAddEvent?(event: UtdEventCandidate): Promise<void>;
+  discoveryOnly?: boolean;
 }
 
-export function UpcomingView({ anchorDate, weekStartsOn, onChangeAnchor, calendarEvents, workSessions, tasks, onAddEvent }: UpcomingViewProps) {
+export function UpcomingView({ anchorDate, weekStartsOn, onChangeAnchor, calendarEvents, workSessions, tasks, onAddEvent, discoveryOnly = false }: UpcomingViewProps) {
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
       if (event.key !== "/" || event.metaKey || event.ctrlKey || event.altKey) return;
@@ -41,6 +42,7 @@ export function UpcomingView({ anchorDate, weekStartsOn, onChangeAnchor, calenda
       calendarEvents={calendarEvents}
       workSessions={workSessions}
       tasks={tasks}
+      discoveryOnly={discoveryOnly}
       onAddEvent={onAddEvent}
     />
   );
