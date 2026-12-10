@@ -20,7 +20,7 @@ interface LifeOSNavigationShellProps {
   loading: boolean;
   connection: string;
   basic?: boolean;
-  profileInitial?: string | null;
+  profileName?: string | null;
 }
 
 export function LifeOSNavigationShell({
@@ -31,7 +31,7 @@ export function LifeOSNavigationShell({
   loading,
   connection,
   basic = false,
-  profileInitial = null,
+  profileName = null,
 }: LifeOSNavigationShellProps) {
   const openContextualAdd = onAdd;
   const openProfiles = () => window.dispatchEvent(new Event("lifeos:open-profiles"));
@@ -59,7 +59,7 @@ export function LifeOSNavigationShell({
           <span className="brand-mark" aria-hidden="true">L</span>
           <strong>LifeOS</strong>
         </div>
-        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileInitial={profileInitial} onOpenProfiles={openProfiles} />
+        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileName={profileName} onOpenProfiles={openProfiles} />
         {!basic && activeView === "todo" && (
           <button className="sidebar-add" type="button" onClick={openContextualAdd}>
             <Plus aria-hidden="true" size={18} /> <span>{activeView === "todo" ? "Write in To Do" : "New item"}</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
@@ -79,7 +79,7 @@ export function LifeOSNavigationShell({
       </aside>
 
       <div className="mobile-nav-wrap">
-        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileInitial={profileInitial} onOpenProfiles={openProfiles} />
+        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileName={profileName} onOpenProfiles={openProfiles} />
       </div>
     </>
   );

@@ -11,10 +11,10 @@ function storageWithProfile(value: string | null): Pick<Storage, "getItem"> {
 }
 
 describe("profile-access restricted shell", () => {
-  it("treats only Joel and Arav as basic profiles", () => {
+  it("treats all suite members as basic profiles", () => {
     expect(isBasicProfile("joel")).toBe(true);
     expect(isBasicProfile("arav")).toBe(true);
-    expect(isBasicProfile("josh")).toBe(false);
+    expect(isBasicProfile("josh")).toBe(true);
     expect(isBasicProfile("none")).toBe(false);
     expect(isBasicProfile(null)).toBe(false);
     expect(isBasicProfile(undefined)).toBe(false);
@@ -23,16 +23,8 @@ describe("profile-access restricted shell", () => {
     expect(isViewAllowedForProfile("joel", "roommates")).toBe(true);
   });
 
-  it("redirects Josh to Upcoming and preserves his other destinations", () => {
-    expect(resolveRestrictedView("josh", "week")).toEqual({ view: "upcoming" });
-    expect(resolveRestrictedView("josh", "todo")).toEqual({ view: "todo", utdSection: undefined });
-    expect(resolveRestrictedView("josh", "utd", "hours")).toEqual({ view: "utd", utdSection: "hours" });
-    expect(resolveRestrictedView("josh", "settings")).toEqual({ view: "settings", utdSection: undefined });
-    expect(isViewAllowedForProfile("josh", "more")).toBe(true);
-  });
-
   it("redirects basic profiles away from Week, To Do, More and Settings", () => {
-    for (const profileId of ["joel", "arav"]) {
+    for (const profileId of ["josh", "joel", "arav"]) {
       expect(resolveRestrictedView(profileId, "week")).toEqual({ view: "upcoming" });
       expect(resolveRestrictedView(profileId, "todo")).toEqual({ view: "upcoming" });
       expect(resolveRestrictedView(profileId, "more")).toEqual({ view: "upcoming" });

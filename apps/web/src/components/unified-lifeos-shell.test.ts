@@ -76,7 +76,7 @@ describe("unified LifeOS product shell", () => {
     expect(app).toContain('onChangeView("todo")');
     expect(app).toContain('lifeos:open-profiles');
     expect(app).toContain('<div className="mobile-nav-wrap">');
-    expect(app).toContain("<Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileInitial={profileInitial}");
+    expect(app).toContain("<Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileName={profileName}");
     expect(app).toContain('onChangeView("settings")');
     expect(app).not.toContain('activeView === "today"');
     expect(app).not.toContain("morePanel");

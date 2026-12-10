@@ -107,14 +107,14 @@ describe("daily-first primary navigation", () => {
   it("shows the basic Calendar, Gym, Chores and Dining dock with a profile avatar", () => {
     const onOpenProfiles = vi.fn();
     const html = renderToStaticMarkup(createElement(Navigation, {
-      activeView: "utd", onChange: () => undefined, basic: true, profileInitial: "J", onOpenProfiles,
+      activeView: "utd", onChange: () => undefined, basic: true, profileName: "Josh", onOpenProfiles,
     }));
     const doc = new DOMParser().parseFromString(html, "text/html");
     const buttons = Array.from(doc.querySelectorAll("button"));
     expect(doc.querySelector("nav")?.getAttribute("data-basic-nav")).toBe("true");
     expect(buttons.map(button => button.getAttribute("aria-label"))).toEqual(
-      ["Calendar", "Gym", "Chores", "Dining", "Switch profile"]);
-    expect(doc.querySelector(".lifeos-profile-avatar-dot")?.textContent).toBe("J");
+      ["Calendar", "Gym", "Chores", "Dining", "Switch profile, current profile Josh"]);
+    expect(doc.querySelector(".lifeos-profile-avatar-dot")?.textContent).toBe("Josh");
   });
 
   it("opens Gym and Dining sections from the basic dock", () => {
@@ -126,7 +126,7 @@ describe("daily-first primary navigation", () => {
     const root = createRoot(host);
     try {
       act(() => root.render(createElement(Navigation, {
-        activeView: "upcoming", onChange, onUtdShortcut: onShortcut, basic: true, profileInitial: "A",
+        activeView: "upcoming", onChange, onUtdShortcut: onShortcut, basic: true, profileName: "Arav",
       })));
       const gym = host.querySelector<HTMLButtonElement>('button[data-section="gym"]');
       const dining = host.querySelector<HTMLButtonElement>('button[data-section="dining"]');

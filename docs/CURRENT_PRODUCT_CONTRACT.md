@@ -1,6 +1,6 @@
 # Current product contract
 
-Current release: Calendar opens Upcoming for every profile, including old My Calendar links. Saved events remain intact. Roommates opens chores. Six weekly jobs rotate evenly (one trash run, vacuuming, mopping, shower, toilet and common-area reset), with six monthly deep cleans.
+Current release: Josh, Joel and Arav share Calendar, Gym, Chores and Dining across phone and desktop. Yours this week leads the shared chore board. Calendar opens Upcoming for every profile, including old My Calendar links. Saved events remain intact. Roommates opens chores. Six weekly jobs rotate evenly (one trash run, vacuuming, mopping, shower, toilet and common-area reset), with six monthly deep cleans.
 
 This file describes how LifeOS behaves **today**. It is the single current UX specification. Source code and tests decide what is true. When this file disagrees with them, fix this file.
 
@@ -16,7 +16,7 @@ LifeOS is a personal scheduling, tasks, routines and campus companion. It is use
 
 Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are Josh's To Do list (see [To Do](#to-do)) and the shared suite board (see [Roommates, More and Settings](#roommates-more-and-settings)), which is shared across all three profiles for suite chores and XP summaries only.
 
-**Basic profiles (Joel and Arav)** get exactly four destinations — **Calendar** (Upcoming discovery only), **Gym**, **Chores** and **Dining**. Everything else is unreachable from the UI and from deep links or saved sessions: Week, To Do, More, Settings and Campus hours redirect to the closest basic destination (Upcoming, or Dining for Hours). A discreet avatar button in the dock/sidebar opens the Profiles switcher. Light/Dark/System appearance lives inside Profiles for basic profiles, since there is no Settings tab. Josh keeps the full shell.
+**Suite profiles (Josh, Joel and Arav)** get exactly four destinations — **Calendar** (Upcoming discovery only), **Gym**, **Chores** and **Dining**. Everything else is unreachable from the UI and from deep links or saved sessions: Week, To Do, More, Settings and Campus hours redirect to the closest basic destination (Upcoming, or Dining for Hours). A discreet avatar button in the dock/sidebar opens the Profiles switcher. Light/Dark/System appearance lives inside Profiles for basic profiles, since there is no Settings tab. All three profiles use this shell. Switching profiles retains the selected destination.
 
 Settings → Calendar → Link devices lets a second device join the same profile’s private workspace with a single-use code. Returning to the original workspace restores that device’s separate data. Calendar edits refresh on return to the app and within a minute while both devices remain online and visible.
 
@@ -83,7 +83,7 @@ Titles and sheet headings settle into place over 165 ms. Calendar view and Dinin
 
 ### Upcoming
 
-Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event without an explicit Add. For Joel/Arav basic profiles Upcoming is discovery-only: no floating +, no Add to My Calendar / Add anyway, and the hide-added filter is hidden. Schedule-fit checks still use that profile's own calendar.
+Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event without an explicit Add. For all three suite profiles Upcoming is discovery-only: no floating +, no Add to My Calendar / Add anyway, and the hide-added filter is hidden. Schedule-fit checks still use that profile's own calendar.
 
 **Modes**
 
@@ -210,7 +210,7 @@ Josh's list automatically uses one shared Cloudflare workspace (`lifeos-shared-j
 
 ### General
 
-- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained. Joel/Arav basic profiles see only Gym and Dining here; `#hours` redirects to Dining and the Hours panel never mounts.
+- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained. all three suite profiles see only Gym and Dining here; `#hours` redirects to Dining and the Hours panel never mounts.
 - Dining, Hours and Gym data fail independently. Dining never waits on Gym or campus status.
 - NetID-only tools stay links. LifeOS never scrapes authenticated data.
 
