@@ -30,7 +30,7 @@ describe("LifeOS responsive layout integrity", () => {
     expect(upcoming).not.toContain("filteredCount");
     expect(upcoming).toContain('data-desktop-expanded={showAllRecommendations}');
     expect(upcoming).toContain('className="upcoming-desktop-show-more"');
-    expect(upcoming).toContain("Show ${recommendations.length - 4} more recommendations");
+    expect(upcoming).toContain('Show ${recommendations.length - 4} more ${recommendations.length === 5 ? "recommendation" : "recommendations"}');
     expect(upcoming).toContain('onClick={onOpenAgenda}>All events</button>');
     expect(calendar).not.toContain("filteredCount={filtered.length}");
   });
@@ -38,7 +38,7 @@ describe("LifeOS responsive layout integrity", () => {
   it("previews Upcoming briefly and keeps full events accessible on phones", () => {
     const upcoming = readSource(import.meta.url, "./upcoming-for-you.tsx");
     const todo = readSource(import.meta.url, "./simple-todo-view.tsx");
-    expect(upcoming).toContain("Show ${recommendations.length - 3} more recommendations");
+    expect(upcoming).toContain('Show ${recommendations.length - 3} more ${recommendations.length === 4 ? "recommendation" : "recommendations"}');
     expect(upcoming).toContain('aria-expanded={showAllRecommendations}');
     expect(upcoming).toContain('onClick={onOpenAgenda}>All events</button>');
     expect(todo).not.toContain(" · {count}");
