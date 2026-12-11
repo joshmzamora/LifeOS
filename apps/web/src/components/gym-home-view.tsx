@@ -1,9 +1,13 @@
 "use client";
 
 import { ArrowUpRight, ChevronRight, Copy, Dumbbell, Pencil, Plus, RotateCcw, Zap } from "lucide-react";
+import { GymSplitPicker } from "./gym-split-picker";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import { REC_CENTER_WEST_FACILITY, REC_CENTER_WEST_PROGRAM } from "@/lib/gym/rec-center-west-program";
 import {
+  currentGymSplit,
+  gymRotation,
+  type GymSplit,
   completedSetCount,
   formatGymDate,
   formatWorkoutDuration,
@@ -16,6 +20,7 @@ import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
 interface GymHomeViewProps {
   state: GymState;
+  onChooseSplit(split: GymSplit): void;
   recentSeven: GymWorkoutLog[];
   onEditRoutine(id: string): void;
   onOpenJoelProgram(): void;
@@ -28,6 +33,7 @@ interface GymHomeViewProps {
 
 export function GymHomeView({
   state,
+  onChooseSplit,
   recentSeven,
   onEditRoutine,
   onOpenJoelProgram,
@@ -37,6 +43,7 @@ export function GymHomeView({
   onResumeRecoveredWorkout,
   onRepeatWorkout,
 }: GymHomeViewProps) {
+  const rotation = gymRotation(state);
   const nextRoutine = recommendNextGymRoutine(state);
   const suggested = state.routines.find((routine) => routine.id === nextRoutine?.routineId);
   const last = state.history[0];
@@ -57,6 +64,7 @@ export function GymHomeView({
 
   return (
     <div className={`${styles.screen} gym-home`}>
+      <GymSplitPicker value={currentGymSplit(state)} onChange={onChooseSplit} />
       <section className="gym-home-hero" aria-label="Start a workout">
         <div className="gym-home-hero-top">
           <span className="gym-home-kicker">{suggested ? "Today's workout" : "Training"}</span>
@@ -146,7 +154,7 @@ export function GymHomeView({
         </div>
         <div className="gym-home-routines">
           {state.routines.length === 0 && <p className="gym-home-empty">No routines yet. Create one in Routines, or start an empty workout.</p>}
-          {state.routines.map((routine) => {
+          {rotation.map((routine) => {
             const isNext = nextRoutine?.routineId === routine.id;
             return (
               <div className="gym-home-routine-line" key={routine.id}>

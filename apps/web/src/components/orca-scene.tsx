@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import type { OrcaTrickId } from "@/lib/suite/orca";
 
 export type OrcaAct = OrcaTrickId | "fish" | "pet" | "ball" | "swim" | null;
@@ -64,7 +64,7 @@ const shafts = [[-109,18],[-91,8],[-71,32],[-46,5],[-19,11],[10,33],[32,7],[54,1
 /** A shared coordinate system keeps the calf, toys and wake aligned in both crops.
  * Each scene gets private paint servers, including when a modal covers the strip. */
 export function OrcaScene({ act, scale = 1, size = "bar", replay = 0 }: {
-  act: OrcaAct; scale?: number; size?: "bar" | "sheet"; replay?: number;
+  act: OrcaAct; scale?: number; size?: "bar" | "sheet"; replay?: number | string;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const key = (name: string) => `tide-${id}-${name}`;
@@ -75,9 +75,21 @@ export function OrcaScene({ act, scale = 1, size = "bar", replay = 0 }: {
   const animated = allowsAmbientMotion && motion;
   const small = size === "bar";
   const bodyScale = .54 + scale * .46;
+  const viewBox = small ? "25 30 310 186" : "0 0 360 220";
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const surface = canvas.current;
+    if (!surface) return;
+    const controller = new AbortController();
+    void import("./orca-renderer")
+      .then(({ mountOrca }) => mountOrca(surface, controller.signal))
+      .catch(() => controller.abort()); // Keep the SVG for offline or unsupported devices.
+    return () => controller.abort();
+  }, []);
   return (
-    <svg className="orca-scene" data-still={!motion || undefined} data-size={size} data-act={act ?? "idle"}
-      viewBox={small ? "25 30 310 186" : "0 0 360 220"} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
+    <span className="orca-scene" data-still={!motion || undefined} data-size={size} data-act={act ?? "idle"}
+      data-replay={replay} data-scale={bodyScale} aria-hidden="true">
+    <svg viewBox={viewBox} focusable="false">
       <defs>
         <radialGradient id={key("sea")} gradientUnits="userSpaceOnUse" cx="208" cy="-8" r="370" gradientTransform="scale(1 .72)">
           <stop stopColor="var(--tide-sky)" />
@@ -193,6 +205,17 @@ export function OrcaScene({ act, scale = 1, size = "bar", replay = 0 }: {
                   </g>
                 </g>
               </g>
+            </g>
+          </g>
+        </g>
+      </g>
+    </svg>
+    <canvas ref={canvas} />
+    {act && <svg viewBox={viewBox} focusable="false" key={replay}>
+      <g transform="translate(184 132)">
+        <g className="tide-guide">
+          <g className="tide-heading">
+            <g>
               {act === "hoop" && <path className="orca-hoop" d="M0 -80A15 54 0 0 0 0 28" stroke="#ffcf50" fill="none" strokeWidth="6" strokeLinecap="round"/>}
               {act === "fish" && <g className="orca-fish">
                 <path d="M-15 0Q-4 -15 10 -3L18 -9V9L10 3Q-4 15 -15 0Z" fill="#ff9637" stroke="#ffe49a" strokeWidth="2"/>
@@ -212,6 +235,7 @@ export function OrcaScene({ act, scale = 1, size = "bar", replay = 0 }: {
           </g>
         </g>
       </g>
-    </svg>
+    </svg>}
+    </span>
   );
 }

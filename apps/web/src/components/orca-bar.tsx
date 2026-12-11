@@ -168,7 +168,7 @@ export function OrcaBar() {
         <button type="button" className="orca-bar_open"
           aria-label={`${state.name}. This week the suite completed ${state.fish} chores and ${state.hoops} workouts. ${readyXp ? `${readyXp} XP ready to claim. ` : ""}Open details.`}
           onClick={() => { playHaptic("selection"); setSheetOpen(true); }}>
-          <OrcaScene key={toast?.key} act={toast?.key === newest?.id ? act : null} scale={state.stage.scale} />
+          <OrcaScene replay={toast?.key} act={toast?.key === newest?.id ? act : null} scale={state.stage.scale} />
           <span className="orca-bar_copy">
             <strong>{state.name}</strong>
             <small data-ready={readyXp > 0 || undefined}>{readyXp ? `Claim ${readyXp} XP` : "This week"}</small>

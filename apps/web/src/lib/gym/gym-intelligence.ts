@@ -5,7 +5,7 @@ import type {
   GymWorkoutExercise,
   GymWorkoutLog,
 } from "./gym-model";
-import { workoutDurationMinutes } from "./gym-model";
+import { gymRotation, workoutDurationMinutes } from "./gym-model";
 
 export interface GymRoutineRecommendation {
   routineId: string;
@@ -54,11 +54,11 @@ function routineDurationEstimate(routine: GymRoutine, sortedHistory: GymWorkoutL
 }
 
 function nextRoutine(state: GymState, history: GymWorkoutLog[]): GymRoutine | undefined {
-  if (state.routines.length === 0) return undefined;
-  const latest = history.find((workout) => workout.routineId);
-  if (!latest?.routineId) return state.routines[0];
-  const index = state.routines.findIndex((routine) => routine.id === latest.routineId);
-  return index < 0 ? state.routines[0] : state.routines[(index + 1) % state.routines.length];
+  const rotation = gymRotation(state);
+  if (!rotation.length) return undefined;
+  const latest = history.find(workout => rotation.some(day => day.id === workout.routineId));
+  const index = rotation.findIndex(day => day.id === latest?.routineId);
+  return rotation[(index + 1) % rotation.length];
 }
 
 export function recommendNextGymRoutine(
