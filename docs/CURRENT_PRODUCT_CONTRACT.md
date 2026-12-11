@@ -260,9 +260,9 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
   - **Suite board** (`suite-chores-board.tsx`) first: Yours this week, Suite this week and Suite this month. Weekly rotation is 6 instances (one trash & recycling run plus vacuum, mop, shower, toilet/sink/mirror and common-area reset) and six monthly deep cleans, rotated evenly between Josh, Joel and Arav. Completing one posts chore XP to the shared ledger; undoing it reverses the XP.
   - **Custom chores** below (`chore-board.tsx`): compact capture (name and Add together, assignment and repeat on demand) and a flat capsule filter (Mine, Everyone, each roommate, Unassigned), never a dropdown. A new chore stays visible; if the filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter.
 - **Tide** ([`ORCA.md`](./ORCA.md)) is the shared pet in the strip above every tab:
-  - Chores feed Tide (6 fish a week) and workouts train it (6 hoops a week). The strip shows the name, a mood line and both meters.
+  - Chores feed Tide (6 fish a week) and workouts train it (6 hoops a week). The strip shows the name, shared chore and gym counts, and any XP ready to claim.
   - A new chore or workout from anyone plays once on each device: a fish catch or a trick, then a toast ("+10 XP · You fed Tide · 1 of 6 fish"). Moments that arrived while away play one animation with "N more while you were away".
-  - Tapping the strip opens Tide's sheet: rename (shared by every profile), this week, growth stage, the pod (week / all-time leaderboard with fish and hoops per person), weekly quests with Claim, tricks, your badges and level, and recent moments.
+  - The shared rename stays above three views. Week shows suite goals, personal contributions, claimable quests and level progress. Two workouts anywhere qualify. The weekly trash quest follows the assignment or actual helper. Rewards shows growth, replayable tricks and badge requirements. Pod shows the weekly or lifetime standings and recent activity.
   - Tide never gets sick, sad or dies, and missing days costs nothing. Growth only goes up.
 
 ## More screens

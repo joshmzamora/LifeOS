@@ -23,6 +23,33 @@ test.describe("Suite orca on iPhone", () => {
     await expect(page.locator(".orca-scene[data-act=\"fish\"]")).toBeVisible();
   });
 
+  test("claims a weekly reward once and replays a learned trick without earning XP", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await openDockTab(page, "Chores");
+    const mine = page.getByRole("region", { name: "Yours this week" });
+    await expect(mine.locator(".suite-instance").first()).toBeVisible();
+    const remaining = mine.getByRole("button", { name: /^Complete / });
+    for (const button of (await remaining.all()).reverse()) await button.click();
+    const bar = page.locator(".orca-bar_open");
+    await expect(bar).toContainText(/Claim \d+ XP/);
+    await bar.click();
+    const sheet = page.getByRole("dialog", { name: /the suite orca$/ });
+    await sheet.getByRole("button", { name: "Claim +30 XP", exact: true }).click();
+    await expect(sheet.getByText("Claimed", { exact: true })).toBeVisible();
+    const growth = await sheet.locator(".orca-sheet_hero p").innerText();
+    await sheet.getByRole("button", { name: "Rewards", exact: true }).click();
+    await sheet.getByRole("button", { name: "Play Hoop jump" }).click();
+    await expect(sheet.locator('.orca-scene[data-act="hoop"]')).toBeVisible();
+    await expect(sheet.getByRole("button", { name: /Spin unlocks/ })).toBeDisabled();
+    await expect(sheet.locator(".orca-sheet_hero p")).toHaveText(growth);
+    await sheet.getByRole("button", { name: "Pod", exact: true }).click();
+    await expect(sheet.getByText("You claimed a reward")).toBeVisible();
+    await page.reload({ waitUntil: "networkidle" });
+    await bar.click();
+    await expect(sheet.getByText("Claimed", { exact: true })).toBeVisible();
+    await expect(sheet.getByRole("button", { name: "Claim +30 XP" })).toHaveCount(0);
+  });
+
   test("a new name reaches another profile", async ({ browser, page }) => {
     const name = `Orca ${Date.now().toString(36).slice(-4)}`;
     await page.goto("/", { waitUntil: "networkidle" });

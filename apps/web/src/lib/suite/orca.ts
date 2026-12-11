@@ -11,6 +11,7 @@
  * - It never gets sick, sad or dies. The lowest mood is "waiting".
  * - It grows from lifetime suite XP and learns tricks from lifetime hoops.
  */
+import { activeAwards } from "./gamification";
 import type { SuiteSnapshot, XpEvent } from "@/lib/storage/shared-suite";
 import { SUITE_PEOPLE, mondayKeyOf, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
 
@@ -88,20 +89,6 @@ export interface OrcaState {
   moments: OrcaMoment[];
 }
 
-/** Each chore completion or workout counts once, net of undo and delete. */
-function netByRef(events: XpEvent[], kinds: [XpEvent["kind"], XpEvent["kind"]]): Map<string, XpEvent> {
-  const totals = new Map<string, { xp: number; first: XpEvent }>();
-  for (const event of events) {
-    if (event.kind !== kinds[0] && event.kind !== kinds[1]) continue;
-    const entry = totals.get(event.refId);
-    if (entry) entry.xp += event.xp;
-    else totals.set(event.refId, { xp: event.xp, first: event });
-  }
-  const net = new Map<string, XpEvent>();
-  for (const [ref, entry] of totals) if (entry.xp > 0) net.set(ref, entry.first);
-  return net;
-}
-
 export function stageForXp(totalXp: number): { stage: OrcaStage; next: OrcaStage | null; progress: number } {
   let index = 0;
   for (let at = 0; at < ORCA_STAGES.length; at += 1) if (totalXp >= ORCA_STAGES[at].minXp) index = at;
@@ -116,22 +103,18 @@ export function orcaMood(fish: number, hoops: number, now: Date, name: string): 
   const progress = (Math.min(fish, FISH_GOAL) / FISH_GOAL + Math.min(hoops, HOOP_GOAL) / HOOP_GOAL) / 2;
   const dayOfWeek = (now.getUTCDay() + 6) % 7;
   const expected = (dayOfWeek + 1) / 7;
-  if (progress >= 1) return { mood: "thrilled", line: `${name} is thrilled. The whole week is done.` };
-  if (progress >= expected * .9) return { mood: "happy", line: fish >= hoops ? `${name} is well fed and happy.` : `${name} loved today's training.` };
-  // Monday is a fresh start, not a shortfall.
-  if (dayOfWeek === 0 && progress === 0) return { mood: "content", line: `New week. ${name} is ready to play.` };
-  if (progress >= expected * .5) return { mood: "content", line: `${name} is doing fine.` };
-  return {
-    mood: "waiting",
-    line: fish / FISH_GOAL <= hoops / HOOP_GOAL ? `${name} is waiting by the glass for a fish.` : `${name} is waiting for someone to train.`,
-  };
+  if (progress >= 1) return { mood: "thrilled", line: "Both weekly goals met!" };
+  if (progress >= expected * .9) return { mood: "happy", line: `${name} is on a roll.` };
+  if (dayOfWeek === 0 && progress === 0) return { mood: "content", line: "A fresh week for the pod." };
+  if (progress >= expected * .5) return { mood: "content", line: `${name} is swimming along.` };
+  return { mood: "waiting", line: "Suite chores earn fish. Workouts earn hoops." };
 }
 
 export function orcaState(snapshot: Pick<SuiteSnapshot, "xpEvents" | "pet">, now: Date = new Date()): OrcaState {
   const name = snapshot.pet?.name ?? ORCA_DEFAULT_NAME;
   const weekKey = mondayKeyOf(now);
-  const chores = [...netByRef(snapshot.xpEvents, ["chore", "chore-reversal"]).values()];
-  const workouts = [...netByRef(snapshot.xpEvents, ["gym", "gym-reversal"]).values()];
+  const chores = activeAwards(snapshot.xpEvents, "chore");
+  const workouts = activeAwards(snapshot.xpEvents, "gym");
   const thisWeek = (event: XpEvent) => mondayKeyOf(new Date(event.at)) === weekKey;
   const weekChores = chores.filter(thisWeek);
   const weekWorkouts = workouts.filter(thisWeek);
@@ -174,13 +157,17 @@ export function orcaState(snapshot: Pick<SuiteSnapshot, "xpEvents" | "pet">, now
 /** The trick a new workout shows off: the newest one learned, rotating through the rest. */
 export function trickForWorkout(lifetimeHoops: number): OrcaTrickId {
   const learned = ORCA_TRICKS.filter((trick) => lifetimeHoops >= trick.hoops);
-  return learned[lifetimeHoops % learned.length]?.id ?? "hoop";
+  const newest = learned[learned.length - 1];
+  return learned[(lifetimeHoops - newest.hoops + learned.length - 1) % learned.length]?.id ?? "hoop";
 }
 
 /** One line for the celebration toast. */
 export function momentLine(moment: OrcaMoment, state: OrcaState, viewer: SuitePersonId | null): string {
   const who = moment.actor === viewer ? "You" : personLabel(moment.actor);
-  if (moment.kind === "fed") return `${who} fed ${state.name} · ${Math.min(state.fish, 99)} of ${FISH_GOAL} fish`;
-  if (moment.kind === "trained") return `${who} trained ${state.name} · ${Math.min(state.hoops, 99)} of ${HOOP_GOAL} hoops`;
-  return `${who} finished a quest for ${state.name}`;
+  if (moment.kind === "quest") return `${who} claimed a weekly reward`;
+  const fed = moment.kind === "fed";
+  const count = fed ? state.fish : state.hoops;
+  const goal = fed ? FISH_GOAL : HOOP_GOAL;
+  const progress = count === goal ? "Goal reached!" : count > goal ? `+${count - goal} past goal` : `${count} of ${goal} ${fed ? "fish" : "hoops"}`;
+  return `${who} ${fed ? "fed" : "trained"} ${state.name} · ${progress}`;
 }

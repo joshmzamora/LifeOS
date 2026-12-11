@@ -85,7 +85,7 @@ describe("badges", () => {
   it("unlocks earned badges from real events and instances", () => {
     const events: XpEvent[] = [];
     for (let index = 0; index < 10; index += 1) {
-      events.push(choreEvent(`trash-${index}`, "joel", "trash-mon", "2026-12-08T10:00:00Z"));
+      events.push({ ...choreEvent(`trash-${index}`, "joel", "trash-mon", "2026-12-08T10:00:00Z"), refId: `trash-run-${index}` });
     }
     for (let index = 0; index < 10; index += 1) {
       events.push(gymEvent(`rcw-${index}`, "joel", "2026-12-09T10:00:00Z", { rcw: true, xp: 55 }));
@@ -122,6 +122,34 @@ describe("quests and leaderboard", () => {
     expect(cleanSweep).toMatchObject({ progress: joelAssigned.length, complete: true });
     const trashTrio = quests.find((quest) => quest.id === "trash-trio")!;
     expect(trashTrio).toMatchObject({ progress: 1, goal: 1, complete: true });
+  });
+
+  it("counts any workout once and removes undone progress across quests, badges and streaks", () => {
+    const at = NOW.toISOString();
+    const first = gymEvent("a", "arav", at);
+    const second = gymEvent("b", "arav", at, { pr: true });
+    const trash = choreEvent("c", "arav", "trash-mon", at);
+    const state: SuiteState = { instances: [], xpEvents: [first, second, trash] };
+    const quests = () => weeklyQuestProgress(state, "arav", NOW);
+    expect(quests().find((q) => q.id === "westside-2")?.complete).toBe(true);
+    state.xpEvents.push(
+      { ...second, id: "undo", xp: -40, kind: "gym-reversal" },
+      { ...trash, id: "undo-trash", xp: -15, kind: "chore-reversal" },
+    );
+    expect(quests().map((q) => [q.id, q.progress])).toEqual([["westside-2", 1]]);
+    expect(actorStreaks(state, "arav", NOW).gym).toBe(0);
+    expect(evaluateBadges(state, "arav", NOW).filter((b) => b.unlocked)).toEqual([]);
+    state.xpEvents.push({ ...second, id: "restore" });
+    expect(actorStreaks(state, "arav", NOW).gym).toBe(1);
+  });
+
+  it("only offers the open trash run to the assigned roommate", () => {
+    const instances = generateInstances(["2026-12-07"], []);
+    const assignee = instances.find((item) => item.templateId === "trash-mon")!.assignee;
+    for (const actor of ["joel", "josh", "arav"] as const) {
+      expect(weeklyQuestProgress({ instances, xpEvents: [] }, actor, NOW)
+        .some((quest) => quest.id === "trash-trio")).toBe(actor === assignee);
+    }
   });
 
   it("ranks the leaderboard and filters to the current week", () => {

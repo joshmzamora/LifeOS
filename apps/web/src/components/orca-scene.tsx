@@ -7,11 +7,14 @@ import type { OrcaTrickId } from "@/lib/suite/orca";
 
 export type OrcaAct = OrcaTrickId | "fish" | null;
 
+// Extend the sea through the SVG's letterbox without stretching the orca.
+const wave = "M-240 58 Q-220 53 -200 58 T-160 58 T-120 58 T-80 58 T-40 58 T0 58 T40 58 T80 58 T120 58 T160 58 T200 58 T240 58 T280 58 T320 58 T360 58 T400 58";
+
 export function OrcaScene({ act, scale = 1, size = "bar" }: { act: OrcaAct; scale?: number; size?: "bar" | "sheet" }) {
   return (
     <svg className="orca-scene" data-size={size} data-act={act ?? "idle"} viewBox="0 0 160 84" aria-hidden="true" focusable="false">
-      <path className="orca-water" d="M0 58 Q20 53 40 58 T80 58 T120 58 T160 58 V84 H0 Z" />
-      <path className="orca-wave" d="M0 58 Q20 53 40 58 T80 58 T120 58 T160 58" />
+      <path className="orca-water" d={`${wave} V160 H-240 Z`} />
+      <path className="orca-wave" d={wave} />
       {/* The hoop is drawn twice: its far side behind the orca, its near side in front. */}
       <g className="orca-hoop"><ellipse cx="80" cy="26" rx="7" ry="17" /></g>
       {/* The outer group places the fish; CSS animates the inner one, since a CSS transform replaces the SVG transform attribute. */}

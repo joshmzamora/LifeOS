@@ -5,16 +5,16 @@
  * chore or workout by anyone animates the orca on every phone. Each device
  * remembers the newest moment it has shown, so a celebration plays once.
  */
-import { Fish, Target } from "lucide-react";
+import { ChevronRight, Dumbbell, Sparkles } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { OrcaScene, type OrcaAct } from "@/components/orca-scene";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import { playHaptic } from "@/lib/haptics";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
-import { evaluateBadges, levelForXp, xpTotals } from "@/lib/suite/gamification";
-import { FISH_GOAL, HOOP_GOAL, momentLine, orcaState, trickForWorkout, type OrcaMoment } from "@/lib/suite/orca";
+import { evaluateBadges, levelForXp, weeklyQuestProgress, xpTotals } from "@/lib/suite/gamification";
+import { FISH_GOAL, HOOP_GOAL, ORCA_STAGES, momentLine, orcaState, trickForWorkout } from "@/lib/suite/orca";
 import { isSuitePersonId, type SuitePersonId } from "@/lib/suite/suite-model";
 
 const OrcaSheet = dynamic(() => import("@/components/orca-sheet").then((module) => module.OrcaSheet));
@@ -35,7 +35,7 @@ function write(key: string, value: unknown): void {
 }
 
 /** The full-screen Gym log covers the strip; wait until it closes to celebrate. */
-const covered = () => Boolean(document.querySelector(".gym-surface_shell"));
+const covered = () => Boolean(document.querySelector(".gym-surface_shell")?.getClientRects().length);
 
 export function OrcaBar() {
   const suite = useSuite();
@@ -47,90 +47,89 @@ export function OrcaBar() {
   const now = useMemo(() => new Date(), [suite.snapshot]);
   const state = useMemo(() => orcaState(suite.snapshot, now), [suite.snapshot, now]);
   const [act, setAct] = useState<OrcaAct>(null);
-  const [toast, setToast] = useState<{ key: number; text: string; xp?: number } | null>(null);
+  const [toast, setToast] = useState<{ key: string; text: string; xp?: number } | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const queue = useRef<Array<{ act: OrcaAct; text: string; xp?: number }>>([]);
-  const busy = useRef(false);
-  const toastKey = useRef(0);
-
-  const play = useCallback(function playNext() {
-    if (busy.current || !queue.current.length) return;
-    if (covered()) { window.setTimeout(playNext, 800); return; }
-    const next = queue.current.shift()!;
-    busy.current = true;
-    toastKey.current += 1;
-    setAct(next.act);
-    setToast({ key: toastKey.current, text: next.text, xp: next.xp });
-    playHaptic("confirm");
-    window.setTimeout(() => setAct(null), ACT_MS);
-    window.setTimeout(() => {
-      busy.current = false;
-      setToast(null);
-      playNext();
-    }, Math.max(ACT_MS, TOAST_MS));
-  }, []);
-
-  // New moments since this device last looked, from anyone in the suite.
+  const quests = useMemo(() => viewer ? weeklyQuestProgress(suite.snapshot, viewer, now) : [], [suite.snapshot, viewer, now]);
+  const readyXp = quests.reduce((sum, q) => sum + (q.complete && !q.claimed ? q.rewardXp : 0), 0);
+  const level = levelForXp(viewer ? xpTotals(suite.snapshot.xpEvents)[viewer].total : 0);
+  const badges = useMemo(() => viewer ? evaluateBadges(suite.snapshot, viewer, now) : [], [suite.snapshot, viewer, now]);
   const newest = state.moments[0];
+  const lastPlayed = useRef<string | null>(null);
+
+  // Fold milestones into the same celebration. A reversal must never
+  // announce growth, or replay a workout undone while the log was open.
   useEffect(() => {
     if (!suite.ready) return;
     const seen = read<string>(SEEN_KEY);
-    write(SEEN_KEY, newest?.at ?? new Date(0).toISOString());
-    if (!newest || !seen) return;
+    const previous = read<Milestones>(MILESTONE_KEY);
+    const current = { stage: state.stage.id, level: level.level, badges: badges.filter((b) => b.unlocked).map((b) => b.id) };
+    write(MILESTONE_KEY, current);
+    if (!seen) { write(SEEN_KEY, newest?.at ?? new Date(0).toISOString()); return; }
+    if (!newest || newest.at <= seen) return;
+
     const fresh = state.moments.filter((moment) => moment.at > seen);
-    if (!fresh.length) return;
-    const latest: OrcaMoment = fresh[0];
-    const extra = fresh.length > 1 ? ` · ${fresh.length - 1} more while you were away` : "";
-    queue.current.push({
-      act: latest.kind === "trained" ? trickForWorkout(state.lifetimeHoops) : latest.kind === "fed" ? "fish" : "splash",
-      text: momentLine(latest, state, viewer) + extra,
-      xp: latest.actor === viewer ? latest.xp : undefined,
-    });
-    play();
-    // Only a new moment should trigger this, not every recomputed state.
+    const badge = badges.find((b) => b.unlocked && !previous?.badges?.includes(b.id));
+    const grew = previous && ORCA_STAGES.findIndex((s) => s.id === previous.stage) < ORCA_STAGES.indexOf(state.stage);
+    const extra = fresh.length > 1 ? `${fresh.length - 1} more while you were away`
+      : grew ? state.stage.label
+      : previous && current.level > previous.level ? `Level ${current.level}`
+      : badge && previous ? badge.label : "";
+    const mine = newest.actor === viewer;
+    // Gym already shows the XP and PR immediately inside its full-screen log.
+    const inLog = mine && newest.kind === "trained" && covered();
+    let timer: number;
+    function celebrate() {
+      if (covered()) { timer = window.setTimeout(celebrate, 600); return; }
+      write(SEEN_KEY, newest.at);
+      if (lastPlayed.current === newest.id) return;
+      lastPlayed.current = newest.id;
+      if (mine && newest.kind === "quest" && sheetOpen) return;
+      setAct(newest.kind === "trained" ? trickForWorkout(state.lifetimeHoops) : newest.kind === "fed" ? "fish" : "splash");
+      const summary = momentLine(newest, state, viewer);
+      setToast({
+        key: newest.id,
+        text: extra ? `${summary.split(" · ")[0]} · ${extra}` : summary,
+        xp: mine && !inLog ? newest.xp : undefined,
+      });
+      if (!inLog) playHaptic("confirm");
+    }
+    celebrate();
+    return () => window.clearTimeout(timer);
+    // Only newly arrived or undone moments should restart the wait.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newest?.id, suite.ready]);
 
-  // Growth, levels and badges: celebrated once per device.
-  const viewerXp = viewer ? xpTotals(suite.snapshot.xpEvents)[viewer].total : 0;
-  const level = levelForXp(viewerXp).level;
-  const badges = useMemo(() => viewer ? evaluateBadges(suite.snapshot, viewer, now).filter((badge) => badge.unlocked) : [], [suite.snapshot, viewer, now]);
   useEffect(() => {
-    if (!suite.ready) return;
-    const current: Milestones = { stage: state.stage.id, level, badges: badges.map((badge) => badge.id) };
-    const previous = read<Milestones>(MILESTONE_KEY);
-    write(MILESTONE_KEY, current);
-    if (!previous) return;
-    if (previous.stage !== current.stage) queue.current.push({ act: "flip", text: `${state.name} grew into a ${state.stage.label.toLowerCase()}!` });
-    if (current.level > previous.level) queue.current.push({ act: "spin", text: `You reached level ${current.level}` });
-    const unlocked = badges.find((badge) => !previous.badges.includes(badge.id));
-    if (unlocked) queue.current.push({ act: "splash", text: `Badge unlocked: ${unlocked.label}` });
-    play();
-  }, [suite.ready, state.stage.id, state.stage.label, state.name, level, badges, play]);
+    if (!toast) return;
+    const settle = window.setTimeout(() => setAct(null), ACT_MS);
+    const dismiss = window.setTimeout(() => setToast(null), TOAST_MS);
+    return () => { window.clearTimeout(settle); window.clearTimeout(dismiss); };
+  }, [toast]);
 
   return (
     <>
       <section className="orca-bar" data-mood={state.mood} aria-label={`${state.name}, the suite orca`}>
         <button type="button" className="orca-bar_open"
-          aria-label={`${state.name}. ${state.moodLine} ${state.fish} of ${FISH_GOAL} fish and ${state.hoops} of ${HOOP_GOAL} hoops this week. Open details.`}
+          aria-label={`${state.name}. This week the suite completed ${state.fish} chores and ${state.hoops} workouts. ${readyXp ? `${readyXp} XP ready to claim. ` : ""}Open details.`}
           onClick={() => { playHaptic("selection"); setSheetOpen(true); }}>
-          <OrcaScene act={act} scale={state.stage.scale} />
+          <OrcaScene key={toast?.key} act={toast?.key === newest?.id ? act : null} scale={state.stage.scale} />
           <span className="orca-bar_copy">
             <strong>{state.name}</strong>
-            <small>{state.moodLine}</small>
+            <small data-ready={readyXp > 0 || undefined}>{readyXp ? `Claim ${readyXp} XP` : "This week"}</small>
           </span>
           <span className="orca-bar_meters" aria-hidden="true">
-            <span data-full={state.fish >= FISH_GOAL || undefined}><Fish size={14} />{Math.min(state.fish, FISH_GOAL)}/{FISH_GOAL}</span>
-            <span data-full={state.hoops >= HOOP_GOAL || undefined}><Target size={14} />{Math.min(state.hoops, HOOP_GOAL)}/{HOOP_GOAL}</span>
+            <span data-full={state.fish >= FISH_GOAL || undefined}><Sparkles size={14} />Chores <b>{state.fish}/{FISH_GOAL}</b></span>
+            <span data-full={state.hoops >= HOOP_GOAL || undefined}><Dumbbell size={14} />Gym <b>{state.hoops}/{HOOP_GOAL}</b></span>
           </span>
+          <ChevronRight size={16} aria-hidden="true" />
         </button>
       </section>
-      {toast && (
+      {toast && toast.key === newest?.id && (
         <div key={toast.key} className="lifeos-toast" role="status">
           {toast.xp ? <strong>+{toast.xp} XP</strong> : null}<span>{toast.text}</span>
         </div>
       )}
-      {sheetOpen && <OrcaSheet state={state} viewer={viewer} onClose={() => setSheetOpen(false)} />}
+      {sheetOpen && <OrcaSheet state={state} viewer={viewer} quests={quests} level={level} badges={badges} now={now} onClose={() => setSheetOpen(false)} />}
     </>
   );
 }
