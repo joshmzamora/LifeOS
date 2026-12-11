@@ -31,7 +31,7 @@ test.describe("iPhone app feel", () => {
     expect(await tabs()).toEqual(["Calendar", "Gym", "Chores", "Dining", "Josh"]);
     await openDockTab(page, "Gym");
     for (const name of ["Joel", "Arav"]) {
-      await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Switch profile/ }).click();
+      await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
       await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect.poll(tabs).toEqual(["Calendar", "Gym", "Chores", "Dining", name]);
       await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();

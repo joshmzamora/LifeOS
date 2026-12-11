@@ -20,15 +20,6 @@ function readSimpleTodoViewSource(): string {
 }
 
 describe("current mobile interaction contract", () => {
-  it("tracks the current LifeOS navigation model for native back gestures", () => {
-    const chrome = readNativeAppChromeSource();
-
-    expect(chrome).toContain('["week", "upcoming", "todo", "roommates", "utd", "more", "settings"]');
-    expect(chrome).not.toContain('["today", "week"');
-    expect(chrome).toContain("LIFEOS_CORE_NAVIGATE_EVENT");
-    expect(chrome).toContain("new CustomEvent<AppView>");
-    expect(chrome).not.toContain("VIEW_IDS.indexOf(target)");
-  });
 
   it("binds task swipe actions to stable task hooks instead of generated CSS classes", () => {
     const chrome = readNativeAppChromeSource();

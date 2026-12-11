@@ -8,6 +8,8 @@
  * XP lives in the suite ledger: completing a chore instance awards its
  * template XP to the completer exactly once per completion, and gym
  * finishes post XP events by workout id so retries cannot double-pay.
+ * The suite's orca (lib/suite/orca.ts) is derived from this ledger; only
+ * its name is stored, as `pet`.
  */
 import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "./workspace-identity";
 import {
@@ -36,23 +38,39 @@ export interface XpEvent {
   pr?: boolean;
 }
 
+/** The shared orca's stored settings. Everything else about it is derived. */
+export interface SuitePet {
+  name: string;
+}
+
 export interface SuiteSnapshot {
   revision: number;
   epochMonday: string;
   instances: SuiteInstance[];
   xpEvents: XpEvent[];
+  /** Absent until someone names the orca (snapshots before 2026-12-11). */
+  pet?: SuitePet;
 }
 
 export interface SuiteState {
   instances: SuiteInstance[];
   xpEvents: XpEvent[];
+  pet?: SuitePet;
+}
+
+/** Letters, numbers, spaces and . ' - ; 1–24 characters after trimming. */
+export function parsePetName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.trim().replace(/\s+/g, " ");
+  return /^[\p{L}\p{N} .'-]{1,24}$/u.test(name) ? name : null;
 }
 
 export type SuiteOperation =
   | { id: string; kind: "complete-instance"; instanceId: string; actor: SuitePersonId; at?: number }
   | { id: string; kind: "uncomplete-instance"; instanceId: string; actor: SuitePersonId; at?: number }
   | { id: string; kind: "reassign-instance"; instanceId: string; assignee: SuitePersonId; at?: number }
-  | { id: string; kind: "post-xp"; event: Omit<XpEvent, "at"> & { at?: string }; at?: number };
+  | { id: string; kind: "post-xp"; event: Omit<XpEvent, "at"> & { at?: string }; at?: number }
+  | { id: string; kind: "rename-pet"; name: string; at?: number };
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
@@ -104,6 +122,10 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
     const event = parseXpEvent(op.event);
     return event ? { id: op.id, kind: "post-xp", event, at } : null;
   }
+  if (op.kind === "rename-pet") {
+    const name = parsePetName(op.name);
+    return name ? { id: op.id, kind: "rename-pet", name, at } : null;
+  }
   return null;
 }
 
@@ -144,6 +166,9 @@ function opTime(op: SuiteOperation, now: string): string {
  * client optimistic queue and the server authoritative copy converge.
  */
 export function projectSuite(state: SuiteState, op: SuiteOperation, now: string): SuiteState {
+  if (op.kind === "rename-pet") {
+    return state.pet?.name === op.name ? state : { ...state, pet: { name: op.name } };
+  }
   if (op.kind === "post-xp") {
     if (state.xpEvents.some((event) => event.id === op.event.id)) return state;
     return { ...state, xpEvents: [...state.xpEvents, { ...op.event, at: opTime(op, now) }] };
@@ -172,7 +197,7 @@ export function projectSuite(state: SuiteState, op: SuiteOperation, now: string)
       at,
     };
     if (state.xpEvents.some((entry) => entry.id === event.id)) return { ...state, instances };
-    return { instances, xpEvents: [...state.xpEvents, event] };
+    return { ...state, instances, xpEvents: [...state.xpEvents, event] };
   }
   const completer = instance.completedBy;
   if (!completer || !instance.completedAt) return state;
@@ -189,7 +214,7 @@ export function projectSuite(state: SuiteState, op: SuiteOperation, now: string)
     at,
   };
   if (state.xpEvents.some((entry) => entry.id === event.id)) return { ...state, instances };
-  return { instances, xpEvents: [...state.xpEvents, event] };
+  return { ...state, instances, xpEvents: [...state.xpEvents, event] };
 }
 
 export function emptySuiteSnapshot(): SuiteSnapshot {
@@ -202,11 +227,13 @@ export function parseSuiteSnapshot(value: unknown): SuiteSnapshot | null {
   if (!Number.isSafeInteger(snapshot.revision) || (snapshot.revision as number) < 0) return null;
   if (!Array.isArray(snapshot.instances) || !Array.isArray(snapshot.xpEvents)) return null;
   if (snapshot.epochMonday !== undefined && typeof snapshot.epochMonday !== "string") return null;
+  const petName = parsePetName(snapshot.pet?.name);
   return {
     revision: snapshot.revision as number,
     epochMonday: snapshot.epochMonday ?? SUITE_EPOCH_MONDAY,
     instances: snapshot.instances as SuiteInstance[],
     xpEvents: snapshot.xpEvents as XpEvent[],
+    ...(petName ? { pet: { name: petName } } : {}),
   };
 }
 
@@ -214,7 +241,8 @@ export function sameSuiteSnapshot(previous: SuiteSnapshot, incoming: SuiteSnapsh
   return previous.revision === incoming.revision
     && previous.epochMonday === incoming.epochMonday
     && JSON.stringify(previous.instances) === JSON.stringify(incoming.instances)
-    && JSON.stringify(previous.xpEvents) === JSON.stringify(incoming.xpEvents);
+    && JSON.stringify(previous.xpEvents) === JSON.stringify(incoming.xpEvents)
+    && previous.pet?.name === incoming.pet?.name;
 }
 
 /** All three suite profiles share one workspace; `none` is rejected. */

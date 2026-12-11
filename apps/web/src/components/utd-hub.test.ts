@@ -8,16 +8,6 @@ import { isDiningClosedForDay, isDiningOpenNow } from "@/lib/integrations/utd/ca
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 // Contracts follow the current feature owners after component extraction.
-function readLifeosAppSource(): string {
-  return [
-    "./lifeos-app.tsx",
-    "./lifeos-workspace-views.tsx",
-    "./lifeos-navigation-shell.tsx",
-    "./lifeos-more-view.tsx",
-    "../lib/hooks/use-app-navigation.ts",
-  ].map(read).join("\n");
-}
-
 function readUtdCampusPanelSource(): string {
   return [
     "./utd-campus-panel.tsx",
@@ -43,28 +33,6 @@ describe("UTD hub", () => {
     expect(html).toContain('aria-label="UTD dining content"');
     expect(html).not.toContain('aria-label="UTD sections"');
     expect(html).not.toContain('role="tab"');
-  });
-
-  it("routes the current app directly to Roommates and the UTD sections", () => {
-    const page = read("../app/page.tsx");
-    const app = readLifeosAppSource();
-    const shell = read("./utd-hub.tsx");
-    const legacy = readUtdCampusPanelSource();
-    const navigation = read("./navigation.tsx");
-
-    expect(page).toContain("<LifeOSApp />");
-    expect(app).toContain('<RoommatesView basic={basic} onBack=');
-    expect(app).toContain('<UtdHub basic={basic} />');
-    expect(shell).not.toContain('id: "tracker", label: "Tracker"');
-    expect(shell).toContain('const UTD_TABS = ["gym", "hours", "dining"] as const;');
-    expect(navigation).toContain('onUtdShortcut(section ?? "dining")');
-    expect(shell).toContain('window.addEventListener("lifeos:utd-route", restore)');
-    expect(shell).not.toContain('role="tablist"');
-    expect(shell).toContain('<UtdCampusPanel part="gym" />');
-    expect(shell).toContain('<UtdCampusPanel part={tab}');
-    expect(shell).toContain('onOpenDining={() => chooseTab("dining")}');
-    expect(shell).toContain('profileSessionStorage().getItem("lifeos.utd-scroll.v1")');
-    expect(legacy).not.toContain("TrackerDashboardV2");
   });
 
   it("uses live UTD endpoints and keeps a verified Dining Hall West menu fallback", () => {

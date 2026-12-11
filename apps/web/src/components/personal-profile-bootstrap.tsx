@@ -8,7 +8,6 @@ import type { EventInput } from "@/lib/items/item-operations";
 import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { getWorkspaceId } from "@/lib/storage/workspace";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
-import { CalendarVisibilityControls } from "./calendar-visibility-controls";
 
 function seedStorageKey(workspaceId: string, profileId: string, version: number): string {
   return `lifeos.personal-profile.seed.${workspaceId}.${profileId}.v${version}`;
@@ -143,5 +142,5 @@ export function PersonalProfileBootstrap() {
       });
   }, []);
 
-  return <CalendarVisibilityControls />;
+  return null;
 }

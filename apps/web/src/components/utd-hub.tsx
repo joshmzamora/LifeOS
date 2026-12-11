@@ -6,6 +6,7 @@
  */
 import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
+import { ChevronLeft } from "lucide-react";
 import { Activity, useLayoutEffect, useRef, useState } from "react";
 import { utdHubStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -20,7 +21,8 @@ function isUtdTab(value: string): value is UtdTab {
   return UTD_TABS.some((tab) => tab === value);
 }
 
-export function UtdHub({ basic = false }: { basic?: boolean }) {
+/** Gym and Dining are tabs; Campus hours opens from Profiles and has a Back button. */
+export function UtdHub({ onBack }: { onBack?: () => void }) {
   const [activeTab, setActiveTab] = useState<UtdTab>("dining");
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollByTab = useRef<Record<UtdTab, number>>({
@@ -45,7 +47,7 @@ export function UtdHub({ basic = false }: { basic?: boolean }) {
     const restore = () => {
       const hash = location.hash.slice(1);
       const requested = isUtdTab(hash) ? hash : "dining";
-      const nextTab = basic && requested === "hours" ? "dining" : requested;
+      const nextTab = requested;
       setActiveTab(nextTab);
       setVisited((current) => current.has(nextTab) ? current : new Set([...current, nextTab]));
     };
@@ -58,7 +60,7 @@ export function UtdHub({ basic = false }: { basic?: boolean }) {
       window.removeEventListener("lifeos:utd-route", restore);
       if (scrollSaveFrame.current !== null) window.cancelAnimationFrame(scrollSaveFrame.current);
     };
-  }, [basic]);
+  }, []);
 
   useLayoutEffect(() => {
     try {
@@ -100,7 +102,6 @@ export function UtdHub({ basic = false }: { basic?: boolean }) {
   }
 
   function chooseTab(tab: UtdTab) {
-    if (basic && tab === "hours") return;
     if (tab === activeTab) return;
     rememberCurrentScroll(activeTab);
     window.history.pushState({ ...window.history.state }, "", `#${tab}`);
@@ -117,8 +118,9 @@ export function UtdHub({ basic = false }: { basic?: boolean }) {
         ref={contentRef}
         onScroll={() => rememberCurrentScroll()}
       >
+        {activeTab === "hours" && onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>}
         {(activeTab === "gym" || visited.has("gym")) && <Activity mode={activeTab === "gym" ? "visible" : "hidden"}><div className="lifeos-content-panel"><UtdCampusPanel part="gym" /></div></Activity>}
-        {(["hours", "dining"] as const).filter(tab => !basic || tab === "dining").map(tab => (activeTab === tab || visited.has(tab)) && (
+        {(["hours", "dining"] as const).map(tab => (activeTab === tab || visited.has(tab)) && (
           <Activity key={tab} mode={activeTab === tab ? "visible" : "hidden"}><div className="lifeos-content-panel">
             <UtdCampusPanel part={tab} onOpenDining={() => chooseTab("dining")} />
           </div></Activity>

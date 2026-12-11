@@ -1,11 +1,11 @@
 import { devices } from "@playwright/test";
-import { expect, openTaskLists, expectTodoSaved, openDockTab, test, uniqueTitle } from "./fixtures";
+import { expect, openTaskLists, expectTodoSaved, openMoreScreen, test, uniqueTitle } from "./fixtures";
 
 test.describe("To Do on iPhone", () => {
   test("adds a task inline, completes it, and keeps it after a reload", async ({ page }) => {
     const title = uniqueTitle("E2E groceries");
     await page.goto("/");
-    await openDockTab(page, "To Do");
+    await openMoreScreen(page, "To Do");
     await openTaskLists(page);
 
     const entry = page.getByRole("textbox", { name: "Add task to Personal" });

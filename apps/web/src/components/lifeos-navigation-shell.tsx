@@ -1,56 +1,20 @@
 "use client";
 
-/**
- * Owns desktop sidebar/mobile dock; floating + is Calendar/Upcoming-only after navigation restore.
- * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
- */
-
-import { Plus } from "lucide-react";
-import { useEffect } from "react";
+/** Desktop sidebar and phone dock, both rendering the same Navigation. */
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { Navigation, type AppView, type UtdSection } from "@/components/navigation";
 
 interface LifeOSNavigationShellProps {
   activeView: AppView;
-  navigationReady: boolean;
   onChange(view: AppView): void;
-  onUtdShortcut?(section: UtdSection): void;
-  onAdd(): void;
-  onCalendarAdd(): void;
+  onUtdShortcut(section: UtdSection): void;
   loading: boolean;
   connection: string;
-  basic?: boolean;
-  profileName?: string | null;
+  profileName: string;
 }
 
-export function LifeOSNavigationShell({
-  activeView,
-  onChange,
-  onUtdShortcut,
-  onAdd,
-  loading,
-  connection,
-  basic = false,
-  profileName = null,
-}: LifeOSNavigationShellProps) {
-  const openContextualAdd = onAdd;
-  const openProfiles = () => window.dispatchEvent(new Event("lifeos:open-profiles"));
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if (basic || activeView !== "todo") return;
-      if (event.key.toLowerCase() !== "n" || event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
-      if (!window.matchMedia("(min-width: 721px)").matches) return;
-      const target = event.target;
-      if (document.querySelector('dialog[open], [aria-modal="true"], .sheet-backdrop')) return;
-      if (target instanceof HTMLElement && target.closest("input, textarea, select, [contenteditable], [role='textbox']")) return;
-      event.preventDefault();
-      openContextualAdd();
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeView, basic, openContextualAdd]);
-
+export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loading, connection, profileName }: LifeOSNavigationShellProps) {
+  const navigation = <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} profileName={profileName} />;
   return (
     <>
       <a className="lifeos-skip-link" href="#lifeos-main-content">Skip to content</a>
@@ -59,28 +23,17 @@ export function LifeOSNavigationShell({
           <span className="brand-mark" aria-hidden="true">L</span>
           <strong>LifeOS</strong>
         </div>
-        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileName={profileName} onOpenProfiles={openProfiles} />
-        {!basic && activeView === "todo" && (
-          <button className="sidebar-add" type="button" onClick={openContextualAdd}>
-            <Plus aria-hidden="true" size={18} /> <span>{activeView === "todo" ? "Write in To Do" : "New item"}</span><kbd className="sidebar-shortcut" aria-hidden="true">N</kbd>
-          </button>
-        )}
+        {navigation}
         <AppearanceQuickToggle />
         <p className="local-note" data-connection={connection}>
           <span />
-          {loading
-            ? "Opening saved workspace…"
-            : connection === "online"
-              ? "Your workspace is up to date"
-              : connection === "cached"
-                ? "Offline · showing your saved plan"
+          {loading ? "Opening saved workspace…"
+            : connection === "online" ? "Your workspace is up to date"
+              : connection === "cached" ? "Offline · showing your saved plan"
                 : "Workspace unavailable"}
         </p>
       </aside>
-
-      <div className="mobile-nav-wrap">
-        <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileName={profileName} onOpenProfiles={openProfiles} />
-      </div>
+      <div className="mobile-nav-wrap">{navigation}</div>
     </>
   );
 }

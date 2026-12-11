@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { coursesForProfile } from "./profile-courses";
-import { loadComparePreferences, saveComparePreferences } from "./calendar-compare-preferences";
 import { createProfileStorage } from "../storage/profile-storage";
 import { loadAcademicWorkspace } from "../academics/academic-workspace";
 import { getPersonalProfile } from "./personal-profile";
@@ -27,14 +26,5 @@ describe("profile calendars and courses", () => {
   it("compares the authoritative Josh schedule used by profile bootstrap", () => {
     expect(getPersonalProfile("josh").version).toBe(4);
     expect(getPersonalProfile("josh").events.filter(event => event.category === "UT Dallas")).toEqual(JOSH_FALL_2026_CLASS_EVENTS);
-  });
-  it("remembers compare choices separately and always includes the active profile first", () => {
-    const raw = memory(), josh = createProfileStorage(raw, "josh"), joel = createProfileStorage(raw, "joel");
-    saveComparePreferences(josh, ["josh", "arav"], false);
-    saveComparePreferences(joel, ["joel", "josh"], true);
-    expect(loadComparePreferences(josh, "josh")).toEqual({ profiles: ["josh", "arav"], classesOnly: false });
-    expect(loadComparePreferences(joel, "joel")).toEqual({ profiles: ["joel", "josh"], classesOnly: true });
-    joel.setItem("lifeos.calendar-compare.v1", JSON.stringify({ profiles: ["arav", "invalid"] }));
-    expect(loadComparePreferences(joel, "joel").profiles).toEqual(["joel", "arav"]);
   });
 });

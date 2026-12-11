@@ -13,9 +13,4 @@ describe("Calendar responsive foundation", () => {
     expect(layout).toContain('dataset.lifeosDesktopWeb = "true"');
     expect(layout).toContain('desktop.addEventListener("change", syncDesktop)');
   });
-
-  it("keeps Tasks in the filter and styles task visibility centrally", () => {
-    const controls = read("./calendar-visibility-controls.tsx");
-    expect(controls).toContain('{ id: "tasks", label: "Tasks" }');
-  });
 });

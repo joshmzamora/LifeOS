@@ -1,50 +1,10 @@
-import type { AppView, UtdSection } from "@/components/navigation";
 import { resolvePersonalProfile } from "./personal-profile";
 
-export const BASIC_PROFILE_IDS = ["josh", "joel", "arav"] as const;
-export type BasicProfileId = (typeof BASIC_PROFILE_IDS)[number];
-
-export function isBasicProfile(profileId: string | null | undefined): profileId is BasicProfileId {
-  return profileId === "josh" || profileId === "joel" || profileId === "arav";
-}
-
-export const BASIC_ALLOWED_VIEWS: readonly AppView[] = ["upcoming", "utd", "roommates"];
-
-export interface RestrictedRoute {
-  view: AppView;
-  utdSection?: UtdSection;
-}
-
 /**
- * Resolve a requested route for a profile. Full profiles pass through
- * unchanged. Basic profiles keep Upcoming, Gym/Dining and Chores; Week,
- * To Do, More, Settings and Campus hours redirect to their closest basic
- * destination (Upcoming, or Dining for Hours).
+ * Which profile this browser is using. Every profile gets the same app;
+ * profiles only change whose data is shown.
  */
-export function resolveRestrictedView(
-  profileId: string | null | undefined,
-  view: AppView,
-  utdSection?: UtdSection,
-): RestrictedRoute {
-  if (view === "week") return { view: "upcoming" };
-  if (!isBasicProfile(profileId)) return { view, utdSection };
-  if (view === "upcoming" || view === "roommates") return { view };
-  if (view === "utd") return { view: "utd", utdSection: utdSection === "gym" ? "gym" : "dining" };
-  return { view: "upcoming" };
-}
-
-export function isViewAllowedForProfile(
-  profileId: string | null | undefined,
-  view: AppView,
-  utdSection?: UtdSection,
-): boolean {
-  const resolved = resolveRestrictedView(profileId, view, utdSection);
-  return resolved.view === view && resolved.utdSection === utdSection;
-}
-
-export function activeProfileId(
-  storage?: Pick<Storage, "getItem">,
-): string {
+export function activeProfileId(storage?: Pick<Storage, "getItem">): string {
   try {
     return resolvePersonalProfile(storage)?.id ?? "josh";
   } catch {
