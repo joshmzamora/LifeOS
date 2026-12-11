@@ -55,6 +55,9 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
 
   const openWorkoutLog = (routineId?: string) => requestGymOpen(routineId);
   const nextRoutineId = activeWorkout?.routineId ?? recommendation?.routineId;
+  // Promote the next session without renumbering the saved rotation.
+  const rotation = gymState.routines.map((routine, index) => ({ routine, index }))
+    .sort((a, b) => Number(b.routine.id === nextRoutineId) - Number(a.routine.id === nextRoutineId));
 
   return (
     <div className="rcw-panel">
@@ -63,22 +66,12 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
           <h1 className="lifeos-page-title">Gym</h1>
           <p>{splitIsUpperLower ? "Upper / lower · 4 days" : "Your workout rotation"}</p>
         </div>
+        {!activeWorkout && (
+          <button type="button" className="lifeos-action rcw-log" onClick={() => openWorkoutLog()}>
+            <Dumbbell size={17} aria-hidden /> Workout log
+          </button>
+        )}
       </header>
-      <section className="rcw-summary" aria-label="Rec Center West information">
-        <div className="rcw-summary-copy">
-          <strong>Rec Center West</strong>
-          <span><MapPin size={13} aria-hidden /> Next to Andromeda Hall and Dining Hall West</span>
-        </div>
-        <div className="rcw-summary-hours" data-open={rcw?.open === true}>
-          <strong>{loading ? "Checking hours" : statusText(rcw)}</strong>
-          <span>{rcw?.hoursToday ?? "Hours unavailable"}</span>
-        </div>
-        <div className="rcw-summary-actions" data-workout-active={activeWorkout ? "true" : undefined}>
-          {!activeWorkout && <button type="button" onClick={() => openWorkoutLog()}><Dumbbell size={15} aria-hidden /> Workout log</button>}
-          <a href={RCW_FACILITIES_URL} target="_blank" rel="noreferrer">Facility details <ArrowUpRight size={14} aria-hidden /></a>
-          <a href={UREC_URL} target="_blank" rel="noreferrer">Official hours <ExternalLink size={13} aria-hidden /></a>
-        </div>
-      </section>
 
       {activeWorkout && (
         <section className="rcw-active-session" aria-label="Current workout">
@@ -93,7 +86,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
       <section className="rcw-plans-section">
         <div className="utd-campus-section-heading"><h2>Workouts</h2></div>
         <div className="rcw-plan-grid" aria-label="Workout rotation">
-          {gymState.routines.map((routine, index) => {
+          {rotation.map(({ routine, index }) => {
             const exercises = routine.exerciseIds
               .map((id) => library.find((exercise) => exercise.id === id))
               .filter((exercise) => Boolean(exercise));
@@ -103,17 +96,36 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
             const isNext = routine.id === nextRoutineId;
             const estimate = Math.min(90, Math.max(40, 20 + routine.exerciseIds.length * 7));
             return <article key={routine.id} data-next={isNext}>
-              <span className="rcw-plan-number">{SPLIT_META[routine.id]?.day ?? `Day ${index + 1}`}</span>
+              <span className="rcw-plan-number">
+                {SPLIT_META[routine.id]?.day ?? `Day ${index + 1}`}
+                {isNext && !activeWorkout && <strong>Up next</strong>}
+              </span>
               <div className="rcw-plan-meta"><span>{routine.exerciseIds.length} exercises</span><span>~{estimate} min</span></div>
               <h3>{routine.name}</h3>
               <p>{focus}</p>
-              <div className="gym-split-exercises">
-                {exercises.slice(0, 4).map((exercise) => <span key={exercise?.id}>{exercise?.name}</span>)}
-                {exercises.length > 4 && <span>+{exercises.length - 4} more</span>}
-              </div>
-              {!activeWorkout && <button type="button" onClick={() => openWorkoutLog(routine.id)}>{isNext ? "Start next" : "Start"} <ChevronRight size={15} aria-hidden /></button>}
+              {exercises.length > 0 && (
+                <details className="rcw-exercises">
+                  <summary>View exercises <ChevronRight size={14} aria-hidden /></summary>
+                  <ol>{exercises.map((exercise, position) => <li key={position}>{exercise?.name}</li>)}</ol>
+                </details>
+              )}
+              {!activeWorkout && <button type="button" aria-label={`Start ${routine.name}`} onClick={() => openWorkoutLog(routine.id)}>Start <ChevronRight size={15} aria-hidden /></button>}
             </article>;
           })}
+        </div>
+      </section>
+      <section className="rcw-summary" aria-label="Rec Center West information">
+        <div className="rcw-summary-copy">
+          <strong>Rec Center West</strong>
+          <span><MapPin size={13} aria-hidden /> Next to Andromeda Hall and Dining Hall West</span>
+        </div>
+        <div className="rcw-summary-hours" data-open={rcw?.open === true}>
+          <strong>{loading ? "Checking hours" : rcw ? statusText(rcw) : "Hours unavailable"}</strong>
+          {rcw?.hoursToday && <span>{rcw.hoursToday}</span>}
+        </div>
+        <div className="rcw-summary-actions" data-workout-active={activeWorkout ? "true" : undefined}>
+          <a href={RCW_FACILITIES_URL} target="_blank" rel="noreferrer">Facility details <ArrowUpRight size={14} aria-hidden /></a>
+          <a href={UREC_URL} target="_blank" rel="noreferrer">Official hours <ExternalLink size={13} aria-hidden /></a>
         </div>
       </section>
     </div>

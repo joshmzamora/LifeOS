@@ -77,8 +77,8 @@ describe("UTD hub", () => {
     const gymPanel = read("./utd-gym-panel.tsx");
     expect(gymPanel).toContain('aria-label="Current workout"');
     expect(gymPanel).toContain('onClick={() => openWorkoutLog()}>Resume');
-    expect(gymPanel).toContain('{!activeWorkout && <button type="button" onClick={() => openWorkoutLog()}');
-    expect(gymPanel).toContain('{!activeWorkout && <button type="button" onClick={() => openWorkoutLog(routine.id)}');
+    expect(gymPanel).toMatch(/\{!activeWorkout && \(\s*<button[^>]*className="lifeos-action rcw-log" onClick=\{\(\) => openWorkoutLog\(\)\}/);
+    expect(gymPanel).toMatch(/\{!activeWorkout && <button[^>]*onClick=\{\(\) => openWorkoutLog\(routine\.id\)\}/);
     expect(gymPanel).not.toContain('activeWorkout ? "Resume workout" :');
   });
 

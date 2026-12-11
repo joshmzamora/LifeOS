@@ -18,7 +18,11 @@ test.describe("Suite orca on iPhone", () => {
     await expect(bar).toBeHidden();
 
     await openDockTab(page, "Chores");
+    const weekly = page.locator(".suite-week .suite-instance");
+    await expect(weekly).toHaveCount(6);
+    expect(new Set(await weekly.locator("strong").allTextContents()).size).toBe(6);
     await page.getByRole("button", { name: /^Complete / }).first().click();
+    await expect(page.locator(".suite-personal .suite-count")).toHaveText("1/2 done");
     await expect(page.locator(".lifeos-toast").filter({ hasText: /You fed / })).toBeVisible();
     await expect(page.locator(".orca-scene[data-act=\"fish\"]")).toBeVisible();
   });

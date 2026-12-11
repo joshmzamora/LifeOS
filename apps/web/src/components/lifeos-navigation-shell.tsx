@@ -20,7 +20,7 @@ export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loa
       <a className="lifeos-skip-link" href="#lifeos-main-content">Skip to content</a>
       <aside className="sidebar">
         <div className="brand-lockup">
-          <span className="brand-mark" aria-hidden="true">L</span>
+          <span className="brand-mark" aria-hidden="true" />
           <strong>LifeOS</strong>
         </div>
         {navigation}

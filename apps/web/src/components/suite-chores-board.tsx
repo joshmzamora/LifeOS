@@ -87,6 +87,11 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
   }
 
   const yourWeek = weekly.filter((instance) => instance.assignee === actor);
+  const roommates = weekly.filter((instance) => instance.assignee !== actor);
+  function count(items: SuiteInstance[]) {
+    const done = items.filter((item) => item.completedBy).length;
+    return <span className="suite-count" data-complete={done === items.length && done > 0 || undefined}>{done}/{items.length} done</span>;
+  }
   const loading = !ready && snapshot.instances.length === 0;
 
   return (
@@ -97,20 +102,24 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
         </div>
       ) : (
         <>
-          <section className="suite-section suite-personal" aria-label="Yours this week">
-            <div className="suite-section-title"><h3>Yours this week</h3><span role="status">{status}</span></div>
-            {yourWeek.length ? <ul className="suite-instances">{yourWeek.map(renderInstance)}</ul>
-              : <p>No chores assigned to you this week.</p>}
-          </section>
-          <div className="suite-section">
-            <div className="suite-section-title"><h3>Suite this week</h3><span>{weekly.filter((instance) => instance.completedBy).length}/{weekly.length} done</span></div>
-            <ul className="suite-instances">{weekly.map(renderInstance)}</ul>
+          <div className="suite-week">
+            <section className="suite-section suite-personal" aria-label="Yours this week">
+              <div className="suite-section-title"><h3>Yours this week</h3>{yourWeek.length > 0 && count(yourWeek)}</div>
+              {yourWeek.length ? <ul className="suite-instances">{yourWeek.map(renderInstance)}</ul>
+                : <p>No chores assigned to you this week.</p>}
+            </section>
+            {roommates.length > 0 && (
+              <section className="suite-section" aria-label="Roommates this week">
+                <div className="suite-section-title"><h3>Roommates</h3>{count(roommates)}</div>
+                <ul className="suite-instances">{roommates.map(renderInstance)}</ul>
+              </section>
+            )}
           </div>
-
           <div className="suite-section">
-            <div className="suite-section-title"><h3>Suite this month</h3><span>{monthly.filter((instance) => instance.completedBy).length}/{monthly.length} done</span></div>
+            <div className="suite-section-title"><h3>Suite this month</h3>{count(monthly)}</div>
             <ul className="suite-instances">{monthly.map(renderInstance)}</ul>
           </div>
+          <small className="suite-sync" role="status" data-saved={status === "All changes saved" || undefined}>{status}</small>
         </>
       )}
     </section>

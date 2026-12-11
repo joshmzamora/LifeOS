@@ -4,7 +4,6 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { Clock3, MapPin } from "lucide-react";
 import { useState } from "react";
 import {
-  UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
   upcomingCategoryLabel as categoryLabel,
   upcomingEventDay as eventDay,
   upcomingEventStatus as eventStatus,
@@ -68,25 +67,21 @@ export function UpcomingForYou({
             {recommendations.map((event) => {
               const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
               return (
-                <button key={event.externalId} type="button" className={styles.recommendationCard} data-priority={event.priority} onClick={() => onSelect(event)}>
-                  <div className={styles.cardTopline}>
-                    <span>{event.priority && event.priority !== "optional" ? PRIORITY_LABELS[event.priority] : categoryLabel(event)}</span>
-                    {status && <small data-state={status.state}>{status.label}</small>}
-                  </div>
+                <button key={event.externalId} type="button" className={styles.recommendationCard} data-priority={event.priority} data-next={event.externalId === nextTimedId || undefined} onClick={() => onSelect(event)}>
+                  <time className="upcoming-date-tile" dateTime={event.start} aria-label={eventDay(event)}>
+                    <span>{new Date(event.start).toLocaleDateString(undefined, { month: "short" })}</span>
+                    <b>{new Date(event.start).getDate()}</b>
+                  </time>
                   <div className="upcoming-event-heading">
-                    <time className="upcoming-date-tile" dateTime={event.start} aria-label={eventDay(event)}>
-                      <span>{new Date(event.start).toLocaleDateString(undefined, { month: "short" })}</span>
-                      <b>{new Date(event.start).getDate()}</b>
-                    </time>
-                    <div>
-                      {event.externalId === nextTimedId && <b className="calendar-time-label">Next up</b>}
-                      <strong>{event.title}</strong>
+                    <div className={styles.cardTopline}>
+                      <span>{event.externalId === nextTimedId ? "Next up" : new Date(event.start).toLocaleDateString(undefined, { weekday: "long" })}</span>
+                      {status && <small data-state={status.state}>{status.label}</small>}
                     </div>
-                  </div>
-                  <p>{event.priorityReason || `${categoryLabel(event)} · ${sourceLabel(event)}`}</p>
-                  <div className={styles.cardMeta}>
-                    <span><Clock3 aria-hidden="true" size={13} />{new Date(event.start).toLocaleDateString(undefined, { weekday: "short" })} · {eventTime(event)}</span>
-                    {event.location && <span><MapPin aria-hidden="true" size={13} />{event.location}</span>}
+                    <strong>{event.title}</strong>
+                    <div className={styles.cardMeta}>
+                      <span><Clock3 aria-hidden="true" size={13} />{eventTime(event)}</span>
+                      {event.location && <span><MapPin aria-hidden="true" size={13} />{event.location}</span>}
+                    </div>
                   </div>
                 </button>
               );
@@ -95,12 +90,12 @@ export function UpcomingForYou({
         )}
         {recommendations.length > 3 && (
           <button className="upcoming-mobile-show-more" type="button" aria-expanded={showAllRecommendations} onClick={() => setShowAllRecommendations(value => !value)}>
-            {showAllRecommendations ? "Show fewer" : `Show ${recommendations.length - 3} more recommendations`}
+            {showAllRecommendations ? "Show fewer" : `Show ${recommendations.length - 3} more ${recommendations.length === 4 ? "recommendation" : "recommendations"}`}
           </button>
         )}
         {recommendations.length > 4 && (
           <button className="upcoming-desktop-show-more" type="button" aria-expanded={showAllRecommendations} onClick={() => setShowAllRecommendations(value => !value)}>
-            {showAllRecommendations ? "Show fewer" : `Show ${recommendations.length - 4} more recommendations`}
+            {showAllRecommendations ? "Show fewer" : `Show ${recommendations.length - 4} more ${recommendations.length === 5 ? "recommendation" : "recommendations"}`}
           </button>
         )}
       </section>

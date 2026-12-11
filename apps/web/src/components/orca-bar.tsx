@@ -37,6 +37,19 @@ function write(key: string, value: unknown): void {
 /** The full-screen Gym log covers the strip; wait until it closes to celebrate. */
 const covered = () => Boolean(document.querySelector(".gym-surface_shell")?.getClientRects().length);
 
+function WeeklyMeter({ value, goal, kind }: { value: number; goal: number; kind: "Chores" | "Gym" }) {
+  const Icon = kind === "Chores" ? Sparkles : Dumbbell;
+  return (
+    <span data-full={value >= goal || undefined}>
+      <Icon size={14} />{kind}
+      <span className="orca-steps">
+        {Array.from({ length: goal }, (_, i) => <i key={i} data-filled={i < value || undefined} />)}
+      </span>
+      <b>{value}/{goal}</b>
+    </span>
+  );
+}
+
 export function OrcaBar() {
   const suite = useSuite();
   const [viewer] = useState<SuitePersonId | null>(() => {
@@ -118,8 +131,8 @@ export function OrcaBar() {
             <small data-ready={readyXp > 0 || undefined}>{readyXp ? `Claim ${readyXp} XP` : "This week"}</small>
           </span>
           <span className="orca-bar_meters" aria-hidden="true">
-            <span data-full={state.fish >= FISH_GOAL || undefined}><Sparkles size={14} />Chores <b>{state.fish}/{FISH_GOAL}</b></span>
-            <span data-full={state.hoops >= HOOP_GOAL || undefined}><Dumbbell size={14} />Gym <b>{state.hoops}/{HOOP_GOAL}</b></span>
+            <WeeklyMeter kind="Chores" value={state.fish} goal={FISH_GOAL} />
+            <WeeklyMeter kind="Gym" value={state.hoops} goal={HOOP_GOAL} />
           </span>
           <ChevronRight size={16} aria-hidden="true" />
         </button>

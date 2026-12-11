@@ -19,6 +19,8 @@ This file is the persistent working contract for Codex and other coding agents i
 
 ## Default operating mode
 
+- For LifeOS changes Josh requests directly, merge the validated task PR into `main` and verify the automatic Cloudflare build unless he asks to hold it. Keep unrelated PRs separate. Scheduled runs still follow the autonomous-work rules.
+
 - Prefer one coherent investigation and implementation pass over many micro-iterations.
 - Keep scope tied to the user's requested outcome. Do not opportunistically refactor unrelated surfaces.
 - Treat "keep fixing bugs" or similar broad follow-ups as one bounded regression pass over the surfaces affected by the current change.

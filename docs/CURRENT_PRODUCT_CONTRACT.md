@@ -33,7 +33,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 - Desktop replaces the dock with a sidebar holding the same items, and uses extra columns where they help. Keyboard, hover and focus states are first-class.
 - Hierarchy is content-first. Spend the first screenful on content, not controls, helper copy or decoration.
 
-Calendar labels the next timed event in For You as Next up. Recommendations show a date tile, time and venue.
+Calendar labels the next timed event in For You as Next up. Compact recommendations pair a date tile with the title, availability, time and venue. The next event uses a filled date tile.
 
 ### Baseline for every surface
 
@@ -202,7 +202,7 @@ Josh's list automatically uses one shared Cloudflare workspace (`lifeos-shared-j
 
 ### Gym
 
-See the next section. Gym Home is a facility card with one full-width **Workout log** action. An active session appears first with a single Resume action, and routine Start buttons don't duplicate it.
+**Workout log** sits in the Gym header. The recommended routine comes first, with its original day number. Expand View exercises to preview a routine before starting it. An active session has a single Resume action. Facility details and any hours error follow the training controls.
 
 ## Gym
 
@@ -257,10 +257,10 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
 ## Chores and Tide
 
 - **Chores tab** (`roommates-view.tsx`), titled "Chores" for everyone:
-  - **Suite board** (`suite-chores-board.tsx`) first: Yours this week, Suite this week and Suite this month. Weekly rotation is 6 instances (one trash & recycling run plus vacuum, mop, shower, toilet/sink/mirror and common-area reset) and six monthly deep cleans, rotated evenly between Josh, Joel and Arav. Completing one posts chore XP to the shared ledger; undoing it reverses the XP.
+  - **Suite board** (`suite-chores-board.tsx`) first: Yours this week, Roommates and Suite this month. Weekly assignments appear once, with separate progress counts for your group and your roommates. Reassignment moves the same chore between groups. Weekly rotation is 6 instances (one trash & recycling run plus vacuum, mop, shower, toilet/sink/mirror and common-area reset) and six monthly deep cleans, rotated evenly between Josh, Joel and Arav. Completing one posts chore XP to the shared ledger; undoing it reverses the XP.
   - **Custom chores** below (`chore-board.tsx`): compact capture (name and Add together, assignment and repeat on demand) and a flat capsule filter (Mine, Everyone, each roommate, Unassigned), never a dropdown. A new chore stays visible; if the filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter.
 - **Tide** ([`ORCA.md`](./ORCA.md)) is the shared pet in the strip above every tab:
-  - Chores feed Tide (6 fish a week) and workouts train it (6 hoops a week). The strip shows the name, shared chore and gym counts, and any XP ready to claim.
+  - Chores feed Tide (6 fish a week) and workouts train it (6 hoops a week). The strip shows the name, segmented weekly meters and counts for chores and workouts, and any XP ready to claim.
   - A new chore or workout from anyone plays once on each device: a fish catch or a trick, then a toast ("+10 XP · You fed Tide · 1 of 6 fish"). Moments that arrived while away play one animation with "N more while you were away".
   - The shared rename stays above three views. Week shows suite goals, personal contributions, claimable quests and level progress. Two workouts anywhere qualify. The weekly trash quest follows the assignment or actual helper. Rewards shows growth, replayable tricks and badge requirements. Pod shows the weekly or lifetime standings and recent activity.
   - Tide never gets sick, sad or dies, and missing days costs nothing. Growth only goes up.

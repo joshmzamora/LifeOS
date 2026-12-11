@@ -94,7 +94,7 @@ describe("Gym app presentation", () => {
     expect(home).toContain("recommendNextGymRoutine(state)");
     expect(campus).toContain("rcw-active-session");
     expect(campus).toContain('onClick={() => openWorkoutLog()}>Resume');
-    expect(campus).toContain('{!activeWorkout && <button type="button" onClick={() => openWorkoutLog(routine.id)}');
+    expect(campus).toMatch(/\{!activeWorkout && <button[^>]*onClick=\{\(\) => openWorkoutLog\(routine\.id\)\}/);
     expect(campus).not.toContain('activeWorkout ? "Resume workout" :');
     expect(session).toContain("gym-session-progress-percent");
   });

@@ -6,6 +6,12 @@ test.describe("Gym on iPhone", () => {
     await openDockTab(page, "Gym");
     await expect(page).toHaveURL(/view=utd#gym/);
 
+    const first = page.locator(".rcw-plan-grid article").first();
+    await expect(first).toHaveAttribute("data-next", "true");
+    await first.getByText("View exercises").click();
+    await expect(first.getByRole("listitem").first()).toBeVisible();
+    await expect(page.locator(".gym-surface_shell")).toHaveCount(0);
+    await first.getByText("View exercises").click();
     await page.getByRole("button", { name: "Workout log" }).click();
     await page.getByRole("button", { name: "Start Upper A workout" }).click();
 
