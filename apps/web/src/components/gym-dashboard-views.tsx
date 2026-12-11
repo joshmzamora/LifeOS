@@ -7,6 +7,7 @@ import type {
   GymExerciseTarget,
   GymRoutine,
   GymState,
+  GymSplit,
   GymUnit,
   GymWorkoutLog,
 } from "@/lib/gym/gym-model";
@@ -28,6 +29,7 @@ export const GYM_TABS: Array<{ id: GymView; label: string; icon: typeof Dumbbell
 interface GymDashboardViewsProps {
   view: GymView;
   state: GymState;
+  onChooseSplit(split: GymSplit): void;
   prefs: NativeGymPrefs;
   library: GymExerciseDefinition[];
   records: ExerciseRecord[];
@@ -83,6 +85,7 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
     return (
       <GymHomeView
         state={props.state}
+        onChooseSplit={props.onChooseSplit}
         recentSeven={props.recentSeven}
         onEditRoutine={props.onEditRoutine}
         onOpenJoelProgram={props.onOpenJoelProgram}

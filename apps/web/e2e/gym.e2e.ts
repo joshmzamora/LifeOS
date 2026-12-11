@@ -1,6 +1,26 @@
 import { expect, openDockTab, test } from "./fixtures";
 
 test.describe("Gym on iPhone", () => {
+  test("chooses PPL, previews the targets and starts the saved split", async ({ page }) => {
+    await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+    const picker = page.getByRole("group", { name: "Workout split" });
+    await picker.getByRole("button", { name: "PPL" }).click();
+    const days = page.locator(".rcw-plan-grid article");
+    await expect(days.locator("h3")).toHaveText(["Push", "Pull", "Legs/Abs"]);
+    await days.first().getByText("View exercises").click();
+    await expect(days.first().getByRole("listitem")).toHaveCount(6);
+    await expect(days.first().getByText("3 × 5–7")).toBeVisible();
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(picker.getByRole("button", { name: "PPL" })).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Workout log" }).click();
+    const log = page.locator(".gym-surface_shell");
+    await log.getByRole("button", { name: "Upper / Lower", exact: true }).click();
+    await expect(log.getByRole("button", { name: "Start Upper A workout" })).toBeVisible();
+    await log.getByRole("button", { name: "PPL", exact: true }).click();
+    await log.getByRole("button", { name: "Start Push workout" }).click();
+    await expect(page.getByLabel("Bench Press set 3 weight", { exact: true })).toBeVisible();
+  });
+
   test("logs a set in a routine workout and finds it in History", async ({ page }) => {
     await page.goto("/");
     await openDockTab(page, "Gym");

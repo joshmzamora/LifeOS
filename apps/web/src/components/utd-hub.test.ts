@@ -57,14 +57,18 @@ describe("UTD hub", () => {
     expect(shell).toContain("Official schedule");
   });
 
-  it("uses a real upper-lower split and opens the full workout logger", () => {
+  it("offers two workout splits and opens the full workout logger", () => {
     const shell = readUtdCampusPanelSource();
     const gym = readGymSurfaceSource();
     expect(shell).toContain('"upper-a"');
     expect(shell).toContain('"lower-a"');
     expect(shell).toContain('"upper-b"');
     expect(shell).toContain('"lower-b"');
-    expect(shell).toContain("Upper / lower · 4 days");
+    expect(shell).toContain("selectGymSplit");
+    expect(shell).toContain("gymRotation(gymState)");
+    const picker = read("./gym-split-picker.tsx");
+    expect(picker).toContain("Upper / Lower");
+    expect(picker).toContain("Push, Pull, Legs/Abs");
     expect(shell).toContain("recommendNextGymRoutine");
     expect(shell).toContain("requestGymOpen(routineId)");
     expect(gym).toContain("detail?.routineId");

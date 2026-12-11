@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
+import { recommendNextGymRoutine } from "./gym-intelligence";
 import {
+  currentGymSplit,
+  gymRotation,
+  selectGymSplit,
   EXERCISE_LIBRARY,
   JOEL_PROGRAM,
   copyGymRoutines,
@@ -46,6 +50,31 @@ describe("Joel's shareable Push/Pull/Legs program", () => {
     expect(josh.routines.map((routine) => routine.name)).toEqual(["Upper A", "Lower A", "Upper B", "Lower B"]);
     joel.routines[0].targets!["bench-press"].sets = 1;
     expect(JOEL_PROGRAM[0].targets?.["bench-press"].sets).toBe(3);
+  });
+
+  it.each(["josh", "joel", "arav"] as const)("preserves %s's sessions, edits and other routines when switching splits", profile => {
+    const state = defaultGymStateForProfile(profile);
+    const [custom] = copyGymRoutines([state.routines[0]]);
+    state.routines.push(custom);
+    expect(currentGymSplit(state)).toBe("all");
+    const ppl = selectGymSplit(state, "ppl");
+    expect(gymRotation(ppl)).toEqual(JOEL_PROGRAM);
+    const push = gymRotation(ppl)[0];
+    const workout = createWorkoutFromRoutine(push, ppl);
+    ppl.history = [{ ...workout, endedAt: "2026-06-14T12:00:00Z" }];
+    push.targets!["bench-press"].sets = 4;
+    const upper = selectGymSplit(ppl, "upper-lower");
+    expect(gymRotation(upper).map(day => day.name)).toEqual(["Upper A", "Lower A", "Upper B", "Lower B"]);
+    upper.activeWorkout = createWorkoutFromRoutine(gymRotation(upper)[0], upper);
+    const again = selectGymSplit(upper, "ppl");
+    expect(again.activeWorkout).toBe(upper.activeWorkout);
+    expect(again.history).toEqual(ppl.history);
+    expect(recommendNextGymRoutine(again)?.routineName).toBe("Pull");
+    expect(gymRotation(again)[0].targets!["bench-press"].sets).toBe(4);
+    expect(JOEL_PROGRAM[0].targets!["bench-press"].sets).toBe(3);
+    expect(gymRotation(selectGymSplit(again, "all"))).toHaveLength(8);
+    expect(again.routines).toContain(custom);
+    expect(selectGymSplit(again, "ppl")).toBe(again);
   });
 
   it("copies independent routines and builds a workout with prescribed working sets", () => {

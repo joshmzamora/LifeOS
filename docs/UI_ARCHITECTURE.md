@@ -41,7 +41,7 @@ The last dock button is the current profile. It opens `mobile-profiles-surface.t
 | Calendar (Upcoming) | `upcoming-view.tsx`, `upcoming-calendar-view.tsx` | `lib/planning/upcoming-*.ts` |
 | Gym | `gym-surface.tsx`, `gym-home-view.tsx`, `gym-*.tsx` | `lib/gym/`, `lib/suite/post-xp.ts` |
 | Chores | `roommates-view.tsx`, `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/` |
-| Tide | `orca-bar.tsx`, `orca-sheet.tsx`, `orca-scene.tsx` | `lib/suite/orca.ts` |
+| Tide | `orca-bar.tsx`, `orca-sheet.tsx`, `orca-scene.tsx`, `orca-renderer.ts` | `lib/suite/orca.ts` |
 | Dining and Campus hours | `utd-hub.tsx`, `utd-campus-panel.tsx`, `utd-dining-*.tsx`, `utd-hours-panel.tsx` | `lib/integrations/utd/` |
 | To Do | `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `todo-task-actions.tsx` | `lib/todos/`, `lib/hooks/use-shared-todos.ts` |
 | Track | `tracker-dashboard-*.tsx` | `lib/trackers/` |

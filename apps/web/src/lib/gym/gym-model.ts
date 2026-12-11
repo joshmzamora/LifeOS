@@ -81,7 +81,11 @@ export interface GymLocation {
   autoOpen: boolean;
 }
 
+export type GymSplit = "upper-lower" | "ppl" | "all";
+
 export interface GymState {
+  /** A view of the routine library, independent of past and active sessions. */
+  split?: GymSplit;
   version: 1;
   unit: GymUnit;
   routines: GymRoutine[];
@@ -245,6 +249,32 @@ export const JOEL_PROGRAM: GymRoutine[] = [
   ]),
 ];
 
+const splits = { "upper-lower": DEFAULT_ROUTINES, ppl: JOEL_PROGRAM };
+
+export function currentGymSplit(state: GymState): GymSplit {
+  // Only infer a split for an unmixed, complete legacy library.
+  for (const id of ["upper-lower", "ppl"] as const) {
+    const plan = splits[id];
+    if (state.split !== id && !(state.split == null && plan.length === state.routines.length)) continue;
+    if (plan.every(day => state.routines.some(routine => day.id === routine.id))) return id;
+  }
+  return "all";
+}
+
+export function gymRotation(state: GymState): GymRoutine[] {
+  const split = currentGymSplit(state);
+  if (split === "all") return state.routines;
+  return state.routines.filter(routine => splits[split].some(day => day.id === routine.id));
+}
+
+export function selectGymSplit(state: GymState, split: GymSplit): GymState {
+  if (currentGymSplit(state) === split) return state;
+  if (split === "all") return { ...state, split };
+  // Stable day IDs preserve exercise edits and workout history across switches.
+  const missing = splits[split].filter(day => !state.routines.some(routine => routine.id === day.id));
+  return { ...state, split, routines: [...state.routines, ...missing.map(cloneRoutine)] };
+}
+
 function cloneRoutine(routine: GymRoutine): GymRoutine {
   return {
     ...routine,
@@ -313,7 +343,7 @@ export function loadGymState(): GymState {
     const defaults = defaultState();
     // Upgrade untouched legacy Joel defaults only. Never discard edited routines,
     // an active session, or history during a profile's first upgraded load.
-    const unusedLegacyDefaults = resolvePersonalProfile(profileLocalStorage())?.id === "joel"
+    const unusedLegacyDefaults = parsed.split == null && resolvePersonalProfile(profileLocalStorage())?.id === "joel"
       && JSON.stringify(parsed.routines) === JSON.stringify(DEFAULT_ROUTINES)
       && parsed.history.length === 0 && !parsed.activeWorkout;
     return {

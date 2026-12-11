@@ -53,12 +53,12 @@ test.describe("Suite orca on iPhone", () => {
     await page.mouse.down();
     await page.mouse.move(box.x + box.width * .2, box.y + box.height / 2, { steps: 6 });
     await page.mouse.up();
-    await expect(scene.locator("svg")).toHaveAttribute("data-act", "swim");
+    await expect(scene.locator(".orca-scene")).toHaveAttribute("data-act", "swim");
     await expect(scene).toHaveCSS("--tide-face", "-1");
     await sheet.getByRole("button", { name: "Toss ball" }).click();
     await expect(scene.locator(".tide-ball")).toBeVisible();
     await sheet.getByRole("button", { name: "Trick", exact: true }).click();
-    await expect(scene.locator("svg")).toHaveAttribute("data-act", "hoop");
+    await expect(scene.locator(".orca-scene")).toHaveAttribute("data-act", "hoop");
     await sheet.getByRole("button", { name: "Rewards", exact: true }).click();
     await sheet.getByRole("button", { name: "Play Hoop jump" }).click();
     await expect(sheet.locator('.orca-scene[data-act="hoop"]')).toBeVisible();
@@ -91,10 +91,22 @@ test.describe("Suite orca on iPhone", () => {
     await bar.getByRole("button").click();
     const lagoon = page.locator(".tide-lagoon");
     await expect(lagoon.locator('animate[attributeName="d"]')).toHaveCount(1);
+    if (await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))) {
+      await expect(lagoon.locator("canvas[data-ready]")).toBeVisible();
+      await expect(bar.locator("canvas[data-ready]")).toHaveCount(1);
+      await expect(lagoon.locator(".orca-swim")).toBeHidden();
+    }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(bar.locator("animate")).toHaveCount(0);
     await expect(lagoon.locator("animate")).toHaveCount(0);
     await expect(lagoon.locator(".orca-body")).toHaveCSS("animation-name", "none");
+  });
+
+  test("keeps the illustrated orca when the model is offline", async ({ page }) => {
+    await page.route("**/tide-v1.glb", route => route.abort());
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".orca-bar .orca-swim")).toBeVisible();
+    await expect(page.locator(".orca-bar canvas")).toBeHidden();
   });
 
   test("a new name reaches another profile", async ({ browser, page }) => {

@@ -24,6 +24,7 @@ import {
   latestExercisePerformance,
   loadGymState,
   mergeGymStates,
+  selectGymSplit,
   isGymState,
   workoutsInLastDays,
   isCardioWorkoutExercise,
@@ -1067,6 +1068,7 @@ export function GymSurface({
         <GymDashboardViews
           view={view}
           state={state}
+          onChooseSplit={split => setState(current => selectGymSplit(current, split))}
           prefs={prefs}
           library={library}
           records={records}
