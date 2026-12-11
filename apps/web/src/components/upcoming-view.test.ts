@@ -16,24 +16,6 @@ function readUpcomingCalendarViewSource(): string {
 }
 
 describe("Upcoming calendar view", () => {
-  it("keeps Upcoming as a separate discovery calendar under Calendar", () => {
-    const view = read("./upcoming-view.tsx");
-    const calendar = readUpcomingCalendarViewSource();
-    const presentation = read("../lib/planning/upcoming-calendar-presentation.ts");
-    const navigation = read("./navigation.tsx");
-    const utdHub = read("./utd-hub.tsx");
-
-    expect(view).toContain("UpcomingCalendarView");
-    expect(calendar).toContain("UPCOMING_PREVIEW_CACHE");
-    expect(calendar).toContain("UPCOMING_FULL_CACHE");
-    expect(presentation).toContain("dedupeUpcomingEvents");
-    expect(read("./calendar-kind-switcher.tsx")).toContain("My calendar");
-    expect(calendar).toContain("Upcoming");
-    expect(calendar).toContain("Add to My Calendar");
-    expect(presentation).toContain("eventIsInCalendar");
-    expect(navigation).toContain('item.id === "upcoming" && activeView === "week"');
-    expect(utdHub).not.toContain('id: "upcoming"');
-  });
 
   it("uses a decision-first information architecture for dense discovery", () => {
     const calendar = readUpcomingCalendarViewSource();
@@ -128,32 +110,5 @@ describe("Upcoming calendar view", () => {
     expect(availability).toContain('DEFAULT_TIME_ZONE = "America/Chicago"');
     expect(availability).toContain("workSessions");
     expect(availability).toContain("recurrenceDays");
-  });
-
-  it("adds density filters to My Calendar without changing the stored schedule", () => {
-    const controls = read("./calendar-visibility-controls.tsx");
-    const bootstrap = read("./personal-profile-bootstrap.tsx");
-
-    expect(controls).toContain('label: "Classes"');
-    expect(controls).toContain('label: "Events"');
-    expect(controls).toContain('label: "Work"');
-    expect(controls).toContain("dataset.calendarFilter");
-    expect(bootstrap).toContain("<CalendarVisibilityControls />");
-  });
-
-  it("keeps a single persistent switch and synchronized week navigation", () => {
-    const view = read("./upcoming-view.tsx");
-    const switcher = read("./calendar-kind-switcher.tsx");
-    const workspace = read("./lifeos-workspace-views.tsx");
-    const bootstrap = read("./personal-profile-bootstrap.tsx");
-
-    expect(switcher).toContain('aria-label="Calendar sections"');
-    expect(switcher).toContain('onChangeView("week")');
-    expect(switcher).toContain('onChangeView("upcoming")');
-    expect(workspace).not.toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
-    expect(workspace).toContain('anchorDate={weekAnchor}');
-    expect(workspace).toContain('onChangeAnchor={onSelectFromWeek}');
-    expect(view).not.toContain("useState");
-    expect(bootstrap).not.toContain("<CalendarKindSwitcher");
   });
 });

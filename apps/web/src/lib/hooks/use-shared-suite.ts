@@ -9,7 +9,7 @@
  * reload), so the hook keeps one scope for its whole lifetime.
  */
 import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { createContext, createElement, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   SUITE_PROFILE_HEADER,
   SUITE_QUEUE_STORAGE_KEY,
@@ -24,6 +24,7 @@ import {
   type SuiteOperation,
   type SuiteOperationDraft,
   type SuiteSnapshot,
+  type SuiteState,
   type XpEvent,
 } from "@/lib/storage/shared-suite";
 import { connectSharedSuite } from "@/lib/storage/shared-suite-live";
@@ -65,7 +66,24 @@ export interface SharedSuite {
   uncompleteInstance(instanceId: string, actor: XpEvent["actor"]): void;
   reassignInstance(instanceId: string, assignee: XpEvent["actor"]): void;
   postXp(event: Omit<XpEvent, "at"> & { at?: string }): void;
+  renamePet(name: string): void;
   retry(): Promise<void>;
+}
+
+const SharedSuiteContext = createContext<SharedSuite | null>(null);
+
+/**
+ * One live suite connection for the whole app. The orca bar and the Chores
+ * board read the same snapshot, so a completion animates both at once.
+ */
+export function SharedSuiteProvider({ children }: { children: ReactNode }) {
+  return createElement(SharedSuiteContext.Provider, { value: useSharedSuite() }, children);
+}
+
+export function useSuite(): SharedSuite {
+  const suite = useContext(SharedSuiteContext);
+  if (!suite) throw new Error("useSuite() needs a SharedSuiteProvider above it.");
+  return suite;
 }
 
 export function useSharedSuite(): SharedSuite {
@@ -92,9 +110,9 @@ export function useSharedSuite(): SharedSuite {
   const redraw = useCallback(() => {
     if (!alive.current) return;
     const storage = getStorage();
-    const state = readSuiteQueue(storage).reduce(
+    const state = readSuiteQueue(storage).reduce<SuiteState>(
       (current, op) => projectSuite(current, op, new Date(op.at ?? Date.now()).toISOString()),
-      { instances: base.current.instances, xpEvents: base.current.xpEvents },
+      { instances: base.current.instances, xpEvents: base.current.xpEvents, pet: base.current.pet },
     );
     const next: SuiteSnapshot = { ...base.current, ...state };
     if (!sameSuiteSnapshot(rendered.current, next)) {
@@ -175,6 +193,10 @@ export function useSharedSuite(): SharedSuite {
     mutate({ kind: "post-xp", event, id: `post-xp:${event.id}` });
   }, [mutate]);
 
+  const renamePet = useCallback<SharedSuite["renamePet"]>((name) => {
+    mutate({ kind: "rename-pet", name });
+  }, [mutate]);
+
   useEffect(() => {
     alive.current = true;
     const storage = getStorage();
@@ -238,5 +260,5 @@ export function useSharedSuite(): SharedSuite {
     };
   }, [getScope, getStorage, redraw, sync]);
 
-  return { snapshot, status, ready, mutate, completeInstance, uncompleteInstance, reassignInstance, postXp, retry: sync };
+  return { snapshot, status, ready, mutate, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };
 }

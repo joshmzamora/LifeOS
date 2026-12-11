@@ -1,6 +1,6 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-12-10. This is an orientation document, not a substitute for reading current source code.
+Updated 2026-12-11. This is an orientation document, not a substitute for reading current source code.
 
 ## First five minutes
 
@@ -12,14 +12,15 @@ Updated 2026-12-10. This is an orientation document, not a substitute for readin
 
 ## Product in one paragraph
 
-LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. All three named profiles use Calendar (Upcoming), Gym, Chores and Dining on phone and desktop. Deterministic domain commands and the scheduler own actual commitments. Personalized profile data must remain isolated by profile/workspace, **except two user-explicit shared modes**: Josh's original shared To Do list, and the shared suite board (all three profiles, suite chores + XP summaries only) — both use one predictable Cloudflare Durable Object without login. Never carry either exception over to Calendar, Gym details, or other profiles' To Do; do not hardcode personal information into shared UI. Josh, Joel and Arav run the restricted basic shell (Calendar discovery-only, Gym, Chores, Dining) owned by `lib/personalization/profile-access.ts`.
+LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. Josh, Joel and Arav get the same layout on phone and desktop: Calendar (Upcoming discovery), Gym, Chores and Dining tabs; **Tide**, a shared orca, in a strip above them ([`ORCA.md`](./ORCA.md)); and a profile button that opens Profiles plus the More screens (To Do, Campus hours, Settings). Personalized profile data stays isolated by profile/workspace, **except two user-explicit shared modes**: Josh's original shared To Do list, and the shared suite (all three profiles: suite chores, XP and Tide's name) — both use one predictable Cloudflare Durable Object without login. Never carry either exception over to Calendar, Gym details, or other profiles' To Do; do not hardcode personal information into shared UI. [`UI_ARCHITECTURE.md`](./UI_ARCHITECTURE.md) maps the screen to its source files.
 
 ## Guardrails that must survive future edits
 
 Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons behind it are in `docs/DECISIONS.md`. The rules most often broken by accident:
 
 - **Look:** one stylesheet, one set of tokens, the same parts on every screen (`docs/DESIGN_SYSTEM.md`). Blur is only for floating chrome. Write unprefixed `backdrop-filter` only.
-- **Dock:** Calendar, Gym, Chores, Dining and the named profile switcher. The sidebar uses the same destinations.
+- **Dock:** Calendar, Gym, Chores, Dining and the profile button (Profiles + More). The sidebar uses the same destinations. No floating +.
+- **Tide:** never punishes absence, weekly goals only, one celebration per moment (`docs/ORCA.md`).
 - **To Do:** the default is a rich-text document in the private workspace. File → Open task lists opens the scheduled lists with their flat phone picker. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
 - **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the launch splash, regenerate the iOS launch images with `apps/web/scripts/generate-launch-images.mjs`.
@@ -37,12 +38,13 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 
 | Change | Source owner | Further reading |
 | --- | --- | --- |
-| App shell, mobile bottom navigation, + | `components/lifeos-app.tsx`, `lifeos-navigation-shell.tsx`, `navigation.tsx`, `lib/hooks/use-app-navigation.ts` | `docs/CURRENT_PRODUCT_CONTRACT.md` |
-| Basic profiles (Joel/Arav restricted shell) | `lib/personalization/profile-access.ts`, `components/navigation.tsx`, `lifeos-app.tsx`, `lifeos-workspace-views.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Navigation |
+| App shell, dock, sidebar, deep links | `components/lifeos-app.tsx`, `lifeos-navigation-shell.tsx`, `navigation.tsx`, `lib/hooks/use-app-navigation.ts` | `docs/UI_ARCHITECTURE.md` |
+| Profiles sheet and More screens | `components/mobile-profiles-surface.tsx`, `lifeos-workspace-views.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Navigation |
+| Tide, the suite orca | `components/orca-bar.tsx`, `orca-sheet.tsx`, `orca-scene.tsx`, `lib/suite/orca.ts` | `docs/ORCA.md` |
 | Shared suite (rotation chores, XP, gamification) | `components/suite-chores-board.tsx`, `lib/hooks/use-shared-suite.ts`, `lib/suite/`, `lib/storage/shared-suite.ts`, `worker/lifeos-user-with-shared-suite.ts` | `docs/RUNTIME_DATA_FLOW.md` Shared suite |
 | Gym RCW templates, weight stepper, suite XP posting | `lib/gym/rec-center-west-program.ts`, `lib/suite/post-xp.ts`, `components/gym-home-view.tsx`, `gym-active-exercise-card.tsx`, `gym-surface.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Gym |
-| Week / Upcoming Calendar | `components/week-view.tsx`, `upcoming-view.tsx`, `lib/planning/` | `docs/RUNTIME_DATA_FLOW.md` |
-| To Do | `components/simple-todo-*.tsx`, `todo-task-composer.tsx`, `lib/todos/`, `lib/hooks/use-shared-todos.ts` | `/AGENTS.md` To Do section |
+| Calendar (Upcoming) | `components/upcoming-view.tsx`, `upcoming-calendar-view.tsx`, `lib/planning/` | `docs/RUNTIME_DATA_FLOW.md` |
+| To Do | `components/todo-workspace.tsx`, `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `lib/todos/`, `lib/hooks/use-shared-todos.ts` | `/AGENTS.md` To Do section |
 | UTD Dining / hours / gym | `components/utd-*.tsx`, `lib/integrations/utd/` | `lib/integrations/utd/README.md` |
 | PWA splash/offline/gestures | `components/mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx`, `public/sw.js`, `lib/pwa/` | `docs/CURRENT_PRODUCT_CONTRACT.md` |
 | Persistent entities/commands | `src/worker/`, `src/server/`, `packages/core/`, `packages/commands/` | `docs/RUNTIME_DATA_FLOW.md` |

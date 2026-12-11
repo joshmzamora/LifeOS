@@ -2,7 +2,7 @@
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import type { Task } from "@lifeos/core";
-import { ChevronLeft, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ChoreBoard } from "@/components/chore-board";
 import { SuiteChoresBoard } from "@/components/suite-chores-board";
@@ -21,7 +21,7 @@ function taskUpdateInput(task: Task, title: string): NewTaskInput {
   };
 }
 
-export function RoommatesView({ onBack, basic = false }: { onBack?: () => void; basic?: boolean } = {}) {
+export function RoommatesView() {
   const store = useLifeOSStore();
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
@@ -109,8 +109,7 @@ export function RoommatesView({ onBack, basic = false }: { onBack?: () => void; 
     <div className={styles.view} data-roommates-view="true">
       <header className={styles.header}>
         <div className="lifeos-secondary-heading">
-          {onBack && !basic && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" /> More</button>}
-          <h1 className="lifeos-page-title">{basic ? "Chores" : "Roommates"}</h1>
+          <h1 className="lifeos-page-title">Chores</h1>
         </div>
       </header>
 

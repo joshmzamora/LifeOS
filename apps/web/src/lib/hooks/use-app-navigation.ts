@@ -15,12 +15,14 @@ export function resolveUtdTab(value: unknown): "gym" | "hours" | "dining" {
   return value === "gym" || value === "hours" ? value : "dining";
 }
 
+/** Map any saved or linked view, including retired ones, to a live screen. */
 export function resolveView(value: unknown): AppView {
-  if (value === "today" || value === "week") return "upcoming";
-  if (value === "campus") return "utd";
-  if (value === "gym") return "roommates";
-  if (value === "track" || value === "inbox") return "todo";
-  return ["week", "upcoming", "todo", "roommates", "utd", "more", "settings"].includes(String(value)) ? value as AppView : "upcoming";
+  if (value === "campus" || value === "utd") return "utd";
+  if (value === "gym" || value === "roommates") return "roommates";
+  if (value === "todo" || value === "track" || value === "inbox") return "todo";
+  if (value === "settings") return "settings";
+  // today, week (My Calendar) and more were retired; they open Calendar.
+  return "upcoming";
 }
 function stored(key: string): string | null {
   try { return profileSessionStorage().getItem(key); } catch { return null; }

@@ -3,7 +3,7 @@
  * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
  */
 const CACHE_PREFIX = "lifeos-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v34`;
+const CACHE_NAME = `${CACHE_PREFIX}v35`;
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",

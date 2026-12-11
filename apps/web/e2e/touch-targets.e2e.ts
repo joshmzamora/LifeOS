@@ -22,6 +22,10 @@ async function undersizedTargets(page: Page): Promise<string[]> {
       // Past the screen edge the edge itself is the target.
       if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight) return true;
       const hit = document.elementFromPoint(x, y);
+      // A row partly scrolled under the dock, a toast or the scroller's edge is reachable once scrolled.
+      if (hit?.closest(".mobile-nav-wrap, .lifeos-toast") && !element.closest(".mobile-nav-wrap")) return true;
+      const scroller = element.closest(".workspace, .utd-hub_content")?.getBoundingClientRect();
+      if (scroller && (y < scroller.top || y > scroller.bottom)) return true;
       return Boolean(hit && (hit === element || element.contains(hit)
         || (hit instanceof HTMLLabelElement && hit.control === element)));
     };
@@ -56,7 +60,7 @@ test.describe("iPhone tap targets", () => {
     });
   });
 
-  test("Calendar, Chores, Dining and Profiles controls are at least 44px", async ({ page }) => {
+  test("Calendar, Chores, Dining, Profiles and More controls are at least 44px", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await expectTouchSafe(page, "Calendar");
     await page.getByRole("button", { name: /^Filters/ }).click();
@@ -71,8 +75,24 @@ test.describe("iPhone tap targets", () => {
 
     await openDockTab(page, "Dining");
     await expectTouchSafe(page, "Dining");
-    await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Switch profile/ }).click();
+    await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
     await expectTouchSafe(page, "Profiles");
+
+    for (const [link, screen] of [["To Do", "To Do"], ["Campus hours", "Campus hours"], ["Settings", "Settings"]] as const) {
+      if (!(await page.getByRole("dialog", { name: "Profiles" }).isVisible())) {
+        await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+      }
+      await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${link}`) }).click();
+      await expect(page.getByRole("button", { name: "Back", exact: true }).filter({ visible: true })).toBeVisible();
+      await expectTouchSafe(page, screen);
+    }
+  });
+
+  test("the orca bar and its sheet are at least 44px", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await page.locator(".orca-bar_open").click();
+    await expect(page.getByRole("dialog", { name: /the suite orca$/ })).toBeVisible();
+    await expectTouchSafe(page, "orca sheet");
   });
 
   test("Gym and workout controls are at least 44px", async ({ page }) => {

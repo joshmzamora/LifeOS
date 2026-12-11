@@ -1,16 +1,9 @@
 import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
 
-const appSource = readSource(import.meta.url, "./lifeos-app.tsx");
-const shellSource = readSource(import.meta.url, "./lifeos-navigation-shell.tsx");
 const storeSource = readSource(import.meta.url, "../lib/hooks/use-lifeos-store.ts");
 
 describe("instant calendar opening", () => {
-  it("renders the app shell while workspace data refreshes", () => {
-    expect(appSource).not.toContain("if (store.loading) {");
-    expect(appSource).toContain("loading={store.loading}");
-    expect(shellSource).toContain('loading\n            ? "Opening saved workspace…"');
-  });
 
   it("coalesces launch refresh requests and only replays a pending offline queue", () => {
     expect(storeSource).toContain("if (refreshInFlight.current) return refreshInFlight.current;");

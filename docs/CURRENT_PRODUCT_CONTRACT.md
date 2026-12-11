@@ -1,6 +1,6 @@
 # Current product contract
 
-Current release: Josh, Joel and Arav share Calendar, Gym, Chores and Dining across phone and desktop. Yours this week leads the shared chore board. Calendar opens Upcoming for every profile, including old My Calendar links. Saved events remain intact. Roommates opens chores. Six weekly jobs rotate evenly (one trash run, vacuuming, mopping, shower, toilet and common-area reset), with six monthly deep cleans.
+Current release: Josh, Joel and Arav share one layout on phone and desktop: Calendar, Gym, Chores and Dining tabs, Tide the suite orca above them, and a profile button that also opens To Do, Campus hours and Settings. Calendar is Upcoming discovery for everyone; saved My Calendar events remain in storage but have no screen.
 
 This file describes how LifeOS behaves **today**. It is the single current UX specification. Source code and tests decide what is true. When this file disagrees with them, fix this file.
 
@@ -14,11 +14,9 @@ Rules for editing this file:
 
 LifeOS is a personal scheduling, tasks, routines and campus companion. It is used mostly as an **installed iPhone PWA**. Desktop is a supported second surface with a sidebar, keyboard shortcuts and denser layouts.
 
-Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are Josh's To Do list (see [To Do](#to-do)) and the shared suite board (see [Roommates, More and Settings](#roommates-more-and-settings)), which is shared across all three profiles for suite chores and XP summaries only.
+Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are Josh's To Do list (see [To Do](#to-do)) and the shared suite (see [Chores and Tide](#chores-and-tide)), which is shared across all three profiles for suite chores, XP summaries and Tide's name only.
 
-**Suite profiles (Josh, Joel and Arav)** get exactly four destinations — **Calendar** (Upcoming discovery only), **Gym**, **Chores** and **Dining**. Everything else is unreachable from the UI and from deep links or saved sessions: Week, To Do, More, Settings and Campus hours redirect to the closest basic destination (Upcoming, or Dining for Hours). A discreet avatar button in the dock/sidebar opens the Profiles switcher. Light/Dark/System appearance lives inside Profiles for basic profiles, since there is no Settings tab. All three profiles use this shell. Switching profiles retains the selected destination.
-
-Settings → Calendar → Link devices lets a second device join the same profile’s private workspace with a single-use code. Returning to the original workspace restores that device’s separate data. Calendar edits refresh on return to the app and within a minute while both devices remain online and visible.
+Every profile gets the same four tabs — **Calendar** (Upcoming discovery), **Gym**, **Chores** and **Dining** — and the same profile button, which opens Profiles with the **More** screens (To Do, Campus hours, Settings), UT Dallas links and Appearance. Switching profiles keeps the open tab.
 
 Deterministic domain commands and the scheduler own real commitments. Upcoming and AI discovery never write to the calendar by themselves.
 
@@ -48,36 +46,28 @@ Calendar labels the next timed event in For You as Next up. Recommendations show
 
 ## Navigation and shell
 
-- **Phone dock:** Upcoming (`upcoming`), To Do (`todo`), Dining (`utd#dining`) and More (`more`).
-  - The dock is a floating blurred glass capsule.
-  - Each tab navigates on touch release, with no selected-tab animation delay.
-  - Horizontal dock swipes and arrow/Home/End keyboard navigation work.
-  - The Dining tab always selects the Dining section, even when another UTD section is showing.
-  - Tapping the tab you're already on scrolls that screen back to the top, as on iOS. Tapping Upcoming from My Calendar, or More from Settings/Roommates, returns to that tab's root.
-- **Basic dock (Joel/Arav):** Calendar (`upcoming`), Gym (`utd#gym`), Chores (`roommates`) and Dining (`utd#dining`), plus a discreet 44px profile-avatar button that opens Profiles. The My Calendar/Upcoming switch never renders for basic profiles, and there is no floating + or sidebar New item / `N` create action. Deep links and saved sessions that restore Week/To Do/More/Settings redirect to Upcoming; `#hours` lands on Dining. The policy owner is `lib/personalization/profile-access.ts` (`resolveRestrictedView`).
-- **My Calendar** (`week`) is one tap away through the persistent My calendar / Upcoming switch above both surfaces. `?view=week` links still work.
-- **More** has direct rows for Gym (`utd#gym`), Campus hours (`utd#hours`), Roommates, Settings and Profiles. There is no intermediate UTD shortcuts menu.
-- **Desktop** has a sidebar with the same destinations, a **New item** action and the `N` shortcut.
-- **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. Full-screen Gym hides the dock only while Gym is the visible UTD destination. A hidden retained Gym never hides the dock on other screens.
-- **Create button:** the floating create button exists **only** on My Calendar and Upcoming. It is a 54px circular control that opens a new event for the selected day. Never show a global + on To Do, UTD, Roommates, More or Settings. The Calendar header does not duplicate it. Basic profiles never show it (their Calendar is discovery-only).
-- **Retained screens:**
-  - `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state.
-  - Upcoming loads eagerly. Other screens lazy-load on first visit, and editors load when opened.
-  - To Do and Dining bundles warm in the background only after **five quiet seconds** with no taps, typing or navigation (`lib/navigation/view-preload.ts`). A navigation touch starts its import immediately.
-  - My Calendar preloads on switch intent. Upcoming never forces Week to load.
-- **Dock switches are instant.** No tab has a page animation, and scroll restoration is instant. Installed-app edge-back moves the visible page, not a hidden retained one.
-- **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the Copy / Look Up callout, and taps have no grey flash. Inputs, editors and Upcoming event descriptions stay selectable. `:hover` styles apply only on devices that really hover, so a tapped control never stays highlighted (guarded by `css-contract.test.ts`).
-- **One `<main className="workspace">` landmark.** Retained destinations, including embedded To Do and Track, use sections and divs inside it. A skip link jumps straight to it.
-- **First-use loading never drops a request:** More → Track, and Gym start/resume taps, are kept until the lazily loaded screen mounts, then run once.
-- Secondary Roommates and Settings screens show an explicit back-to-More action on phones.
-- Desktop Calendar keyboard commands yield to open dialogs. The `N` shortcut has one owner.
-- **Profiles** is a fast switcher in the shared sheet. Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener. Switching profiles reloads the app. It also holds the Sunset/Light/Dark/System appearance control (there is no Settings tab for them).
+- **Dock (phone) and sidebar (desktop)** hold the same five buttons: Calendar (`upcoming`), Gym (`utd#gym`), Chores (`roommates`), Dining (`utd#dining`) and the current profile. `navigation.tsx` owns both.
+  - The dock is a floating blurred glass capsule. Tabs navigate on touch release, with no selected-tab animation delay. Horizontal dock swipes and arrow/Home/End keys move between tabs.
+  - Tapping the tab you're already on scrolls it back to the top. Tabs switch instantly with no page animation.
+  - The Dining and Gym tabs always select their UTD section, even when another section is showing.
+- **Tide** (`orca-bar.tsx`) is a strip above the workspace on the four tabs. It is not shown on More screens. See [Chores and Tide](#chores-and-tide) and [`ORCA.md`](./ORCA.md).
+- **Profiles** (`mobile-profiles-surface.tsx`) opens from the profile button as the shared sheet:
+  - Josh, Joel and Arav, with a check on the current one. Switching reloads the app and keeps the open tab.
+  - **More:** To Do (document, task lists and Track), Campus hours, Settings. Each opens full screen with a **Back** link to the last tab; the profile button shows as selected.
+  - **UT Dallas:** Galaxy, eLearning, CourseBook, Comet Card and Library open in a new tab.
+  - **Appearance:** Sunset, Light, Dark, System.
+  - Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener.
+- **Deep links:** `?view=` accepts the live views (`upcoming`, `roommates`, `utd`, `todo`, `settings`). Retired IDs redirect: `week`, `today` and `more` to Calendar; `campus` to UTD; `gym` to Chores; `track` and `inbox` to To Do (`lib/hooks/use-app-navigation.ts`). `#hours`, `#gym` and `#dining` pick the UTD section.
+- **There is no floating + and no global create action.** Editors open from the screen that owns them (Settings → Add routine, To Do task options).
+- **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. A hidden retained Gym never hides the dock on other screens.
+- **Retained screens:** `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state. Calendar loads eagerly; others lazy-load on first visit, and editors load when opened. Chores and Dining bundles warm after five quiet seconds (`lib/navigation/view-preload.ts`); a navigation touch starts its import immediately.
+- **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the callout, and taps have no grey flash. Inputs, editors and Upcoming event descriptions stay selectable. `:hover` styles apply only on devices that really hover.
+- **One `<main className="workspace">` landmark.** A skip link jumps straight to it.
+- **First-use loading never drops a request:** Gym start/resume taps are kept until the lazily loaded screen mounts, then run once.
 
-## Upcoming and My Calendar
+## Calendar (Upcoming)
 
-### Upcoming
-
-Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event without an explicit Add. For all three suite profiles Upcoming is discovery-only: no floating +, no Add to My Calendar / Add anyway, and the hide-added filter is hidden. Schedule-fit checks still use that profile's own calendar.
+Upcoming is **discovery, not commitment**. It never writes to a calendar: there is no floating +, no Add to My Calendar / Add anyway, and the hide-added filter is hidden. Schedule-fit checks still use that profile's own saved events.
 
 **Modes**
 
@@ -100,11 +90,10 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
 - When nothing shows for the week, one empty state offers Reset filters (if filters or search are active) or Next week.
 - Search, Free only and Filters share one 44px row, even on narrow phones. Category filters sit behind Filters, which exposes its expanded state.
 - The search clear button is a separate accessible control.
-- Events already added to My Calendar are hidden from discovery by default but never deleted.
 
 **Schedule-fit checks**
 
-- Checks use the actual My Calendar schedule.
+- Checks use the profile's saved events.
 - Loading and failure are distinct states, with a visible 44px retry in For You, Week and Agenda.
 - Unknown availability is never labeled free. While checks are loading or unavailable, Free only is paused with an explanation and events stay visible.
 
@@ -114,33 +103,15 @@ Upcoming is **discovery, not commitment**. Nothing becomes a My Calendar event w
 - Optional AI discovery never blocks Refresh.
 - After an Activity resume, event and availability results are reused for five minutes unless calendar data changed. Refresh always fetches.
 
-**Shared week anchor**
+**Week anchor**
 
-- Upcoming shares the Calendar week anchor and week-start preference.
-- Moving the Upcoming week moves the selected date before returning to Calendar.
-- The Today marker updates at local midnight, including after an Activity resume.
-
-### My Calendar
-
-- Phone views are Schedule (default), Timeline and Month in one switch, with separate previous/Today/next controls.
-  - Switching between Schedule and Timeline in the same week keeps the browsing date.
-- Month:
-  - Day cells have full-size tap targets and one dot per event (empty days have none), with a selected-day agenda below the grid.
-  - Selecting a +more overflow stays in Month and moves focus to that day's full schedule.
-- Keyboard focus:
-  - Week day tabs support Left/Right/Home/End focus movement.
-  - Month supports Left/Right (day), Up/Down (week) and Home/End.
-  - Focus alone never changes the selected date.
-- The phone Next Up card reads exact dates and timestamps from Calendar data, never from formatted header text. This keeps cross-year weeks and 12/24-hour displays correct.
-- Date logic is IANA-timezone and DST aware. Test transitions, all-day events and week boundaries.
-- Event and task changes go through validation and the proposal/apply flow where it is used. Event, task and routine editors share one base style for fields, choices and primary/secondary buttons. On desktop the composer is a stacked centered layout and routine sheets are centered modals.
-- Planning preferences (planning-day start and end, week start, 12/24-hour display) are editable and persisted.
+- Upcoming follows the week-start preference. The Today marker updates at local midnight, including after an Activity resume.
 
 ## To Do
 
 ### Document editor
 
-Opening To Do starts a freeform document in the current private workspace. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. On the first synced visit with saved tasks, the document imports the original section headings, task text, notes, due dates and checked state. Existing writing is preserved. The private document records the import once, so clearing it later is permanent. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. More → Track still opens the tracker directly.
+Opening To Do starts a freeform document in the current private workspace. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. On the first synced visit with saved tasks, the document imports the original section headings, task text, notes, due dates and checked state. Existing writing is preserved. The private document records the import once, so clearing it later is permanent. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. Track opens from the task lists' ⋯ menu when Settings → Track in To Do is on.
 
 ### Task lists (File menu)
 
@@ -150,7 +121,8 @@ Opening To Do starts a freeform document in the current private workspace. Write
   - Each list is one grouped glass card with a count, round checks, inset hairlines and a "+" entry line at its foot. A list with no open tasks collapses to one row (name and entry line).
   - The selected list scrolls into view.
   - Short phone landscape uses the same picker and targets as portrait.
-- **Desktop:** a document-like checklist grouped by Personal and each class or list. Section counts sit beside the list name. Sidebar New task and `N` focus the selected list's inline entry instead of opening a second editor. The completed disclosure and advanced toolbar are desktop-only.
+- **Desktop:** the same capsule picker, with every list shown at once as a document-like checklist grouped by Personal and each class or list. Section counts sit beside the list name.
+- The ⋯ button beside the title holds Task details, Track (when enabled) and Remove list.
 
 ### Class pacing
 
@@ -177,7 +149,7 @@ Opening To Do starts a freeform document in the current private workspace. Write
 
 ### Track
 
-Track is embedded in To Do and follows the same 44px phone floor. A Track request from More waits until the lazy To Do screen mounts, then runs exactly once. Track dialogs trap focus, close on Escape and return focus to their opener. Reset today restores the earlier recurring completion baseline.
+Track is embedded in To Do and follows the same 44px phone floor. It opens from the task lists' ⋯ menu; Back to tasks returns. Track dialogs trap focus, close on Escape and return focus to their opener. Reset today restores the earlier recurring completion baseline.
 
 ### Data rules
 
@@ -204,7 +176,7 @@ Josh's list automatically uses one shared Cloudflare workspace (`lifeos-shared-j
 
 ### General
 
-- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained. all three suite profiles see only Gym and Dining here; `#hours` redirects to Dining and the Hours panel never mounts.
+- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained. Gym and Dining are tabs; Campus hours (`#hours`) opens from Profiles → More with a Back link.
 - Dining, Hours and Gym data fail independently. Dining never waits on Gym or campus status.
 - NetID-only tools stay links. LifeOS never scrapes authenticated data.
 
@@ -282,26 +254,31 @@ On phones, Home has one primary training action, an optional empty-workout actio
 
 On phones, Gym uses the training green as its accent (lime on dark, evergreen on light) with readable on-accent text, so primary actions never look disabled. Text colors, History metadata and the post-finish Undo use theme tokens and stay readable in dark mode. On desktop, Gym's scroll container owns the top inset, so the fixed Gym tabs never cover Routines or History headings.
 
-## Roommates, More and Settings
+## Chores and Tide
 
-- **Roommates:**
-  - **Suite board (all profiles):** sits above the custom chore board in the Chores tab. Weekly rotation is 6 instances (one trash & recycling run plus vacuum, mop, shower, toilet/sink/mirror and common-area reset) and monthly is 6 deep cleans (couch, fridge, shared surfaces, bathroom, dust, windows/mirrors). Assignment rotates deterministically (`lib/suite/suite-model.ts`): everyone gets 2 weekly and 2 monthly instances, and over any 3 periods everyone has done every chore. Manual swaps are allowed; whoever completes an instance earns its XP, labelled e.g. "Joel's · done by Arav", and uncompleting posts a reversal. XP, levels, 12 badges, forgiving weekly streaks (gym: 2+ workouts/week; chores: all assigned done; current week can't break you, one missed week is frozen) and weekly quests feed one suite leaderboard (This Week / All-Time, chore-vs-gym split). Reward moments (+XP float, level/badge toasts) appear at completion and respect reduced motion. Existing custom per-profile chores stay as a separate section below the suite board.
-  - **Basic profiles:** this destination is titled "Chores" and shows only the suite board plus the signed-in profile's own custom chores — no Calendars compare, no back-to-More.
-  - Chores and calendar comparison (Josh/full profiles).
-  - Chore capture is compact: the name and Add sit together, and assignment and repeat expand on demand.
-  - The roommate filter (Mine, Everyone, each roommate, Unassigned) is a row of flat capsules on every width, never a dropdown.
-  - A newly created chore stays visible. If the current roommate filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter.
-  - Comparison never labels a stale or unverified schedule as free. It says "Checking" until the request resolves.
-- **More:** compact destination rows with a press highlight. Phone rows omit subtitles. Optional install help lives here.
-- **Settings:** Appearance, Routines, planning preferences, and Calendar (subscription feed create/copy/regenerate/disable, ICS import, and a private workspace key for pairing the optional local Canvas bridge).
-  - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times. It skips announcements and calendar events, updates changed deadlines, and removes its own markers on explicit submitted/graded status; an absent item or a failed fetch never implies completion. It runs on the user's computer and must be configured separately.
+- **Chores tab** (`roommates-view.tsx`), titled "Chores" for everyone:
+  - **Suite board** (`suite-chores-board.tsx`) first: Yours this week, Suite this week and Suite this month. Weekly rotation is 6 instances (one trash & recycling run plus vacuum, mop, shower, toilet/sink/mirror and common-area reset) and six monthly deep cleans, rotated evenly between Josh, Joel and Arav. Completing one posts chore XP to the shared ledger; undoing it reverses the XP.
+  - **Custom chores** below (`chore-board.tsx`): compact capture (name and Add together, assignment and repeat on demand) and a flat capsule filter (Mine, Everyone, each roommate, Unassigned), never a dropdown. A new chore stays visible; if the filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter.
+- **Tide** ([`ORCA.md`](./ORCA.md)) is the shared pet in the strip above every tab:
+  - Chores feed Tide (6 fish a week) and workouts train it (6 hoops a week). The strip shows the name, a mood line and both meters.
+  - A new chore or workout from anyone plays once on each device: a fish catch or a trick, then a toast ("+10 XP · You fed Tide · 1 of 6 fish"). Moments that arrived while away play one animation with "N more while you were away".
+  - Tapping the strip opens Tide's sheet: rename (shared by every profile), this week, growth stage, the pod (week / all-time leaderboard with fish and hoops per person), weekly quests with Claim, tricks, your badges and level, and recent moments.
+  - Tide never gets sick, sad or dies, and missing days costs nothing. Growth only goes up.
+
+## More screens
+
+- **To Do**: see [To Do](#to-do).
+- **Campus hours** (`utd-hours-panel.tsx` inside `utd-hub.tsx`): see [Hours](#hours).
+- **Settings:** To Do sections (Track in To Do), Routines (add, edit, deactivate, delete), Appearance, Touch feedback, planning preferences and Calendar (subscription feed create/copy/regenerate/disable, ICS import, Link devices, and a private workspace key for the optional local Canvas bridge).
+  - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times.
   - Auto appearance follows Dallas/UTD sunrise and sunset without location permission. Light, Dark and System are manual choices.
-  - The sticky section nav (To Do, Appearance, Routines, Calendar) highlights the section currently being read as the page scrolls.
-- **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do. Unsupported devices fall back silently to CSS press states.
+  - Link devices lets a second device join the same profile's private workspace with a single-use code. Returning to the original workspace restores that device's separate data.
+  - The section chips (To Do, Appearance, Routines, Calendar) jump to each section.
+- **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do.
 
 ## Motion
 
-- Content segmented controls, More rows, Settings choices and action buttons ease color and background changes over 100–160ms. Motion never moves layout and never applies to the dock or sidebar.
+- Content segmented controls, Profiles rows, Settings choices and action buttons ease color and background changes over 100–160ms. Motion never moves layout and never applies to the dock or sidebar.
 - `ModalSheet` dialogs fade in over 160ms, opacity only.
 - Reduced motion makes every change immediate.
 - Destructive confirmations consume Escape before the editor beneath them can. While an action is pending, Escape does nothing.
@@ -336,13 +313,13 @@ Check every UI change at:
   - empty, error and offline states
   - reduced motion and reduced transparency
 
-Run `npm run test:e2e` for To Do, Gym and Dining flows. Browser emulation, including that WebKit suite, does not prove Safari or standalone behavior. Say what was and wasn't checked on a device.
+Run `npm run test:e2e` for the app feel, tap targets, To Do, Gym, Dining and Tide flows. Browser emulation, including that WebKit suite, does not prove Safari or standalone behavior. Say what was and wasn't checked on a device.
 
 ## Validation and delivery
 
 See [`VALIDATION_AND_RELEASE.md`](./VALIDATION_AND_RELEASE.md).
 
-- **CI:** GitHub Actions `validate` runs on pull requests to `main`, not on post-merge pushes.
+- **CI:** GitHub Actions is not used. Run the local checks before merging.
 - **Deploys:** Cloudflare Workers Builds deploys successful `main` pushes.
 - **No manual deploys:** never dispatch workflows or deploy by hand without an explicit request.
 - **Production claims:** verify the `Workers Builds: lifeos` check and the served revision before saying production is updated.

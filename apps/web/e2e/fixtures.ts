@@ -28,12 +28,15 @@ export function uniqueTitle(label: string): string {
   return `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
-/** Names only the specs ignored in playwright.config.ts still use. */
-type RetiredTab = "Upcoming" | "To Do" | "More";
-
 /** Opens a dock destination the way a phone user does. */
-export async function openDockTab(page: Page, name: "Calendar" | "Gym" | "Chores" | "Dining" | RetiredTab): Promise<void> {
+export async function openDockTab(page: Page, name: "Calendar" | "Gym" | "Chores" | "Dining"): Promise<void> {
   await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).click();
+}
+
+/** Opens a screen from the More section of the profile sheet (the last dock button). */
+export async function openMoreScreen(page: Page, name: "To Do" | "Campus hours" | "Settings"): Promise<void> {
+  await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+  await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
 }
 
 /** Waits for the To Do sync indicator to report that every change reached the Worker. */

@@ -4,16 +4,6 @@ import { describe, expect, it } from "vitest";
 const read = (relativeUrl: string) => readSource(import.meta.url, relativeUrl);
 
 // Contracts follow the current feature owners after component extraction.
-function readLifeosAppSource(): string {
-  return [
-    "./lifeos-app.tsx",
-    "./lifeos-workspace-views.tsx",
-    "./lifeos-navigation-shell.tsx",
-    "./lifeos-more-view.tsx",
-    "../lib/hooks/use-app-navigation.ts",
-  ].map(read).join("\n");
-}
-
 function readTrackerDashboardV2Source(): string {
   return [
     "./tracker-dashboard-v2.tsx",
@@ -25,57 +15,6 @@ function readTrackerDashboardV2Source(): string {
 }
 
 describe("unified LifeOS product shell", () => {
-  it("keeps dock swipe, accessible keyboard navigation and both quick-create surfaces wired", () => {
-    const navigation = read("./navigation.tsx");
-    const shell = read("./lifeos-navigation-shell.tsx");
-
-    expect(navigation).toContain('data-swipe-navigation="true"');
-    expect(navigation).toContain("onPointerDown={onPointerDown}");
-    expect(navigation).toContain("onPointerUp={onPointerUp}");
-    expect(navigation).toContain("onClickCapture={onClickCapture}");
-    expect(navigation).toContain('case "ArrowRight":');
-    expect(shell).not.toContain('className="mobile-quick-add"');
-    expect(shell).not.toContain('aria-label="Add calendar event"');
-    expect(shell).not.toContain('onClick={onCalendarAdd}');
-    expect(shell).toContain('!basic && activeView === "todo"');
-    expect(shell).toContain('window.addEventListener("keydown", onKeyDown)');
-    expect(shell).toContain('if (!window.matchMedia("(min-width: 721px)").matches) return;');
-    expect(shell).not.toContain('dataset.lifeosStandalone === "true") return;');
-  });
-
-  it("keeps the primary destinations direct and makes More a plain phone destination list", () => {
-    const page = read("../app/page.tsx");
-    const navigation = read("./navigation.tsx");
-    const app = readLifeosAppSource();
-
-    expect(page).toContain("<LifeOSApp />");
-    expect(page).not.toContain("<ProactiveWhatNowSurface />");
-    expect(navigation).not.toContain('{ id: "today", label: "Today"');
-    expect(navigation).toContain('{ id: "upcoming", label: "Upcoming"');
-    expect(app).not.toContain('<CalendarKindSwitcher activeView={activeView} onChangeView={onChangeView} />');
-    expect(app).not.toContain("<strong>Upcoming events</strong>");
-    expect(navigation).toContain('{ id: "todo", label: "To Do"');
-    expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
-    expect(app).toContain("<strong>Roommates</strong>");
-    expect(navigation).toContain('{ id: "utd", label: "Dining"');
-    expect(navigation).toContain('{ id: "more", label: "More"');
-    expect(app).toContain('activeView === "todo"');
-    expect(app).not.toContain('<TodayView');
-    expect(app).toContain('activeView === "upcoming"');
-    expect(app).toContain("<UpcomingView");
-    expect(app).toContain('activeView === "roommates"');
-    expect(app).toContain('activeView === "utd"');
-    expect(app).not.toContain('activeView === "track"');
-    expect(app).toContain('activeView === "more"');
-    expect(app).toContain('onChangeView("todo")');
-    expect(app).toContain('lifeos:open-profiles');
-    expect(app).toContain('<div className="mobile-nav-wrap">');
-    expect(app).toContain("<Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} basic={basic} profileName={profileName}");
-    expect(app).toContain('onChangeView("settings")');
-    expect(app).not.toContain('activeView === "today"');
-    expect(app).not.toContain("morePanel");
-    expect(navigation).toContain('onUtdShortcut(section ?? "dining")');
-  });
 
   it("owns one main workspace landmark and keeps retained screens as sections", () => {
     const app = read("./lifeos-app.tsx");

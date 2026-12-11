@@ -23,6 +23,8 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 - To Do task markers: unmarked = Personal; `personal:<encoded name>` = named Personal list; academic markers have separate meaning; unknown markers must remain unknown.
 - Offline queue records, optimistic operation IDs, import markers and tombstones; deduplication depends on them.
 - Shared-suite queue/snapshot keys, operation and XP event ids, `shared_suite_ops`/`shared_suite_snapshot` tables, and the snapshot `epochMonday`.
+- The optional snapshot `pet` field and the `rename-pet` operation. Snapshots without `pet` are valid and show the default name, Tide; an invalid name is dropped, not repaired. The orca keys `lifeos.orca.seen.v1` and `lifeos.orca.milestones.v1` are device-local display memory only.
+- Saved My Calendar events, tasks and routines. Their screen was removed on 2026-12-11; the data and its formats were not.
 - WorkSessions, event/task references and revision checks during migrations.
 - SQLite schema and idempotent one-time migration flags; never delete tables to "reset" a failing view.
 - Cached snapshots as fallback but not a license to overwrite later authoritative data.

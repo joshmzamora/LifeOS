@@ -4,6 +4,12 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-11: Tide, one shell, More inside Profiles
+
+- **Tide.** Josh asked to unify Gym and Chores gamification around one animal the suite takes care of, "something like Shamu the orca", shown in a consistent top strip and linked across profiles. Chores feed Tide and workouts train it, so the existing suite XP drives everything and no new ledger was needed. "Shamu" is SeaWorld's trademark, so the default is Tide (renamable, shared). Research on Finch, Habitica, Duolingo and couple-pet apps set the rules in `ORCA.md`: no guilt or death, weekly goals rather than daily streaks, split roles, celebrate once. The leaderboard, quests and badges moved from the Chores board into Tide's sheet.
+- **More inside Profiles.** Josh liked that Profiles held quick links "like Comet links" and asked to "merge both, clean and professional". The profile button now opens Profiles plus To Do, Campus hours, Settings, UT Dallas links and Appearance. The restricted "basic profile" shell is gone; every profile has the same layout.
+- **Removed:** My Calendar (week view and its compare, workload and month code) and the More page. Saved events stay in storage, and `week`/`more` links redirect to Calendar. To Do, Track, Settings and Campus hours were restyled with the shared parts instead of being deleted.
+
 ## 2026-12-10: one stylesheet, one design
 
 Josh asked for one unified CSS file and a fix at the root, because screens and animations didn't match. Six ordered layers (23,900 lines) had accumulated 326 colors, 60 radii, 30 durations, 13 easings and 1,377 `!important` declarations. Each redesign had been added on top of the last, and contract tests pinned individual values, so fixes had to preserve the drift.
@@ -60,7 +66,7 @@ Josh's list is shared across all his devices through one predictable Durable Obj
 - **Notifications removed:** no permission prompts, push, chore alerts or morning/evening reminders. Only cleanup hooks remain.
 - **Performance first:** cached content shows immediately and refreshes quietly. Secondary screens load on demand.
 - **Mobile To Do** uses a flat button menu, never a dropdown, with inline per-list entry and Completed as a menu choice.
-- **Floating +** appears only on Calendar and Upcoming.
+- **No floating +.** Editors open from the screen that owns them (2026-12-11).
 - **PWA splash:** only in installed standalone mode. It clears on readiness and fails open after seven seconds.
 
 ## October 2026: Gym
