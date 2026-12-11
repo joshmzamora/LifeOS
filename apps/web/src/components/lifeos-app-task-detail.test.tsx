@@ -10,6 +10,8 @@ const { task, mutations } = vi.hoisted(() => ({
   task: { id: "original", title: "Keep my task", priority: "normal", completed: false, schedulingType: "flexible", createdAt: "2026-10-01T12:00:00Z", updatedAt: "2026-10-01T12:00:00Z" } as Task,
   mutations: vi.fn(),
 }));
+// The task editor has no suite dependency. Keep its jsdom render off the live socket.
+vi.mock("@/lib/storage/shared-suite-live", () => ({ connectSharedSuite: () => () => undefined }));
 vi.mock("@/lib/hooks/use-app-navigation", () => ({ useAppNavigation: () => ({ activeView: "todo", ready: true, navigate: vi.fn() }) }));
 vi.mock("@/lib/hooks/use-lifeos-calendar-session", () => ({ useLifeOSCalendarSession: () => ({ selectedDate: new Date(), weekAnchor: new Date() }) }));
 vi.mock("@/lib/preferences/use-lifeos-preferences", () => ({ useLifeOSPreferences: () => ({ preferences: { timeFormat: "12-hour" }, preferencesReady: true }) }));

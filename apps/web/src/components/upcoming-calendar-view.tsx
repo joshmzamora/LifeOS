@@ -58,6 +58,7 @@ export function UpcomingCalendarView({
   const [filter, setFilter] = useState<FilterId>("all");
   const [query, setQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [studentsOnly, setStudentsOnly] = useState(false);
   const [freeOnly, setFreeOnly] = useState(false);
   const [hideAdded, setHideAdded] = useState(true);
   const [desktopCalendarLayout, setDesktopCalendarLayout] = useState(false);
@@ -135,14 +136,15 @@ export function UpcomingCalendarView({
     calendarEvents,
     days,
     filter,
+    studentsOnly,
     query,
     hideAdded,
     freeOnly,
     weekAvailabilityResolved,
     availabilityById,
     now,
-  }), [response, aiEvents, calendarEvents, days, filter, query, hideAdded, freeOnly, weekAvailabilityResolved, availabilityById, now]);
-  const activeFilterCount = Number(filter !== "all") + Number(freeOnly) + Number(!hideAdded);
+  }), [response, aiEvents, calendarEvents, days, filter, studentsOnly, query, hideAdded, freeOnly, weekAvailabilityResolved, availabilityById, now]);
+  const activeFilterCount = Number(studentsOnly) + Number(filter !== "all") + Number(freeOnly) + Number(!hideAdded);
   const narrowed = activeFilterCount > 0 || query.trim().length > 0;
   // One empty state for the whole week; For You would otherwise stack its own per-section empties under it.
   const showEmptyWeek = !loading && filtered.length === 0 && ongoing.length === 0
@@ -153,6 +155,7 @@ export function UpcomingCalendarView({
 
   function clearFilters() {
     setFilter("all");
+    setStudentsOnly(false);
     setFreeOnly(false);
     setHideAdded(true);
     setQuery("");
@@ -248,6 +251,10 @@ export function UpcomingCalendarView({
               <button key={option.id} type="button" data-active={filter === option.id} aria-pressed={filter === option.id} onClick={() => setFilter(option.id)}>{option.label}</button>
             ))}
           </div>
+          <label className={styles.checkboxRow}>
+            <input type="checkbox" checked={studentsOnly} onChange={event => setStudentsOnly(event.currentTarget.checked)} />
+            <span><strong>Student picks</strong><small>Clubs, food, career prep, workshops, sports and socials.</small></span>
+          </label>
           {!discoveryOnly && (
             <label className={styles.checkboxRow}>
               <input type="checkbox" checked={hideAdded} onChange={(event) => setHideAdded(event.currentTarget.checked)} />
@@ -277,6 +284,8 @@ export function UpcomingCalendarView({
         showEmptyWeek ? null : <UpcomingForYou
           nextTimedId={filtered.find(event => !event.allDay && Date.parse(event.start) > now)?.externalId}
           recommendations={recommendations}
+          studentsOnly={studentsOnly}
+          onToggleStudents={() => setStudentsOnly(value => !value)}
           nextEvents={nextEvents}
           ongoing={ongoing}
           weekAvailabilityResolved={weekAvailabilityResolved}

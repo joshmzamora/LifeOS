@@ -7,6 +7,7 @@
  * it and feeds the orca; the orca bar celebrates (components/orca-bar.tsx).
  * XP, quests, badges and the leaderboard live in the orca sheet.
  */
+import { ActivityQuest } from "./orca-bar";
 import { Check } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
@@ -32,6 +33,7 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
     const active = browserActiveProfileId();
     return isSuitePersonId(active) ? active : "josh";
   });
+  const [mineOnly, setMineOnly] = useState(false);
   const suite = useSuite();
   const { snapshot, status, ready } = suite;
 
@@ -87,6 +89,7 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
   }
 
   const yourWeek = weekly.filter((instance) => instance.assignee === actor);
+  const month = mineOnly ? monthly.filter(item => item.assignee === actor) : monthly;
   const roommates = weekly.filter((instance) => instance.assignee !== actor);
   function count(items: SuiteInstance[]) {
     const done = items.filter((item) => item.completedBy).length;
@@ -102,13 +105,20 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
         </div>
       ) : (
         <>
+          <div className="suite-tools">
+            <ActivityQuest kind="chores" actor={actor} />
+            <div className="lifeos-segmented" role="group" aria-label="Filter suite chores">
+              <button type="button" aria-pressed={!mineOnly} onClick={() => setMineOnly(false)}>Whole suite</button>
+              <button type="button" aria-pressed={mineOnly} onClick={() => setMineOnly(true)}>Just mine</button>
+            </div>
+          </div>
           <div className="suite-week">
             <section className="suite-section suite-personal" aria-label="Yours this week">
               <div className="suite-section-title"><h3>Yours this week</h3>{yourWeek.length > 0 && count(yourWeek)}</div>
               {yourWeek.length ? <ul className="suite-instances">{yourWeek.map(renderInstance)}</ul>
                 : <p>No chores assigned to you this week.</p>}
             </section>
-            {roommates.length > 0 && (
+            {!mineOnly && roommates.length > 0 && (
               <section className="suite-section" aria-label="Roommates this week">
                 <div className="suite-section-title"><h3>Roommates</h3>{count(roommates)}</div>
                 <ul className="suite-instances">{roommates.map(renderInstance)}</ul>
@@ -116,8 +126,8 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
             )}
           </div>
           <div className="suite-section">
-            <div className="suite-section-title"><h3>Suite this month</h3>{count(monthly)}</div>
-            <ul className="suite-instances">{monthly.map(renderInstance)}</ul>
+            <div className="suite-section-title"><h3>{mineOnly ? "Yours this month" : "Suite this month"}</h3>{month.length > 0 && count(month)}</div>
+            {month.length ? <ul className="suite-instances">{month.map(renderInstance)}</ul> : <p>No chores assigned this month.</p>}
           </div>
           <small className="suite-sync" role="status" data-saved={status === "All changes saved" || undefined}>{status}</small>
         </>

@@ -5,7 +5,7 @@
  * chore or workout by anyone animates the orca on every phone. Each device
  * remembers the newest moment it has shown, so a celebration plays once.
  */
-import { ChevronRight, Dumbbell, Sparkles } from "lucide-react";
+import { ChevronRight, Dumbbell, Fish, Sparkles, Trophy } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OrcaScene, type OrcaAct } from "@/components/orca-scene";
@@ -13,9 +13,9 @@ import { useSuite } from "@/lib/hooks/use-shared-suite";
 import { playHaptic } from "@/lib/haptics";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
-import { evaluateBadges, levelForXp, weeklyQuestProgress, xpTotals } from "@/lib/suite/gamification";
+import { evaluateBadges, levelForXp, questEventId, weeklyQuestProgress, xpTotals } from "@/lib/suite/gamification";
 import { FISH_GOAL, HOOP_GOAL, ORCA_STAGES, momentLine, orcaState, trickForWorkout } from "@/lib/suite/orca";
-import { isSuitePersonId, type SuitePersonId } from "@/lib/suite/suite-model";
+import { isSuitePersonId, mondayKeyOf, type SuitePersonId } from "@/lib/suite/suite-model";
 
 const OrcaSheet = dynamic(() => import("@/components/orca-sheet").then((module) => module.OrcaSheet));
 
@@ -47,6 +47,49 @@ function WeeklyMeter({ value, goal, kind }: { value: number; goal: number; kind:
       </span>
       <b>{value}/{goal}</b>
     </span>
+  );
+}
+
+/** Show the same quest and deterministic claim as the orca sheet at the point of action. */
+export function ActivityQuest({ kind, actor }: { kind: "gym" | "chores"; actor?: SuitePersonId }) {
+  const { snapshot, ready, postXp } = useSuite();
+  const [profile] = useState(browserActiveProfileId);
+  const viewer = actor ?? profile;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- use the same week boundary as the strip.
+  const now = useMemo(() => new Date(), [snapshot]);
+  const gym = kind === "gym";
+  const quest = useMemo(() => {
+    if (!isSuitePersonId(viewer)) return null;
+    const available = weeklyQuestProgress(snapshot, viewer, now)
+      .filter(q => (q.id === "westside-2") === gym);
+    return available.find(q => q.complete && !q.claimed) ?? available.find(q => !q.claimed) ?? available[0];
+  }, [gym, snapshot, viewer, now]);
+  const state = useMemo(() => orcaState(snapshot, now), [snapshot, now]);
+  if (!ready || !quest || !isSuitePersonId(viewer)) return null;
+  const next = state.tricks.find(trick => !trick.learned);
+  const left = next ? next.hoops - state.lifetimeHoops : 0;
+  const detail = gym
+    ? next ? `${left} suite workout${left === 1 ? "" : "s"} to unlock ${next.label}` : `${state.name} knows every trick`
+    : quest.id === "trash-trio" ? quest.complete ? "Trash run complete" : quest.description
+    : quest.complete ? "Your weekly list is clear" : `Each chore feeds ${state.name} a fish`;
+  const Icon = quest.complete ? Trophy : gym ? Dumbbell : Fish;
+  const claim = () => postXp({
+    id: questEventId(mondayKeyOf(now), quest.id, viewer), actor: viewer, kind: "quest", refId: quest.id, xp: quest.rewardXp,
+  });
+  return (
+    <section className="activity-quest" data-kind={kind} data-won={quest.complete || undefined} aria-label="Your weekly quest">
+      <div className="activity-medal" aria-hidden>
+        <svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" /><circle cx="24" cy="24" r="21" pathLength="100" strokeDasharray={`${100 * quest.progress / quest.goal} 100`} /></svg>
+        <Icon size={21} />
+      </div>
+      <div aria-live="polite">
+        <strong>{gym ? "Weekly workouts" : quest.title} · {quest.progress}/{quest.goal}</strong>
+        <small>{detail}</small>
+      </div>
+      {quest.complete && !quest.claimed
+        ? <button type="button" onClick={claim}>Claim +{quest.rewardXp} XP</button>
+        : <span>{quest.claimed ? "Claimed" : `+${quest.rewardXp} XP`}</span>}
+    </section>
   );
 }
 

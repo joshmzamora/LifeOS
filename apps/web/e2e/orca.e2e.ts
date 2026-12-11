@@ -12,7 +12,7 @@ test.describe("Suite orca on iPhone", () => {
       await openDockTab(page, tab);
       await expect(bar).toBeVisible();
     }
-    // Profile screens (To Do, Settings, Campus hours) leave the bar out.
+    // Profile screens leave the bar out.
     await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
     await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: /^Settings/ }).click();
     await expect(bar).toBeHidden();
@@ -21,6 +21,10 @@ test.describe("Suite orca on iPhone", () => {
     const weekly = page.locator(".suite-week .suite-instance");
     await expect(weekly).toHaveCount(6);
     expect(new Set(await weekly.locator("strong").allTextContents()).size).toBe(6);
+    await page.getByRole("button", { name: "Just mine" }).click();
+    await expect(weekly).toHaveCount(2);
+    await page.getByRole("button", { name: "Whole suite", exact: true }).click();
+    await expect(weekly).toHaveCount(6);
     await page.getByRole("button", { name: /^Complete / }).first().click();
     await expect(page.locator(".suite-personal .suite-count")).toHaveText("1/2 done");
     await expect(page.locator(".lifeos-toast").filter({ hasText: /You fed / })).toBeVisible();
@@ -41,6 +45,20 @@ test.describe("Suite orca on iPhone", () => {
     await sheet.getByRole("button", { name: "Claim +30 XP", exact: true }).click();
     await expect(sheet.getByText("Claimed", { exact: true })).toBeVisible();
     const growth = await sheet.locator(".orca-sheet_hero p").innerText();
+    const scene = sheet.locator(".tide-lagoon");
+    await scene.click();
+    await expect(scene.locator(".tide-love")).toBeVisible();
+    const box = (await scene.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * .2, box.y + box.height / 2, { steps: 6 });
+    await page.mouse.up();
+    await expect(scene.locator("svg")).toHaveAttribute("data-act", "swim");
+    await expect(scene).toHaveCSS("--tide-face", "-1");
+    await sheet.getByRole("button", { name: "Toss ball" }).click();
+    await expect(scene.locator(".tide-ball")).toBeVisible();
+    await sheet.getByRole("button", { name: "Trick", exact: true }).click();
+    await expect(scene.locator("svg")).toHaveAttribute("data-act", "hoop");
     await sheet.getByRole("button", { name: "Rewards", exact: true }).click();
     await sheet.getByRole("button", { name: "Play Hoop jump" }).click();
     await expect(sheet.locator('.orca-scene[data-act="hoop"]')).toBeVisible();
@@ -52,6 +70,16 @@ test.describe("Suite orca on iPhone", () => {
     await bar.click();
     await expect(sheet.getByText("Claimed", { exact: true })).toBeVisible();
     await expect(sheet.getByRole("button", { name: "Claim +30 XP" })).toHaveCount(0);
+  });
+
+  test("ocean motion is a device preference that keeps play available", async ({ page }) => {
+    await page.goto("/?view=settings", { waitUntil: "networkidle" });
+    await page.getByRole("switch", { name: "Ocean motion" }).click();
+    await page.goto("/?view=upcoming", { waitUntil: "networkidle" });
+    await expect(page.locator(".orca-bar .orca-body")).toHaveCSS("animation-name", "none");
+    await page.locator(".orca-bar_open").click();
+    await page.getByRole("button", { name: "Pet", exact: true }).click();
+    await expect(page.locator(".tide-love")).toBeVisible();
   });
 
   test("a new name reaches another profile", async ({ browser, page }) => {

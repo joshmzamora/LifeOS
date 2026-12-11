@@ -1,6 +1,6 @@
 # Current product contract
 
-Current release: Josh, Joel and Arav share one layout on phone and desktop: Calendar, Gym, Chores and Dining tabs, Tide the suite orca above them, and a profile button that also opens To Do, Campus hours and Settings. Calendar is Upcoming discovery for everyone; saved My Calendar events remain in storage but have no screen.
+Current release: Josh, Joel and Arav share one layout on phone and desktop: Calendar, Gym, Chores and Dining tabs, Tide the suite orca above them, and a profile button that also opens Campus hours and Settings. Calendar is Upcoming discovery for everyone; saved My Calendar events remain in storage but have no screen.
 
 This file describes how LifeOS behaves **today**. It is the single current UX specification. Source code and tests decide what is true. When this file disagrees with them, fix this file.
 
@@ -16,7 +16,7 @@ LifeOS is a personal scheduling, tasks, routines and campus companion. It is use
 
 Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are Josh's To Do list (see [To Do](#to-do)) and the shared suite (see [Chores and Tide](#chores-and-tide)), which is shared across all three profiles for suite chores, XP summaries and Tide's name only.
 
-Every profile gets the same four tabs — **Calendar** (Upcoming discovery), **Gym**, **Chores** and **Dining** — and the same profile button, which opens Profiles with the **More** screens (To Do, Campus hours, Settings), UT Dallas links and Appearance. Switching profiles keeps the open tab.
+Every profile gets the same four tabs — **Calendar** (Upcoming discovery), **Gym**, **Chores** and **Dining** — and the same profile button, which opens Profiles with the **More** screens (Campus hours, Settings), UT Dallas links and Appearance. Switching profiles keeps the open tab.
 
 Deterministic domain commands and the scheduler own real commitments. Upcoming and AI discovery never write to the calendar by themselves.
 
@@ -53,7 +53,7 @@ Calendar labels the next timed event in For You as Next up. Compact recommendati
 - **Tide** (`orca-bar.tsx`) is a strip above the workspace on the four tabs. It is not shown on More screens. See [Chores and Tide](#chores-and-tide) and [`ORCA.md`](./ORCA.md).
 - **Profiles** (`mobile-profiles-surface.tsx`) opens from the profile button as the shared sheet:
   - Josh, Joel and Arav, with a check on the current one. Switching reloads the app and keeps the open tab.
-  - **More:** To Do (document, task lists and Track), Campus hours, Settings. Each opens full screen with a **Back** link to the last tab; the profile button shows as selected.
+  - **More:** Campus hours, Settings. Each opens full screen with a **Back** link to the last tab; the profile button shows as selected.
   - **UT Dallas:** Galaxy, eLearning, CourseBook, Comet Card and Library open in a new tab.
   - **Appearance:** Sunset, Light, Dark, System.
   - Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener.
@@ -105,13 +105,16 @@ Upcoming is **discovery, not commitment**. It never writes to a calendar: there 
 
 **Week anchor**
 
+- **Student picks** focuses discovery on student activities using the title, source and opening description. The Recommended shortcut and Filters checkbox control the same optional filter across views. It includes optional events and combines with category, search and schedule fit. Reset clears it.
 - Upcoming follows the week-start preference. The Today marker updates at local midnight, including after an Activity resume.
 
 ## To Do
 
+Temporarily hidden from menus, Settings and session restoration. An explicit `?view=todo` link still opens the editor and task lists. All saved tasks, documents, sync and Track preferences remain intact.
+
 ### Document editor
 
-Opening To Do starts a freeform document in the current private workspace. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. On the first synced visit with saved tasks, the document imports the original section headings, task text, notes, due dates and checked state. Existing writing is preserved. The private document records the import once, so clearing it later is permanent. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. Track opens from the task lists' ⋯ menu when Settings → Track in To Do is on.
+Opening To Do starts a freeform document in the current private workspace. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. On the first synced visit with saved tasks, the document imports the original section headings, task text, notes, due dates and checked state. Existing writing is preserved. The private document records the import once, so clearing it later is permanent. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. Track opens from the task lists' ⋯ menu when the saved Track preference is on.
 
 ### Task lists (File menu)
 
@@ -220,6 +223,8 @@ On phones, Home has one primary training action, an optional empty-workout actio
 
 ### Active workout
 
+- **Jump to exercise** opens a checklist of movements and completed sets. Selecting one goes to that exercise without changing the saved workout order.
+
 - **Progress and navigation:** progress shows completed/total sets with one Next exercise jump. The phone action dock (Add exercise / Finish workout) moves aside for the keyboard.
 - **Starting a routine:** a prescribed routine creates its exact working-set count and shows its rep targets. Prefill uses completed historical performances only, looking past unfinished sessions.
 - **Logging sets:**
@@ -256,6 +261,9 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
 
 ## Chores and Tide
 
+- Gym and Chores show the current profile’s weekly quest with an inline claim backed by the same XP event ID as Tide. Gym shows the next suite trick, last session duration and saved exercise targets. Whole suite and Just mine filter both weekly and monthly rotations independently of custom chores.
+- Tide’s day and night scene supports dragging, petting, ball tosses and replaying learned tricks without awarding XP. Settings → Ocean motion pauses ambient movement on this device.
+
 - **Chores tab** (`roommates-view.tsx`), titled "Chores" for everyone:
   - **Suite board** (`suite-chores-board.tsx`) first: Yours this week, Roommates and Suite this month. Weekly assignments appear once, with separate progress counts for your group and your roommates. Reassignment moves the same chore between groups. Weekly rotation is 6 instances (one trash & recycling run plus vacuum, mop, shower, toilet/sink/mirror and common-area reset) and six monthly deep cleans, rotated evenly between Josh, Joel and Arav. Completing one posts chore XP to the shared ledger; undoing it reverses the XP.
   - **Custom chores** below (`chore-board.tsx`): compact capture (name and Add together, assignment and repeat on demand) and a flat capsule filter (Mine, Everyone, each roommate, Unassigned), never a dropdown. A new chore stays visible; if the filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter.
@@ -267,13 +275,12 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
 
 ## More screens
 
-- **To Do**: see [To Do](#to-do).
 - **Campus hours** (`utd-hours-panel.tsx` inside `utd-hub.tsx`): see [Hours](#hours).
-- **Settings:** To Do sections (Track in To Do), Routines (add, edit, deactivate, delete), Appearance, Touch feedback, planning preferences and Calendar (subscription feed create/copy/regenerate/disable, ICS import, Link devices, and a private workspace key for the optional local Canvas bridge).
+- **Settings:** Appearance, Ocean motion, Touch feedback, Routines (add, edit, deactivate, delete), planning preferences and Calendar (subscription feed create/copy/regenerate/disable, ICS import, Link devices, and a private workspace key for the optional local Canvas bridge).
   - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times.
   - Auto appearance follows Dallas/UTD sunrise and sunset without location permission. Light, Dark and System are manual choices.
   - Link devices lets a second device join the same profile's private workspace with a single-use code. Returning to the original workspace restores that device's separate data.
-  - The section chips (To Do, Appearance, Routines, Calendar) jump to each section.
+  - The section chips (Appearance, Routines, Calendar) jump to each section.
 - **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do.
 
 ## Motion

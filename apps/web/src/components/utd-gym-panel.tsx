@@ -2,8 +2,9 @@
 
 import { ArrowUpRight, ChevronRight, Dumbbell, ExternalLink, MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { ActivityQuest } from "./orca-bar";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
-import { allGymExercises, completedSetCount, loadGymState, type GymState } from "@/lib/gym/gym-model";
+import { allGymExercises, completedSetCount, latestExercisePerformance, loadGymState, workoutDurationMinutes, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import { campusStatusText as statusText, dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { markTrackerDoneForDate } from "@/lib/trackers/tracker-storage";
@@ -83,30 +84,40 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
         </section>
       )}
 
+      <ActivityQuest kind="gym" />
       <section className="rcw-plans-section">
         <div className="utd-campus-section-heading"><h2>Workouts</h2></div>
         <div className="rcw-plan-grid" aria-label="Workout rotation">
           {rotation.map(({ routine, index }) => {
             const exercises = routine.exerciseIds
               .map((id) => library.find((exercise) => exercise.id === id))
-              .filter((exercise) => Boolean(exercise));
+              .filter(exercise => exercise !== undefined);
             const focus = SPLIT_META[routine.id]?.focus
               ?? [...new Set(exercises.map((exercise) => exercise?.muscle).filter(Boolean))].slice(0, 3).join(" · ")
               ?? "Full workout";
             const isNext = routine.id === nextRoutineId;
+            const previous = gymState.history.find(log => log.routineId === routine.id && completedSetCount(log) > 0);
+            const minutes = previous && workoutDurationMinutes(previous);
             const estimate = Math.min(90, Math.max(40, 20 + routine.exerciseIds.length * 7));
             return <article key={routine.id} data-next={isNext}>
               <span className="rcw-plan-number">
                 {SPLIT_META[routine.id]?.day ?? `Day ${index + 1}`}
                 {isNext && !activeWorkout && <strong>Up next</strong>}
               </span>
-              <div className="rcw-plan-meta"><span>{routine.exerciseIds.length} exercises</span><span>~{estimate} min</span></div>
+              <div className="rcw-plan-meta"><span>{routine.exerciseIds.length} exercises</span><span>{minutes ? `Last time · ${minutes} min` : `~${estimate} min`}</span></div>
               <h3>{routine.name}</h3>
               <p>{focus}</p>
               {exercises.length > 0 && (
                 <details className="rcw-exercises">
                   <summary>View exercises <ChevronRight size={14} aria-hidden /></summary>
-                  <ol>{exercises.map((exercise, position) => <li key={position}>{exercise?.name}</li>)}</ol>
+                  <ol>{exercises.map((exercise, position) => {
+                    const target = routine.targets?.[exercise.id];
+                    const last = latestExercisePerformance(gymState.history, exercise.id)?.sets.find(set => set.completed && set.reps && set.weight && (!set.type || set.type === "working"));
+                    return <li key={position}>{exercise.name}
+                      {target ? <span>{target.sets} × {target.minReps}{target.maxReps !== target.minReps && `–${target.maxReps}`}</span>
+                        : <span>{last ? `Last · ${last.weight} ${gymState.unit} × ${last.reps}` : exercise.muscle}</span>}
+                    </li>;
+                  })}</ol>
                 </details>
               )}
               {!activeWorkout && <button type="button" aria-label={`Start ${routine.name}`} onClick={() => openWorkoutLog(routine.id)}>Start <ChevronRight size={15} aria-hidden /></button>}

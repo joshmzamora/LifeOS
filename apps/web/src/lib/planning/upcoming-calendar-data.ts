@@ -8,6 +8,7 @@ import {
   mergeDiscoveryEvents,
   UPCOMING_END_HOUR,
   UPCOMING_START_HOUR,
+  studentEventReason,
   upcomingFilterMatches,
   upcomingRecommendationScore,
   type UpcomingFilterId,
@@ -22,6 +23,7 @@ interface BuildUpcomingWeekModelInput {
   query: string;
   hideAdded: boolean;
   freeOnly: boolean;
+  studentsOnly?: boolean;
   weekAvailabilityResolved: boolean;
   availabilityById: Record<string, CalendarAvailability>;
   /** When given, For You (recommendations, next events) skips events that already ended. */
@@ -91,6 +93,7 @@ export function buildUpcomingWeekModel({
   calendarEvents,
   days,
   filter,
+  studentsOnly = false,
   query,
   hideAdded,
   freeOnly,
@@ -125,6 +128,7 @@ export function buildUpcomingWeekModel({
   const normalizedQuery = query.trim().toLowerCase();
   const matching = weekEvents
     .filter((event) => upcomingFilterMatches(event, filter))
+    .filter((event) => !studentsOnly || studentEventReason(event) !== null)
     .filter((event) => !hideAdded || !addedEventIds.has(event.externalId))
     // Until the week is verified, retain visible events instead of showing an unexplained empty calendar.
     .filter((event) => !freeOnly || !weekAvailabilityResolved || availabilityById[event.externalId]?.free === true)
@@ -148,7 +152,7 @@ export function buildUpcomingWeekModel({
 
   const notEnded = now === undefined ? filtered : filtered.filter((event) => Date.parse(event.end) > now);
   const recommendations = notEnded
-    .filter(isUpcomingRecommendationCandidate)
+    .filter((event) => studentsOnly || isUpcomingRecommendationCandidate(event))
     .sort((left, right) => (
       upcomingRecommendationScore(right, availabilityById[right.externalId])
       - upcomingRecommendationScore(left, availabilityById[left.externalId])
