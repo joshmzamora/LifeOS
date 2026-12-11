@@ -87,7 +87,7 @@ export function OrcaSheet({ state, viewer, level, badges, quests, now, onClose }
       start.moved = true;
       play("swim", `${state.name} is following you`);
     }
-    event.currentTarget.style.setProperty("--tide-x", `${Math.max(-82, Math.min(82, x * 260))}px`);
+    event.currentTarget.style.setProperty("--tide-x", `${Math.max(-34, Math.min(34, x * 150))}px`);
     if (Math.abs(x) > .04) event.currentTarget.style.setProperty("--tide-face", x < 0 ? "-1" : "1");
   }
 
