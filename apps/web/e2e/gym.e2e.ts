@@ -3,8 +3,7 @@ import { expect, openDockTab, test } from "./fixtures";
 test.describe("Gym on iPhone", () => {
   test("logs a set in a routine workout and finds it in History", async ({ page }) => {
     await page.goto("/");
-    await openDockTab(page, "More");
-    await page.getByRole("button", { name: "Gym", exact: true }).click();
+    await openDockTab(page, "Gym");
     await expect(page).toHaveURL(/view=utd#gym/);
 
     await page.getByRole("button", { name: "Workout log" }).click();
@@ -20,9 +19,13 @@ test.describe("Gym on iPhone", () => {
     await expect(completed).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/1 \/ \d+ sets/)).toBeVisible();
 
-    // Finishing with sets left asks for confirmation (a native confirm dialog).
-    page.once("dialog", (dialog) => dialog.accept());
-    await page.getByRole("button", { name: /^Finish workout/ }).click();
+    // Finishing with sets left asks first, in the app's own sheet.
+    await page.getByRole("button", { name: /^Finish workout/ }).filter({ visible: true }).click();
+    const confirm = page.getByRole("alertdialog", { name: "Finish workout?" });
+    await confirm.getByRole("button", { name: "Cancel" }).click();
+    await expect(confirm).toHaveCount(0);
+    await page.getByRole("button", { name: /^Finish workout/ }).filter({ visible: true }).click();
+    await confirm.getByRole("button", { name: "Finish workout" }).click();
 
     await page.getByRole("button", { name: "History", exact: true }).click();
     const entry = page.locator(".gym-surface_historySummary", { hasText: "Upper A" }).filter({ visible: true });

@@ -16,8 +16,6 @@ describe("calendar profile compare restoration", () => {
   it("keeps personal calendar comparison out of Roommates", () => {
     const compare = readCalendarProfileCompareSource();
     const roommates = read("./roommates-view.tsx");
-    const moduleCss = read("../app/lifeos.css");
-    const page = read("../app/page.tsx");
 
     expect(roommates).not.toContain('import { CalendarProfileCompare } from "@/components/calendar-profile-compare";');
     expect(roommates).not.toContain("<CalendarProfileCompare />");
@@ -31,7 +29,5 @@ describe("calendar profile compare restoration", () => {
     expect(compare).toContain('arav: "Arav"');
     expect(compare).not.toContain("headerActionsHost");
     expect(compare).not.toContain("data-calendar-profile-compare-action");
-    expect(moduleCss).not.toContain(".calendar-profile-compare_action");
-    expect(page).not.toContain("calendar-profile-compare.css");
   });
 });

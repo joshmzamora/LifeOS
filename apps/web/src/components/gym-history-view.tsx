@@ -48,7 +48,7 @@ const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expan
   const date = formatGymDate(workout.endedAt, currentYear);
   return <div className="gym-history-card-top">
     <button type="button" className={styles.historySummary} aria-expanded={expanded} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
-      <span><small>{date}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} sets · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
+      <span><small>{date}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} {completedSetCount(workout) === 1 ? "set" : "sets"} · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
       <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
     </button>
     <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${date}`}
@@ -305,20 +305,19 @@ export function GymHistoryView({
 
   return (
     <div className={styles.screen}>
-      <div className="gym-history-heading"><h2>Past workouts</h2><span>{state.history.length} sessions</span></div>
-      <div role="search" style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <div className="gym-history-heading"><h2>Past workouts</h2><span>{state.history.length} {state.history.length === 1 ? "session" : "sessions"}</span></div>
+      <div role="search" className="gym-history-search">
         <input className="lifeos-field" type="search" aria-label="Search workout history"
           placeholder="Search workouts and exercises" value={searchQuery}
-          onChange={event => setSearchQuery(event.target.value)}
-          style={{ minWidth: 0, flex: "1 1 auto", minHeight: 44, fontSize: 16 }} />
-        {searchQuery && <button type="button" className="lifeos-action" style={{ minHeight: 44 }}
+          onChange={event => setSearchQuery(event.target.value)} />
+        {searchQuery && <button type="button" className="lifeos-action"
           onClick={() => setSearchQuery("")}>Clear</button>}
-        {searchTerms.length > 0 && <span role="status" style={{ color: "var(--ink-soft)", fontSize: 12, whiteSpace: "nowrap" }}>
+        {searchTerms.length > 0 && <span role="status">
           {matchCount} found
         </span>}
       </div>
       {state.history.length === 0 && <div className={styles.emptyState}><History size={25} aria-hidden="true" /><strong>No workouts in this workspace yet</strong></div>}
-      {searchTerms.length > 0 && matchCount === 0 && !editing && <p role="status" style={{ margin: 0, color: "var(--ink-soft)", fontSize: 14 }}>No workouts match this search.</p>}
+      {searchTerms.length > 0 && matchCount === 0 && !editing && <p role="status" className="lifeos-empty">No workouts match this search.</p>}
       {deletedWorkout && (
         <div className="gym-undo-finish" role="status"><span>Workout deleted</span><button type="button" onClick={onRestoreDeleted}>Undo delete</button></div>
       )}

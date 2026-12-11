@@ -231,7 +231,7 @@ export function GymActiveWorkoutView({
         <button type="button" className="gym-session-dock-finish" onClick={onFinish}>Finish workout <span>{completedSets}/{totalSets}</span></button>
       </div>
 
-      {prToast && <div className={styles.prToast}><Trophy size={17} /><span><strong>New PR</strong><small>{prToast}</small></span></div>}
+      {prToast && <div className="lifeos-toast" role="status"><Trophy size={17} aria-hidden="true" /><span><strong>New PR</strong> {prToast}</span></div>}
 
       {exerciseTarget && (
         <GymExercisePicker

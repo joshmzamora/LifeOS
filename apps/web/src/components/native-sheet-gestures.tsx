@@ -67,12 +67,12 @@ export function NativeSheetGestures() {
       const distance = Math.max(0, current.lastY - current.startY);
       const duration = reducedMotion ? 0 : Math.min(360, 220 + distance * 0.55);
 
-      current.sheet.style.transition = `transform ${duration}ms cubic-bezier(.2,.9,.2,1.08)`;
+      current.sheet.style.transition = `transform ${duration}ms var(--ease)`;
       current.sheet.style.transform = "translate3d(0,0,0) scale(1)";
       current.sheet.style.setProperty("--lifeos-sheet-drag-progress", "0");
 
       if (current.backdrop) {
-        current.backdrop.style.transition = `opacity ${reducedMotion ? 0 : Math.min(240, duration)}ms ease`;
+        current.backdrop.style.transition = `opacity ${reducedMotion ? 0 : Math.min(240, duration)}ms var(--ease)`;
         current.backdrop.style.opacity = "1";
       }
 
@@ -200,12 +200,12 @@ export function NativeSheetGestures() {
 
       const reducedMotion = motionPreference.matches;
       const duration = reducedMotion ? 0 : Math.max(165, Math.min(245, 235 - velocity * 45));
-      current.sheet.style.transition = `transform ${duration}ms cubic-bezier(.32,.72,.2,1)`;
+      current.sheet.style.transition = `transform ${duration}ms var(--ease)`;
       current.sheet.style.transform = "translate3d(0,105dvh,0) scale(.975)";
       current.sheet.style.setProperty("--lifeos-sheet-drag-progress", "1");
 
       if (current.backdrop) {
-        current.backdrop.style.transition = `opacity ${reducedMotion ? 0 : Math.min(190, duration)}ms ease`;
+        current.backdrop.style.transition = `opacity ${reducedMotion ? 0 : Math.min(190, duration)}ms var(--ease)`;
         current.backdrop.style.opacity = "0";
       }
 

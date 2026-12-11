@@ -104,7 +104,7 @@ it("switches cached dates immediately and returns to today in one tap", async ()
   await click(host.querySelector<HTMLButtonElement>('button[aria-label="Next day"]'));
   expect(host.textContent).toContain("Sunday waffles");
   expect(host.textContent).not.toContain("Breakfast eggs");
-  await click(buttonNamed("Back to today"));
+  await click(host.querySelector<HTMLButtonElement>('button[aria-label="Back to today"]'));
   expect(host.textContent).toContain("Breakfast eggs");
   expect(host.textContent).not.toContain("Sunday waffles");
 });
@@ -251,7 +251,7 @@ it("updates the Dallas date when React Activity reveals Dining without a focus e
 
   expect(host.textContent).toContain("Sunday waffles");
   expect(host.textContent).not.toContain("Lunch pasta");
-  expect(host.querySelector('.dhw-date-bar strong')?.textContent).toBe("Today");
+  expect(host.querySelector(".lifeos-page-header p")?.textContent).toContain("Nov 15");
 });
 
 it("reselects the current meal when a hidden React Activity view resumes", async () => {

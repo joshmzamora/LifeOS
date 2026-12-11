@@ -7,7 +7,7 @@ export const APPEARANCE_CHANGE_EVENT = "lifeos:appearance-change";
 export const APPEARANCE_RESOLVED_EVENT = "lifeos:appearance-resolved";
 
 const THEME_COLORS = {
-  light: "#f4f4f1",
+  light: "#f2f3f6",
   dark: "#0b0b0d",
 } as const;
 

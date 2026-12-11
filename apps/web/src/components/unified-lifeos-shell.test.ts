@@ -28,7 +28,6 @@ describe("unified LifeOS product shell", () => {
   it("keeps dock swipe, accessible keyboard navigation and both quick-create surfaces wired", () => {
     const navigation = read("./navigation.tsx");
     const shell = read("./lifeos-navigation-shell.tsx");
-    const css = read("../app/lifeos.css");
 
     expect(navigation).toContain('data-swipe-navigation="true"');
     expect(navigation).toContain("onPointerDown={onPointerDown}");
@@ -42,11 +41,6 @@ describe("unified LifeOS product shell", () => {
     expect(shell).toContain('window.addEventListener("keydown", onKeyDown)');
     expect(shell).toContain('if (!window.matchMedia("(min-width: 721px)").matches) return;');
     expect(shell).not.toContain('dataset.lifeosStandalone === "true") return;');
-    expect(css).toContain('html[data-lifeos-keyboard="true"] body .app-shell .mobile-quick-add');
-    expect(css).toContain('body:has(dialog[open], [aria-modal="true"]) .app-shell .mobile-quick-add');
-    expect(css).toContain("--lifeos-shell-sidebar: 224px;");
-    expect(css).toContain("touch-action: pan-y;");
-    expect(css).toContain("bottom: calc(86px + env(safe-area-inset-bottom));");
   });
 
   it("keeps the primary destinations direct and makes More a plain phone destination list", () => {

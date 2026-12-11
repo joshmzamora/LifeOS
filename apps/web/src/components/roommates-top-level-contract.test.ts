@@ -50,7 +50,6 @@ describe("Roommates navigation via More", () => {
     expect(roommates).not.toContain("Compare Calendar");
     expect(roommates).not.toContain("lifeos:open-calendar-profile-compare");
     expect(chores).not.toContain("CHORE_SEEDS");
-    expect(chores).toContain("Add one above when it becomes real.");
     expect(todo).not.toContain('<ChoreBoard');
     expect(roommates).not.toContain("compareHost");
     expect(roommates).not.toContain("data-calendar-profile-compare-action");

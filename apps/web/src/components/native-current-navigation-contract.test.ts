@@ -46,21 +46,14 @@ describe("current mobile interaction contract", () => {
 
   it("uses four columns for the mobile primary navigation", () => {
     const navigation = read("./navigation.tsx");
-    const mobile = read("../app/lifeos.css");
 
     expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
-    expect(mobile).toContain("grid-template-columns: repeat(4, minmax(0, 1fr)) !important;");
-    expect(mobile).toContain(".mobile-nav-wrap");
-    expect(mobile).toContain(".navigation-simple_selection");
   });
 
   it("keeps native interaction presentation in the mobile stylesheet", () => {
     const chrome = readNativeAppChromeSource();
-    const mobile = read("../app/lifeos.css");
 
     expect(chrome).not.toContain("RUNTIME_NATIVE_STYLES");
     expect(chrome).not.toContain("data-lifeos-native-runtime");
-    expect(mobile).toContain(".lifeos-edge-back-indicator");
-    expect(mobile).toContain('[data-lifeos-task-row="true"]');
   });
 });

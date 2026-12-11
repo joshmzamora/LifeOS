@@ -203,8 +203,6 @@ export function installNativeAppChrome(): (() => void) | undefined {
       }
       backTarget = target;
       syncCanGoBack();
-      // The finger already moved the page; skip the navigation view transition.
-      root.dataset.lifeosNavTransition = "gesture";
       window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: target }));
     };
 
@@ -356,12 +354,12 @@ export function installNativeAppChrome(): (() => void) | undefined {
 
         const duration = reducedMotion ? 0 : 145;
         gesture.view.style.transition = duration > 0
-          ? "transform 145ms cubic-bezier(.22,.72,.2,1), opacity 120ms ease"
+          ? "transform 145ms var(--ease), opacity 145ms var(--ease)"
           : "none";
         gesture.view.style.transform = `translate3d(${Math.max(220, gesture.viewportWidth * .62)}px,0,0)`;
         gesture.view.style.opacity = ".72";
         if (indicator) {
-          indicator.style.transition = duration > 0 ? "opacity 90ms ease, transform 120ms ease" : "none";
+          indicator.style.transition = duration > 0 ? "opacity 145ms var(--ease), transform 145ms var(--ease)" : "none";
           indicator.style.opacity = "0";
           indicator.style.transform = "translate3d(16px,-50%,0) scale(1.04)";
         }

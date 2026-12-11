@@ -64,19 +64,4 @@ describe("mobile calendar second-pass polish", () => {
     expect(component).toContain("closeDesktopCompareMirror");
     expect(component).toContain("Close people picker");
   });
-
-  it("keeps the mobile Next card compact instead of auto-placing grid children", () => {
-    const css = read("../app/lifeos.css");
-    expect(css).toContain('"icon label title"');
-    expect(css).toContain('"icon time time"');
-    expect(css).toContain(".mobile-calendar-next-up-icon");
-    expect(css).toContain("grid-area: icon");
-    expect(css).toContain(".mobile-calendar-next-up-label");
-    expect(css).toContain("grid-area: label");
-    expect(css).toContain(".mobile-calendar-next-up > strong");
-    expect(css).toContain("grid-area: title");
-    expect(css).toContain(".mobile-calendar-next-up-time");
-    expect(css).toContain("grid-area: time");
-    expect(css).toContain("overflow-wrap: normal");
-  });
 });

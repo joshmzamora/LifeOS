@@ -268,15 +268,17 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
 
   return (
     <div className="dhw-panel" data-options-open={showMenuOptions} data-filtered={Boolean(menuQuery || dietFilter !== "all")}>
-      <div className="dhw-date-bar">
-        <button type="button" onClick={() => changeDate(-1)} disabled={!canGoBack} aria-label="Previous day"><ChevronLeft size={18} /></button>
+      <header className="lifeos-page-header">
         <div>
-          <strong>{dateLabel(date)}</strong>
-          <small>{new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}</small>
-          {date !== today && <button className="dhw-return-today" type="button" onClick={() => showDate(today)}>Back to today</button>}
+          <h1 className="lifeos-page-title">Dining</h1>
+          <p>{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}</p>
         </div>
-        <button type="button" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={18} /></button>
-      </div>
+        <div className="lifeos-stepper" role="group" aria-label="Change dining day">
+          <button type="button" onClick={() => changeDate(-1)} disabled={!canGoBack} aria-label="Previous day"><ChevronLeft size={18} aria-hidden="true" /></button>
+          <button type="button" onClick={() => showDate(today)} aria-label={date === today ? undefined : "Back to today"}>Today</button>
+          <button type="button" onClick={() => changeDate(1)} aria-label="Next day"><ChevronRight size={18} aria-hidden="true" /></button>
+        </div>
+      </header>
 
       <section className="dhw-location-summary" data-open={location?.open === true || undefined} aria-label="Dining Hall West status">
         <div><span className="utd-campus-live-dot" data-open={location?.open === true} /><span><strong>Dining Hall West</strong><small title={location?.hours}>{location?.hours || "Hours updating"}</small></span></div>
@@ -289,7 +291,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
         <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>No menu is posted for this day</strong><p>That usually means the dining provider has not published this date yet.</p><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Check again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Check official menu <ArrowUpRight size={14} /></a></div>
       ) : (
         <>
-          <nav className="dhw-period-tabs" aria-label="Meal periods">{menu.periods.map((period) => <button type="button" key={period.id} aria-pressed={activePeriod?.id === period.id} data-active={activePeriod?.id === period.id} onClick={() => choosePeriod(period.id)}>{period.name}<span>{period.categories.reduce((total, category) => total + category.items.length, 0)}</span></button>)}</nav>
+          <nav className="lifeos-segmented dhw-period-tabs" aria-label="Meal periods">{menu.periods.map((period) => <button type="button" key={period.id} aria-pressed={activePeriod?.id === period.id} data-active={activePeriod?.id === period.id} onClick={() => choosePeriod(period.id)}>{period.name}<span>{period.categories.reduce((total, category) => total + category.items.length, 0)}</span></button>)}</nav>
           {refreshError && <div className="utd-campus-alert" role="status"><span>{refreshError}</span><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button></div>}
           <button className="dhw-mobile-options-toggle" type="button" aria-expanded={showMenuOptions} aria-controls="dhw-search-filters" onClick={() => setShowMenuOptions(value => !value)}>
             <SlidersHorizontal size={16} aria-hidden="true" />
@@ -301,7 +303,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
             <div className="dhw-serving-summary"><span>{allPeriodItems.length} dishes · {activePeriod?.categories.length ?? 0} stations</span>{refreshing && <small role="status">Updating menu…</small>}</div>
             <label><Search size={17} aria-hidden /><input value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Search dishes or stations" aria-label="Search Dining Hall West menu" /></label>
           </section>
-          {availableDietFilters.length > 0 && <nav className="dhw-diet-filters" aria-label="Dietary filters">
+          {availableDietFilters.length > 0 && <nav className="lifeos-filters dhw-diet-filters" aria-label="Dietary filters">
             <button type="button" aria-pressed={dietFilter === "all"} data-active={dietFilter === "all"} onClick={() => setDietFilter("all")}>Everything <span>{allPeriodItems.length}</span></button>
             {availableDietFilters.map((filter) => <button type="button" key={filter.id} aria-pressed={dietFilter === filter.id} data-active={dietFilter === filter.id} onClick={() => setDietFilter(filter.id)}>{filter.label} <span>{filter.count}</span></button>)}
           </nav>}
@@ -319,7 +321,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
                   else next.add(category.id);
                   return next;
                 })}><h3>{category.name}</h3><span>{category.items.length}</span><ChevronDown size={16} aria-hidden data-open={!collapsed || undefined} /></button>
-                {!collapsed && <div className="dhw-item-list">{category.items.map((item) => <article key={item.id}><div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div><div>{item.calories && <span>{item.calories}</span>}{item.labels.slice(0, 3).map((label) => <em key={label}>{label}</em>)}</div></article>)}</div>}
+                {!collapsed && <div className="dhw-item-list">{category.items.map((item) => <article key={item.id}><div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div><div>{item.calories && <span>{item.calories} cal</span>}{item.labels.slice(0, 3).map((label) => <em key={label}>{label}</em>)}</div></article>)}</div>}
               </section>;
             })}
           </div>}

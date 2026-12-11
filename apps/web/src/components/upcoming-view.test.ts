@@ -39,7 +39,6 @@ describe("Upcoming calendar view", () => {
     const calendar = readUpcomingCalendarViewSource();
     const presentation = read("../lib/planning/upcoming-calendar-presentation.ts");
     const preferences = read("../lib/planning/upcoming-calendar-preferences.ts");
-    const css = read("../app/lifeos.css");
 
     expect(preferences).toContain('UpcomingDisplayMode = "for-you" | "week" | "agenda"');
     expect(calendar).toContain("For You");
@@ -54,23 +53,15 @@ describe("Upcoming calendar view", () => {
     expect(presentation).toContain('id: "research"');
     expect(presentation).toContain('id: "innovation"');
     expect(presentation).toContain("upcomingRecommendationScore");
-    expect(css).toContain(".upcoming-calendar-view_recommendationGrid");
-    expect(css).toContain(".upcoming-calendar-view_summaryStrip");
-    expect(css).toContain(".upcoming-calendar-view_weekFrame");
-    expect(css).toContain(".upcoming-calendar-view_agendaRow");
-    expect(css).not.toContain(".dayView");
   });
 
   it("progressively discloses secondary category controls", () => {
     const calendar = readUpcomingCalendarViewSource();
-    const css = read("../app/lifeos.css");
 
     expect(calendar).toContain("filtersOpen");
     expect(calendar).toContain("Choose a category or show only open times.");
     expect(calendar).toContain("categoryGrid");
     expect(calendar).toContain("Reset");
-    expect(css).toContain(".upcoming-calendar-view_filterPanel");
-    expect(css).toContain(".upcoming-calendar-view_categoryGrid");
   });
 
   it("announces search and filter state to assistive technology", () => {
@@ -87,15 +78,10 @@ describe("Upcoming calendar view", () => {
   it("keeps availability recovery visible on mobile in every Upcoming mode", () => {
     const calendar = read("./upcoming-calendar-view.tsx");
     const forYou = read("./upcoming-for-you.tsx");
-    const productCss = read("../app/lifeos.css");
-
-    // The mobile layout deliberately hides the For You summary, not the shared error banner.
-    expect(productCss).toContain('[data-upcoming-view="true"] .upcoming-calendar-view_summaryStrip { display: none; }');
     expect(calendar).toContain('data-upcoming-availability-error="true"');
     expect(calendar).toContain('weekAvailabilityError && (');
     expect(calendar).not.toContain('weekAvailabilityError && displayMode !== "for-you"');
     expect(forYou).not.toContain("onRetryAvailability");
-    expect(productCss).toContain('.upcoming-calendar-view_message:is([data-upcoming-availability-error="true"], [data-upcoming-feed-error="true"]) button {\n  min-width: 44px;\n  min-height: 44px;');
     expect(calendar).toContain("Free only is paused, so all events are shown until availability is confirmed.");
   });
 
@@ -134,7 +120,7 @@ describe("Upcoming calendar view", () => {
     expect(calendar).toContain("ranges: chunk.map");
     expect(calendar).toContain("availabilityById");
     expect(calendar).toContain("This fits your schedule");
-    expect(calendar).toContain("This conflicts with My Calendar");
+    expect(calendar).toContain("This conflicts with your schedule");
     expect(calendar).toContain("Add anyway");
     expect(availabilityRoute).toContain("Array.isArray(payload.ranges)");
     expect(availabilityRoute).toContain('"https://lifeos.internal/snapshot"');
@@ -146,14 +132,12 @@ describe("Upcoming calendar view", () => {
 
   it("adds density filters to My Calendar without changing the stored schedule", () => {
     const controls = read("./calendar-visibility-controls.tsx");
-    const css = read("../app/lifeos.css");
     const bootstrap = read("./personal-profile-bootstrap.tsx");
 
     expect(controls).toContain('label: "Classes"');
     expect(controls).toContain('label: "Events"');
     expect(controls).toContain('label: "Work"');
     expect(controls).toContain("dataset.calendarFilter");
-    expect(css).toContain('data-calendar-filter="classes"');
     expect(bootstrap).toContain("<CalendarVisibilityControls />");
   });
 

@@ -36,7 +36,7 @@ Follow UI composer/list → `use-simple-todo-task-creation.ts` → `use-shared-t
 
 ## Scenario: change mobile presentation
 
-Start with `apps/web/src/app/lifeos.css`, which imports `styles/foundation.css`, `styles/mobile.css`, `styles/desktop.css`, `styles/components.css`, and `styles/product.css` in that order. Find the owning selector across those layers and inspect later cascade rules before editing; do not add competing overrides or change shared navigation styles to fix unrelated UI. Mobile PWA and ordinary browser use different viewport/standalone modes. Keep minimum 44px hit areas and 16px text fields without making every visible element enormous. Inspect both themes and the safe-area/keyboard combination. If request is "simpler", remove chrome and duplicate controls instead of nesting more cards.
+Start with `apps/web/src/app/lifeos.css`, the only stylesheet. Find the part in section 3 that lists the element's class, then any layout rule in sections 4 to 6. Change the token or the part when the problem shows on more than one screen (see `DESIGN_SYSTEM.md`).
 
 ## Scenario: release appears unchanged
 

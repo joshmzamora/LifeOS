@@ -28,8 +28,11 @@ export function uniqueTitle(label: string): string {
   return `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/** Names only the specs ignored in playwright.config.ts still use. */
+type RetiredTab = "Upcoming" | "To Do" | "More";
+
 /** Opens a dock destination the way a phone user does. */
-export async function openDockTab(page: Page, name: "Upcoming" | "To Do" | "Dining" | "More"): Promise<void> {
+export async function openDockTab(page: Page, name: "Calendar" | "Gym" | "Chores" | "Dining" | RetiredTab): Promise<void> {
   await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).click();
 }
 

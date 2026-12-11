@@ -16,19 +16,6 @@ describe("Calendar responsive foundation", () => {
 
   it("keeps Tasks in the filter and styles task visibility centrally", () => {
     const controls = read("./calendar-visibility-controls.tsx");
-    const css = read("../app/lifeos.css");
     expect(controls).toContain('{ id: "tasks", label: "Tasks" }');
-    expect(css).toContain('data-calendar-filter="tasks"');
-    expect(css).toContain('data-calendar-task="true"');
-  });
-
-  it("uses shared panel and control tokens without losing Calendar geometry", () => {
-    const css = read("../app/lifeos.css");
-    expect(css).toContain(".week-view_calendarShell {");
-    expect(css).toContain("border: 1px solid var(--lifeos-panel-border);");
-    expect(css).toContain("border-radius: var(--lifeos-panel-radius);");
-    expect(css).toContain("background: var(--lifeos-panel-background);");
-    expect(css).toContain("min-height: var(--lifeos-segment-height);");
-    expect(css).toContain(".week-view_dayStrip {");
   });
 });

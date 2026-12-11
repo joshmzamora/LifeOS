@@ -118,7 +118,7 @@ export function GymExercisePicker({
           <Search size={17} aria-hidden="true" />
           <input data-gym-dialog-search type="search" aria-label="Search exercises" value={query} placeholder="Search exercises" onChange={(event) => onQuery(event.target.value)} />
         </label>
-        <div className="gym-exercise-filters" aria-label="Filter exercises by muscle group">
+        <div className="lifeos-filters gym-exercise-filters" aria-label="Filter exercises by muscle group">
           {muscleGroups.map((muscle) => (
             <button key={muscle} type="button" aria-pressed={muscleFilter === muscle} onClick={() => setMuscleFilter(muscle)}>{muscle}</button>
           ))}

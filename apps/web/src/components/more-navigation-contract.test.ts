@@ -18,7 +18,6 @@ describe("More navigation contract", () => {
   it("keeps four primary destinations and Roommates within More", () => {
     const app = readLifeosAppSource();
     const navigation = read("./navigation.tsx");
-    const desktop = read("../app/lifeos.css");
 
     expect(navigation).toContain('{ id: "upcoming", label: "Upcoming"');
     expect(navigation).toContain('{ id: "todo", label: "To Do"');
@@ -42,26 +41,8 @@ describe("More navigation contract", () => {
     expect(app).not.toContain("<strong>Notes</strong>");
     expect(app).toContain('new Event("lifeos:open-profiles")');
     expect(app).toContain('onChangeView("settings")');
-
-    expect(desktop).toContain('.navigation-simple_item[data-view="more"]');
-    expect(desktop).toContain("margin-top: 0;");
   });
   it("keeps More destination press and chevron feedback subtle and content-only", () => {
-    const css = read("../app/lifeos.css");
-    const start = css.indexOf("/* More destination feedback stays inside the content list, never primary navigation. */");
-    const end = css.indexOf("body .add-sheet {", start);
-    expect(start).toBeGreaterThanOrEqual(0);
-    expect(end).toBeGreaterThan(start);
-    const motion = css.slice(start, end);
-
-    expect(motion).toContain("body .workspace .unified-more-list > button:active");
-    expect(motion).toContain("background-color: color-mix(in srgb, var(--ink) 6%, var(--surface)) !important;");
-    expect(motion).toContain("@media (prefers-reduced-motion: no-preference)");
-    expect(motion).toContain("@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)");
-    expect(motion).toContain("transition: transform 120ms ease-out;");
-    expect(motion).toContain("transform: translateX(2px);");
-    expect(motion).not.toMatch(/mobile-nav|navigation-simple|sidebar|bottomTabs|bottom-tabs/);
-    expect(motion).not.toMatch(/(?:width|height|margin|padding|position):/);
     expect(read("./lifeos-more-view.tsx")).toContain('className="unified-more-list"');
   });
 

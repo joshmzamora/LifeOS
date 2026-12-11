@@ -5,7 +5,7 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
-  ListFilter,
+  List, ListFilter,
   RefreshCw,
   Search,
   Sparkles,
@@ -183,10 +183,10 @@ export function UpcomingCalendarView({
         <div className={styles.identity}>
           <div className={styles.headingRow}>
             <div>
-              <h1 className="lifeos-page-title">Upcoming</h1>
+              <h1 className="lifeos-page-title">Calendar</h1>
               <p><span>{weekRangeLabel(days)}</span> · <span>{filtered.length} {filtered.length === 1 ? "event" : "events"}</span></p>
             </div>
-            <div className={styles.weekNav} role="group" aria-label="Change calendar week">
+            <div className={`lifeos-stepper ${styles.weekNav}`} role="group" aria-label="Change calendar week">
               <button type="button" aria-label="Previous week" onClick={() => onChangeAnchor(addDays(anchorDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></button>
               <button type="button" onClick={() => onChangeAnchor(new Date())}>Today</button>
               <button type="button" aria-label="Next week" onClick={() => onChangeAnchor(addDays(anchorDate, 7))}><ChevronRight size={18} aria-hidden="true" /></button>
@@ -202,14 +202,16 @@ export function UpcomingCalendarView({
         </div>
       </header>
 
-      <nav className={`${styles.viewNav} lifeos-calendar-display-options`} aria-label="Upcoming views">
+      <nav className={`lifeos-segmented ${styles.viewNav} lifeos-calendar-display-options`} aria-label="Upcoming views">
         <button type="button" data-active={displayMode === "for-you"} aria-pressed={displayMode === "for-you"} onClick={() => changeDisplayMode("for-you")}>
           <Sparkles size={15} /> For You
         </button>
         <button type="button" data-active={displayMode === "week"} aria-pressed={displayMode === "week"} onClick={() => changeDisplayMode("week")}>
           <CalendarDays size={15} /> Week
         </button>
-        <button type="button" data-active={displayMode === "agenda"} aria-pressed={displayMode === "agenda"} onClick={() => changeDisplayMode("agenda")}>Agenda</button>
+        <button type="button" data-active={displayMode === "agenda"} aria-pressed={displayMode === "agenda"} onClick={() => changeDisplayMode("agenda")}>
+          <List size={15} /> Agenda
+        </button>
       </nav>
 
       <section className={styles.commandBar} aria-label="Upcoming search and filters">
