@@ -9,7 +9,7 @@ Tide is one shared pet for Josh, Joel and Arav. It sits in a strip at the top of
 | Model (pure) | `apps/web/src/lib/suite/orca.ts` | Name, growth stage, weekly fish and hoops, mood, tricks, helpers and recent moments, all derived from a `SuiteSnapshot`. Tests: `orca.test.ts`. |
 | Bar | `apps/web/src/components/orca-bar.tsx` | Strip above the workspace on Calendar, Gym, Chores and Dining. Plays a trick or a catch when a new moment arrives, with a toast. Tapping it opens the sheet. |
 | Sheet | `apps/web/src/components/orca-sheet.tsx` | Shared rename and three views. Week shows suite goals, contributions, personal quests and level progress. Rewards has replayable tricks, growth and badge requirements. Pod lists scores and recent activity. |
-| Drawing | `apps/web/src/components/orca-scene.tsx` | SVG. Every animation is CSS in `lifeos.css` ("Orca" in section 5). |
+| Drawing | `apps/web/src/components/orca-scene.tsx` | SVG. The swimming stroke animates the tail stock and flukes along one continuous outline. CSS in `lifeos.css` controls the fins, movement through the water and tricks. |
 | Shared state | `apps/web/src/lib/hooks/use-shared-suite.ts` | `SharedSuiteProvider` (mounted once in `lifeos-app.tsx`) and `useSuite()`, including `renamePet`. |
 | Storage format | `apps/web/src/lib/storage/shared-suite.ts` | Optional `pet: { name }` on the snapshot and the `rename-pet` operation. |
 | Worker | `apps/web/src/worker/lifeos-user-with-shared-suite.ts` | Persists `pet` with the rest of the suite snapshot. |
@@ -39,7 +39,7 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 
 ## Styling
 
-The illustrated bay uses theme-specific `--tide-*` colors. Day and night follow the app theme. Dragging moves the calf and changes its heading. Tapping, tossing the ball and replaying learned tricks only affect local animation state. Ambient motion respects Reduce Motion and the device’s Ocean motion setting. Reduce Motion also shortens tricks. The Gym and Chores quest panels reuse the same weekly reward IDs as the sheet.
+The underwater scene uses theme-specific `--tide-*` colors. The compact portrait fits the whole orca, including the dorsal fin and flukes. The larger habitat adds drifting fish and bubbles. Dragging moves the orca and changes its heading. Tapping, tossing the ball and replaying learned tricks only affect local animation state. Ambient motion respects Reduce Motion and the device’s Ocean motion setting. Reduce Motion also shortens tricks. The Gym and Chores quest panels reuse the same weekly reward IDs as the sheet.
 
 ## Changing it
 

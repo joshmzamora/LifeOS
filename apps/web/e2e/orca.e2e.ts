@@ -77,9 +77,24 @@ test.describe("Suite orca on iPhone", () => {
     await page.getByRole("switch", { name: "Ocean motion" }).click();
     await page.goto("/?view=upcoming", { waitUntil: "networkidle" });
     await expect(page.locator(".orca-bar .orca-body")).toHaveCSS("animation-name", "none");
+    await expect(page.locator(".orca-bar animate")).toHaveCount(0);
     await page.locator(".orca-bar_open").click();
     await page.getByRole("button", { name: "Pet", exact: true }).click();
     await expect(page.locator(".tide-love")).toBeVisible();
+  });
+
+  test("the swimming stroke respects live changes to Reduce Motion", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/", { waitUntil: "networkidle" });
+    const bar = page.locator(".orca-bar");
+    await expect(bar.locator('animate[attributeName="d"]')).toHaveCount(1);
+    await bar.getByRole("button").click();
+    const lagoon = page.locator(".tide-lagoon");
+    await expect(lagoon.locator('animate[attributeName="d"]')).toHaveCount(1);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(bar.locator("animate")).toHaveCount(0);
+    await expect(lagoon.locator("animate")).toHaveCount(0);
+    await expect(lagoon.locator(".orca-body")).toHaveCSS("animation-name", "none");
   });
 
   test("a new name reaches another profile", async ({ browser, page }) => {

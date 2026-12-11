@@ -84,16 +84,11 @@
 
   /* Orca */
   --orca-belly: #f6f8fc;
-  --tide-sky: #111b49;
-  --tide-haze: #475398;
-  --tide-sunrise: #ed98a9;
-  --tide-ridge: #554d87;
-  --tide-island: #323e73;
-  --tide-pine: #172954;
-  --tide-shallows: #51c7d9;
-  --tide-sea: #166595;
-  --tide-deep: #102753;
-  --tide-kelp: #091f48;
+  --tide-sky: #4eceec;
+  --tide-shallows: #157fa5;
+  --tide-sea: #07446e;
+  --tide-deep: #031025;
+  --tide-kelp: #020f20;
   --tide-type: #f2faff;
   --tide-heart: #ff9db4;
   --tide-toy: #6ce0e3;
@@ -121,17 +116,12 @@ html[data-lifeos-theme="light"] {
   --scrim: rgb(20 22 30 / .34);
   --shadow: 0 14px 38px rgb(30 34 46 / .16);
   --glow: 15%;
-  --tide-sky: #75d0ff;
-  --tide-haze: #bceaff;
-  --tide-sunrise: #ffebc6;
-  --tide-ridge: #98c1d3;
-  --tide-island: #5399ae;
-  --tide-pine: #256b7e;
-  --tide-shallows: #a2f5eb;
-  --tide-sea: #30c1d2;
-  --tide-deep: #086f9f;
-  --tide-kelp: #025a7b;
-  --tide-type: #112f52;
+  --tide-sky: #e2fffc;
+  --tide-shallows: #85e6eb;
+  --tide-sea: #209cc3;
+  --tide-deep: #043a69;
+  --tide-kelp: #032a50;
+  --tide-type: #062742;
   --tide-heart: #ab284c;
   --tide-toy: #006f7c;
   --good: oklch(.5 .12 155);
@@ -201,25 +191,22 @@ summary::-webkit-details-marker { display: none; }
 @keyframes lifeos-spin { to { transform: rotate(360deg); } }
 @keyframes lifeos-launch { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @keyframes orca-bob {
-  0%, 100% { transform: translate(-4px, 2px) rotate(-3deg); }
-  45% { transform: translate(3px, -5px) rotate(2deg); }
-  75% { transform: translate(5px, -1px) rotate(1deg); }
+  0%, 100% { transform: translate(-4px, 2px) rotate(-2deg); }
+  48% { transform: translate(5px, -5px) rotate(-6deg); }
 }
 @keyframes quest-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.18) rotate(-9deg); } 100% { transform: scale(1); } }
-@keyframes tide-blink { 0%, 42%, 47%, 94%, 100% { transform: scaleY(1); } 44%, 96% { transform: scaleY(.07); } }
-@keyframes tide-tail { from { transform: rotate(-10deg); } to { transform: rotate(16deg); } }
-@keyframes tide-flipper { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
-@keyframes tide-wave { from { transform: translate(-7px, 1px); } to { transform: translate(8px, -1px); } }
-@keyframes tide-wake { from { transform: scale(.82); opacity: .75; } to { transform: scale(1.2); opacity: 0; } }
-@keyframes tide-twinkle { from { opacity: .28; } to { opacity: .96; } }
-@keyframes tide-bubble { 0%, 100% { opacity: 0; } 40% { opacity: .8; } 0% { transform: translateY(24px); } 100% { transform: translateY(-25px); } }
+@keyframes tide-flipper { from { transform: rotate(-7deg); } to { transform: rotate(13deg) scaleY(.88); } }
+@keyframes tide-wave { from { transform: skewX(-4deg); opacity: .64; } to { transform: skewX(4deg); opacity: .94; } }
+@keyframes tide-shoal { from { transform: translate(-8px, 5px); } to { transform: translate(17px, -3px); } }
+@keyframes tide-twinkle { from { transform: scaleX(.98); opacity: .38; } to { transform: scaleX(1.06); opacity: .78; } }
+@keyframes tide-bubble { 0%, 100% { opacity: 0; } 40% { opacity: .85; } 0% { transform: translateY(20px); } 100% { transform: translateY(-23px); } }
 @keyframes orca-hoop {
   0%, 100% { transform: none; }
   15% { transform: translate(-37px, 14px) rotate(-12deg); }
-  35% { transform: translate(-26px, -32px) rotate(-28deg); }
-  50% { transform: translate(0, -45px) rotate(-6deg); }
-  68% { transform: translate(37px, -15px) rotate(25deg); }
-  79% { transform: translate(43px, 13px) rotate(12deg); }
+  35% { transform: translate(-26px, -24px) rotate(-19deg); }
+  50% { transform: translate(0, -33px) rotate(-6deg); }
+  68% { transform: translate(32px, -12px) rotate(18deg); }
+  79% { transform: translate(34px, 11px) rotate(8deg); }
 }
 @keyframes orca-spin {
   0% { transform: none; } 14% { transform: translateY(8px) rotate(12deg); }
@@ -229,28 +216,26 @@ summary::-webkit-details-marker { display: none; }
 }
 @keyframes orca-flip {
   0% { transform: none; } 12% { transform: translateY(8px) rotate(9deg); }
-  32% { transform: translateY(-19px) rotate(-69deg); }
-  49% { transform: translateY(-43px) rotate(-178deg); }
-  66% { transform: translateY(-22px) rotate(-283deg); }
+  32% { transform: translateY(-17px) rotate(-69deg) scale(.73); }
+  49% { transform: translateY(-22px) rotate(-178deg); }
+  66% { transform: translateY(-17px) rotate(-283deg) scale(.73); }
   78% { transform: translateY(9px) rotate(-353deg); }
   100% { transform: rotate(-360deg); }
 }
 @keyframes orca-lunge { 0%, 100% { transform: none; } 30% { transform: translate(-10px, 6px) rotate(4deg); } 61% { transform: translate(13px, -18px) rotate(-13deg); } 79% { transform: translate(8px, 6px) rotate(7deg); } }
 @keyframes orca-slap { 0%, 100% { transform: none; } 25% { transform: translateY(-6px) rotate(25deg); } 48% { transform: translateY(3px) rotate(-12deg); } 65% { transform: rotate(5deg); } }
-@keyframes orca-fish { 0% { transform: translate(172px, -68px) rotate(-55deg); } 35% { transform: translate(125px, -82px) rotate(-22deg); } 61% { opacity: 1; transform: translate(80px, -19px) rotate(-45deg); } 65%, 100% { opacity: 0; transform: translate(72px, -14px) scale(.2); } }
+@keyframes orca-fish { 0% { transform: translate(172px, -68px) rotate(-55deg); } 35% { transform: translate(125px, -82px) rotate(-22deg); } 61% { opacity: 1; transform: translate(119px, -41px) rotate(-45deg); } 65%, 100% { opacity: 0; transform: translate(109px, -37px) scale(.2); } }
 @keyframes orca-ring { 0%, 100% { opacity: 0; } 14%, 69% { opacity: 1; } 80% { opacity: 0; } }
 @keyframes orca-drops { 0%, 64% { opacity: 0; transform: translateY(17px) scale(.72); } 78% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-16px) scale(1.28); } }
 @keyframes tide-cuddle { 0%, 100% { transform: none; } 20%, 52% { transform: translateY(-9px) rotate(-8deg) scale(1.06); } 36%, 69% { transform: translateY(-2px) rotate(3deg); } }
 @keyframes tide-hearts { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 21% { opacity: 1; transform: translateY(-12px); } 66% { opacity: 1; transform: translateY(-33px) scale(1.12); } 100% { opacity: 0; transform: translateY(-60px); } }
-@keyframes tide-joy { 0%, 90% { opacity: 1; } 95%, 100% { opacity: 0; } }
-@keyframes tide-squint { 0%, 90% { opacity: 0; } 95%, 100% { opacity: 1; } }
 @keyframes tide-nudge { 0%, 100% { transform: none; } 31% { transform: translate(8px, 7px) rotate(4deg); } 46% { transform: translate(5px, -12px) rotate(-16deg); } 63% { transform: translateY(6px); } 77% { transform: translate(-7px, -13px) rotate(-12deg); } }
 @keyframes tide-volley {
   0% { transform: translate(182px, -27px) rotate(0); }
   18% { transform: translate(137px, -84px) rotate(-95deg); }
-  39% { transform: translate(77px, -20px) rotate(-230deg); }
-  56% { transform: translate(72px, -100px) rotate(-358deg); }
-  73% { transform: translate(64px, -38px) rotate(-495deg); }
+  39% { transform: translate(113px, -36px) rotate(-230deg); }
+  56% { transform: translate(80px, -100px) rotate(-358deg); }
+  73% { transform: translate(92px, -56px) rotate(-495deg); }
   86% { opacity: 1; transform: translate(124px, -72px) rotate(-645deg); }
   100% { opacity: 0; transform: translate(185px, 18px) rotate(-760deg); }
 }
@@ -824,21 +809,15 @@ html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; ins
 .orca-bar_meters > [data-full] b { color: var(--good); }
 
 .orca-scene { display: block; overflow: hidden; width: 100%; pointer-events: none; }
-.orca-scene[data-still] :is(.orca-body, .orca-tail, .orca-flipper, .tide-eye, .tide-current, .tide-cloud, .tide-glints, .tide-stars, .tide-bubbles, .tide-wake) { animation: none; }
-.tide-day { display: none; }
-html[data-lifeos-theme="light"] .tide-night { display: none; }
-html[data-lifeos-theme="light"] .tide-day { display: inline; }
-.tide-cloud, .tide-current { animation: tide-wave 5s ease-in-out alternate infinite; }
-.tide-glints, .tide-stars { animation: tide-twinkle 2s ease-in-out alternate infinite; }
-.tide-bubbles { animation: tide-bubble 4s linear infinite; }
-.tide-wake { transform-box: fill-box; transform-origin: center; animation: tide-wake 2.8s ease-out infinite; }
+.orca-scene[data-still] :is(.orca-body, .orca-flipper, .tide-current, .tide-shoal, .tide-glints, .tide-bubbles) { animation: none; }
+.tide-current { animation: tide-wave 8s ease-in-out alternate infinite; }
+.tide-glints { animation: tide-twinkle 4s ease-in-out alternate infinite; }
+.tide-bubbles { animation: tide-bubble 8s linear infinite; }
+.tide-shoal { animation: tide-shoal 9s ease-in-out alternate infinite; }
 .tide-guide { transform: translateX(var(--tide-x)); transition: transform var(--t-state) var(--ease); }
 .tide-heading { transform: scaleX(var(--tide-face)); transition: transform var(--t-state) var(--ease); }
-.orca-body { animation: orca-bob 4.2s ease-in-out infinite; }
-.orca-tail { transform-origin: -64px 6px; animation: tide-tail 1.2s ease-in-out alternate infinite; }
-.orca-flipper { transform-origin: 2px 22px; animation: tide-flipper 1.4s ease-in-out alternate infinite; }
-.tide-eye { transform-origin: 46px 0; animation: tide-blink 5.6s linear infinite; }
-.tide-grin { opacity: 0; }
+.orca-body { animation: orca-bob 3.6s ease-in-out infinite; }
+.orca-flipper { transform-origin: 54px 13px; animation: tide-flipper 1.8s ease-in-out alternate infinite; }
 .orca-scene[data-act="hoop"] .orca-swim { animation: orca-hoop var(--t-show) var(--tide-ease) both; }
 .orca-scene[data-act="spin"] .orca-swim { animation: orca-spin var(--t-show) var(--tide-ease) both; }
 .orca-scene[data-act="flip"] .orca-swim { animation: orca-flip var(--t-show) var(--tide-ease) both; }
@@ -846,8 +825,6 @@ html[data-lifeos-theme="light"] .tide-day { display: inline; }
 .orca-scene[data-act="splash"] .orca-swim { animation: orca-slap var(--t-show) var(--ease) both; }
 .orca-scene[data-act="ball"] .orca-swim { animation: tide-nudge var(--t-show) var(--tide-ease) both; }
 .orca-scene[data-act="pet"] .orca-swim { animation: tide-cuddle var(--t-show) var(--tide-ease) both; }
-.orca-scene[data-act="pet"] .tide-eye { animation: tide-squint var(--t-show) var(--ease); }
-.orca-scene[data-act="pet"] .tide-grin { animation: tide-joy var(--t-show) var(--ease); }
 .tide-love { animation: tide-hearts var(--t-show) var(--tide-ease) both; }
 .tide-ball { animation: tide-volley var(--t-show) var(--tide-ease) both; }
 .orca-hoop { animation: orca-ring var(--t-show) var(--ease) both; }
@@ -1737,10 +1714,10 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   :root { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-show: 1ms; }
   :root, :root * { --press: none; }
   .utd-campus-loading > span, .suite-skeleton > span, .upcoming-calendar-view_spin, .lifeos-launch-progress > i { animation: none; }
-  .orca-scene :is(.orca-body, .orca-tail, .orca-flipper, .tide-eye, .tide-current, .tide-cloud, .tide-glints, .tide-stars, .tide-bubbles, .tide-wake) { animation: none; }
+  .orca-scene :is(.orca-body, .orca-flipper, .tide-current, .tide-shoal, .tide-glints, .tide-bubbles) { animation: none; }
   .tide-hint > span { animation: none; }
   .orca-scene[data-act="pet"] .tide-love { animation: none; }
-  .orca-scene[data-act="ball"] .tide-ball { animation: none; transform: translate(75px, -30px); }
+  .orca-scene[data-act="ball"] .tide-ball { animation: none; transform: translate(112px, -37px); }
 }
 
 @media (prefers-reduced-transparency: reduce) {

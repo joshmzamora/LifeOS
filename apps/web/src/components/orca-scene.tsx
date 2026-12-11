@@ -25,8 +25,41 @@ export function setOceanMotion(enabled: boolean) {
   window.dispatchEvent(new Event(MOTION));
 }
 
-const glints = [[17,146],[76,122],[318,138],[112,183],[246,198],[293,161],[57,181]];
-const trees = [[3,119,1.4],[15,118,1],[22,119,1.2],[35,119,.75],[47,119,.54],[56,119,.4],[296,119,.5],[308,119,.85],[322,119,.6],[330,119,1.15],[344,119,1.4],[355,119,1.8]];
+// The tail stock bends continuously into the body. The tips of the horizontal
+// flukes lag the stroke so the whole tail flexes as it changes direction.
+const stroke = [
+  { lift: -18, tip: -3 },
+  { lift: -4, tip: -8 },
+  { lift: 10, tip: 5 },
+  { lift: -4, tip: 8 },
+  { lift: -18, tip: -3 },
+];
+
+function silhouette({ lift, tip }: typeof stroke[number]) {
+  // Keep the ventral marking on the rigid trunk. Its rear edge meets
+  // the moving stock at (-59, 16) through the entire swimming cycle.
+  const root = 6 + lift;
+  return `M128 -6
+    C126 -25 96 -34 57 -35 C14 -39 -24 -33 -59 -17
+    C-83 -6 -99 ${root - 4} -110 ${root - 5}
+    C-117 ${root - 12} -120 ${root - 14 + tip} -144 ${root - 14 + tip}
+    Q-134 ${root - 9 + tip} -127 ${root + tip} Q-121 ${root + 5} -126 ${root + 8 + tip}
+    Q-136 ${root + 18 + tip} -139 ${root + 34 + tip}
+    C-121 ${root + 26 + tip} -119 ${root + 13} -109 ${root + 8}
+    C-90 ${root + 6} -78 9 -59 16 C-34 25 -12 33 14 34 C60 35 104 20 122 6 Q130 0 128 -6Z`;
+}
+const outlines = stroke.map(silhouette).join(";");
+
+function subscribeMotionPolicy(listener: () => void) {
+  const policy = window.matchMedia("(prefers-reduced-motion: reduce)");
+  policy.addEventListener("change", listener);
+  return () => policy.removeEventListener("change", listener);
+}
+const allowsMotion = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Keep the tiny portrait uncluttered. Only the larger habitat gets a shoal.
+const shoal = [[17,170,.6],[45,177,.86],[69,172,.48],[29,186,.45],[77,190,.76],[57,197,.35],[101,182,.45]];
+const shafts = [[-109,18],[-91,8],[-71,32],[-46,5],[-19,11],[10,33],[32,7],[54,16],[76,5],[96,40]];
 
 /** A shared coordinate system keeps the calf, toys and wake aligned in both crops.
  * Each scene gets private paint servers, including when a modal covers the strip. */
@@ -34,102 +67,129 @@ export function OrcaScene({ act, scale = 1, size = "bar", replay = 0 }: {
   act: OrcaAct; scale?: number; size?: "bar" | "sheet"; replay?: number;
 }) {
   const id = useId().replace(/[^a-zA-Z0-9_-]/g, "");
-  const paint = (name: string) => `url(#tide-${id}-${name})`;
+  const key = (name: string) => `tide-${id}-${name}`;
+  const href = (name: string) => `#${key(name)}`;
+  const paint = (name: string) => `url(${href(name)})`;
   const motion = useOceanMotion();
+  const allowsAmbientMotion = useSyncExternalStore(subscribeMotionPolicy, allowsMotion, () => false);
+  const animated = allowsAmbientMotion && motion;
   const small = size === "bar";
-  const bodyScale = .48 + scale * .52;
+  const bodyScale = .54 + scale * .46;
   return (
     <svg className="orca-scene" data-still={!motion || undefined} data-size={size} data-act={act ?? "idle"}
-      viewBox={small ? "77 49 206 148" : "0 0 360 220"} preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      viewBox={small ? "25 30 310 186" : "0 0 360 220"} preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
       <defs>
-        <linearGradient id={`tide-${id}-sky`} x2="0" y2="1">
-          <stop stopColor="var(--tide-sky)" /><stop offset=".62" stopColor="var(--tide-haze)" /><stop offset="1" stopColor="var(--tide-sunrise)" />
-        </linearGradient>
-        <linearGradient id={`tide-${id}-sea`} x2=".1" y2="1">
-          <stop stopColor="var(--tide-shallows)" /><stop offset=".5" stopColor="var(--tide-sea)" /><stop offset="1" stopColor="var(--tide-deep)" />
-        </linearGradient>
-        <linearGradient id={`tide-${id}-back`} x2=".24" y2="1">
-          <stop stopColor="#4773a4" /><stop offset=".43" stopColor="#142c52" /><stop offset="1" stopColor="#07162f" />
-        </linearGradient>
-        <linearGradient id={`tide-${id}-pearl`} x2=".05" y2="1">
-          <stop stopColor="#fff" /><stop offset=".58" stopColor="#eafaff" /><stop offset="1" stopColor="#96d3ec" />
-        </linearGradient>
-        <radialGradient id={`tide-${id}-glow`}>
-          <stop stopColor="#fff9c7" stopOpacity=".72" /><stop offset="1" stopColor="#ffe6af" stopOpacity="0" />
+        <radialGradient id={key("sea")} gradientUnits="userSpaceOnUse" cx="208" cy="-8" r="370" gradientTransform="scale(1 .72)">
+          <stop stopColor="var(--tide-sky)" />
+          <stop offset=".27" stopColor="var(--tide-shallows)" />
+          <stop offset=".61" stopColor="var(--tide-sea)" />
+          <stop offset="1" stopColor="var(--tide-deep)" />
         </radialGradient>
-        <radialGradient id={`tide-${id}-ball`} cx=".35" cy=".24" r=".74">
+        <linearGradient id={key("sunbeam")} x2="0" y2="1">
+          <stop stopColor="#f0ffff" stopOpacity=".38" />
+          <stop offset="1" stopColor="#aaffff" stopOpacity="0" />
+        </linearGradient>
+        <mask id={key("falloff")}>
+          <path fill={paint("sunbeam")} d="M-20 0H380V210H-20Z"/>
+        </mask>
+        <linearGradient id={key("shaft")}>
+          <stop stopColor="#deffff" stopOpacity="0" /><stop offset=".23" stopColor="#e2ffff" stopOpacity=".81"/>
+          <stop offset=".38" stopColor="#dfffff" stopOpacity=".52"/><stop offset="1" stopColor="#ccffff" stopOpacity="0"/>
+        </linearGradient>
+        <radialGradient id={key("glow")}>
+          <stop stopColor="#eefeff" stopOpacity=".78" /><stop offset="1" stopColor="#ceffff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={key("back")} x2="0" y2="1">
+          <stop stopColor="#749fb7" /><stop offset=".07" stopColor="#365875" />
+          <stop offset=".18" stopColor="#142c43" /><stop offset=".4" stopColor="#071320" />
+          <stop offset=".67" stopColor="#020911" /><stop offset=".93" stopColor="#102638" />
+          <stop offset="1" stopColor="#286088" />
+        </linearGradient>
+        <linearGradient id={key("fin")} x1="0" y1=".2" x2=".86" y2=".75">
+          <stop stopColor="#477694"/><stop offset=".28" stopColor="#112c42"/>
+          <stop offset=".72" stopColor="#030c17"/><stop offset="1" stopColor="#102438"/>
+        </linearGradient>
+        <linearGradient id={key("pearl")} x2=".15" y2="1">
+          <stop stopColor="#fff" /><stop offset=".43" stopColor="#def6ff" />
+          <stop offset=".76" stopColor="#96c8dd" /><stop offset="1" stopColor="#4789ad" />
+        </linearGradient>
+        <radialGradient id={key("saddle")} cx=".48" cy=".2" r=".85">
+          <stop stopColor="#9dbac8" /><stop offset=".55" stopColor="#55748d" /><stop offset="1" stopColor="#23435b"/>
+        </radialGradient>
+        <radialGradient id={key("shine")} cx=".4" cy=".1" r=".9">
+          <stop stopColor="#fff"/><stop offset="1" stopColor="#c2eaff"/>
+        </radialGradient>
+        <radialGradient id={key("ball")} cx=".35" cy=".24" r=".74">
           <stop stopColor="#fff" stopOpacity=".65" /><stop offset=".54" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#482865" stopOpacity=".35" />
         </radialGradient>
+        <path id={key("outline")} d={silhouette(stroke[0])}>
+          {animated && <animate attributeName="d" dur="3.6s" values={outlines} repeatCount="indefinite"
+            calcMode="spline" keySplines="0.36 0 0.67 0.48;0.33 0.52 0.64 1;0.36 0 0.67 0.48;0.33 0.52 0.64 1" />}
+        </path>
+        <clipPath id={key("skin")}><use href={href("outline")} /></clipPath>
       </defs>
-      <path fill={paint("sky")} d="M-60 -40H420V124H-60Z" />
-      <g className="tide-day">
-        <circle cx="270" cy="84" r="68" fill={paint("glow")} /><circle cx="270" cy="84" r="21" fill="#fff8c8" />
-        <g className="tide-cloud" fill="#fff" opacity=".65">
-          <path d="M-12 74Q-6 61 13 64Q25 44 49 62Q68 61 75 74Z M76 81Q85 74 96 81Z M188 43Q191 33 205 34Q220 18 235 36Q250 34 256 43Z"/>
-        </g>
-        <path d="M120 65q6 -3 11 4q4 -8 11 -6m-36 14q4 -2 7 2q2 -5 7 -4" stroke="var(--tide-island)" strokeWidth="1.7" strokeLinecap="round" fill="none"/>
-      </g>
-      <g className="tide-night">
-        <path fill="#fff3c1" d="M273 56a21 21 0 1 0 21 27a21 21 0 0 1 -21 -27Z" />
-        <g fill="#e2fcff" className="tide-stars">
-          {[[21,62],[50,83],[82,70],[127,56],[155,18],[231,49],[310,68],[192,34],[214,18],[255,32],[110,77]].map(([x,y], i) =>
-            <path key={i} transform={`translate(${x} ${y}) scale(${i%3 ? .45 : 1})`} d="M0 -5Q0 0 4 0Q0 0 0 5Q0 0 -4 0Q0 0 0 -5" />)}
+      <path fill={paint("sea")} d="M-20 -90H380V360H-20Z" />
+      <g mask={paint("falloff")}>
+        <g className="tide-current" fill={paint("shaft")}>
+          {shafts.map(([x, width]) => <path key={x} transform={`translate(${213+x} 0) skewX(${x*.28})`} d={`M0 0h${width*1.55}l6 211h${-width*1.55-6}Z`} />)}
         </g>
       </g>
-      <path fill="var(--tide-ridge)" d="M-20 110L14 88L38 92L72 72L114 96L164 88L193 102L238 94L264 108L311 81L370 107V126H-20Z" />
-      <path fill="var(--tide-island)" opacity=".72" d="M-20 83Q24 90 62 101T149 119H210Q240 103 280 107Q310 86 380 87V130H-20Z"/>
-      <g fill="var(--tide-pine)">
-        {trees.map(([x,y,s]) => <path key={x} transform={`translate(${x} ${y}) scale(${s})`} d="M0 -28L-6 -15H-3L-9 -8H-5L-12 1H12L5 -8H9L3 -15H6Z"/>)}
-        <path d="M-20 98Q68 117 87 121H-20ZM268 121Q342 109 380 99V121Z"/>
+      <ellipse cx="212" cy="-6" rx="114" ry="54" fill={paint("glow")} opacity=".64" />
+      <g className="tide-glints" fill="#ecffff">
+        <path opacity=".54" d="M-15 2Q39 -2 101 6L164 4Q185 8 220 2T388 1V-8H-15ZM120 9L199 8L181 12L156 10L144 13ZM183 18Q215 12 235 17L280 11L250 19L217 18L201 21Z"/>
+        <path opacity=".36" d="M60 0L113 8L77 6L96 11ZM164 22L187 20L179 23L145 25ZM229 10L269 5L256 10ZM275 18L315 13L303 18L289 17L261 22ZM197 29L212 25L240 23L225 26ZM101 14L134 16L150 20L122 17ZM-10 19L25 15L56 21L23 18Z"/>
       </g>
-      <path fill={paint("sea")} d="M-60 119H420V280H-60Z"/>
-      <g className="tide-current" fill="none" stroke="#fff" strokeLinecap="round">
-        <path opacity=".45" strokeWidth="2" d="M-5 126h47m7 0h10m22 7h34m107 -10h68m13 0h20m-68 6h28m-17 4h8m32 9h79M12 157h23m13 1h8m214 17h26m12 -1h9m-238 18h33m29 8h14"/>
-        <path opacity=".16" strokeWidth="7" d="M-40 138q35 -8 67 0t75 0M316 155q40 9 79 -1M-22 185q52 -8 83 0t69 0M179 215q75 -24 138 -12t95 -8"/>
-      </g>
-      <g className="tide-glints" fill="#f7ffff">
-        {glints.map(([x,y],i) => <path key={i} transform={`translate(${x} ${y}) scale(${i%2 ? .65 : 1})`} d="M0 -6Q1 -1 5 0Q1 1 0 6Q-1 1 -5 0Q-1 -1 0 -6Z"/>)}
-      </g>
-      {!small && <g opacity=".75">
-        <path fill="var(--tide-kelp)" d="M-15 220V158Q7 167 12 204Q15 169 37 162Q36 186 25 200Q41 176 58 182Q41 198 35 215Q56 200 71 211L57 230H-15ZM360 220V157Q340 164 343 207Q331 166 311 180Q328 197 325 213Q304 193 285 206L311 229Z"/>
-        <g className="tide-bubbles" stroke="#d2ffff" strokeWidth="1.5" fill="#b4f5ff" fillOpacity=".22">
-          <circle cx="51" cy="164" r="4"/><circle cx="61" cy="150" r="2"/><circle cx="299" cy="195" r="6"/><circle cx="288" cy="184" r="2.6"/>
+      {!small && <>
+        <path fill="var(--tide-kelp)" opacity=".24" d="M0 137Q27 141 40 166L86 186Q130 184 164 224H0ZM360 138Q323 157 306 184L268 188L216 224H360Z" />
+        <path fill="var(--tide-kelp)" opacity=".64" d="M0 172L34 187L43 201L80 205L124 225H0ZM360 175L338 181L313 202L280 203L247 223H360Z"/>
+        <g className="tide-shoal" fill="var(--tide-kelp)" opacity=".58">
+          {shoal.map(([x,y,s]) => <path key={x} transform={`translate(${x} ${y}) scale(${s}) rotate(-7)`} d="M9 0Q2 -5 -6 -1L-10 -4L-9 0L-10 4L-6 1Q2 4 9 0Z" />)}
         </g>
-      </g>}
-      <g transform="translate(180 128)">
+        <g fill="#dafaff" className="tide-bubbles">
+          {Array.from({ length: 36 }, (_, i) => <circle key={i} cx={(i*139)%357} cy={44+(i*i*73)%171} r={.4+(i%4)*.23} opacity={.18+(i%6)*.07} />)}
+          <g stroke="#dcffff" strokeWidth=".8" fillOpacity=".14" strokeOpacity=".58">
+            <circle cx="313" cy="143" r="2.8"/><circle cx="306" cy="152" r="1.45"/><circle cx="316" cy="129" r="1.3"/>
+            <circle cx="64" cy="90" r="2"/><circle cx="60" cy="81" r="1.15"/>
+          </g>
+        </g>
+      </>}
+      <g transform="translate(184 132)">
         <g className="tide-guide">
-          <ellipse cy="42" rx="85" ry="8" fill="#003561" opacity=".25"/>
-          <ellipse className="tide-wake" cy="39" rx="94" ry="9" stroke="#ceffff" strokeWidth="2" fill="none"/>
           <g className="tide-heading">
             <g key={replay}>
               {act === "hoop" && <ellipse className="orca-hoop" cx="0" cy="-26" rx="15" ry="54" fill="none" stroke="#ff8734" strokeWidth="6"/>}
               <g className="orca-swim">
                 <g transform={`scale(${bodyScale})`}>
                   <g className="orca-body">
-                    <g className="orca-tail">
-                      <path fill={paint("back")} stroke="#11294a" strokeWidth="1.6" d="M-55 15Q-74 13 -80 -3Q-96 -1 -105 -17Q-88 -21 -78 -13Q-75 -31 -57 -34Q-53 -15 -70 -6Q-59 4 -48 1Z"/>
-                      <path d="M-103 -16Q-89 -19 -79 -11M-74 -14Q-69 -27 -59 -32" stroke="#8bdcf6" opacity=".65" strokeWidth="2" fill="none"/>
+                    {/* Far pectoral fin and swept dorsal, behind the trunk. */}
+                    <path fill={paint("fin")} d="M35 19C52 27 64 50 85 39Q92 33 80 27L60 14Z" />
+                    <path fill={paint("fin")} d="M-35 -24C-11 -36 -13 -61 -21 -80Q-23 -87 -16 -84C-2 -78 11 -52 18 -42Q22 -36 32 -34Z" />
+                    <path fill="none" stroke="#9adaf1" strokeWidth="1.2" opacity=".65" d="M-21 -80Q-23 -87 -16 -84C-2 -78 11 -52 18 -42Q22 -36 32 -34" />
+
+                    <use href={href("outline")} fill={paint("back")} />
+                    <g clipPath={paint("skin")}>
+                      {/* The gray saddle wraps behind the dorsal. */}
+                      <path fill={paint("saddle")} d="M-62 -17Q-40 -26 -21 -32Q-12 -32 -6 -26Q-27 -29 -39 -16Q-55 -5 -62 -17Z" />
+                      <path fill={paint("pearl")} d="M-59 16C-53 8 -56 -1 -44 -2Q-29 -3 -13 6C-27 3 -35 8 -29 13C-4 29 43 23 68 12Q81 8 84 4C94 7 110 5 131 -4L132 41H-55Z" />
+                      <path fill="#041322" d="M86 4Q105 7 131 -5L130 -2Q105 9 86 4Z"/>
+                      <path fill={paint("shine")} d="M49 -11C56 -20 68 -23 78 -20Q86 -17 82 -12C75 -7 61 -6 51 -8Q46 -8 49 -11Z"/>
+                      <path fill="#79b6d8" opacity=".15" d="M-8 -29Q13 -34 44 -32C63 -29 81 -33 106 -22Q76 -26 58 -22T10 -18Q2 -19 -8 -29Z"/>
+                      <path fill="#88bada" opacity=".26" d="M-51 -21C-2 -44 95 -46 119 -20Q90 -30 50 -29C15 -31 -16 -30 -51 -21Z" />
+                      <path fill="none" stroke="#beefff" opacity=".8" strokeWidth="2.2" d="M-68 -13Q-41 -25 -25 -27M9 -34Q31 -37 57 -35C96 -34 126 -25 128 -6" />
+                      <path fill="#c4eaff" opacity=".43" d="M7 -33Q21 -38 50 -34L29 -33L19 -30L23 -33ZM57 -32C82 -33 111 -25 119 -16L106 -22Q103 -25 89 -26L95 -25L77 -28L60 -27L72 -30Z"/>
+                      <path fill="none" stroke="#9aeaff" strokeWidth="1.4" opacity=".58" d="M128 -7Q130 -2 122 6C104 20 60 35 14 34" />
                     </g>
-                    <path fill={paint("back")} stroke="#11294a" strokeWidth="2" d="M-29 -22Q-23 -54 -2 -59Q3 -59 1 -54Q-4 -42 11 -32Z"/>
-                    <path fill="#122544" d="M41 18Q70 21 75 37Q61 44 40 32Z" />
-                    <path fill={paint("back")} stroke="#091c3a" strokeWidth="2" d="M-70 1C-51 -5 -37 -35 9 -39C53 -44 85 -23 84 4C84 32 48 47 6 43C-32 40 -54 24 -70 14Q-77 9 -70 1Z" />
-                    <path fill={paint("pearl")} d="M-67 12Q-48 24 -32 12Q-21 6 -8 14Q-17 14 -19 21Q-12 30 6 24C28 16 28 29 46 22Q73 14 84 3C82 29 53 46 9 42Q-29 40 -67 12Z"/>
-                    <path d="M-47 -11Q-23 -35 12 -36Q53 -39 72 -19" stroke="#85caff" strokeWidth="3" fill="none" opacity=".43" strokeLinecap="round"/>
-                    <path fill={paint("pearl")} d="M-6 1C-12 -8 10 -29 25 -25C35 -21 27 -7 16 -1Q0 9 -6 1Z" />
-                    <path fill="#7293bc" opacity=".55" d="M-46 -11Q-36 -22 -23 -23Q-32 -17 -29 -10Q-43 -4 -46 -11Z"/>
+                    <g opacity=".24" fill="none" stroke="#95d8ff" strokeWidth=".65" strokeLinecap="round">
+                      <path d="M2 -30Q16 -29 23 -31T47 -29Q55 -27 66 -28T92 -25M23 -31Q24 -24 36 -24L51 -22Q56 -25 62 -28M36 -24Q36 -20 41 -17M73 -27Q84 -25 87 -18Q96 -19 106 -16M87 -18L88 -14" />
+                      <path d="M-15 -74Q-11 -65 -6 -65Q-5 -59 0 -56M-10 -54Q-8 -58 -4 -59" />
+                    </g>
+                    <ellipse cx="88" cy="-2.4" rx="2.9" ry="1.85" fill="#01060a" stroke="#283e51" strokeWidth=".62"/>
+                    <circle cx="89" cy="-3.2" r=".65" fill="#d0f9ff"/>
                     <g className="orca-flipper">
-                      <path fill={paint("back")} stroke="#0d2440" strokeWidth="1.5" d="M13 21C12 35 -7 52 -23 46Q-30 40 -11 19Q3 12 13 21Z" />
-                      <path d="M-21 44Q-28 40 -10 21" stroke="#72b9ee" strokeWidth="1.8" fill="none" opacity=".7" />
+                      <path fill={paint("fin")} d="M53 9C43 14 46 23 15 41C-4 52 5 64 25 62C42 60 60 34 59 17Q58 10 53 9Z"/>
+                      <path fill="#051322" d="M55 15C48 44 22 58 7 58Q13 65 26 62C46 59 61 29 55 15Z"/>
+                      <path fill="#5894ad" opacity=".68" d="M48 15C43 27 24 39 15 42Q0 51 7 58Q6 51 22 43Q44 31 48 15Z"/>
                     </g>
-                    <ellipse cx="41" cy="13" rx="8" ry="3.7" fill="#fa99a8" opacity=".88"/>
-                    <g className="tide-eye">
-                      <ellipse cx="46" cy="0" rx="9.2" ry="10.1" fill="#08152e" stroke="#6892b9" strokeWidth="1.5" />
-                      <path fill="#348db8" d="M40 4Q46 10 52 3Q49 13 40 4Z" />
-                      <circle cx="49" cy="-4" r="3.7" fill="#fff" /><circle cx="43" cy="2" r="1.6" fill="#fff" />
-                    </g>
-                    <path className="tide-grin" d="M37 3Q45 -7 55 2" stroke="#d8f7ff" strokeWidth="3.6" fill="none" strokeLinecap="round"/>
-                    <path d="M57 15Q66 22 79 9Q69 30 57 15" fill="#061731" stroke="#061731" strokeWidth="2" strokeLinejoin="round"/>
-                    <path d="M62 19Q66 17 72 18Q66 22 62 19" fill="#ff9fa5"/>
                   </g>
                 </g>
               </g>
@@ -142,7 +202,7 @@ export function OrcaScene({ act, scale = 1, size = "bar", replay = 0 }: {
                 <circle r="17" fill="#fff8d5"/><path fill="#ff5b55" d="M0 -17A17 17 0 0 1 17 0Q2 -6 0 -17M0 17A17 17 0 0 1 -17 0Q-2 6 0 17"/><path fill="#ffa52f" d="M0 -17Q2 -6 17 0Q6 2 0 17Q-2 6 -17 0Q-6 -2 0 -17"/><circle r="17" fill={paint("ball")}/><circle r="4" fill="#fff"/>
               </g>}
               {act === "pet" && <g className="tide-love">
-                {[[4,-45,1],[46,-31,.68],[-28,-24,.5]].map(([x,y,s]) => <path key={x} transform={`translate(${x} ${y}) scale(${s})`} d="M0 9C-26 -8 -7 -19 0 -9C8 -20 25 -7 0 9" fill="#ff567d" stroke="#ffe6ed" strokeWidth="2"/>)}
+                {[[55,-43,.8],[82,-36,.62],[30,-39,.45]].map(([x,y,s]) => <path key={x} transform={`translate(${x} ${y}) scale(${s})`} d="M0 9C-26 -8 -7 -19 0 -9C8 -20 25 -7 0 9" fill="#ff567d" stroke="#ffe6ed" strokeWidth="2"/>)}
               </g>}
               {act && <g className="orca-splash" fill="#d4ffff">
                 <path d="M-65 38q-35 -5 -36 -23q12 0 25 12q-9 -16 -2 -20q10 6 13 31M51 38q28 -7 36 -23q-14 0 -23 10q5 -14 -2 -18q-8 8 -11 31"/>
