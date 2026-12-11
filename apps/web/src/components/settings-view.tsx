@@ -7,7 +7,7 @@ import { isTouchFeedbackEnabled, playHaptic, serverTouchFeedbackEnabled, setTouc
 import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
-import { useOptionalSections } from "@/lib/preferences/use-optional-sections";
+import { OrcaScene, setOceanMotion, useOceanMotion } from "./orca-scene";
 import { AppearancePreference } from "./appearance-preference";
 import { DeviceLinkSettings } from "./device-link-settings";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
@@ -27,10 +27,9 @@ interface SettingsViewProps {
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const SECTION_LINKS = [
-  { id: "todo-settings", label: "To Do", detail: "Track visibility" },
-  { id: "appearance-settings", label: "Appearance", detail: "Light + dark" },
+  { id: "appearance-settings", label: "Appearance", detail: "Theme" },
   { id: "routine-settings", label: "Routines", detail: "" },
-  { id: "calendar-settings", label: "Calendar", detail: "Planning + feeds" },
+  { id: "calendar-settings", label: "Calendar", detail: "Time & feeds" },
 ] as const;
 type SettingsSectionId = typeof SECTION_LINKS[number]["id"];
 
@@ -90,7 +89,7 @@ export function SettingsView({
   onSetRoutineActive,
   onDeleteRoutine,
 }: SettingsViewProps) {
-  const { sections, update: updateSections } = useOptionalSections();
+  const motion = useOceanMotion();
   const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
   const sectionNavRef = useRef<HTMLElement>(null);
   const currentSection = useCurrentSettingsSection(sectionNavRef);
@@ -118,10 +117,28 @@ export function SettingsView({
           ))}
         </nav>
 
-        <section id="todo-settings" className="settings-section optional-sections" aria-labelledby="optional-sections-title">
-          <h2 id="optional-sections-title">To Do sections</h2>
-          <p>Choose whether Track appears in the To Do task-list menu.</p>
-          <label><span>Track in To Do</span><input type="checkbox" role="switch" checked={sections.track} onChange={event => updateSections("track", event.target.checked)} /></label>
+        <section className="settings-section settings-look" aria-labelledby="appearance-settings">
+          <h2 id="appearance-settings">Appearance</h2>
+          <p className={preferenceStyles.preferenceNote}>
+            Choose a theme for this profile.
+          </p>
+          <AppearancePreference />
+          <div className={preferenceStyles.preferenceList}>
+            <label className={preferenceStyles.preferenceRow}>
+              <span className="settings-motion"><OrcaScene act={null} />Ocean motion</span>
+              <input type="checkbox" role="switch" checked={motion} onChange={event => setOceanMotion(event.currentTarget.checked)} />
+            </label>
+            <div className={layoutStyles.subsectionDivider} />
+            <label className={preferenceStyles.preferenceRow}>
+              <span>Touch feedback</span>
+              <input type="checkbox" role="switch" checked={touchFeedback} onChange={event => {
+                const enabled = event.currentTarget.checked;
+                setTouchFeedbackEnabled(enabled);
+                if (enabled) playHaptic("selection");
+              }} />
+            </label>
+          </div>
+          <p className={preferenceStyles.preferenceNote}>Saved on this device. Ocean motion animates the orca between tricks and respects Reduce Motion. Haptics depend on device support.</p>
         </section>
 
         <div className={layoutStyles.settingsGrid}>
@@ -183,24 +200,7 @@ export function SettingsView({
           )}
           </section>
 
-          <section className={`settings-section ${layoutStyles.calendarSection}`} aria-label="Appearance and calendar settings">
-          <h2 id="appearance-settings">Appearance</h2>
-          <p className={preferenceStyles.preferenceNote}>
-            Auto follows Dallas sunrise and sunset. You can also choose light, dark, or your device theme.
-          </p>
-          <AppearancePreference />
-          <div className={preferenceStyles.preferenceList}>
-            <label className={preferenceStyles.preferenceRow}>
-              <span>Touch feedback</span>
-              <input type="checkbox" role="switch" checked={touchFeedback} onChange={event => {
-                const enabled = event.currentTarget.checked;
-                setTouchFeedbackEnabled(enabled);
-                if (enabled) playHaptic("selection");
-              }} />
-            </label>
-          </div>
-          <p className={preferenceStyles.preferenceNote}>Subtle haptics on compatible touch devices. On iPhone, the web app may only provide visual press feedback. Saved on this device.</p>
-          <div className={layoutStyles.subsectionDivider} />
+          <section className={`settings-section ${layoutStyles.calendarSection}`} aria-labelledby="calendar-settings">
           <h2 id="calendar-settings">Calendar</h2>
           <div className={preferenceStyles.preferenceList}>
             <label className={preferenceStyles.preferenceRow}>
@@ -249,8 +249,8 @@ export function SettingsView({
           <p className={preferenceStyles.preferenceNote}>
             These preferences sync with this workspace and immediately affect calendar and day planning.
           </p>
-          <DeviceLinkSettings />
           <CalendarFeedSettings />
+          <DeviceLinkSettings />
           </section>
         </div>
       </div>

@@ -60,6 +60,25 @@ export function eventIsInCalendar(candidate: UtdEventCandidate, calendarEvents: 
   ));
 }
 
+// Require a concrete activity or student-facing host. Calendars often append
+// campus-wide boilerplate, so only use the beginning of a description for perks.
+export function studentEventReason(event: UtdEventCandidate): string | null {
+  const title = event.title;
+  const intro = event.description?.slice(0, 320) ?? "";
+  if (event.priority === "skip" || event.sourceIds.includes("academic-calendar")) return null;
+  if (/\b(cancell?ed|deadline|dissertation|thesis defense|faculty senate|staff council|prospective students?|admissions?|registration dates?|payroll|closed for|university closure)\b/i.test(title)) return null;
+  if (/\b(?:(?:faculty|staff|employees?|alumni|graduate students?)(?: and staff)?[ -]only|only open to (?:faculty|staff|employees?|graduate students?)|for faculty and staff|invite[ -]only|invitation only)\b/i.test(title + " " + intro)) return null;
+
+  if (/\b(free (food|pizza|snacks?|lunch|dinner|coffee|tacos?|swag|shirts?)|giveaways?|pizza party|sock day)\b/i.test(title + " " + intro)) return "Food & giveaways";
+  if (/\b(career|internships?|recruiting|employer|job fair|mock interview|r[eé]sum[eé]s?|networking|handshake)\b/i.test(title)) return "Career prep";
+  if (/\b(hackathons?|makeathons?|workshops?|maker ?space|design challenge|pitch competition|undergraduate research|robotics|project showcase)\b/i.test(title)) return "Build & learn";
+  if (/\b(mixers?|socials?|meetups?|game night|movie night|karaoke|trivia|concerts?|festivals?|comet con|cometville|canvas (?:&|and) clay|suaab|weeks? of welcome|homecoming|stress ?busters|open mic|block party|volunteering)\b/i.test(title)) return "Campus life";
+  if (/\b(intramurals?|pickup|tournament|climbing|yoga|basketball|volleyball|soccer|group fitness|pickleball)\b/i.test(title) || event.sourceIds.includes("urec-events")) return "Sports & rec";
+  if (/\b(clubs?|student orgs?|student organizations?|org fair|general body meeting)\b/i.test(title)
+    || event.sourceIds.some(id => id === "utd-clubs" || id === "student-organizations")) return "Meet a club";
+  return null;
+}
+
 export function upcomingFilterMatches(event: UtdEventCandidate, filter: UpcomingFilterId): boolean {
   if (filter === "all") return event.priority !== "skip";
   if (filter === "top") return event.priority === "must_attend" || event.priority === "high_value";

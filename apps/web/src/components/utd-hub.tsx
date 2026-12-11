@@ -21,9 +21,14 @@ function isUtdTab(value: string): value is UtdTab {
   return UTD_TABS.some((tab) => tab === value);
 }
 
+function requestedTab(): UtdTab {
+  const hash = typeof window === "undefined" ? "" : window.location.hash.slice(1);
+  return isUtdTab(hash) ? hash : "dining";
+}
+
 /** Gym and Dining are tabs; Campus hours opens from Profiles and has a Back button. */
 export function UtdHub({ onBack }: { onBack?: () => void }) {
-  const [activeTab, setActiveTab] = useState<UtdTab>("dining");
+  const [activeTab, setActiveTab] = useState<UtdTab>(requestedTab);
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollByTab = useRef<Record<UtdTab, number>>({
     gym: 0,
@@ -45,9 +50,7 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
     } catch {}
 
     const restore = () => {
-      const hash = location.hash.slice(1);
-      const requested = isUtdTab(hash) ? hash : "dining";
-      const nextTab = requested;
+      const nextTab = requestedTab();
       setActiveTab(nextTab);
       setVisited((current) => current.has(nextTab) ? current : new Set([...current, nextTab]));
     };

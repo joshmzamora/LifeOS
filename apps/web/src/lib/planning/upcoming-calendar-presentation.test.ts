@@ -6,6 +6,7 @@ import { buildUpcomingWeekModel } from "./upcoming-calendar-data";
 import {
   eventIsInCalendar,
   isOngoingUpcomingEvent,
+  studentEventReason,
   upcomingEventDay,
   upcomingEventStatus,
   upcomingFilterMatches,
@@ -28,6 +29,17 @@ function candidate(overrides: Partial<UtdEventCandidate> = {}): UtdEventCandidat
 }
 
 describe("Upcoming calendar presentation", () => {
+  it("finds student activities without relying on priority or the word student", () => {
+    for (const title of ["Career Fair Prep Day", "Board Game Night", "Stressbusters", "Cometville", "Canvas & Clay", "Robotics Club Demo", "Temoc Sock Day"]) {
+      expect(studentEventReason(candidate({ title, priority: "optional" }))).toBeTruthy();
+    }
+    expect(studentEventReason(candidate({ title: "Comet Corner", description: "Join us for free pizza!" }))).toBe("Food & giveaways");
+    for (const title of ["Staff only workshop", "Faculty Senate Mixer", "Internship deadline", "Dissertation Defense", "Student Records", "Canceled Club Meetup"]) {
+      expect(studentEventReason(candidate({ title }))).toBeNull();
+    }
+    expect(studentEventReason(candidate({ priority: "skip" }))).toBeNull();
+  });
+
   it("matches discovery filters from both source ids and event text", () => {
     expect(upcomingFilterMatches(candidate(), "engineering")).toBe(true);
     expect(upcomingFilterMatches(candidate({

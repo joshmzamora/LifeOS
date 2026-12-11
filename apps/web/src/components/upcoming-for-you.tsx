@@ -1,9 +1,10 @@
 "use client";
 
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import { Clock3, MapPin } from "lucide-react";
+import { Clock3, GraduationCap, MapPin } from "lucide-react";
 import { useState } from "react";
 import {
+  studentEventReason,
   upcomingCategoryLabel as categoryLabel,
   upcomingEventDay as eventDay,
   upcomingEventStatus as eventStatus,
@@ -16,6 +17,8 @@ import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-
 
 interface UpcomingForYouProps extends UpcomingModeSharedProps {
   recommendations: UtdEventCandidate[];
+  studentsOnly: boolean;
+  onToggleStudents(): void;
   nextEvents: UtdEventCandidate[];
   nextTimedId?: string;
   ongoing: UtdEventCandidate[];
@@ -28,6 +31,8 @@ interface UpcomingForYouProps extends UpcomingModeSharedProps {
 
 export function UpcomingForYou({
   recommendations,
+  studentsOnly,
+  onToggleStudents,
   nextEvents,
   nextTimedId,
   ongoing,
@@ -59,6 +64,9 @@ export function UpcomingForYou({
       <section className={styles.recommendationSection}>
         <div className={styles.sectionHeading}>
           <div><h2>Recommended</h2></div>
+          <button className="student-picks" type="button" aria-pressed={studentsOnly} onClick={onToggleStudents}>
+            <GraduationCap size={16} aria-hidden /> Student picks
+          </button>
         </div>
         {recommendations.length === 0 ? (
           <div className={styles.sectionEmpty}>No strongly matched events are showing under these filters.</div>
@@ -74,7 +82,7 @@ export function UpcomingForYou({
                   </time>
                   <div className="upcoming-event-heading">
                     <div className={styles.cardTopline}>
-                      <span>{event.externalId === nextTimedId ? "Next up" : new Date(event.start).toLocaleDateString(undefined, { weekday: "long" })}</span>
+                      <span>{studentsOnly ? studentEventReason(event) : event.externalId === nextTimedId ? "Next up" : new Date(event.start).toLocaleDateString(undefined, { weekday: "long" })}</span>
                       {status && <small data-state={status.state}>{status.label}</small>}
                     </div>
                     <strong>{event.title}</strong>

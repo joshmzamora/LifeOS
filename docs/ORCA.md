@@ -39,7 +39,7 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 
 ## Styling
 
-Orca colors are tokens (`--orca-ink`, `--orca-belly`, `--orca-saddle`, `--orca-sea`, `--orca-sky`, `--orca-fish`, `--orca-spray`); the water and hoop follow the tab accent. A trick lasts `--t-show`. The idle bob stops under reduced motion and `--t-show` collapses with the other durations. The hoop is drawn twice, its far side behind the orca and its near side in front, so the jump goes through it. CSS transforms replace SVG `transform` attributes, so animated groups never carry one; position them with an outer group.
+The illustrated bay uses theme-specific `--tide-*` colors. Day and night follow the app theme. Dragging moves the calf and changes its heading. Tapping, tossing the ball and replaying learned tricks only affect local animation state. Ambient motion respects Reduce Motion and the device’s Ocean motion setting. Reduce Motion also shortens tricks. The Gym and Chores quest panels reuse the same weekly reward IDs as the sheet.
 
 ## Changing it
 

@@ -5,14 +5,14 @@
  * goals, who helped, quests, tricks, your badges and recent moments.
  * This is where gym and chores meet: both feed the same orca and ledger.
  */
-import { Check, Fish, Flame, LockKeyhole, Pencil, Play, Target, Trophy, Zap } from "lucide-react";
-import { useMemo, useState } from "react";
+import { Check, CircleDot, Fish, Flame, Heart, LockKeyhole, Pencil, Play, Sparkles, Target, Trophy, Zap } from "lucide-react";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { ModalSheet } from "@/components/modal-sheet";
-import { OrcaScene } from "@/components/orca-scene";
+import { OrcaScene, type OrcaAct } from "@/components/orca-scene";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import { parsePetName } from "@/lib/storage/shared-suite";
 import { leaderboard, questEventId, type BadgeProgress, type LevelProgress, type WeeklyQuest } from "@/lib/suite/gamification";
-import { FISH_GOAL, HOOP_GOAL, type OrcaState, type OrcaTrickId } from "@/lib/suite/orca";
+import { FISH_GOAL, HOOP_GOAL, type OrcaState } from "@/lib/suite/orca";
 import { mondayKeyOf, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
 
 function timeAgo(at: string, now: number): string {
@@ -60,7 +60,44 @@ export function OrcaSheet({ state, viewer, level, badges, quests, now, onClose }
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(state.name);
   const [page, setPage] = useState<"Week" | "Rewards" | "Pod">("Week");
-  const [preview, setPreview] = useState<{ id: OrcaTrickId; key: number } | null>(null);
+  const [preview, setPreview] = useState<{ id: OrcaAct; key: number; message: string }>({ id: null, key: 0, message: "" });
+  const lagoon = useRef<HTMLButtonElement>(null);
+  const drag = useRef<{ start: number; moved: boolean } | null>(null);
+  const nextTrick = useRef(0);
+  const learned = state.tricks.filter((trick) => trick.learned);
+
+  function play(id: OrcaAct, message: string) {
+    const scene = lagoon.current;
+    if (id !== "swim") {
+      scene?.style.removeProperty("--tide-x");
+      scene?.style.removeProperty("--tide-face");
+    }
+    // Bring the stage back into view when a trick is chosen below the fold.
+    if (scene && id !== "swim") scene.closest("dialog")?.scrollTo({ top: 0 });
+    setPreview((previous) => ({ id, key: previous.key + 1, message }));
+  }
+
+  function follow(event: PointerEvent<HTMLButtonElement>) {
+    const start = drag.current;
+    if (!start) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width - .5;
+    if (!start.moved) {
+      if (Math.abs(event.clientX - start.start) < 6) return;
+      start.moved = true;
+      play("swim", `${state.name} is following you`);
+    }
+    event.currentTarget.style.setProperty("--tide-x", `${Math.max(-82, Math.min(82, x * 260))}px`);
+    if (Math.abs(x) > .04) event.currentTarget.style.setProperty("--tide-face", x < 0 ? "-1" : "1");
+  }
+
+  function pet() {
+    play("pet", `${state.name} loves the attention`);
+  }
+  function showTrick() {
+    const trick = learned[nextTrick.current++ % learned.length];
+    play(trick.id, trick.label);
+  }
   const board = useMemo(() => leaderboard(snapshot, range, now), [snapshot, range, now]);
   const helper = state.helpers.find((entry) => entry.actor === viewer);
   const ordered = [...quests].sort((a, b) => Number(a.claimed) - Number(b.claimed) || Number(b.complete) - Number(a.complete));
@@ -81,26 +118,51 @@ export function OrcaSheet({ state, viewer, level, badges, quests, now, onClose }
   return (
     <ModalSheet label={`${state.name}, the suite orca`} onClose={onClose} className="orca-sheet">
       <div className="orca-sheet_hero" data-mood={state.mood}>
-        <OrcaScene key={preview?.key} act={page === "Rewards" ? preview?.id ?? null : null} scale={state.stage.scale} size="sheet" />
-        {renaming ? (
-          <form className="orca-sheet_rename" onSubmit={(event) => { event.preventDefault(); saveName(); }}>
-            <input className="lifeos-field" aria-label="Orca name" value={draft} maxLength={24} autoFocus onChange={(event) => setDraft(event.target.value)} />
-            <button type="submit" className="lifeos-action" data-primary disabled={!validName}>Save</button>
-          </form>
-        ) : (
-          <div className="orca-sheet_title">
-            <h2>{state.name}</h2>
-            <button type="button" aria-label={`Rename ${state.name}`} onClick={() => { setDraft(state.name); setRenaming(true); }}><Pencil size={16} aria-hidden="true" /></button>
-          </div>
-        )}
-        <p>{state.stage.label} · {state.totalXp.toLocaleString()} suite XP</p>
+        <button type="button" ref={lagoon} className="tide-lagoon"
+          aria-label={`Pet ${state.name}. Drag sideways to swim.`}
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            event.currentTarget.setPointerCapture(event.pointerId);
+            drag.current = { start: event.clientX, moved: false };
+          }}
+          onPointerMove={(event) => { if (event.isPrimary && event.buttons) follow(event); }}
+          onPointerCancel={() => { drag.current = null; }}
+          onClick={(event) => {
+            if (event.detail === 0 || !drag.current?.moved) pet();
+            drag.current = null;
+          }}>
+          <OrcaScene act={preview.id} replay={preview.key} scale={state.stage.scale} size="sheet" />
+        </button>
+        <div className="tide-identity">
+          {renaming ? (
+            <form className="orca-sheet_rename" onSubmit={(event) => { event.preventDefault(); saveName(); }}>
+              <input className="lifeos-field" aria-label="Orca name" value={draft} maxLength={24} autoFocus onChange={(event) => setDraft(event.target.value)} />
+              <button type="submit" className="lifeos-action" data-primary disabled={!validName}>Save</button>
+            </form>
+          ) : (
+            <div className="orca-sheet_title">
+              <h2>{state.name}</h2>
+              <button type="button" aria-label={`Rename ${state.name}`} onClick={() => { setDraft(state.name); setRenaming(true); }}><Pencil size={16} aria-hidden="true" /></button>
+            </div>
+          )}
+          <p>{state.stage.label} · {state.totalXp.toLocaleString()} suite XP</p>
+        </div>
         <button type="button" className="orca-sheet_close lifeos-action" onClick={onClose}>Done</button>
+      </div>
+      <div className="tide-toys" role="group" aria-label="Play with your orca">
+        <button type="button" onClick={pet}><Heart size={17} aria-hidden />Pet</button>
+        <button type="button" onClick={() => play("ball", `${state.name} bounced the ball`)}><CircleDot size={17} aria-hidden />Toss ball</button>
+        <button type="button" onClick={showTrick}><Sparkles size={17} aria-hidden />Trick</button>
+      </div>
+      <div className="tide-hint" role="status">
+        {preview.message && <span key={preview.key}>{preview.message}</span>}
+        Drag to swim · Tap to pet
       </div>
 
       <div className="lifeos-segmented" role="group" aria-label="Orca details">
         {(["Week", "Rewards", "Pod"] as const).map((tab) => (
           <button type="button" key={tab} aria-pressed={page === tab}
-            onClick={() => { setPreview(null); setPage(tab); }}>{tab}</button>
+            onClick={() => setPage(tab)}>{tab}</button>
         ))}
       </div>
 
@@ -144,7 +206,7 @@ export function OrcaSheet({ state, viewer, level, badges, quests, now, onClose }
             {state.tricks.map((trick) => (
               <button className="lifeos-action" type="button" key={trick.id} disabled={!trick.learned}
                 aria-label={trick.learned ? `Play ${trick.label}` : `${trick.label} unlocks at ${trick.hoops} hoops`}
-                onClick={() => setPreview((current) => ({ id: trick.id, key: (current?.key ?? 0) + 1 }))}>
+                onClick={() => play(trick.id, trick.label)}>
                 {trick.learned ? <Play size={15} aria-hidden="true" /> : <LockKeyhole size={15} aria-hidden="true" />}
                 <span>{trick.label}{!trick.learned && <small>{trick.hoops - state.lifetimeHoops} more hoops</small>}</span>
               </button>

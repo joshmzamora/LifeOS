@@ -41,8 +41,10 @@ describe("routine management UI", () => {
   it("marks exactly one settings section as current for the sticky section nav", () => {
     const html = renderSettings([routine()]);
     expect(html.match(/aria-current="location"/g)).toHaveLength(1);
-    expect(html).toMatch(/href="#todo-settings" aria-current="location"/);
+    expect(html).toMatch(/href="#appearance-settings" aria-current="location"/);
     expect(html).toContain("1 saved");
+    expect(html).toContain("Ocean motion");
+    expect(html).not.toContain("todo-settings");
   });
 
   it("offers routine creation from an empty settings state without removed recovery or coordinator setup", () => {

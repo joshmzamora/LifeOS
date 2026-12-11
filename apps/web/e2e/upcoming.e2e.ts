@@ -78,6 +78,23 @@ test.describe("Upcoming on iPhone", () => {
     await expect(page.getByText("E2E Career Fair Prep").filter({ visible: true })).not.toHaveCount(0);
   });
 
+  test("student picks combine with search and clear with the other filters", async ({ page }) => {
+    await serveFeed(page);
+    await page.route("**/api/integrations/utd/events**", route => route.fulfill({ json: { events: [
+      event("admin", "Staff only workshop", 9, 12, "high_value"),
+      event("food", "Pizza party", 9, 14, "optional"),
+    ] } }));
+    await page.goto("/?view=upcoming");
+    const toggle = page.getByRole("button", { name: "Student picks" });
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Staff only workshop")).toHaveCount(0);
+    await expect(page.getByText("Food & giveaways")).toBeVisible();
+    await page.getByRole("searchbox").fill("staff");
+    await page.getByRole("button", { name: "Reset filters" }).click();
+    await expect(page.getByText("Staff only workshop")).toBeVisible();
+  });
+
   test("a failed full feed offers Retry events and keeps the events already shown", async ({ page }) => {
     let fullStatus = 503;
     // The one-page preview loads; the complete feed fails until retried.

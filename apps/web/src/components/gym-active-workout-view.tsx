@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, Plus, Trash2, Trophy, Weight, X } from "lucide-react";
+import { Check, ChevronRight, Plus, Trash2, Trophy, Weight, X } from "lucide-react";
 import type {
   ActiveGymWorkout,
   GymExerciseDefinition,
@@ -143,6 +143,10 @@ export function GymActiveWorkoutView({
   const completedSets = completedSetCount(active);
   const totalSets = active.exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
   const nextExercise = active.exercises.find((exercise) => exercise.sets.some((set) => !set.completed));
+  const finished = active.exercises.filter(exercise => exercise.sets.length && exercise.sets.every(set => set.completed)).length;
+  function jumpToExercise(id: string) {
+    document.getElementById(`gym-session-${id}`)?.scrollIntoView({ behavior: "auto", block: "start" });
+  }
 
   return (
     <section className={styles.shell} aria-label="Active workout" data-lifeos-haptic="manual">
@@ -168,12 +172,30 @@ export function GymActiveWorkoutView({
               <span>{active.exercises.length} exercises · {totalSets > 0 && completedSets === totalSets ? "Ready to finish" : "Keep going"}</span>
             </div>
             {nextExercise && (
-              <button type="button" className="gym-session-next" onClick={() => document.getElementById(`gym-session-${nextExercise.id}`)?.scrollIntoView({ behavior: "auto", block: "start" })}>
+              <button type="button" className="gym-session-next" onClick={() => jumpToExercise(nextExercise.id)}>
                 <span>Next: {nextExercise.name}</span><ChevronRight size={16} aria-hidden="true" />
               </button>
             )}
           </div>
           <progress max={Math.max(1, totalSets)} value={completedSets} aria-label="Workout set progress" />
+          {active.exercises.length > 1 && (
+            <details className="gym-jump">
+              <summary>Jump to exercise <span>{finished}/{active.exercises.length} done <ChevronRight size={15} aria-hidden /></span></summary>
+              {active.exercises.map((exercise, index) => {
+                const done = exercise.sets.filter(set => set.completed).length;
+                const complete = done > 0 && done === exercise.sets.length;
+                return <button type="button" key={exercise.id} data-complete={complete || undefined}
+                  onClick={event => {
+                    const list = event.currentTarget.closest("details");
+                    if (list) list.open = false;
+                    jumpToExercise(exercise.id);
+                  }}>
+                  <b>{complete ? <Check size={16} aria-label="Completed" /> : index + 1}</b>
+                  {exercise.name}<span>{done}/{exercise.sets.length} sets</span>
+                </button>;
+              })}
+            </details>
+          )}
         </section>
         <div className={styles.sessionMeta}>
           <span><Weight size={14} aria-hidden="true" />{Math.round(workoutVolume(active)).toLocaleString()} {state.unit}</span>

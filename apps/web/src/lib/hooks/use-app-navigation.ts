@@ -63,7 +63,8 @@ export function useAppNavigation() {
       const url = new URL(location.href);
       // Restore legacy calendar links and saved sessions to Upcoming.
       const savedView = stored(KEY);
-      const requested = url.searchParams.get("view") ?? (savedView === "week" ? "upcoming" : savedView);
+      // Explicit To Do links still work while the list is hidden from the shell.
+      const requested = url.searchParams.get("view") ?? (resolveView(savedView) === "todo" ? "upcoming" : savedView);
       const view = requested === "utd" && url.hash === "#upcoming" ? "upcoming" : resolveView(requested);
       current.current = view;
       save(KEY, view);

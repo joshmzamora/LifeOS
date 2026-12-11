@@ -1,12 +1,12 @@
 "use client";
 
 /**
- * The profile button's sheet: switch profile, open the More screens (To Do,
+ * The profile button's sheet: switch profile, open the More screens (
  * Campus hours, Settings), jump to UTD sites, and pick an appearance.
  * Same for every profile. Opening a screen dispatches lifeos:open-screen,
  * which the app shell routes (components/lifeos-app.tsx).
  */
-import { BookOpen, Check, ChevronRight, Clock3, CreditCard, ExternalLink, GraduationCap, LayoutGrid, Library, ListTodo, Settings, X } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Clock3, CreditCard, ExternalLink, GraduationCap, LayoutGrid, Library, Settings, X } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import type { AppView, UtdSection } from "@/components/navigation";
 import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profiles-surface";
@@ -34,14 +34,13 @@ const APPEARANCE_OPTIONS: Array<{ id: LifeOSAppearance; label: string }> = [
   { id: "system", label: "System" },
 ];
 
-const MORE_SCREENS: Array<{ label: string; detail: string; icon: typeof ListTodo; view: AppView; section?: UtdSection }> = [
-  { label: "To Do", detail: "Your document, task lists and Track", icon: ListTodo, view: "todo" },
+const MORE_SCREENS: Array<{ label: string; detail: string; icon: typeof Clock3; view: AppView; section?: UtdSection }> = [
   { label: "Campus hours", detail: "What's open at UT Dallas", icon: Clock3, view: "utd", section: "hours" },
   { label: "Settings", detail: "Routines, calendar feeds, linked devices", icon: Settings, view: "settings" },
 ];
 
 /** Official UT Dallas sites. Orion opens through Galaxy, as UTD asks. */
-const UTD_LINKS: Array<{ label: string; href: string; icon: typeof ListTodo }> = [
+const UTD_LINKS: Array<{ label: string; href: string; icon: typeof Clock3 }> = [
   { label: "Galaxy", href: "https://www.utdallas.edu/galaxy/", icon: LayoutGrid },
   { label: "eLearning", href: "https://elearning.utdallas.edu/", icon: GraduationCap },
   { label: "CourseBook", href: "https://coursebook.utdallas.edu/", icon: BookOpen },

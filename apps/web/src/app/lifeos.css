@@ -83,15 +83,23 @@
   --bar-h: 62px;
 
   /* Orca */
-  --orca-ink: oklch(.26 .025 262);
   --orca-belly: #f6f8fc;
-  --orca-saddle: oklch(.66 .02 262);
-  --orca-sea: color-mix(in oklab, var(--accent) 34%, var(--bg));
-  --orca-sky: color-mix(in oklab, var(--accent) 26%, transparent);
-  --orca-fish: var(--warn);
-  --orca-spray: color-mix(in oklab, var(--accent) 60%, var(--bg));
-  /* Set per stage by orca-scene.tsx. */
-  --orca-scale: 1;
+  --tide-sky: #111b49;
+  --tide-haze: #475398;
+  --tide-sunrise: #ed98a9;
+  --tide-ridge: #554d87;
+  --tide-island: #323e73;
+  --tide-pine: #172954;
+  --tide-shallows: #51c7d9;
+  --tide-sea: #166595;
+  --tide-deep: #102753;
+  --tide-kelp: #091f48;
+  --tide-type: #f2faff;
+  --tide-heart: #ff9db4;
+  --tide-toy: #6ce0e3;
+  --tide-ease: cubic-bezier(.35,.12,.65,.88);
+  --tide-x: 0px;
+  --tide-face: 1;
   --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238e8e98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
   color-scheme: dark;
 }
@@ -113,8 +121,19 @@ html[data-lifeos-theme="light"] {
   --scrim: rgb(20 22 30 / .34);
   --shadow: 0 14px 38px rgb(30 34 46 / .16);
   --glow: 15%;
-  --orca-ink: oklch(.24 .02 262);
-  --orca-sea: color-mix(in oklab, var(--accent) 30%, var(--bg));
+  --tide-sky: #75d0ff;
+  --tide-haze: #bceaff;
+  --tide-sunrise: #ffebc6;
+  --tide-ridge: #98c1d3;
+  --tide-island: #5399ae;
+  --tide-pine: #256b7e;
+  --tide-shallows: #a2f5eb;
+  --tide-sea: #30c1d2;
+  --tide-deep: #086f9f;
+  --tide-kelp: #025a7b;
+  --tide-type: #112f52;
+  --tide-heart: #ab284c;
+  --tide-toy: #006f7c;
   --good: oklch(.5 .12 155);
   --warn: oklch(.52 .12 65);
   --bad: oklch(.53 .18 22);
@@ -181,16 +200,61 @@ summary::-webkit-details-marker { display: none; }
 @keyframes lifeos-pulse { 50% { opacity: .45; } }
 @keyframes lifeos-spin { to { transform: rotate(360deg); } }
 @keyframes lifeos-launch { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
-@keyframes orca-bob { from { transform: translateY(1px) rotate(-1.6deg); } to { transform: translateY(-1.5px) rotate(1.6deg); } }
-@keyframes orca-hoop { 0%, 100% { transform: none; } 18% { transform: translate(-8px, 5px) rotate(10deg); } 45% { transform: translate(2px, -28px) rotate(-24deg); } 62% { transform: translate(10px, -30px) rotate(8deg); } 84% { transform: translate(4px, 2px) rotate(26deg); } }
-@keyframes orca-spin { 0%, 100% { transform: none; } 18% { transform: translate(-8px, 5px) rotate(10deg); } 50% { transform: translate(4px, -30px) rotate(-200deg); } 82% { transform: translate(6px, 2px) rotate(-360deg); } 99.9% { transform: rotate(-360deg); } }
-@keyframes orca-flip { 0%, 100% { transform: none; } 18% { transform: translate(-8px, 5px) rotate(10deg); } 50% { transform: translate(2px, -32px) rotate(180deg); } 82% { transform: translate(4px, 2px) rotate(350deg); } 99.9% { transform: rotate(360deg); } }
-@keyframes orca-lunge { 0%, 100% { transform: none; } 55% { transform: translate(-4px, 2px) rotate(4deg); } 72% { transform: translate(8px, -5px) rotate(-10deg); } 86% { transform: translate(3px, 0) rotate(-2deg); } }
-@keyframes orca-slap { 0%, 100% { transform: none; } 25% { transform: translateY(3px) rotate(16deg); } 45% { transform: translateY(1px) rotate(-8deg); } 65% { transform: rotate(5deg); } }
-@keyframes orca-tail { 0%, 100% { transform: none; } 30% { transform: rotate(-28deg); } 55% { transform: rotate(18deg); } 75% { transform: rotate(-10deg); } }
-@keyframes orca-fish { 0% { opacity: 0; transform: translate(10px, -6px); } 12% { opacity: 1; } 50% { transform: translate(-4px, 6px) rotate(-30deg); } 72% { opacity: 1; transform: translate(-12px, 28px) rotate(-60deg) scale(.8); } 74%, 100% { opacity: 0; transform: translate(-12px, 28px) scale(.4); } }
-@keyframes orca-ring { 0%, 100% { opacity: 0; transform: scale(.6); } 15%, 75% { opacity: 1; transform: none; } }
-@keyframes orca-drops { 0%, 30% { opacity: 0; transform: none; } 42% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes orca-bob {
+  0%, 100% { transform: translate(-4px, 2px) rotate(-3deg); }
+  45% { transform: translate(3px, -5px) rotate(2deg); }
+  75% { transform: translate(5px, -1px) rotate(1deg); }
+}
+@keyframes quest-pop { 0% { transform: scale(.7); } 60% { transform: scale(1.18) rotate(-9deg); } 100% { transform: scale(1); } }
+@keyframes tide-blink { 0%, 42%, 47%, 94%, 100% { transform: scaleY(1); } 44%, 96% { transform: scaleY(.07); } }
+@keyframes tide-tail { from { transform: rotate(-10deg); } to { transform: rotate(16deg); } }
+@keyframes tide-flipper { from { transform: rotate(-8deg); } to { transform: rotate(14deg); } }
+@keyframes tide-wave { from { transform: translate(-7px, 1px); } to { transform: translate(8px, -1px); } }
+@keyframes tide-wake { from { transform: scale(.82); opacity: .75; } to { transform: scale(1.2); opacity: 0; } }
+@keyframes tide-twinkle { from { opacity: .28; } to { opacity: .96; } }
+@keyframes tide-bubble { 0%, 100% { opacity: 0; } 40% { opacity: .8; } 0% { transform: translateY(24px); } 100% { transform: translateY(-25px); } }
+@keyframes orca-hoop {
+  0%, 100% { transform: none; }
+  15% { transform: translate(-37px, 14px) rotate(-12deg); }
+  35% { transform: translate(-26px, -32px) rotate(-28deg); }
+  50% { transform: translate(0, -45px) rotate(-6deg); }
+  68% { transform: translate(37px, -15px) rotate(25deg); }
+  79% { transform: translate(43px, 13px) rotate(12deg); }
+}
+@keyframes orca-spin {
+  0% { transform: none; } 14% { transform: translateY(8px) rotate(12deg); }
+  42% { transform: translateY(-34px) rotate(-18deg) scaleX(-1); }
+  68% { transform: translateY(-18px) rotate(14deg); }
+  80% { transform: translateY(12px); } 100% { transform: none; }
+}
+@keyframes orca-flip {
+  0% { transform: none; } 12% { transform: translateY(8px) rotate(9deg); }
+  32% { transform: translateY(-19px) rotate(-69deg); }
+  49% { transform: translateY(-43px) rotate(-178deg); }
+  66% { transform: translateY(-22px) rotate(-283deg); }
+  78% { transform: translateY(9px) rotate(-353deg); }
+  100% { transform: rotate(-360deg); }
+}
+@keyframes orca-lunge { 0%, 100% { transform: none; } 30% { transform: translate(-10px, 6px) rotate(4deg); } 61% { transform: translate(13px, -18px) rotate(-13deg); } 79% { transform: translate(8px, 6px) rotate(7deg); } }
+@keyframes orca-slap { 0%, 100% { transform: none; } 25% { transform: translateY(-6px) rotate(25deg); } 48% { transform: translateY(3px) rotate(-12deg); } 65% { transform: rotate(5deg); } }
+@keyframes orca-fish { 0% { transform: translate(172px, -68px) rotate(-55deg); } 35% { transform: translate(125px, -82px) rotate(-22deg); } 61% { opacity: 1; transform: translate(80px, -19px) rotate(-45deg); } 65%, 100% { opacity: 0; transform: translate(72px, -14px) scale(.2); } }
+@keyframes orca-ring { 0%, 100% { opacity: 0; } 14%, 69% { opacity: 1; } 80% { opacity: 0; } }
+@keyframes orca-drops { 0%, 64% { opacity: 0; transform: translateY(17px) scale(.72); } 78% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-16px) scale(1.28); } }
+@keyframes tide-cuddle { 0%, 100% { transform: none; } 20%, 52% { transform: translateY(-9px) rotate(-8deg) scale(1.06); } 36%, 69% { transform: translateY(-2px) rotate(3deg); } }
+@keyframes tide-hearts { 0% { opacity: 0; transform: translateY(10px) scale(.6); } 21% { opacity: 1; transform: translateY(-12px); } 66% { opacity: 1; transform: translateY(-33px) scale(1.12); } 100% { opacity: 0; transform: translateY(-60px); } }
+@keyframes tide-joy { 0%, 90% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes tide-squint { 0%, 90% { opacity: 0; } 95%, 100% { opacity: 1; } }
+@keyframes tide-nudge { 0%, 100% { transform: none; } 31% { transform: translate(8px, 7px) rotate(4deg); } 46% { transform: translate(5px, -12px) rotate(-16deg); } 63% { transform: translateY(6px); } 77% { transform: translate(-7px, -13px) rotate(-12deg); } }
+@keyframes tide-volley {
+  0% { transform: translate(182px, -27px) rotate(0); }
+  18% { transform: translate(137px, -84px) rotate(-95deg); }
+  39% { transform: translate(77px, -20px) rotate(-230deg); }
+  56% { transform: translate(72px, -100px) rotate(-358deg); }
+  73% { transform: translate(64px, -38px) rotate(-495deg); }
+  86% { opacity: 1; transform: translate(124px, -72px) rotate(-645deg); }
+  100% { opacity: 0; transform: translate(185px, 18px) rotate(-760deg); }
+}
+@keyframes tide-message { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ========== 3 Parts ========== */
 
@@ -742,7 +806,7 @@ html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; ins
 
 /* --- Orca: the bar on every tab, and its sheet --- */
 .orca-bar { flex: none; padding: calc(var(--safe-t) + 6px) max(var(--gutter), env(safe-area-inset-right)) 0 max(var(--gutter), env(safe-area-inset-left)); }
-.orca-bar_open { --press: scale(.985); display: grid; grid-template-columns: clamp(48px, 18vw, 108px) minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; max-width: 1120px; height: var(--bar-h); margin-inline: auto; padding: 0 8px 0 0; overflow: hidden; }
+.orca-bar_open { --press: scale(.985); display: grid; grid-template-columns: clamp(56px, 21vw, 108px) minmax(0, 1fr) auto auto; align-items: center; gap: 8px; width: 100%; max-width: 1120px; height: var(--bar-h); margin-inline: auto; padding: 0 8px 0 0; overflow: hidden; }
 .orca-bar_open .orca-scene { align-self: stretch; height: 100%; border-radius: calc(var(--r-lg) - 1px) 0 0 calc(var(--r-lg) - 1px); }
 .orca-bar_open > svg:last-child { color: var(--text-2); }
 .orca-bar_copy { display: grid; gap: 2px; min-width: 0; text-align: left; }
@@ -750,7 +814,7 @@ html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; ins
 .orca-bar_copy > small { color: var(--text-2); font-size: var(--fs-note); line-height: 1.15; }
 .orca-bar_copy > [data-ready] { color: var(--accent); font-weight: 650; }
 .orca-bar_meters { display: grid; gap: 5px; font-size: var(--fs-note); font-weight: 500; }
-.orca-bar_meters > span { display: grid; grid-template-columns: 14px 44px clamp(32px, 12vw, 84px) auto; align-items: center; gap: 5px; color: var(--text-2); }
+.orca-bar_meters > span { display: grid; grid-template-columns: 14px 44px clamp(24px, calc(36vw - 94px), 84px) auto; align-items: center; gap: 5px; color: var(--text-2); }
 .orca-bar_meters b { min-width: 3ch; justify-self: end; font-variant-numeric: tabular-nums; color: var(--text); }
 .orca-bar_meters svg { color: var(--accent); }
 .orca-bar_meters .orca-steps { gap: 2px; }
@@ -759,41 +823,56 @@ html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; ins
 .orca-bar_meters > [data-full] { --accent: var(--good); }
 .orca-bar_meters > [data-full] b { color: var(--good); }
 
-.orca-scene { display: block; overflow: hidden; width: 100%; background: linear-gradient(var(--orca-sky), transparent 70%); }
-.orca-scene[data-size="sheet"] { height: clamp(80px, 14dvh, 132px); border-radius: var(--r-lg); }
-.orca-water { fill: var(--orca-sea); }
-.orca-wave { fill: none; stroke: var(--accent); stroke-width: 1.2; opacity: .5; }
-.orca-ink { fill: var(--orca-ink); }
-.orca-belly { fill: var(--orca-belly); }
-.orca-saddle { fill: var(--orca-saddle); opacity: .55; }
-.orca-eye { fill: var(--orca-belly); }
-.orca-smile { fill: none; stroke: var(--orca-belly); stroke-width: 1.1; stroke-linecap: round; opacity: .7; }
-.orca-hoop { fill: none; stroke: var(--accent); stroke-width: 3; opacity: 0; transform-box: view-box; transform-origin: 80px 26px; }
-.orca-fish { fill: var(--orca-fish); opacity: 0; }
-.orca-fish > path { transform-box: fill-box; }
-.orca-splash { fill: var(--orca-spray); opacity: 0; }
-.orca-swim, .orca-body, .orca-tail, .orca-fish, .orca-splash { transform-box: fill-box; transform-origin: center; }
-.orca-tail { transform-origin: right center; }
-.orca-body { scale: var(--orca-scale, 1); animation: orca-bob 2.4s ease-in-out alternate infinite; }
-.orca-bar[data-mood="waiting"] .orca-body { animation: orca-bob 3.6s ease-in-out alternate infinite; }
-.orca-bar[data-mood="thrilled"] .orca-body { animation: orca-bob 1.4s ease-in-out alternate infinite; }
-.orca-scene[data-act="hoop"] .orca-swim { animation: orca-hoop var(--t-show) var(--ease) both; }
-.orca-scene[data-act="spin"] .orca-swim { animation: orca-spin var(--t-show) var(--ease) both; }
-.orca-scene[data-act="flip"] .orca-swim { animation: orca-flip var(--t-show) var(--ease) both; }
-.orca-scene[data-act="fish"] .orca-swim { animation: orca-lunge var(--t-show) var(--ease) both; }
+.orca-scene { display: block; overflow: hidden; width: 100%; pointer-events: none; }
+.orca-scene[data-still] :is(.orca-body, .orca-tail, .orca-flipper, .tide-eye, .tide-current, .tide-cloud, .tide-glints, .tide-stars, .tide-bubbles, .tide-wake) { animation: none; }
+.tide-day { display: none; }
+html[data-lifeos-theme="light"] .tide-night { display: none; }
+html[data-lifeos-theme="light"] .tide-day { display: inline; }
+.tide-cloud, .tide-current { animation: tide-wave 5s ease-in-out alternate infinite; }
+.tide-glints, .tide-stars { animation: tide-twinkle 2s ease-in-out alternate infinite; }
+.tide-bubbles { animation: tide-bubble 4s linear infinite; }
+.tide-wake { transform-box: fill-box; transform-origin: center; animation: tide-wake 2.8s ease-out infinite; }
+.tide-guide { transform: translateX(var(--tide-x)); transition: transform var(--t-state) var(--ease); }
+.tide-heading { transform: scaleX(var(--tide-face)); transition: transform var(--t-state) var(--ease); }
+.orca-body { animation: orca-bob 4.2s ease-in-out infinite; }
+.orca-tail { transform-origin: -64px 6px; animation: tide-tail 1.2s ease-in-out alternate infinite; }
+.orca-flipper { transform-origin: 2px 22px; animation: tide-flipper 1.4s ease-in-out alternate infinite; }
+.tide-eye { transform-origin: 46px 0; animation: tide-blink 5.6s linear infinite; }
+.tide-grin { opacity: 0; }
+.orca-scene[data-act="hoop"] .orca-swim { animation: orca-hoop var(--t-show) var(--tide-ease) both; }
+.orca-scene[data-act="spin"] .orca-swim { animation: orca-spin var(--t-show) var(--tide-ease) both; }
+.orca-scene[data-act="flip"] .orca-swim { animation: orca-flip var(--t-show) var(--tide-ease) both; }
+.orca-scene[data-act="fish"] .orca-swim { animation: orca-lunge var(--t-show) var(--tide-ease) both; }
 .orca-scene[data-act="splash"] .orca-swim { animation: orca-slap var(--t-show) var(--ease) both; }
-.orca-scene[data-act="splash"] .orca-tail { animation: orca-tail var(--t-show) var(--ease) both; }
-.orca-scene:is([data-act="hoop"], [data-act="spin"], [data-act="flip"]) .orca-hoop { animation: orca-ring var(--t-show) var(--ease) both; }
-.orca-scene[data-act="fish"] .orca-fish { animation: orca-fish var(--t-show) var(--ease) both; }
-.orca-scene:not([data-act="idle"]) .orca-splash { animation: orca-drops var(--t-show) var(--ease) both; }
-
-.orca-sheet_hero { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; margin: -4px 0 14px; text-align: center; }
-.orca-sheet_title { display: flex; align-items: center; gap: 4px; padding-left: var(--tap); max-width: 100%; }
-.orca-sheet_title > h2 { font-size: 24px; overflow-wrap: anywhere; }
-.orca-sheet_title > button { display: grid; flex: none; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; color: var(--text-2); }
-.orca-sheet_rename { display: flex; gap: 8px; width: 100%; max-width: 320px; margin-block: 6px; }
-.orca-sheet_rename input { min-width: 0; }
-.orca-sheet_close { position: absolute; top: 16px; right: 16px; }
+.orca-scene[data-act="ball"] .orca-swim { animation: tide-nudge var(--t-show) var(--tide-ease) both; }
+.orca-scene[data-act="pet"] .orca-swim { animation: tide-cuddle var(--t-show) var(--tide-ease) both; }
+.orca-scene[data-act="pet"] .tide-eye { animation: tide-squint var(--t-show) var(--ease); }
+.orca-scene[data-act="pet"] .tide-grin { animation: tide-joy var(--t-show) var(--ease); }
+.tide-love { animation: tide-hearts var(--t-show) var(--tide-ease) both; }
+.tide-ball { animation: tide-volley var(--t-show) var(--tide-ease) both; }
+.orca-hoop { animation: orca-ring var(--t-show) var(--ease) both; }
+.orca-fish { animation: orca-fish var(--t-show) var(--tide-ease) both; }
+.orca-splash { animation: orca-drops var(--t-show) var(--ease) both; }
+.orca-sheet_hero { position: relative; margin: -20px -20px 0; }
+.tide-lagoon { --press: none; position: relative; display: block; padding: 0; width: 100%; touch-action: pan-y; cursor: grab; }
+.tide-lagoon:active { cursor: grabbing; opacity: 1; }
+.tide-lagoon:focus-visible { outline-offset: -5px; }
+.tide-lagoon .orca-scene { width: 100%; aspect-ratio: 360 / 220; }
+.tide-identity { position: absolute; top: 10px; left: 18px; right: 96px; color: var(--tide-type); pointer-events: none; }
+.tide-identity p { color: inherit; font-size: var(--fs-note); font-weight: 550; }
+.orca-sheet_title { display: flex; align-items: center; height: 40px; }
+.orca-sheet_title > h2 { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.orca-sheet_title > button { display: grid; flex: none; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; color: inherit; pointer-events: auto; }
+.orca-sheet_rename { display: flex; gap: 4px; width: 100%; max-width: 320px; pointer-events: auto; }
+.orca-sheet_rename input { min-width: 0; background: var(--sheet); color: var(--text); }
+.orca-sheet_rename button { padding-inline: 10px; background: var(--sheet); color: var(--text); }
+.orca-sheet_close { position: absolute; top: 10px; right: 12px; background: var(--chrome); }
+.tide-toys { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 6px; margin: 12px -4px 0; }
+.tide-toys button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: var(--tap); border-radius: var(--r-full); font-size: var(--fs-note); font-weight: 650; background: var(--accent-soft); color: var(--accent); }
+.tide-toys button:first-child { color: var(--tide-heart); background: color-mix(in oklab, var(--tide-heart) 12%, transparent); }
+.tide-toys button:nth-child(2) { color: var(--tide-toy); background: color-mix(in oklab, var(--tide-toy) 12%, transparent); }
+.tide-hint { position: relative; text-align: center; font-size: var(--fs-note); color: var(--text-2); margin: 7px 0 12px; }
+.tide-hint > span { position: absolute; inset: 0; background: var(--sheet); text-overflow: ellipsis; white-space: nowrap; overflow: hidden; animation: tide-message var(--t-show) var(--ease) both; }
 .orca-sheet { position: relative; min-height: min(800px, calc(var(--app-h) - var(--safe-t) - 24px)); overflow-wrap: anywhere; }
 .orca-sheet > .lifeos-segmented { width: 100%; grid-auto-columns: minmax(0, 1fr); }
 .orca-sheet .lifeos-segmented > button { padding-inline: 4px; font-size: var(--fs-note); }
@@ -854,7 +933,15 @@ html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; ins
 .settings-workspace_settingsGrid { display: grid; gap: 18px; }
 .settings-section { display: grid; gap: 12px; padding: 18px; }
 .settings-section > h2, .routine-management_settingsSectionHeading h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -.02em; }
-.optional-sections > label, .preferences_preferenceRow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; font-size: var(--fs-body); }
+.settings-motion { display: flex; align-items: center; gap: 10px; }
+.settings-motion .orca-scene { width: 56px; height: 40px; border-radius: var(--r-sm); }
+.settings-look { background: linear-gradient(140deg, var(--accent-soft), transparent 60%), var(--fill); }
+.settings-workspace_sectionNav > a[aria-current] { background: var(--accent-soft); color: var(--accent); }
+.settings-view { grid-template-columns: minmax(0, 1fr); }
+.settings-view .settings-workspace_sectionNav > a { flex: 1; min-width: 0; padding-inline: 8px; font-size: var(--fs-note); }
+.settings-view .settings-workspace_sectionNav > a > span { font-size: var(--fs-micro); }
+.settings-look .appearance-preference_grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); }
+.preferences_preferenceRow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; font-size: var(--fs-body); }
 .preferences_preferenceList { overflow: hidden; box-shadow: none; }
 .preferences_preferenceRow { padding: 4px 16px; }
 .preferences_preferenceRow + .preferences_preferenceRow { border-top: 1px solid var(--line); }
@@ -1125,6 +1212,8 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .upcoming-date-tile > b { font-size: 21px; font-weight: 700; }
 .upcoming-calendar-view_cardMeta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; color: var(--text-2); font-size: var(--fs-note); }
 .upcoming-calendar-view_cardMeta > span, .upcoming-calendar-view_agendaMain > small { display: inline-flex; align-items: center; gap: 5px; }
+.upcoming-calendar-view_sectionHeading .student-picks { display: inline-flex; align-items: center; gap: 4px; border-radius: var(--r-full); padding-inline: 9px; font-size: var(--fs-note); font-weight: 650; background: var(--fill-2); color: var(--text-2); }
+.upcoming-calendar-view_sectionHeading .student-picks[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .upcoming-calendar-view_sectionHeading > div { display: grid; gap: 2px; }
 .upcoming-calendar-view_compactDate, .upcoming-calendar-view_agendaTime { flex: none; width: 84px; color: var(--text-2); font-size: var(--fs-note); line-height: 1.35; }
 .upcoming-calendar-view_compactDate { width: 76px; color: var(--text); font-weight: 600; }
@@ -1200,6 +1289,8 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .rcw-exercises summary::-webkit-details-marker { display: none; }
 .rcw-exercises[open] summary svg { transform: rotate(90deg); }
 .rcw-exercises ol { display: grid; gap: 6px; padding: 0 0 12px 22px; list-style: decimal; font-size: var(--fs-sub); }
+.rcw-exercises li { overflow-wrap: anywhere; }
+.rcw-exercises li span { display: inline-block; font-size: var(--fs-note); font-variant-numeric: tabular-nums; color: var(--accent); margin-left: 8px; }
 .rcw-exercises li::marker { color: var(--accent); }
 
 /* --- Gym: full-screen log --- */
@@ -1334,6 +1425,14 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .gym-surface_sessionTitle > span { display: block; color: var(--text-2); font-size: var(--fs-note); }
 .gym-surface_finishTop, .gym-surface_addExercise { display: none; }
 .gym-session-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 4px; padding: 14px 16px 16px; }
+.gym-jump { border-top: 1px solid var(--line); margin-bottom: -10px; }
+.gym-jump :is(summary, button) { display: flex; gap: 10px; width: 100%; align-items: center; min-height: var(--tap); font-size: var(--fs-note); font-weight: 600; text-align: left; }
+.gym-jump summary { color: var(--accent); cursor: pointer; }
+.gym-jump summary::-webkit-details-marker { display: none; }
+.gym-jump[open] summary svg { transform: rotate(90deg); }
+.gym-jump span { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; font-weight: 500; color: var(--text-2); }
+.gym-jump b { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--accent); background: var(--accent-soft); }
+.gym-jump button[data-complete] b { color: var(--on-accent); background: var(--good); }
 .gym-session-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .gym-session-overview-copy { flex: none; }
 .gym-session-overview-copy > strong { display: flex; align-items: center; gap: 8px; font-size: var(--fs-h3); }
@@ -1401,6 +1500,23 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .gym-surface_useWeight { min-height: 50px; }
 
 /* --- Chores --- */
+.activity-quest { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 12px; border-radius: var(--r-lg); color: var(--accent); background: linear-gradient(105deg, color-mix(in oklab, currentColor 15%, transparent), transparent), var(--fill); border: 1px solid color-mix(in oklab, currentColor 23%, transparent); }
+.activity-quest[data-kind="chores"] { color: var(--tide-toy); }
+.activity-quest[data-won] { color: var(--good); }
+.activity-quest strong { display: block; font-size: var(--fs-sub); color: var(--text); }
+.activity-quest small { display: block; font-size: var(--fs-note); margin-top: 3px; color: var(--text-2); overflow-wrap: anywhere; }
+.activity-quest > span, .activity-quest > button { font-size: var(--fs-note); font-weight: 700; }
+.activity-quest > button { padding: 4px 10px; min-height: var(--tap); max-width: 104px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); }
+.activity-medal { display: grid; place-items: center; }
+.activity-medal > svg { grid-area: 1 / 1; }
+.activity-medal > svg:first-child { width: 46px; height: 46px; transform: rotate(-90deg); fill: none; stroke: currentColor; stroke-width: 3; }
+.activity-medal circle:first-child { opacity: .2; }
+.activity-medal circle:last-child { transition: stroke-dasharray var(--t-sheet) var(--ease); }
+.suite-tools { display: grid; grid-column: 1 / -1; gap: 14px; margin-bottom: -10px; }
+.suite-instance[data-done] { background: color-mix(in oklab, var(--good) 6%, transparent); }
+.suite-instance-check[aria-pressed="true"] { background: var(--good); border-color: var(--good); }
+.suite-instance-check[aria-pressed="true"] svg { animation: quest-pop var(--t-sheet) var(--ease); }
+.activity-quest[data-won] .activity-medal { animation: quest-pop var(--t-sheet) var(--ease); }
 .suite-week { gap: 22px; }
 .suite-personal .suite-instances { border-color: var(--accent-line); }
 .suite-board .suite-section-title { flex-wrap: wrap; gap: 6px; }
@@ -1620,7 +1736,11 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 @media (prefers-reduced-motion: reduce) {
   :root { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-show: 1ms; }
   :root, :root * { --press: none; }
-  .utd-campus-loading > span, .suite-skeleton > span, .upcoming-calendar-view_spin, .lifeos-launch-progress > i, .orca-body { animation: none; }
+  .utd-campus-loading > span, .suite-skeleton > span, .upcoming-calendar-view_spin, .lifeos-launch-progress > i { animation: none; }
+  .orca-scene :is(.orca-body, .orca-tail, .orca-flipper, .tide-eye, .tide-current, .tide-cloud, .tide-glints, .tide-stars, .tide-bubbles, .tide-wake) { animation: none; }
+  .tide-hint > span { animation: none; }
+  .orca-scene[data-act="pet"] .tide-love { animation: none; }
+  .orca-scene[data-act="ball"] .tide-ball { animation: none; transform: translate(75px, -30px); }
 }
 
 @media (prefers-reduced-transparency: reduce) {

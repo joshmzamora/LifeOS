@@ -25,6 +25,13 @@ test.describe("Gym on iPhone", () => {
     await expect(completed).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText(/1 \/ \d+ sets/)).toBeVisible();
 
+    await page.getByText("Jump to exercise").click();
+    const jump = page.locator(".gym-jump");
+    await expect(jump.getByRole("button").first()).toContainText("1/1 sets");
+    await jump.getByRole("button", { name: /Lat Pulldown/ }).click();
+    await expect(jump).not.toHaveAttribute("open");
+    await expect(page.getByLabel("Lat Pulldown set 1 weight")).toBeInViewport();
+
     // Finishing with sets left asks first, in the app's own sheet.
     await page.getByRole("button", { name: /^Finish workout/ }).filter({ visible: true }).click();
     const confirm = page.getByRole("alertdialog", { name: "Finish workout?" });
