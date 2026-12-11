@@ -4,6 +4,12 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-10: one stylesheet, one design
+
+Josh asked for one unified CSS file and a fix at the root, because screens and animations didn't match. Six ordered layers (23,900 lines) had accumulated 326 colors, 60 radii, 30 durations, 13 easings and 1,377 `!important` declarations. Each redesign had been added on top of the last, and contract tests pinned individual values, so fixes had to preserve the drift.
+
+`lifeos.css` was rewritten from scratch around tokens and shared parts for the four live tabs, on phone and desktop. This replaces the phone-only `glass.css` layer from 2026-11-15; its look lives on as the app-wide material. CSS for screens with no route was removed while their code and data stayed. Tests that asserted CSS strings were replaced by `css-contract.test.ts` and end-to-end checks. Chores lost the page animation it kept from being a page under More.
+
 ## 2026-11-17: current-state documentation and issue-driven agents
 
 - `CURRENT_PRODUCT_CONTRACT.md` was rewritten to describe only current behavior. Older dated sections had begun to contradict each other.
@@ -20,7 +26,7 @@ Draft PRs #657 and #658 (Nov 2–3) held real bug fixes but conflicted with the 
 
 ## 2026-11-15: iPhone Liquid Glass
 
-The installed iPhone app adopted an iOS 26-style glass material, owned by `glass.css` and phone-only (see `LIQUID_GLASS.md`). It replaced the boxed accent-rail phone masthead, the four-tile phone title mark, flat pure-black phone pages and the untinted dock.
+The installed iPhone app adopted an iOS 26-style glass material, owned by `glass.css` and phone-only (since replaced by `DESIGN_SYSTEM.md`). It replaced the boxed accent-rail phone masthead, the four-tile phone title mark, flat pure-black phone pages and the untinted dock.
 
 - **To Do** became grouped glass cards with round checks, a summary line and a capsule list picker.
 - **Gym** on phones uses the training green with theme-aware text, so primary actions no longer look disabled.

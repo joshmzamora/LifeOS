@@ -49,11 +49,6 @@ async function expectTouchSafe(page: Page, screen: string) {
   expect(await undersizedTargets(page), `undersized tap targets on ${screen}`).toEqual([]);
 }
 
-async function openMore(page: Page, destination: string | RegExp) {
-  await openDockTab(page, "More");
-  await page.getByRole("navigation", { name: "More sections" }).getByRole("button", { name: destination }).first().click();
-}
-
 test.describe("iPhone tap targets", () => {
   test.beforeEach(async ({ page }) => {
     await page.addInitScript(() => {
@@ -61,53 +56,28 @@ test.describe("iPhone tap targets", () => {
     });
   });
 
-  test("calendar, To Do and Dining controls are at least 44px", async ({ page }) => {
+  test("Calendar, Chores, Dining and Profiles controls are at least 44px", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    await expectTouchSafe(page, "Upcoming");
+    await expectTouchSafe(page, "Calendar");
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    await expectTouchSafe(page, "Calendar filters");
 
-    await page.getByRole("button", { name: "My calendar", exact: true }).click();
-    await expectTouchSafe(page, "My Calendar");
-    await page.getByRole("button", { name: "Add calendar event" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await expectTouchSafe(page, "event editor");
-    await page.getByRole("dialog").getByRole("button", { name: "Task", exact: true }).click();
-    await expectTouchSafe(page, "task editor");
-    await page.getByRole("dialog").getByRole("button", { name: "Close" }).click();
+    await openDockTab(page, "Chores");
+    await expect(page.getByRole("button", { name: /^Complete / }).first()).toBeVisible();
+    await expectTouchSafe(page, "Chores");
+    await page.getByText("Assignment and repeat").click();
+    await page.getByText("Assignment and repeat").scrollIntoViewIfNeeded();
+    await expectTouchSafe(page, "chore options");
 
-    await openDockTab(page, "To Do");
-    await expectTouchSafe(page, "To Do");
     await openDockTab(page, "Dining");
     await expectTouchSafe(page, "Dining");
-  });
-
-  test("More, Settings, Roommates, Track and campus controls are at least 44px", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    await openDockTab(page, "More");
-    await expectTouchSafe(page, "More");
-
-    await openMore(page, /Settings/);
-    await expectTouchSafe(page, "Settings");
-
-    await openMore(page, /Roommates/);
-    await expectTouchSafe(page, "Roommates chores");
-    await page.getByText("Assignment and repeat").click();
-    await expectTouchSafe(page, "Roommates chore options");
-    await page.getByRole("tablist", { name: "Roommates sections" }).getByRole("tab").last().click();
-    await expectTouchSafe(page, "Roommates calendar comparison");
-    await page.getByRole("button", { name: "Close comparison" }).click();
-
-    await openMore(page, /Track/);
-    await expect(page.locator(".tracker-app")).toBeVisible();
-    await expectTouchSafe(page, "Track");
-
-    await openMore(page, /Campus hours/);
-    await expectTouchSafe(page, "Campus hours");
+    await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Switch profile/ }).click();
+    await expectTouchSafe(page, "Profiles");
   });
 
   test("Gym and workout controls are at least 44px", async ({ page }) => {
-    page.on("dialog", (dialog) => dialog.dismiss());
     await page.goto("/", { waitUntil: "networkidle" });
-    await openMore(page, "Gym");
+    await openDockTab(page, "Gym");
     await expectTouchSafe(page, "Gym");
 
     await page.getByRole("button", { name: "Workout log" }).click();

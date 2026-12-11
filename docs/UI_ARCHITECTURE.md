@@ -24,15 +24,13 @@ Updated 2026-11-17. Root `AGENTS.md`, `AI_HANDOFF.md`, and `FILE_INDEX.md` are t
 | PWA | `mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx` | `public/sw.js`, `lib/pwa/` |
 | More and Settings | `lifeos-more-view.tsx`, `settings-view.tsx`, `mobile-profiles-surface.tsx` | `lib/preferences/`, `lib/personalization/` |
 
-## CSS ownership (single entrypoint)
+## CSS
 
-**All application CSS enters through `apps/web/src/app/lifeos.css`.** That entrypoint imports ordered layers in `app/styles/`: foundation/shared tokens, mobile shell, desktop/theme rules, shared component families, late product/view-specific rules, and finally `glass.css`, the phone-only Liquid Glass material (see `docs/LIQUID_GLASS.md`). `components/lifeos-style-classes.ts` maps class strings, but is **not** a CSS module. `globals.css`, `lifeos-ui.css`, `mobile-first.css`, `shared-presentation.css`, `desktop-web.css`, `dark-theme.css` and component CSS Modules are retired. Do not recreate them or add unordered override/refinement stacks.
-
-Before editing: find all matching selectors in the canonical file and inspect later cascade rules, including iOS-specific overrides. Update one owner and validate light/dark, Safari/standalone and desktop behavior.
+`apps/web/src/app/lifeos.css` is the only stylesheet. See [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). `components/lifeos-style-classes.ts` maps class strings and is not a stylesheet.
 
 ## Current UX invariants
 
-Phone presentation = Liquid Glass (`glass.css`, phone media query only). Dock = Upcoming, To Do, Dining, More. Mobile To Do = flat capsule list picker (no dropdown), grouped list cards with inline per-list entry, no global quick-add. UTD = Dining default, per-day cached-first menu, independent data requests. No push notifications. Installed mobile splash closes on readiness and fails open. Full acceptance contract: `docs/CURRENT_PRODUCT_CONTRACT.md`. Offline and Durable Object authority: `docs/RUNTIME_DATA_FLOW.md`.
+Dock and sidebar = Calendar, Gym, Chores, Dining and the profile button, for every profile. UTD = Dining default, per-day cached-first menu, independent data requests. No push notifications. Installed mobile splash closes on readiness and fails open. Full acceptance contract: `docs/CURRENT_PRODUCT_CONTRACT.md`. Offline and Durable Object authority: `docs/RUNTIME_DATA_FLOW.md`.
 
 ## Validation
 

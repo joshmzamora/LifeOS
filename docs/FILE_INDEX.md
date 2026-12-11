@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 539 files in 41 sections (including this index).
+**Coverage:** 530 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -98,12 +98,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/lifeos.css` — Root stylesheet entrypoint; imports ordered application style layers.
 - `apps/web/src/app/manifest.ts` — Installed PWA name, scope, appearance, and icons.
 - `apps/web/src/app/page.tsx` — Application mount, bootstrap, gestures, and service worker registration.
-- `apps/web/src/app/styles/components.css` — Shared component-family presentation layer.
-- `apps/web/src/app/styles/desktop.css` — Desktop shell, calendar, and theme presentation layer.
-- `apps/web/src/app/styles/foundation.css` — Foundation tokens, shared cross-view rules, and base presentation.
-- `apps/web/src/app/styles/glass.css` — Phone-only iOS Liquid Glass material: glass tokens, ambient backdrop, floating dock, and glass presentation of To Do, Dining, Upcoming, More and Gym.
-- `apps/web/src/app/styles/mobile.css` — Phone, installed-mobile, and tablet presentation layer.
-- `apps/web/src/app/styles/product.css` — Late product/view-specific presentation and responsive rules.
 
 ## apps/web/src/app/api
 
@@ -148,7 +142,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
 - `apps/web/src/components/confirm-action-sheet.test.tsx` — Interaction regression tests for destructive confirmation keyboard isolation.
 - `apps/web/src/components/confirm-action-sheet.tsx` — UI module: confirm action sheet; style in app/lifeos.css.
-- `apps/web/src/components/css-ownership-contract.test.ts` — Regression tests for css ownership contract.
+- `apps/web/src/components/css-contract.test.ts` — Enforces the single stylesheet: tokens only, no `!important`, one breakpoint, no dead classes.
 - `apps/web/src/components/desktop-gym-layout-contract.test.ts` — Regression tests for desktop gym layout contract.
 - `apps/web/src/components/device-link-settings.tsx` — Creates and accepts device invitations in Settings and restores the original workspace.
 - `apps/web/src/components/embedded-gym-surface.tsx` — UI module: embedded gym surface; style in app/lifeos.css.
@@ -179,21 +173,18 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/lifeos-style-classes.ts` — UI module: lifeos style classes; style in app/lifeos.css.
 - `apps/web/src/components/lifeos-workspace-views.test.tsx` — Retained lazy To Do navigation regression tests for Track intent delivery and cancellation.
 - `apps/web/src/components/lifeos-workspace-views.tsx` — Retained React Activity screens and on-demand imports.
-- `apps/web/src/components/mobile-calendar-compare-accessibility-contract.test.ts` — Regression tests for mobile calendar compare accessibility contract.
 - `apps/web/src/components/mobile-calendar-gestures.tsx` — Mobile Calendar gesture coordination and native touch behavior.
 - `apps/web/src/components/mobile-calendar-next-up.tsx` — UI module: mobile calendar next up; style in app/lifeos.css.
 - `apps/web/src/components/mobile-calendar-polish.test.ts` — Regression tests for mobile calendar polish.
 - `apps/web/src/components/mobile-calendar-profile-compare.tsx` — UI module: mobile calendar profile compare; style in app/lifeos.css.
 - `apps/web/src/components/mobile-calendar-refresh.test.ts` — Regression tests for mobile calendar refresh.
 - `apps/web/src/components/mobile-calendar-week-boundary.test.tsx` — Verifies mobile week-edge swipes wait for the newly rendered week before selecting a day.
-- `apps/web/src/components/mobile-connection-banner-contract.test.ts` — Regression tests for mobile connection banner contract.
 - `apps/web/src/components/mobile-gym-accessibility-contract.test.ts` — Regression tests for mobile gym accessibility contract.
 - `apps/web/src/components/mobile-nav-safe-area-contract.test.ts` — Regression tests for mobile nav safe area contract.
 - `apps/web/src/components/mobile-profiles-accessibility.test.ts` — Regression tests for mobile profiles accessibility.
 - `apps/web/src/components/mobile-profiles-surface.tsx` — UI module: mobile profiles surface; style in app/lifeos.css.
 - `apps/web/src/components/mobile-pwa-launch-screen.test.tsx` — Regression tests for mobile pwa launch screen.
 - `apps/web/src/components/mobile-pwa-launch-screen.tsx` — Standalone-only branded startup with readiness and fallback.
-- `apps/web/src/components/mobile-todo-accessibility.test.ts` — Regression tests for mobile todo accessibility.
 - `apps/web/src/components/modal-sheet.tsx` — UI module: modal sheet; style in app/lifeos.css.
 - `apps/web/src/components/more-navigation-contract.test.ts` — Regression tests for more navigation contract.
 - `apps/web/src/components/native-app-chrome.tsx` — Mount visual-viewport and installed PWA native chrome runtime.
@@ -609,9 +600,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/AI_HANDOFF.md` — Documentation: AI HANDOFF. Check currency against current product.
 - `docs/CURRENT_PRODUCT_CONTRACT.md` — Documentation: CURRENT PRODUCT CONTRACT. Check currency against current product.
 - `docs/DECISIONS.md` — Dated product decision log (why LifeOS works as it does); current behavior stays in CURRENT_PRODUCT_CONTRACT.md.
+- `docs/DESIGN_SYSTEM.md` — Rules, tokens, parts and verification steps for the one stylesheet, `lifeos.css`.
 - `docs/DOCUMENTATION_MAINTENANCE.md` — Documentation: DOCUMENTATION MAINTENANCE. Check currency against current product.
 - `docs/FILE_INDEX.md` — Documentation: FILE INDEX. Check currency against current product.
-- `docs/LIQUID_GLASS.md` — Rules, tokens and verification steps for the phone Liquid Glass layer (`glass.css`).
 - `docs/RUNTIME_DATA_FLOW.md` — Documentation: RUNTIME DATA FLOW. Check currency against current product.
 - `docs/STATE_COMPATIBILITY.md` — Workspace/profile identity, optimistic queues, migration and Durable Object safety invariants.
 - `docs/UI_ARCHITECTURE.md` — Documentation: UI ARCHITECTURE. Check currency against current product.

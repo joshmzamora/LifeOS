@@ -58,6 +58,12 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
 
   return (
     <div className="rcw-panel">
+      <header className="lifeos-page-header">
+        <div>
+          <h1 className="lifeos-page-title">Gym</h1>
+          <p>{splitIsUpperLower ? "Upper / lower · 4 days" : "Your workout rotation"}</p>
+        </div>
+      </header>
       <section className="rcw-summary" aria-label="Rec Center West information">
         <div className="rcw-summary-copy">
           <strong>Rec Center West</strong>
@@ -85,9 +91,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
       )}
 
       <section className="rcw-plans-section">
-        <div className="utd-campus-section-heading">
-          <h2>{splitIsUpperLower ? "Upper / lower · 4 days" : "Your workout rotation"}</h2>
-        </div>
+        <div className="utd-campus-section-heading"><h2>Workouts</h2></div>
         <div className="rcw-plan-grid" aria-label="Workout rotation">
           {gymState.routines.map((routine, index) => {
             const exercises = routine.exerciseIds

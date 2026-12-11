@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { readSource } from "@/test/read-source";
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -188,17 +187,6 @@ describe("confirmation dialog keyboard isolation", () => {
     })));
     const actions = Array.from(document.querySelectorAll<HTMLButtonElement>('[role="alertdialog"] button'));
     expect(actions.map((button) => button.textContent)).toEqual(["Cancel", "Confirm"]);
-
-    const css = readSource(import.meta.url, "../app/styles/components.css");
-    const first = css.match(/html\[data-lifeos-standalone="true"\] \.confirm-action-sheet_actions button:first-child \{([^}]*)\}/)?.[1];
-    const last = css.match(/html\[data-lifeos-standalone="true"\] \.confirm-action-sheet_actions button:last-child \{([^}]*)\}/)?.[1];
-    expect(first).toBeDefined();
-    expect(last).toBeDefined();
-    expect(first).not.toMatch(/\border\s*:/);
-    expect(last).not.toMatch(/\border\s*:/);
-
-    const reduced = css.match(/@media \(prefers-reduced-motion: reduce\) \{\s*\.confirm-action-sheet_backdrop,[\s\S]*?\n\}/)?.[0];
-    expect(reduced).toMatch(/\.confirm-action-sheet_actions button:active \{\s*transform: none !important;/);
   });
 
 

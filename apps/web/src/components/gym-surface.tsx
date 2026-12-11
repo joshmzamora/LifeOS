@@ -45,6 +45,7 @@ import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-e
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
+import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import { GymExercisePicker } from "@/components/gym-overlays";
 import {
   convertBodyweightDraft,
@@ -91,6 +92,14 @@ type GymSurfaceProps = {
   locationAutoOpenEnabled?: boolean;
 };
 
+interface GymConfirmation {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  destructive?: boolean;
+  run(): void;
+}
+
 export function GymSurface({
   locationSettingsEnabled = true,
   locationAutoOpenEnabled = true,
@@ -119,6 +128,7 @@ export function GymSurface({
   const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState<GymConfirmation | null>(null);
   const [xpToast, setXpToast] = useState<{ xp: number; pr: boolean } | null>(null);
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
   const swipeRef = useRef<SwipeState | null>(null);
@@ -177,6 +187,18 @@ export function GymSurface({
     } finally { setRecovering(false); }
   };
 
+  const confirmationSheet = (
+    <ConfirmActionSheet
+      open={confirmation !== null}
+      title={confirmation?.title ?? ""}
+      message={confirmation?.message ?? ""}
+      confirmLabel={confirmation?.confirmLabel}
+      destructive={confirmation?.destructive}
+      onCancel={() => setConfirmation(null)}
+      onConfirm={() => { confirmation?.run(); setConfirmation(null); }}
+    />
+  );
+
   const exportGymBackup = () => {
     const profileId = resolvePersonalProfile(profileLocalStorage())?.id ?? "none";
     const backup = JSON.stringify({ format: "lifeos-gym-backup-v1", profileId, state }, null, 2);
@@ -196,10 +218,17 @@ export function GymSurface({
         setRecoveryStatus("Backup doesn't match the selected profile. Switch to Joel before importing Joel's workouts.");
         return;
       }
-      if (!window.confirm(`Recover ${profileId}'s sessions from this backup? Existing workouts will be kept.`)) return;
-      setState((current) => mergeGymStates(current, data.state as GymState));
-      setRecoveryStatus("Backup imported without replacing existing workouts. New sessions will sync when connected.");
-      setView("history");
+      const backup = data.state;
+      setConfirmation({
+        title: "Import this backup?",
+        message: "Workouts you already have are kept.",
+        confirmLabel: "Import backup",
+        run: () => {
+          setState((current) => mergeGymStates(current, backup));
+          setRecoveryStatus("Backup imported without replacing existing workouts. New sessions will sync when connected.");
+          setView("history");
+        },
+      });
     } catch {
       setRecoveryStatus("Couldn't read the backup. No workout was changed.");
     }
@@ -288,8 +317,14 @@ export function GymSurface({
   };
 
   const discardWorkout = () => {
-    if (!active || !window.confirm("Discard workout?")) return;
-    setState((current) => ({ ...current, activeWorkout: null }));
+    if (!active) return;
+    setConfirmation({
+      title: "Discard workout?",
+      message: "Every set logged in this session will be removed.",
+      confirmLabel: "Discard workout",
+      destructive: true,
+      run: () => setState((current) => ({ ...current, activeWorkout: null })),
+    });
   };
 
   const exerciseIsCardio = (exercise: ActiveGymWorkout["exercises"][number]) => {
@@ -332,7 +367,21 @@ export function GymSurface({
       setSessionWarning("Complete at least one set before finishing.");
       return;
     }
-    if (completed < total && !window.confirm(`Finish with ${total - completed} incomplete sets?`)) return;
+    if (completed < total) {
+      const open = total - completed;
+      setConfirmation({
+        title: "Finish workout?",
+        message: `${open} ${open === 1 ? "set isn't" : "sets aren't"} logged yet.`,
+        confirmLabel: "Finish workout",
+        run: () => saveFinishedWorkout(active),
+      });
+      return;
+    }
+    saveFinishedWorkout(active);
+  };
+
+  const saveFinishedWorkout = (active: ActiveGymWorkout) => {
+    if (finishingWorkoutIdRef.current === active.id) return;
     const log = finishLog(active);
     finishingWorkoutIdRef.current = active.id;
     setState((current) => recordFinishedWorkout(current, log));
@@ -807,9 +856,16 @@ export function GymSurface({
   };
 
   const deleteRoutine = (routineId: string) => {
-    if (!window.confirm("Delete routine?")) return;
-    setState((current) => ({ ...current, routines: current.routines.filter((routine) => routine.id !== routineId) }));
-    setEditingRoutineId(null);
+    setConfirmation({
+      title: "Delete workout?",
+      message: "This removes the routine. Sessions you already logged stay in History.",
+      confirmLabel: "Delete workout",
+      destructive: true,
+      run: () => {
+        setState((current) => ({ ...current, routines: current.routines.filter((routine) => routine.id !== routineId) }));
+        setEditingRoutineId(null);
+      },
+    });
   };
 
   const repeatWorkout = (log: GymWorkoutLog) => {
@@ -830,7 +886,18 @@ export function GymSurface({
 
   const deleteHistory = (id: string) => {
     const entry = state.history.find((workout) => workout.id === id);
-    if (!entry || !window.confirm("Delete workout?")) return;
+    if (!entry) return;
+    setConfirmation({
+      title: "Delete workout?",
+      message: `${entry.name} will be removed from History. You can undo this right after.`,
+      confirmLabel: "Delete workout",
+      destructive: true,
+      run: () => removeHistoryEntry(entry),
+    });
+  };
+
+  const removeHistoryEntry = (entry: GymWorkoutLog) => {
+    const { id } = entry;
     postGymXp(entry, state.history.filter((workout) => workout.id !== id), "reversal");
     setXpToast(null);
     setDeletedWorkout({ ...entry, snapshotUnit: state.unit });
@@ -913,6 +980,7 @@ export function GymSurface({
 
   if (active) {
     return (
+      <>
       <GymActiveWorkoutView
         active={active}
         state={state}
@@ -977,6 +1045,8 @@ export function GymSurface({
           setPlateCalc(null);
         }}
       />
+      {confirmationSheet}
+      </>
     );
   }
 
@@ -1051,10 +1121,7 @@ export function GymSurface({
       </div>
 
       {xpToast && (
-        <div className="gym-xp-toast" role="status">
-          <span>+{xpToast.xp} XP{xpToast.pr ? " · New PR bonus" : ""}</span>
-          <span className="gym-xp-confetti" aria-hidden="true"><i /><i /><i /><i /><i /><i /></span>
-        </div>
+        <div className="lifeos-toast" role="status"><strong>+{xpToast.xp} XP</strong>{xpToast.pr && <span>New PR bonus</span>}</div>
       )}
 
       <nav className={styles.bottomTabs} aria-label="Gym navigation" onKeyDown={onGymTabKeyDown}>
@@ -1083,6 +1150,7 @@ export function GymSurface({
           onCreate={createCustomExercise}
         />
       )}
+      {confirmationSheet}
     </section>
   );
 }

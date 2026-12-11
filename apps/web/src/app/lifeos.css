@@ -1,7 +1,1198 @@
-/* LifeOS stylesheet entrypoint. Import order preserves the original cascade. */
-@import "./styles/foundation.css";
-@import "./styles/mobile.css";
-@import "./styles/desktop.css";
-@import "./styles/components.css";
-@import "./styles/product.css";
-@import "./styles/glass.css";
+/* LifeOS: the only stylesheet.
+ *
+ * 1 Tokens      every color, radius, size and duration in the app
+ * 2 Base        elements and press feedback
+ * 3 Parts       card, row, button, segmented, chips, field, pill, sheet, toast...
+ * 4 Shell       dock, sidebar, page, splash
+ * 5 Screens     layout only: Calendar, Gym, Chores, Dining, Profiles
+ * 6 Desktop     the one breakpoint
+ * 7 Preferences hover, reduced motion, reduced transparency
+ *
+ * Rules (checked by css-contract.test.ts):
+ * - A screen never invents a color, radius, duration or easing. It uses a token.
+ * - A screen joins a part by being listed in that part's selector in section 3.
+ * - No !important. Parts use :where(), so a screen rule always wins on its own.
+ * - Phone first. Section 6 is the only place that changes layout for desktop.
+ */
+
+/* ========== 1 Tokens ========== */
+:root {
+  /* Accent. Same lightness and chroma on every tab; only the hue moves.
+     navigation.tsx sets data-lifeos-tab on <html>. */
+  --hue: 252;
+  --accent: oklch(.8 .115 var(--hue));
+  --on-accent: oklch(.21 .045 var(--hue));
+  --accent-soft: color-mix(in oklab, var(--accent) 17%, transparent);
+  --accent-line: color-mix(in oklab, var(--accent) 42%, transparent);
+
+  /* Neutrals */
+  --bg: #0b0b0d;
+  --text: #f5f5f7;
+  --text-2: #a6a6b0;
+  --fill: rgb(255 255 255 / .065);
+  --fill-2: rgb(255 255 255 / .1);
+  --fill-3: rgb(255 255 255 / .16);
+  --line: rgb(255 255 255 / .1);
+  --edge: inset 0 1px 0 rgb(255 255 255 / .07);
+  --sheet: #1b1b20;
+  --chrome: rgb(27 27 32 / .82);
+  --scrim: rgb(0 0 0 / .56);
+  --shadow: 0 16px 44px rgb(0 0 0 / .42);
+  --glow: 24%;
+
+  /* Status */
+  --good: oklch(.8 .115 155);
+  --warn: oklch(.8 .115 75);
+  --bad: oklch(.75 .14 20);
+
+  /* Shape */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --r-xl: 32px;
+  --r-full: 999px;
+
+  /* Type */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
+  --fs-title: 34px;
+  --fs-h2: 22px;
+  --fs-h3: 17px;
+  --fs-body: 16px;
+  --fs-sub: 15px;
+  --fs-note: 13px;
+  --fs-micro: 11px;
+
+  /* Motion: one curve, three speeds */
+  --ease: cubic-bezier(.32, .72, 0, 1);
+  --t-press: 120ms;
+  --t-state: 220ms;
+  --t-sheet: 380ms;
+
+  /* Layout */
+  --tap: 44px;
+  --gutter: 16px;
+  --safe-t: env(safe-area-inset-top);
+  --safe-b: env(safe-area-inset-bottom);
+  --dock-h: 62px;
+  --dock-b: max(10px, calc(var(--safe-b) - 8px));
+  --page-t: calc(var(--safe-t) + 12px);
+  --page-b: calc(var(--dock-h) + var(--dock-b) + 24px);
+  --app-h: var(--lifeos-visual-viewport-height, 100dvh);
+  --blur: blur(26px) saturate(180%);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%238e8e98' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+html[data-lifeos-theme="light"] {
+  --accent: oklch(.5 .135 var(--hue));
+  --on-accent: #fff;
+  --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
+  --bg: #f2f3f6;
+  --text: #17181c;
+  --text-2: #62646d;
+  --fill: rgb(255 255 255 / .78);
+  --fill-2: rgb(112 116 130 / .12);
+  --fill-3: #fff;
+  --line: rgb(50 54 66 / .12);
+  --edge: 0 1px 2px rgb(30 34 46 / .05);
+  --sheet: #fbfbfd;
+  --chrome: rgb(252 252 254 / .84);
+  --scrim: rgb(20 22 30 / .34);
+  --shadow: 0 14px 38px rgb(30 34 46 / .16);
+  --glow: 15%;
+  --good: oklch(.5 .12 155);
+  --warn: oklch(.52 .12 65);
+  --bad: oklch(.53 .18 22);
+  color-scheme: light;
+}
+
+html[data-lifeos-tab="gym"] { --hue: 155; }
+html[data-lifeos-tab="chores"] { --hue: 295; }
+html[data-lifeos-tab="dining"] { --hue: 75; }
+
+/* ========== 2 Base ========== */
+*, ::before, ::after { box-sizing: border-box; }
+
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: var(--bg); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  color: var(--text);
+  font: 400 var(--fs-body)/1.38 var(--font);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.011em;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+:where(h1, h2, h3, p, ul, ol, dl, figure) { margin: 0; padding: 0; }
+:where(ul, ol) { list-style: none; }
+:where(h1, h2, h3, strong, b) { font-weight: 600; }
+:where(em, i) { font-style: normal; }
+:where(small) { font-size: var(--fs-note); }
+:where(svg) { flex: none; }
+:where(a) { color: inherit; text-decoration: none; }
+:where(button, input, select, textarea) { margin: 0; color: inherit; font: inherit; letter-spacing: inherit; }
+:where(button, summary) { cursor: pointer; }
+:where(button) { padding: 0; border: 0; border-radius: 0; background: none; text-align: inherit; }
+:where(button, a, summary) {
+  touch-action: manipulation;
+  transition:
+    background-color var(--t-state) var(--ease),
+    border-color var(--t-state) var(--ease),
+    color var(--t-state) var(--ease),
+    opacity var(--t-state) var(--ease),
+    transform var(--t-press) var(--ease);
+}
+/* One press response for the whole app. Full-width rows tint instead (see Row). */
+:where(button:not(:disabled), a, summary):active { transform: var(--press, scale(.97)); opacity: .82; }
+:where(button, input, select, textarea):disabled { opacity: .4; cursor: default; }
+:where(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+:where(main, section, article, [role="dialog"], [role="alertdialog"], dialog):focus-visible { outline: none; }
+:where(summary) { list-style: none; }
+summary::-webkit-details-marker { display: none; }
+[hidden] { display: none; }
+
+@media (hover: none) and (pointer: coarse) {
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  input, textarea, select, [contenteditable="true"], .upcoming-calendar-view_description { -webkit-user-select: text; user-select: text; }
+  /* iOS rings whatever a sheet focuses on open; fingers don't need it. */
+  :where(button, a, summary):focus-visible { outline: none; }
+}
+
+@keyframes lifeos-fade { from { opacity: 0; } }
+@keyframes lifeos-sheet { from { transform: translateY(calc(100% + 24px)); } }
+@keyframes lifeos-modal { from { opacity: 0; transform: scale(.96); } }
+@keyframes lifeos-rise { from { opacity: 0; transform: translate(-50%, 16px); } }
+@keyframes lifeos-reveal { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes lifeos-pulse { 50% { opacity: .45; } }
+@keyframes lifeos-spin { to { transform: rotate(360deg); } }
+@keyframes lifeos-launch { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+
+/* ========== 3 Parts ========== */
+
+/* Card: the one raised surface. */
+:where(
+  .lifeos-panel,
+  .upcoming-calendar-view_recommendationCard, .upcoming-calendar-view_compactList, .upcoming-calendar-view_agendaDay > div,
+  .upcoming-calendar-view_weekFrame, .upcoming-calendar-view_filterPanel,
+  .upcoming-calendar-view_availabilityBox, .upcoming-calendar-view_reasonBox, .upcoming-calendar-view_detailWhen, .upcoming-calendar-view_sheetList,
+  .rcw-summary, .rcw-active-session, .rcw-plan-grid > article,
+  .gym-home-hero, .gym-home-overview, .gym-rcw-card, .gym-home-routines, .gym-home-recent,
+  .gym-surface_routineCard, .gym-program-card, .gym-program-library-heading, .gym-programs-empty,
+  .gym-routine-exercise, .gym-surface_historyCard, .gym-history-recovery,
+  .gym-surface_progressCards > div, .gym-surface_prList, .gym-surface_settingsList, .gym-surface_emptyInline, .gym-trend, .gym-surface_weightChart,
+  .gym-session-overview, .gym-surface_exerciseCard, .gym-surface_plateResult,
+  .suite-instances, .suite-leaderboard-rows, .suite-progress, .suite-quests > ul,
+  .chore-board_list,
+  .dhw-location-summary, .dhw-menu-grid > section,
+  .mobile-profiles-surface_list
+) {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--fill);
+  box-shadow: var(--edge);
+}
+
+/* Row: a line inside a card, separated by a hairline. */
+:where(
+  .upcoming-calendar-view_compactList > button, .upcoming-calendar-view_agendaRow, .upcoming-calendar-view_sheetList > button,
+  .gym-rcw-routine, .gym-home-routine-line, .gym-home-program-link,
+  .gym-surface_prList > div, .gym-surface_settingsList > *, .gym-program-exercises > li,
+  .gym-surface_exerciseLibrary > button, .gym-surface_actionList > button,
+  .suite-instance, .suite-leaderboard-rows > li, .suite-quests li, .chore-board_chore,
+  .dhw-item-list > article, .mobile-profiles-surface_profile
+) {
+  --press: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  text-align: left;
+}
+:where(
+  .upcoming-calendar-view_compactList > button, .upcoming-calendar-view_agendaRow, .upcoming-calendar-view_sheetList > button,
+  .gym-rcw-routine, .gym-home-routine-line, .gym-surface_prList > div, .gym-surface_settingsList > *, .gym-program-exercises > li,
+  .gym-surface_exerciseLibrary > button, .gym-surface_actionList > button,
+  .suite-instance, .suite-leaderboard-rows > li, .suite-quests li, .chore-board_chore, .dhw-item-list > article, .mobile-profiles-surface_profile
+):not(:first-child), .gym-home-routine-line + .gym-home-program-link { border-top: 1px solid var(--line); }
+:where(
+  .upcoming-calendar-view_compactList, .upcoming-calendar-view_agendaDay > div, .upcoming-calendar-view_sheetList,
+  .gym-home-routines, .gym-surface_settingsList, .gym-surface_actionList, .mobile-profiles-surface_list, .dhw-menu-grid > section
+) { overflow: hidden; }
+:where(
+  .upcoming-calendar-view_compactList > button, .upcoming-calendar-view_agendaRow, .upcoming-calendar-view_sheetList > button,
+  .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button,
+  .gym-surface_actionList > button, .mobile-profiles-surface_profile, .dhw-category-heading, .gym-surface_historySummary
+):active { background: var(--fill-2); opacity: 1; }
+
+/* Two-line copy: title over detail. */
+:where(
+  .upcoming-calendar-view_compactMain, .upcoming-calendar-view_agendaMain, .rcw-summary-copy, .rcw-summary-hours, .rcw-active-session > div,
+  .gym-rcw-routine > span, .gym-surface_rowCopy, .gym-home-program-link > span, .gym-home-recent > span:first-child,
+  .gym-programs-routine-top > div, .gym-program-card-heading > div, .gym-routine-exercise-name,
+  .gym-surface_prList span, .gym-surface_exerciseLibrary span, .gym-surface_exerciseHeader > div > div, .gym-session-overview-copy,
+  .suite-instance-copy, .suite-row-copy, .chore-board_choreBody, .dhw-location-summary > div > span:last-child, .mobile-profiles-surface_copy
+) { display: grid; flex: 1; gap: 2px; min-width: 0; }
+:where(
+  .upcoming-calendar-view_compactMain, .upcoming-calendar-view_agendaMain, .rcw-summary-copy, .rcw-active-session > div, .gym-rcw-routine > span, .gym-surface_rowCopy,
+  .gym-home-recent, .gym-programs-routine-top, .gym-program-card-heading, .gym-routine-exercise-name, .gym-surface_prList, .gym-surface_exerciseLibrary,
+  .gym-surface_exerciseHeader, .suite-instance-copy, .suite-row-copy, .dhw-location-summary, .mobile-profiles-surface_copy
+) strong { font-size: var(--fs-body); line-height: 1.28; overflow-wrap: anywhere; }
+:where(.app-shell, dialog, .sheet-backdrop) :where(small, p) { color: var(--text-2); }
+:where(.app-shell, dialog) :where(p) { font-size: var(--fs-sub); }
+
+/* Page header: title and one line on the left, one control on the right. */
+.lifeos-page-header, .upcoming-calendar-view_headingRow, .roommates-view_header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 60px;
+}
+.lifeos-page-title { font-size: var(--fs-title); font-weight: 700; line-height: 1.1; letter-spacing: -.026em; }
+.lifeos-page-title + p { margin-top: 3px; }
+
+/* Section heading */
+:where(
+  .upcoming-calendar-view_sectionHeading, .upcoming-calendar-view_agendaDay > header, .utd-campus-section-heading,
+  .gym-surface_sectionTitle, .gym-programs-title, .gym-history-heading, .gym-routine-detail-section-title,
+  .suite-section-title, .chore-board_topline, .chore-board_sectionHeading
+) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding-inline: 4px; }
+:where(
+  .upcoming-calendar-view_sectionHeading, .utd-campus-section-heading, .gym-programs-title, .gym-history-heading,
+  .gym-routine-detail-section-title, .suite-section-title, .chore-board_topline, .gym-surface_sectionTitle, .upcoming-calendar-view_agendaDay > header
+) :where(h2, h3, strong) { font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+:where(
+  .suite-section-title, .chore-board_sectionHeading, .gym-programs-title, .gym-history-heading, .upcoming-calendar-view_agendaDay > header
+) :where(span, small) { color: var(--text-2); font-size: var(--fs-note); }
+
+/* Buttons. Secondary: neutral fill. */
+:where(
+  .lifeos-action, .rcw-summary-actions > a, .rcw-plan-grid button, .gym-home-secondary, .gym-rcw-copy,
+  .gym-programs-routine-actions > button:last-child, .gym-program-card-heading > button, .gym-routine-move > button,
+  .gym-surface_addRoutineExercise, .gym-surface_addExercise, .gym-session-dock-add, .gym-recovery-actions > button, .gym-surface_historyActions > button,
+  .gym-history-edit-actions > [type="button"], .gym-programs-empty > button,
+  .upcoming-mobile-show-more, .upcoming-desktop-show-more, .upcoming-calendar-view_ongoingToggle, .upcoming-calendar-view_refreshButton,
+  .upcoming-calendar-view_detailActions > a, .upcoming-calendar-view_emptyState > button,
+  .utd-campus-empty > :is(button, a), .confirm-action-sheet_actions > button:first-child, .ios-install-prompt_done
+) { background: var(--fill-2); }
+
+/* Primary: filled accent, one per group. */
+:where(
+  .rcw-summary-actions > button, .rcw-active-session > button, .rcw-plan-grid > [data-next="true"] > button,
+  .gym-home-primary, .gym-programs-start, .gym-program-copy-all, .gym-routine-detail-start,
+  .gym-surface_createRoutineRow > button, .gym-surface_weightEntry > button, .gym-surface_finishTop, .gym-session-dock-finish,
+  .gym-surface_useWeight, .gym-history-edit-actions > [type="submit"],
+  .suite-quest-claim, .chore-board_composer > button, .roommates-view_save,
+  .upcoming-calendar-view_addButton, .confirm-action-sheet_actions > button:last-child,
+  .ios-install-prompt_installButton, .sidebar-add
+) { background: var(--accent); color: var(--on-accent); }
+
+:where(
+  .lifeos-action, .rcw-summary-actions > *, .rcw-active-session > button, .rcw-plan-grid button,
+  .gym-home-actions > button, .gym-rcw-copy, .gym-programs-routine-actions > button, .gym-program-copy-all, .gym-program-card-heading > button,
+  .gym-routine-detail-start, .gym-routine-move > button, .gym-surface_deleteAction, .gym-surface_addRoutineExercise, .gym-surface_addExercise,
+  .gym-surface_createRoutineRow > button, .gym-surface_weightEntry > button, .gym-surface_finishTop, .gym-session-action-dock > button, .gym-surface_useWeight,
+  .gym-recovery-actions > button, .gym-surface_historyActions > button, .gym-history-edit-actions > button, .gym-programs-empty > button,
+  .suite-quest-claim, .chore-board_composer > button, .roommates-view_save,
+  .upcoming-mobile-show-more, .upcoming-desktop-show-more, .upcoming-calendar-view_ongoingToggle, .upcoming-calendar-view_refreshButton,
+  .upcoming-calendar-view_detailActions > *, .upcoming-calendar-view_emptyState > button,
+  .utd-campus-empty > :is(button, a), .confirm-action-sheet_actions > button, .ios-install-prompt_installButton, .ios-install-prompt_done, .sidebar-add
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: var(--tap);
+  padding: 0 18px;
+  border-radius: var(--r-full);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Text button: accent words, no fill. */
+:where(
+  .upcoming-calendar-view_sectionHeading > button, .upcoming-calendar-view_filterPanelHeader > button, .upcoming-calendar-view_message > button,
+  .utd-campus-alert > button, .gym-undo-finish > button, .gym-session-warning > button, .gym-exercise-empty-filter > button,
+  .gym-surface_addSet, .gym-session-next, .gym-routine-detail-toolbar > button, .dhw-results-note > button,
+  .chore-board_editDetails, .connection-banner > button, .error-banner > button, .lifeos-back-link
+) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  color: var(--accent);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Destructive */
+:where(.gym-surface_deleteAction, .gym-surface_destructiveAction, .gym-surface_historyActions > button:last-child, .gym-surface_sessionMeta > button) { color: var(--bad); }
+:where(.confirm-action-sheet_actions > button.confirm-action-sheet_destructive) { background: var(--bad); color: var(--bg); }
+
+/* Icon button */
+:where(
+  .upcoming-calendar-view_sheetHeader > button, .upcoming-calendar-view_detailHeader > button, .gym-surface_iconButton,
+  .gym-surface_picker > header > button, .gym-surface_actionTitle > button, .gym-surface_exerciseHeader > button,
+  .mobile-profiles-surface_header > button, .roommates-view_editor > header > button, .ios-install-prompt_sheet > header > button,
+  .gym-routine-exercise-buttons > button, .gym-home-edit-routine, .chore-board_delete, .gym-history-quick-edit
+) { display: grid; flex: none; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; color: var(--text-2); }
+:where(
+  .upcoming-calendar-view_sheetHeader > button, .upcoming-calendar-view_detailHeader > button, .gym-surface_iconButton,
+  .gym-surface_picker > header > button, .gym-surface_actionTitle > button,
+  .mobile-profiles-surface_header > button, .roommates-view_editor > header > button, .ios-install-prompt_sheet > header > button
+) { background: var(--fill-2); color: var(--text); }
+
+/* Segmented control */
+.lifeos-segmented {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 3px;
+  border-radius: var(--r-full);
+  background: var(--fill-2);
+}
+.lifeos-segmented > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 12px;
+  border-radius: var(--r-full);
+  color: var(--text-2);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lifeos-segmented > :is([data-active="true"], [aria-pressed="true"]) { background: var(--fill-3); color: var(--text); box-shadow: var(--edge); }
+.lifeos-segmented > :is([data-active="true"], [aria-pressed="true"]) svg { color: var(--accent); }
+
+/* Stepper: previous, Today, next */
+.lifeos-stepper { display: flex; flex: none; border-radius: var(--r-full); background: var(--fill-2); }
+.lifeos-stepper > button { display: grid; place-items: center; min-width: var(--tap); height: var(--tap); font-size: var(--fs-sub); font-weight: 600; }
+
+/* Filter chips: one scrolling line, bleeding to the screen edge */
+:is(.lifeos-filters, .upcoming-calendar-view_categoryGrid) {
+  display: flex;
+  gap: 8px;
+  margin-inline: calc(var(--bleed, var(--gutter)) * -1);
+  padding-inline: var(--bleed, var(--gutter));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+:is(.lifeos-filters, .upcoming-calendar-view_categoryGrid)::-webkit-scrollbar { display: none; }
+:is(.lifeos-filters, .upcoming-calendar-view_categoryGrid) > button {
+  flex: none;
+  min-height: var(--tap);
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: var(--r-full);
+  background: var(--fill-2);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+:is(.lifeos-filters, .upcoming-calendar-view_categoryGrid) > :is([data-active="true"], [aria-pressed="true"]) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.lifeos-filters > button > span { margin-left: 3px; opacity: .65; font-weight: 500; }
+
+/* Fields. 16px text so iOS never zooms. */
+:where(
+  .lifeos-field, .upcoming-calendar-view_searchBox, .dhw-menu-tools > label, .gym-surface_search,
+  .chore-board_composer > input, .chore-board_composerOptions select, .chore-board_rowControls select,
+  .gym-surface_createRoutineRow > input, .gym-surface_weightEntry > input, .gym-trend-select > select, .gym-surface_settingSelect > select,
+  .gym-routine-detail-heading input, .gym-routine-targets input, .gym-surface_plateFields input,
+  .gym-surface_setRow input, .gym-cardio-extra input, .gym-history-editor :is(input:not([type="checkbox"]), textarea),
+  .gym-surface_exerciseNotes > textarea, .gym-surface_workoutNotes > textarea
+) {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  font-size: var(--fs-body);
+  appearance: none;
+  transition: border-color var(--t-state) var(--ease), background-color var(--t-state) var(--ease);
+}
+:where(textarea) { min-height: 76px; padding-block: 11px; resize: vertical; }
+:where(input, textarea)::placeholder { color: var(--text-2); opacity: 1; }
+:where(input, select, textarea):focus { outline: none; border-color: var(--accent); }
+:where(.upcoming-calendar-view_searchBox, .dhw-menu-tools > label, .gym-surface_search) { display: flex; align-items: center; gap: 9px; border-radius: var(--r-full); color: var(--text-2); }
+:where(.upcoming-calendar-view_searchBox, .dhw-menu-tools > label, .gym-surface_search):focus-within { border-color: var(--accent); }
+:where(.upcoming-calendar-view_searchBox, .dhw-menu-tools > label, .gym-surface_search) > input { flex: 1; min-width: 0; height: var(--tap); margin-block: -1px; padding: 0; border: 0; background: none; color: var(--text); appearance: none; }
+input.lifeos-field[type="search"] { padding-inline: 18px; border-radius: var(--r-full); }
+input[type="search"]::-webkit-search-cancel-button { display: none; }
+:where(select) { padding-right: 32px; background-image: var(--chevron); background-position: right 12px center; background-repeat: no-repeat; appearance: none; text-overflow: ellipsis; }
+:where(input[type="checkbox"]) { width: 20px; height: 20px; accent-color: var(--accent); }
+
+/* Pills: small facts */
+:where(
+  .upcoming-calendar-view_statusPill, .upcoming-calendar-view_priorityPill, .upcoming-calendar-view_detailPills > span, .upcoming-calendar-view_cardTopline > small,
+  .gym-rcw-chips > li, .gym-split-exercises > span, .gym-routine-next, .gym-surface_supersetTag, .gym-session-progress-percent,
+  .suite-you-tag, .suite-level-chip, .suite-badges > li, .chore-board_assigneeChip, .dhw-item-list em, .upcoming-filter-count
+) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  width: fit-content;
+  padding: 3px 9px;
+  border-radius: var(--r-full);
+  background: var(--fill-2);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+}
+:where(
+  .upcoming-calendar-view_priorityPill, .upcoming-calendar-view_detailPills > [data-priority], .gym-routine-next, .gym-surface_supersetTag,
+  .suite-you-tag, .suite-badges > [data-unlocked], .upcoming-filter-count, .gym-session-progress-percent
+) { background: var(--accent-soft); color: var(--accent); }
+:where([data-state="free"]):where(small, span) { color: var(--good); }
+:where([data-state="conflict"]):where(small, span) { color: var(--warn); }
+
+/* Icon tile at the start of a row */
+:where(.gym-surface_rowIcon, .gym-programs-routine-icon, .gym-home-hero-symbol, .gym-program-order, .suite-avatar, .mobile-profiles-surface_avatar) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--fs-sub);
+  font-weight: 600;
+}
+
+/* Round check: chores, gym sets */
+:where(.suite-instance-check, .chore-board_check) { position: relative; display: grid; flex: none; place-items: center; width: 26px; height: 26px; border: 2px solid var(--text-2); border-radius: 50%; color: transparent; }
+:where(.suite-instance-check, .chore-board_check)::after { position: absolute; inset: -11px; content: ""; }
+:where(.suite-instance-check[aria-pressed="true"], [data-done="true"] > .chore-board_check) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+
+/* Notices and empty states */
+:where(.upcoming-calendar-view_message, .utd-campus-alert, .gym-session-warning, .gym-undo-finish, .gym-program-notice, .chore-board_message, .roommates-view_message, .connection-banner, .error-banner) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 14px;
+  min-height: 48px;
+  padding: 4px 16px;
+  border-radius: var(--r-md);
+  background: var(--fill-2);
+  color: var(--text);
+  font-size: var(--fs-sub);
+  animation: lifeos-reveal var(--t-state) var(--ease);
+}
+:where(.upcoming-calendar-view_message, .utd-campus-alert, .connection-banner, .error-banner) > span { flex: 1 1 200px; padding-block: 8px; }
+.utd-campus-alert > strong { flex-basis: 100%; padding-top: 8px; }
+.utd-campus-alert > strong + span { padding-top: 0; color: var(--text-2); }
+:where(.lifeos-empty, .lifeos-load-state, .upcoming-calendar-view_loadingState, .upcoming-calendar-view_emptyState, .upcoming-calendar-view_sectionEmpty, .utd-campus-empty, .gym-surface_emptyState, .gym-surface_emptyInline, .gym-home-empty, .gym-routines-empty, .gym-session-empty, .gym-exercise-empty-filter, .gym-programs-empty) {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 26px 20px;
+  color: var(--text-2);
+  font-size: var(--fs-sub);
+  text-align: center;
+}
+:where(.utd-campus-empty, .gym-surface_emptyState, .upcoming-calendar-view_emptyState, .gym-programs-empty) > strong { color: var(--text); font-size: var(--fs-h3); }
+
+/* Loading */
+:where(.utd-campus-loading, .suite-skeleton) { display: grid; gap: 12px; }
+:where(.utd-campus-loading, .suite-skeleton) > span { height: 76px; border-radius: var(--r-lg); background: var(--fill); animation: lifeos-pulse 1.4s var(--ease) infinite; }
+.upcoming-calendar-view_spin { animation: lifeos-spin .9s linear infinite; }
+
+/* Progress */
+:where(.gym-session-overview > progress) { display: block; width: 100%; height: 6px; overflow: hidden; border: 0; border-radius: var(--r-full); background: var(--fill-2); appearance: none; }
+progress::-webkit-progress-bar { background: transparent; }
+progress::-webkit-progress-value { border-radius: var(--r-full); background: var(--accent); transition: width var(--t-sheet) var(--ease); }
+progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--accent); }
+.suite-progress-track { height: 6px; overflow: hidden; border-radius: var(--r-full); background: var(--fill-2); }
+.suite-progress-track > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--t-sheet) var(--ease); }
+
+/* Toast: every "it worked" moment */
+.lifeos-toast {
+  position: fixed;
+  bottom: calc(var(--page-b) - 12px);
+  left: 50%;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  min-height: 46px;
+  padding: 8px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  background: var(--chrome);
+  box-shadow: var(--shadow);
+  font-size: var(--fs-sub);
+  pointer-events: none;
+  backdrop-filter: var(--blur);
+  transform: translateX(-50%);
+  animation: lifeos-rise var(--t-sheet) var(--ease);
+}
+.lifeos-toast :is(strong, svg) { color: var(--accent); }
+
+/* Sheet: every overlay. Floats above the bottom edge on iPhone, centers on desktop. */
+:where(.sheet-backdrop, .gym-surface_pickerBackdrop, .gym-surface_actionBackdrop, .roommates-view_backdrop, .confirm-action-sheet_backdrop) {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  align-items: end;
+  padding: calc(var(--safe-t) + 12px) 8px calc(8px + var(--lifeos-keyboard-inset, 0px));
+  background: var(--scrim);
+  animation: lifeos-fade var(--t-state) var(--ease);
+}
+.confirm-action-sheet_backdrop { z-index: 120; }
+:where(.lifeos-modal-sheet, .ios-install-prompt_sheet)::backdrop { background: var(--scrim); animation: lifeos-fade var(--t-state) var(--ease); }
+:where(.lifeos-modal-sheet, .ios-install-prompt_sheet) { position: fixed; inset: auto 8px 8px; margin: 0; width: auto; max-width: none; color: var(--text); }
+:where(.lifeos-modal-sheet, .ios-install-prompt_sheet, .mobile-profiles-surface_surface, .gym-surface_picker, .gym-surface_actionSheet, .gym-surface_plateSheet, .roommates-view_editor, .confirm-action-sheet_panel) {
+  width: 100%;
+  max-height: calc(var(--app-h) - var(--safe-t) - 24px);
+  padding: 20px 20px max(20px, var(--safe-b));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xl);
+  background: var(--sheet);
+  box-shadow: var(--shadow);
+  animation: lifeos-sheet var(--t-sheet) var(--ease);
+}
+:where(dialog).lifeos-modal-sheet, :where(dialog).ios-install-prompt_sheet { width: auto; }
+:where(.mobile-profiles-surface_surface, .gym-surface_picker, .gym-surface_actionSheet, .gym-surface_plateSheet, .roommates-view_editor, .confirm-action-sheet_panel) { display: grid; gap: 16px; align-content: start; }
+:where(.upcoming-calendar-view_sheetHeader, .upcoming-calendar-view_detailHeader, .mobile-profiles-surface_header, .gym-surface_picker > header, .gym-surface_actionTitle, .roommates-view_editor > header, .ios-install-prompt_sheet > header) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+:where(.mobile-profiles-surface_header, .gym-surface_picker > header, .gym-surface_actionTitle, .ios-install-prompt_sheet > header) { align-items: center; }
+:where(.lifeos-modal-sheet, .mobile-profiles-surface_header, .roommates-view_editor, .ios-install-prompt_sheet, .confirm-action-sheet_copy) h2,
+:where(.gym-surface_picker > header, .gym-surface_actionTitle) strong { font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+:where(.upcoming-calendar-view_sheetHeader, .upcoming-calendar-view_detailHeader, .roommates-view_editor > header) > div > span:first-child { color: var(--text-2); font-size: var(--fs-note); }
+
+/* ========== 4 Shell ========== */
+.app-shell { position: relative; height: var(--app-h); overflow: hidden; isolation: isolate; }
+.app-shell::before, .gym-surface_shell::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(110% 42% at 12% -8%, color-mix(in oklab, var(--accent) var(--glow), transparent), transparent 74%),
+    radial-gradient(90% 34% at 100% 108%, color-mix(in oklab, var(--accent) calc(var(--glow) * .5), transparent), transparent 72%),
+    var(--bg);
+  content: "";
+  pointer-events: none;
+}
+/* Content fades out under the translucent iOS status bar. */
+html[data-lifeos-standalone="true"] .app-shell::after {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 60;
+  height: calc(var(--safe-t) + 8px);
+  background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 70%, transparent) 60%, transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.workspace, .utd-hub_content {
+  height: 100%;
+  padding: var(--page-t) max(var(--gutter), env(safe-area-inset-right)) var(--page-b) max(var(--gutter), env(safe-area-inset-left));
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: var(--page-t) var(--page-b);
+}
+.app-shell[data-active-view="utd"] .workspace { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.unified-campus-view:has(> .utd-hub_hub), .utd-hub_hub { flex: 1; min-height: 0; max-width: none; height: 100%; }
+.view, .lifeos-content-panel { width: 100%; max-width: 1120px; margin-inline: auto; }
+.lifeos-workspace-banner { flex: none; margin-bottom: 12px; }
+.app-shell[data-active-view="utd"] .lifeos-workspace-banner { margin: var(--page-t) var(--gutter) 0; }
+html[data-lifeos-keyboard="true"] { --page-b: 24px; }
+
+/* Screen rhythm: 14px between controls, 28px between sections. */
+:where(.upcoming-calendar-view_shell, .dhw-panel, .rcw-panel, .roommates-view_view, .gym-surface_screen, .utd-campus-main) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+:where(.upcoming-calendar-view_forYou, .upcoming-calendar-view_agenda, .roommates-view_content, .suite-board) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-content: start; }
+:where(.upcoming-calendar-view_recommendationSection, .upcoming-calendar-view_nextSection, .upcoming-calendar-view_ongoingSection, .upcoming-calendar-view_agendaDay, .rcw-plans-section, .gym-surface_nativeSection, .gym-routine-detail-section, .suite-section, .chore-board_board, .chore-board_section) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
+:where(.rcw-plans-section, .gym-surface_nativeSection) { margin-top: 14px; }
+
+/* Navigation */
+.mobile-nav-wrap, .gym-surface_bottomTabs, .gym-session-action-dock {
+  position: fixed;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: var(--dock-b);
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 40;
+  max-width: 520px;
+  height: var(--dock-h);
+  margin-inline: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-full);
+  background: var(--chrome);
+  box-shadow: var(--shadow), var(--edge);
+  backdrop-filter: var(--blur);
+  transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease);
+}
+html[data-lifeos-keyboard="true"] :is(.mobile-nav-wrap, .gym-surface_bottomTabs, .gym-session-action-dock) { opacity: 0; pointer-events: none; transform: translateY(24px); }
+/* The Gym log has its own bar. Scoped to the tab because hidden tabs stay mounted. */
+html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap { visibility: hidden; }
+.mobile-nav-wrap .navigation-simple_nav, .gym-surface_bottomTabs { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
+.mobile-nav-wrap .navigation-simple_nav { height: 100%; }
+.mobile-nav-wrap .navigation-simple_item, .gym-surface_bottomTabs > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  height: 100%;
+  border-radius: var(--r-full);
+  color: var(--text-2);
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0;
+}
+.mobile-nav-wrap .navigation-simple_item[data-active="true"], .gym-surface_bottomTabs > [data-active="true"] { background: var(--fill-2); color: var(--accent); }
+.navigation-simple_selection { display: none; }
+.navigation-simple_glyph { display: grid; place-items: center; height: 22px; }
+.lifeos-profile-avatar-dot { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--text-2); color: var(--bg); font-size: 12px; font-weight: 700; }
+.sidebar { display: none; }
+
+.lifeos-skip-link { position: fixed; top: 8px; left: 8px; z-index: 300; padding: 12px 18px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); transform: translateY(-200%); }
+.lifeos-skip-link:focus { transform: none; }
+
+/* Edge-swipe back (native-app-chrome-runtime.ts moves it) */
+.lifeos-edge-back-indicator { display: none; }
+html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator { position: fixed; top: 50%; left: 7px; z-index: 47; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--chrome); opacity: 0; pointer-events: none; transform: translate3d(-24px, -50%, 0) scale(.82); }
+.lifeos-edge-back-indicator::before { width: 9px; height: 9px; border: solid currentColor; border-width: 0 0 2px 2px; content: ""; transform: translateX(2px) rotate(45deg); }
+
+/* Splash. Regenerate public/launch with scripts/generate-launch-images.mjs after changing it. */
+.lifeos-launch-screen { display: none; }
+html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--bg); }
+.lifeos-launch-identity { display: grid; justify-items: center; gap: 18px; transform: translateY(-25px); }
+.lifeos-launch-identity strong { font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -.05em; }
+.lifeos-launch-mark, .brand-mark { display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 800; line-height: 1; }
+.lifeos-launch-mark { width: 66px; height: 66px; border-radius: 18px; font-size: 36px; }
+.lifeos-launch-bottom { position: absolute; bottom: max(40px, calc(var(--safe-b) + 28px)); display: grid; justify-items: center; gap: 14px; color: var(--text-2); font-size: var(--fs-note); }
+.lifeos-launch-progress { width: 144px; height: 3px; overflow: hidden; border-radius: var(--r-full); background: var(--fill-2); }
+.lifeos-launch-progress > i { display: block; width: 38%; height: 100%; border-radius: inherit; background: var(--accent); animation: lifeos-launch 1.4s var(--ease) infinite; }
+
+/* ========== 5 Screens ========== */
+
+/* --- Calendar --- */
+.upcoming-calendar-view_topActions, .upcoming-desktop-show-more, .upcoming-free-label, .upcoming-filter-label, .upcoming-calendar-view_summaryStrip { display: none; }
+.upcoming-calendar-view_commandBar { display: flex; gap: 8px; }
+.upcoming-calendar-view_searchBox > button { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin-right: -14px; }
+:is(.upcoming-calendar-view_freeToggle, .upcoming-calendar-view_filterButton) { position: relative; display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 7px; min-width: var(--tap); height: var(--tap); border: 1px solid transparent; border-radius: var(--r-full); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-sub); font-weight: 600; }
+:is(.upcoming-calendar-view_freeToggle, .upcoming-calendar-view_filterButton)[data-active="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+.upcoming-filter-count { position: absolute; top: -4px; right: -4px; min-width: 18px; justify-content: center; padding: 1px 5px; background: var(--accent); color: var(--on-accent); }
+.upcoming-calendar-view_filterPanel { --bleed: 16px; display: grid; gap: 12px; padding: 14px 16px 16px; overflow: hidden; animation: lifeos-reveal var(--t-state) var(--ease); }
+.upcoming-calendar-view_filterPanelHeader { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.upcoming-calendar-view_filterPanelHeader > div { display: grid; }
+.upcoming-calendar-view_filterPanelHeader span { color: var(--text-2); font-size: var(--fs-note); }
+.upcoming-calendar-view_checkboxRow { display: flex; gap: 12px; }
+
+.upcoming-calendar-view_recommendationGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.upcoming-calendar-view_recommendationGrid:not([data-mobile-expanded="true"]) > :nth-child(n + 4) { display: none; }
+.upcoming-calendar-view_recommendationCard { --press: scale(.985); display: grid; gap: 12px; width: 100%; padding: 14px 16px 16px; align-content: start; }
+.upcoming-calendar-view_recommendationCard > p { display: none; }
+.upcoming-calendar-view_cardTopline { display: flex; align-items: center; justify-content: space-between; min-height: 22px; color: var(--accent); font-size: var(--fs-note); font-weight: 600; }
+.upcoming-event-heading { display: flex; align-items: center; gap: 14px; }
+.upcoming-event-heading > div { display: grid; gap: 1px; min-width: 0; }
+.upcoming-event-heading strong { font-size: var(--fs-h3); line-height: 1.25; }
+.calendar-time-label { color: var(--accent); font-size: var(--fs-note); }
+.upcoming-date-tile { display: grid; flex: none; place-content: center; justify-items: center; width: 48px; height: 52px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent); line-height: 1.1; }
+.upcoming-date-tile > span { font-size: var(--fs-micro); font-weight: 600; }
+.upcoming-date-tile > b { font-size: 21px; font-weight: 700; }
+.upcoming-calendar-view_cardMeta { display: flex; flex-wrap: wrap; gap: 4px 16px; color: var(--text-2); font-size: var(--fs-note); }
+.upcoming-calendar-view_cardMeta > span, .upcoming-calendar-view_agendaMain > small { display: inline-flex; align-items: center; gap: 5px; }
+.upcoming-calendar-view_sectionHeading > div { display: grid; gap: 2px; }
+.upcoming-calendar-view_compactDate, .upcoming-calendar-view_agendaTime { flex: none; width: 84px; color: var(--text-2); font-size: var(--fs-note); line-height: 1.35; }
+.upcoming-calendar-view_compactDate { width: 76px; color: var(--text); font-weight: 600; }
+.upcoming-calendar-view_compactDate > small { display: block; font-size: 12px; font-weight: 400; }
+.upcoming-calendar-view_agendaDay > header > div { display: flex; align-items: baseline; gap: 8px; }
+.upcoming-calendar-view_agendaDay > header[data-today="true"] strong { color: var(--accent); }
+.upcoming-calendar-view_agendaRow { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 6px 12px; padding-block: 12px; }
+.upcoming-calendar-view_agendaAside { display: flex; grid-column: 2; gap: 6px; }
+.upcoming-calendar-view_agendaAside:empty { display: none; }
+
+.upcoming-calendar-view_weekFrame { display: grid; grid-template-columns: 48px repeat(7, minmax(136px, 1fr)); max-height: calc(var(--app-h) - var(--page-t) - var(--page-b) - 190px); min-height: 340px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.upcoming-calendar-view_weekCorner, .upcoming-calendar-view_weekDayHeader { position: sticky; top: 0; z-index: 3; border-bottom: 1px solid var(--line); background: var(--sheet); }
+.upcoming-calendar-view_weekCorner { left: 0; z-index: 5; }
+.upcoming-calendar-view_weekDayHeader { --press: none; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 52px; color: var(--text-2); font-size: var(--fs-note); }
+.upcoming-calendar-view_weekDayHeader > strong { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 50%; color: var(--text); font-size: var(--fs-h3); }
+.upcoming-calendar-view_weekDayHeader > small { display: none; }
+.upcoming-calendar-view_weekDayHeader[data-today="true"] > strong { background: var(--accent); color: var(--on-accent); }
+:is(.upcoming-calendar-view_allDayLabel, .upcoming-calendar-view_timeRail) { position: sticky; left: 0; z-index: 4; background: var(--sheet); color: var(--text-2); font-size: var(--fs-micro); }
+.upcoming-calendar-view_allDayLabel { display: grid; place-items: center; border-bottom: 1px solid var(--line); }
+.upcoming-calendar-view_allDayCell { display: grid; gap: 3px; align-content: start; min-height: 34px; padding: 3px; border-bottom: 1px solid var(--line); border-left: 1px solid var(--line); }
+:is(.upcoming-calendar-view_allDayCell > button, .upcoming-calendar-view_weekEvent, .upcoming-calendar-view_stackOverflow) { overflow: hidden; padding: 4px 8px; border-radius: var(--r-sm); background: color-mix(in oklab, var(--accent) 24%, var(--sheet)); font-size: 12px; line-height: 1.25; text-align: left; }
+.upcoming-calendar-view_allDayCell > button { min-height: 26px; text-overflow: ellipsis; white-space: nowrap; }
+.upcoming-calendar-view_timeRail > span { position: absolute; right: 8px; transform: translateY(3px); }
+.upcoming-calendar-view_dayColumn { position: relative; border-left: 1px solid var(--line); }
+.upcoming-calendar-view_dayColumn > i { position: absolute; right: 0; left: 0; height: 1px; background: var(--line); }
+:is(.upcoming-calendar-view_weekEvent, .upcoming-calendar-view_stackOverflow) { position: absolute; z-index: 1; display: flex; flex-direction: column; border-left: 3px solid var(--accent); }
+.upcoming-calendar-view_weekEvent > * { flex: none; overflow: hidden; max-width: 100%; text-overflow: ellipsis; white-space: nowrap; }
+.upcoming-calendar-view_weekEvent :is(span, small) { color: var(--text-2); font-size: var(--fs-micro); }
+.upcoming-calendar-view_stackOverflow { z-index: 2; align-items: center; min-height: 28px; justify-content: center; font-weight: 600; }
+
+.upcoming-calendar-view_detailHeader > div { display: grid; gap: 6px; }
+.upcoming-calendar-view_detailPills { display: flex; flex-wrap: wrap; gap: 6px; }
+.upcoming-calendar-view_detailBody { display: grid; gap: 10px; margin-block: 18px; }
+.upcoming-calendar-view_detailBody > div { display: grid; gap: 3px; padding: 13px 16px; border-radius: var(--r-md); }
+.upcoming-calendar-view_detailBody > div :where(span, p) { color: var(--text-2); font-size: var(--fs-sub); }
+.upcoming-calendar-view_detailBody > .upcoming-calendar-view_reasonBox > p { color: var(--text); }
+.upcoming-calendar-view_availabilityBox[data-state="free"] > strong { color: var(--good); }
+.upcoming-calendar-view_availabilityBox[data-state="conflict"] > strong { color: var(--warn); }
+.upcoming-calendar-view_availabilityBox > div { display: grid; }
+.upcoming-calendar-view_description { white-space: pre-line; }
+.upcoming-calendar-view_detailActions { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+.upcoming-calendar-view_sheetList { margin-top: 16px; }
+.upcoming-calendar-view_sheetList > button { display: grid; gap: 1px; }
+.upcoming-calendar-view_sheetList > button > span { color: var(--accent); font-size: var(--fs-note); }
+.upcoming-calendar-view_sheetList > p { padding: 22px; text-align: center; }
+
+/* --- Gym: landing --- */
+.rcw-summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px; padding: 16px; }
+.rcw-summary-copy > span { display: flex; align-items: center; gap: 5px; color: var(--text-2); font-size: var(--fs-note); }
+.rcw-summary-hours { justify-items: end; align-content: start; font-size: var(--fs-note); text-align: right; }
+.rcw-summary-hours > span { color: var(--text-2); }
+.rcw-summary-hours[data-open="true"] > strong { color: var(--good); }
+.rcw-summary-actions { display: grid; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.rcw-summary-actions > a { padding-inline: 6px; }
+.rcw-summary-actions > button { grid-column: 1 / -1; min-height: 50px; font-size: var(--fs-h3); }
+.rcw-active-session { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-color: var(--accent-line); background: var(--accent-soft); }
+.rcw-active-session span { color: var(--text-2); font-size: var(--fs-note); }
+.rcw-plan-grid { display: grid; gap: 10px; }
+.rcw-plan-grid > article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 14px 16px; }
+.rcw-plan-grid > article > * { grid-column: 1; }
+.rcw-plan-number { color: var(--accent); font-size: var(--fs-note); font-weight: 600; }
+.rcw-plan-grid h3 { font-size: var(--fs-h3); }
+.rcw-plan-grid > article > button { grid-row: 1 / span 4; grid-column: 2; }
+.rcw-plan-meta { display: flex; gap: 10px; order: 4; color: var(--text-2); font-size: var(--fs-note); }
+.rcw-plan-grid p { font-size: var(--fs-note); }
+.gym-split-exercises { display: none; }
+
+/* --- Gym: full-screen log --- */
+.gym-surface_shell { position: fixed; inset: 0 0 auto; z-index: 50; display: grid; grid-template-rows: auto minmax(0, 1fr); height: var(--app-h); isolation: isolate; }
+:is(.gym-surface_topBar, .gym-surface_sessionTopBar) { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: var(--page-t) var(--gutter) 10px; }
+.gym-surface_atGym { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: var(--fs-note); }
+:is(.gym-surface_mainScroll, .gym-surface_sessionScroll) { padding: 8px var(--gutter) var(--page-b); overflow: hidden auto; overscroll-behavior: contain; scroll-padding-block: 12px var(--page-b); mask-image: linear-gradient(transparent, #000 12px); }
+.gym-surface_mainScroll > :is(.gym-session-warning), .gym-surface_sessionScroll > * + * { margin-bottom: 14px; }
+
+.gym-home-hero { display: grid; gap: 3px; padding: 18px; border-color: var(--accent-line); background: var(--accent-soft); }
+.gym-home-hero-top { display: flex; align-items: center; justify-content: space-between; }
+.gym-home-kicker { color: var(--accent); font-size: var(--fs-note); font-weight: 600; }
+.gym-home-hero h2 { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+.gym-home-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 14px; }
+.gym-home-actions > button { min-height: 50px; }
+.gym-home-actions > :only-child { grid-column: 1 / -1; }
+.gym-home-primary > svg:last-child { display: none; }
+.gym-home-overview { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 16px; }
+.gym-home-week-copy { display: grid; flex: none; }
+.gym-home-week-copy > span { color: var(--text-2); font-size: var(--fs-note); }
+.gym-home-week-copy > strong { font-size: var(--fs-h2); line-height: 1.2; }
+.gym-home-week-track { display: flex; gap: min(6px, 1.2vw); }
+.gym-home-week-track > span { display: grid; justify-items: center; gap: 5px; }
+.gym-home-week-track i { width: min(20px, 4.8vw); aspect-ratio: 1; border: 2px solid transparent; border-radius: 50%; background: var(--fill-2); }
+.gym-home-week-track [data-today="true"] > i { border-color: var(--accent); }
+.gym-home-week-track [data-trained="true"] > i { background: var(--accent); }
+.gym-home-week-track small { font-size: var(--fs-micro); }
+.gym-rcw-card { padding: 16px 0 4px; }
+.gym-rcw-head { padding-inline: 16px; }
+.gym-rcw-head h3 { font-size: var(--fs-h3); }
+.gym-rcw-head p { font-size: var(--fs-note); }
+.gym-rcw-chips, .gym-split-exercises { flex-wrap: wrap; gap: 6px; }
+.gym-rcw-chips { display: flex; margin: 10px 0 6px; padding-inline: 16px; }
+.gym-home-routine-line { gap: 0; padding: 0 6px 0 0; }
+.gym-home-routine, .gym-home-program-link { --press: none; display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 60px; padding: 10px 6px 10px 16px; }
+.gym-home-program-link { padding-right: 16px; }
+.gym-home-program-link > svg:first-child { width: 36px; color: var(--accent); }
+.gym-home-routines svg:last-child { color: var(--text-2); }
+.gym-routine-next { margin-left: 8px; }
+.gym-home-recent { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; }
+.gym-home-recent > span:last-child { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-size: var(--fs-sub); font-weight: 600; }
+
+/* --- Gym: routines --- */
+.gym-programs-title p { font-size: var(--fs-note); }
+:is(.gym-surface_createRoutineRow, .gym-surface_weightEntry, .gym-history-search) { display: flex; align-items: center; gap: 8px; }
+.gym-surface_createRoutineRow > button { width: var(--tap); flex: none; padding: 0; }
+.gym-history-search > span { color: var(--text-2); font-size: var(--fs-note); white-space: nowrap; }
+:is(.gym-surface_routineList, .gym-program-browser, .gym-program-content, .gym-surface_routineExercises) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.gym-surface_routineCard { display: grid; gap: 12px; padding: 14px 16px 16px; }
+:is(.gym-programs-routine-top, .gym-program-card-heading) { display: flex; align-items: center; gap: 12px; }
+.gym-programs-routine-preview { color: var(--text-2); font-size: var(--fs-note); }
+.gym-programs-routine-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.gym-program-library-heading { display: grid; gap: 4px; padding: 18px; }
+.gym-program-library-heading h2 { font-size: var(--fs-h2); line-height: 1.2; }
+.gym-program-copy-all { margin-top: 12px; }
+.gym-program-card-heading { padding: 14px 16px; }
+.gym-program-exercises > li { justify-content: space-between; min-height: 44px; border-top: 1px solid var(--line); font-size: var(--fs-sub); }
+.gym-program-exercises strong { color: var(--text-2); font-weight: 500; }
+.gym-routine-detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gym-routine-detail-toolbar > span { color: var(--text-2); font-size: var(--fs-note); }
+.gym-routine-detail-heading, .gym-routine-detail-heading > label { display: grid; gap: 8px; }
+.gym-routine-detail-heading label > span { display: none; }
+.gym-routine-detail-heading input { min-height: 52px; font-size: var(--fs-h2); font-weight: 600; }
+.gym-routine-detail-section { margin-top: 14px; }
+.gym-routine-exercise { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 12px 8px 16px 16px; }
+.gym-routine-exercise-buttons { display: flex; }
+:is(.gym-routine-targets, .gym-surface_plateFields) { display: grid; grid-column: 1 / -1; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 8px; }
+.gym-routine-targets { padding-right: 8px; }
+:is(.gym-routine-targets, .gym-surface_plateFields) > label { display: grid; gap: 5px; color: var(--text-2); font-size: var(--fs-note); }
+:is(.gym-routine-targets, .gym-surface_plateFields) input { color: var(--text); text-align: center; }
+.gym-routine-detail-footer { display: grid; gap: 8px; margin-top: 14px; }
+.gym-routine-detail-start { min-height: 50px; }
+.gym-routine-move { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+/* --- Gym: history and progress --- */
+.gym-surface_historyList { display: grid; gap: 10px; }
+.gym-history-card-top { display: flex; align-items: center; padding-right: 8px; }
+.gym-surface_historySummary { --press: none; display: flex; flex: 1; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; padding: 14px 4px 14px 16px; border-radius: var(--r-lg); }
+.gym-surface_historySummary > span { display: grid; gap: 1px; }
+.gym-surface_historySummary strong { font-size: var(--fs-h3); }
+.gym-surface_historySummary em { color: var(--text-2); font-size: var(--fs-note); }
+:is(.gym-surface_historySummary, .dhw-category-heading, .dhw-mobile-options-toggle) svg:last-child { color: var(--text-2); transition: transform var(--t-state) var(--ease); }
+:is(.gym-surface_historySummary, .dhw-category-heading, .dhw-mobile-options-toggle) svg[data-open="true"] { transform: rotate(180deg); }
+.gym-history-quick-edit > span { display: none; }
+.gym-surface_historyDetails { display: grid; gap: 12px; padding: 14px 16px 16px; border-top: 1px solid var(--line); font-size: var(--fs-sub); animation: lifeos-reveal var(--t-state) var(--ease); }
+.gym-surface_historyDetails > div:not(.gym-surface_historyActions) { display: grid; gap: 1px; }
+.gym-surface_historyDetails > div > span { color: var(--text-2); }
+:is(.gym-surface_historyActions, .gym-history-edit-actions) { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gym-history-editor { display: grid; gap: 14px; }
+.gym-history-editor label { display: grid; gap: 5px; color: var(--text-2); font-size: var(--fs-note); }
+.gym-history-editor :is(input, textarea) { color: var(--text); }
+.gym-history-edit-exercise { display: grid; gap: 8px; }
+.gym-history-edit-set { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.gym-history-edit-set > span { width: 44px; line-height: var(--tap); color: var(--text-2); font-size: var(--fs-note); }
+.gym-history-edit-set > label { flex: 1 1 64px; }
+.gym-history-edit-set > .gym-history-set-toggle { display: flex; flex: none; align-items: center; gap: 7px; min-height: var(--tap); }
+.gym-history-recovery > summary { --press: none; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; font-weight: 600; }
+.gym-history-recovery > summary::after, .chore-board_composerOptions > summary::after, .chore-board_completed > summary::after, .gym-surface_exerciseNotes > summary::after { width: 12px; height: 12px; background: var(--chevron); content: ""; transition: transform var(--t-state) var(--ease); }
+details[open] > summary::after { transform: rotate(180deg); }
+.gym-recovery-tools { display: grid; gap: 14px; padding: 0 16px 16px; }
+.gym-recovery-tools p { font-size: var(--fs-note); }
+.gym-recovery-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gym-surface_progressCards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.gym-surface_progressCards > div { display: grid; gap: 1px; padding: 14px 16px; }
+.gym-surface_progressCards strong { font-size: 26px; font-weight: 700; line-height: 1.15; }
+.gym-surface_progressCards span { color: var(--text-2); font-size: var(--fs-note); }
+.gym-surface_sectionTitle > svg { color: var(--text-2); }
+.gym-surface_unitSwitch { width: 124px; }
+.gym-surface_prList em { color: var(--accent); font-weight: 600; }
+.gym-surface_prList > .gym-surface_emptyInline { display: grid; border: 0; background: none; box-shadow: none; text-align: center; }
+.gym-surface_switch { width: 50px; height: 30px; padding: 3px; border-radius: var(--r-full); background: var(--fill-3); transition: background-color var(--t-state) var(--ease); }
+html[data-lifeos-theme="light"] .gym-surface_switch { background: var(--fill-2); }
+.gym-surface_switch > i { display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgb(0 0 0 / .3); transition: transform var(--t-state) var(--ease); }
+.gym-surface_switch[data-on="true"] { background: var(--accent); }
+html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background: var(--accent); }
+.gym-surface_switch[data-on="true"] > i { transform: translateX(20px); }
+.gym-trend { display: grid; gap: 14px; padding: 16px; }
+.gym-trend-select { display: grid; gap: 5px; color: var(--text-2); font-size: var(--fs-note); }
+.gym-trend-select > select { color: var(--text); }
+.gym-trend-context { font-size: var(--fs-note); }
+.gym-trend-bars { display: grid; grid-auto-columns: minmax(0, 56px); grid-auto-flow: column; justify-content: center; gap: 8px; }
+.gym-trend-bars > li { display: grid; justify-items: center; gap: 6px; font-size: 12px; }
+.gym-trend-bars small { font-size: var(--fs-micro); white-space: nowrap; }
+.gym-trend-track { display: flex; align-items: end; width: 100%; max-width: 30px; height: 120px; border-radius: var(--r-sm); background: var(--fill-2); overflow: hidden; }
+.gym-trend-track > span, .gym-surface_weightChart span { width: 100%; border-radius: var(--r-sm); background: var(--accent); }
+.gym-surface_weightChart { display: flex; align-items: end; justify-content: space-around; gap: 8px; padding: 16px; }
+.gym-surface_weightChart > div { display: grid; flex: 1; justify-items: center; gap: 6px; max-width: 34px; }
+.gym-surface_weightChart small { font-size: var(--fs-micro); }
+
+/* --- Gym: active workout --- */
+.gym-surface_sessionTitle { flex: 1; min-width: 0; }
+.gym-surface_sessionTitle > input { position: relative; width: 100%; height: var(--tap); margin-block: -9px; padding: 0; border: 0; background: none; font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; text-overflow: ellipsis; }
+.gym-surface_sessionTitle > span { display: block; color: var(--text-2); font-size: var(--fs-note); }
+.gym-surface_finishTop, .gym-surface_addExercise { display: none; }
+.gym-session-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 4px; padding: 14px 16px 16px; }
+.gym-session-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.gym-session-overview-copy { flex: none; }
+.gym-session-overview-copy > strong { display: flex; align-items: center; gap: 8px; font-size: var(--fs-h3); }
+.gym-session-overview-copy > span { color: var(--text-2); font-size: var(--fs-note); }
+.gym-session-next { min-width: 0; }
+.gym-session-next > span { overflow: hidden; text-overflow: ellipsis; }
+.gym-surface_sessionMeta { display: flex; align-items: center; justify-content: space-between; padding-inline: 4px; color: var(--text-2); font-size: var(--fs-note); }
+.gym-surface_sessionMeta > * { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); }
+.gym-surface_sessionMeta > button { font-weight: 600; }
+.gym-surface_exerciseStack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.gym-surface_exerciseCard { padding: 14px 12px 4px; scroll-margin-top: 8px; transition: border-color var(--t-state) var(--ease); }
+.gym-surface_exerciseCard[data-focused="true"] { border-color: var(--accent-line); }
+.gym-surface_supersetTag { margin: 0 4px 10px; }
+.gym-surface_exerciseHeader { display: flex; align-items: center; justify-content: space-between; padding-left: 4px; }
+.gym-surface_exerciseHeader > div { display: flex; flex: 1; gap: 12px; min-width: 0; }
+.gym-surface_exerciseHeader > div > span { color: var(--accent); font-size: var(--fs-h3); font-weight: 600; line-height: 1.28; }
+.gym-surface_exerciseHeader strong { font-size: var(--fs-h3); }
+.gym-exercise-completion { display: none; }
+:is(.gym-surface_setHeader, .gym-surface_setRow) { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--tap); gap: 8px; align-items: center; }
+.gym-surface_setHeader { padding: 12px 0 4px; color: var(--text-2); font-size: 12px; text-align: center; }
+.gym-surface_setShell { position: relative; margin-inline: -12px; overflow: hidden; }
+.gym-surface_swipeBehind { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: 56px; padding-inline: 18px; font-size: var(--fs-note); font-weight: 600; opacity: 0; }
+.gym-surface_swipeBehind:has(+ .gym-surface_setRow:not([style*="translate3d(0px"])) { opacity: 1; }
+.gym-surface_swipeBehind > span { display: inline-flex; align-items: center; gap: 6px; color: var(--good); }
+.gym-surface_swipeBehind > span:last-child { color: var(--bad); }
+.gym-surface_setRow { position: relative; min-height: 56px; padding-inline: 12px; touch-action: pan-y; }
+.gym-surface_setRow::before { position: absolute; inset: 2px 4px; z-index: -1; border-radius: var(--r-md); content: ""; transition: background-color var(--t-state) var(--ease); }
+.gym-surface_setRow[data-complete="true"]::before { background: var(--accent-soft); }
+.gym-surface_setRow input { padding: 0 4px; font-size: var(--fs-h3); font-weight: 600; text-align: center; }
+.gym-surface_setNumber { display: grid; place-items: center; width: 44px; margin-left: -5px; height: var(--tap); color: var(--text-2); font-size: var(--fs-sub); font-weight: 600; }
+.gym-surface_setNumber[data-set-type="warmup"] { color: var(--warn); }
+:is(.gym-surface_previous, .gym-cardio-previous) { min-height: var(--tap); overflow: hidden; color: var(--text-2); font-size: var(--fs-note); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.gym-surface_completeSet { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--fill-2); color: var(--text-2); }
+.gym-surface_completeSet[data-complete="true"] { background: var(--accent); color: var(--on-accent); }
+.gym-surface_quickSetTools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 4px 12px 10px; animation: lifeos-reveal var(--t-state) var(--ease); }
+.gym-surface_quickSetTools > button { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: var(--tap); border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-note); font-weight: 600; white-space: nowrap; }
+.gym-surface_quickSetTools > :is(.gym-quick-previous, :last-child) { font-size: 12px; }
+.gym-surface_quickSetTools svg { display: none; }
+.gym-cardio-set-row { align-items: end; padding-block: 8px; }
+:is(.gym-cardio-field, .gym-cardio-extra > label) { display: grid; gap: 4px; color: var(--text-2); font-size: 12px; text-align: center; }
+:is(.gym-cardio-field, .gym-cardio-extra) input { color: var(--text); }
+.gym-cardio-set-row > .gym-cardio-previous { grid-column: 4; }
+.gym-cardio-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 2px 12px 10px 54px; }
+.gym-surface_addSet { justify-content: center; width: 100%; }
+.gym-surface_exerciseNotes { border-top: 1px solid var(--line); }
+.gym-surface_exerciseNotes > summary { --press: none; display: flex; align-items: center; justify-content: space-between; min-height: var(--tap); padding-inline: 4px; color: var(--text-2); font-size: var(--fs-sub); }
+.gym-surface_exerciseNotes > textarea { margin-bottom: 10px; }
+.gym-surface_workoutNotes { display: grid; gap: 8px; margin-top: 14px; }
+.gym-surface_workoutNotes > span { padding-left: 4px; color: var(--text-2); font-size: var(--fs-note); }
+.gym-session-action-dock { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; padding: 5px; }
+.gym-session-action-dock > button { min-height: 0; height: 100%; padding-inline: 14px; font-size: min(var(--fs-sub), 3.9vw); }
+.gym-session-dock-finish > span { opacity: .7; font-weight: 500; }
+
+/* --- Gym: sheets --- */
+.gym-surface_picker { grid-template-rows: auto auto auto minmax(0, 1fr); height: calc(var(--app-h) - var(--safe-t) - 24px); padding-bottom: 0; overflow: hidden; }
+.gym-surface_picker { --bleed: 20px; }
+.gym-surface_exerciseLibrary { margin-inline: -20px; padding-bottom: max(20px, var(--safe-b)); overflow-y: auto; overscroll-behavior: contain; }
+.gym-surface_exerciseLibrary > button { padding-inline: 20px; }
+.gym-surface_exerciseLibrary svg { color: var(--accent); }
+.gym-surface_actionList { margin: 0 -20px -6px; }
+.gym-surface_actionList > button { padding-inline: 20px; }
+.gym-surface_plateResult { display: grid; gap: 6px; padding: 16px; border-radius: var(--r-md); }
+.gym-surface_plateResult > span { color: var(--text-2); font-size: var(--fs-note); }
+.gym-surface_plateResult > div { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--fs-h2); }
+.gym-surface_useWeight { min-height: 50px; }
+
+/* --- Chores --- */
+.suite-instance { min-height: 62px; padding-right: 12px; }
+.suite-instance[data-done] strong, .chore-board_chore[data-done="true"] .chore-board_titleButton { color: var(--text-2); text-decoration: line-through; text-decoration-thickness: 1px; }
+.suite-instance-assignee { flex: none; min-height: var(--tap); padding: 0 30px 0 14px; border: 1px solid transparent; border-radius: var(--r-full); background-color: var(--fill-2); color: var(--text-2); font-size: var(--fs-body); font-weight: 500; }
+.suite-instance-assignee[data-mine] { background-color: var(--accent-soft); color: var(--accent); }
+.suite-instance-assignee > option { color: initial; }
+.suite-section-title > h3 { flex: none; }
+.suite-range-switch > button { padding-inline: 10px; font-size: var(--fs-note); }
+.suite-leaderboard-rows > li { gap: 10px; }
+.suite-leaderboard-rows > [data-current] { background: var(--accent-soft); }
+.suite-leaderboard-rows > [data-current]:first-child { border-radius: calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px) 0 0; }
+.suite-leaderboard-rows > [data-current]:last-child { border-radius: 0 0 calc(var(--r-lg) - 1px) calc(var(--r-lg) - 1px); }
+.suite-rank { width: 14px; color: var(--text-2); font-size: var(--fs-sub); font-weight: 600; }
+.suite-you-tag { margin-left: 7px; }
+.suite-row-meta { display: grid; flex: none; grid-template-columns: auto auto; justify-items: end; align-items: center; gap: 2px 8px; }
+.suite-row-meta > small { display: inline-flex; grid-column: 1 / -1; align-items: center; gap: 3px; font-size: 12px; }
+.suite-progress { display: grid; gap: 10px; padding: 14px 16px 16px; }
+.suite-progress-copy { display: flex; justify-content: space-between; gap: 12px; }
+.suite-progress-copy > span { color: var(--text-2); font-size: var(--fs-note); }
+.suite-badges { display: flex; flex-wrap: wrap; gap: 6px; padding-inline: 4px; }
+.suite-quests li > :is(.suite-quest-reward, .suite-quest-claimed) { display: inline-flex; flex: none; align-items: center; gap: 4px; color: var(--text-2); font-size: var(--fs-sub); }
+.suite-quests li > .suite-quest-claimed { color: var(--good); }
+
+.chore-board_topline > div { display: grid; gap: 1px; }
+.chore-board_topline p { font-size: var(--fs-note); }
+.chore-board_composer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.chore-board_composerOptions { grid-column: 1 / -1; }
+.chore-board_composerOptions > summary { display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); padding-inline: 4px; color: var(--text-2); font-size: var(--fs-sub); }
+:is(.chore-board_composerOptions > div, .chore-board_rowControls) > :last-child { grid-column: 1 / -1; }
+.chore-board_composerOptions > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; animation: lifeos-reveal var(--t-state) var(--ease); }
+.chore-board_sectionGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.chore-board_sectionHeading > h3 { font-size: var(--fs-h3); }
+.chore-board_chore { align-items: flex-start; padding: 14px 6px 8px 16px; }
+.chore-board_titleButton { min-height: 26px; font-weight: 600; line-height: 1.28; }
+.chore-board_metaRow { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; color: var(--text-2); font-size: var(--fs-note); }
+.chore-board_chore[data-overdue="true"] .chore-board_dueLabel { color: var(--bad); }
+.chore-board_section > .lifeos-empty { padding-block: 12px; }
+.chore-board_rowControls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 4px 0 8px; animation: lifeos-reveal var(--t-state) var(--ease); }
+.chore-board_rowControls > label { display: grid; gap: 5px; color: var(--text-2); font-size: var(--fs-note); }
+.chore-board_rowControls select { color: var(--text); }
+.chore-board_delete { margin-top: -9px; }
+.chore-board_completed > summary { --press: none; display: flex; align-items: center; gap: 8px; min-height: var(--tap); padding-inline: 4px; color: var(--text-2); font-size: var(--fs-sub); }
+
+/* --- Dining --- */
+.dhw-location-summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 62px; padding: 10px 16px; }
+.dhw-location-summary > div { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; }
+.utd-campus-live-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); }
+.utd-campus-live-dot[data-open="true"] { background: var(--good); }
+.dhw-location-summary > b { flex: none; color: var(--text-2); font-size: var(--fs-note); }
+.dhw-location-summary[data-open="true"] > b { color: var(--good); }
+.dhw-period-tabs > button > span, .dhw-serving-summary { display: none; }
+.dhw-mobile-options-toggle { --press: none; display: flex; align-items: center; gap: 9px; min-height: var(--tap); padding-inline: 14px; border-radius: var(--r-full); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-sub); font-weight: 600; }
+.dhw-mobile-options-toggle > span { flex: 1; text-align: left; }
+.dhw-panel[data-filtered="true"] .dhw-mobile-options-toggle { color: var(--accent); }
+.dhw-search-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; animation: lifeos-reveal var(--t-state) var(--ease); }
+.dhw-panel[data-options-open="false"] .dhw-search-filters { display: none; }
+.dhw-results-note { display: flex; align-items: center; justify-content: space-between; padding-inline: 4px; color: var(--text-2); font-size: var(--fs-note); }
+.dhw-menu-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.dhw-category-heading { --press: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 0 16px; }
+.dhw-category-heading > h3 { flex: 1; font-size: var(--fs-h3); }
+.dhw-category-heading > span { color: var(--text-2); font-size: var(--fs-note); }
+.dhw-item-list { border-top: 1px solid var(--line); animation: lifeos-reveal var(--t-state) var(--ease); }
+.dhw-item-list > article { justify-content: space-between; min-height: 48px; }
+.dhw-item-list > article > div:first-child { min-width: 0; }
+.dhw-item-list strong { font-weight: 500; }
+.dhw-item-list p { font-size: var(--fs-note); }
+.dhw-item-list > article > div:last-child { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; max-width: 52%; color: var(--text-2); font-size: var(--fs-note); }
+.dhw-source { display: flex; justify-content: space-between; align-items: center; padding-inline: 4px; color: var(--text-2); font-size: var(--fs-note); }
+.dhw-source > a { display: inline-flex; align-items: center; gap: 5px; min-height: var(--tap); }
+
+/* --- Profiles, confirm, install --- */
+.mobile-profiles-surface_profile { min-height: 66px; }
+.mobile-profiles-surface_avatar { width: 42px; height: 42px; background: var(--fill-2); color: var(--text); font-size: var(--fs-h3); }
+.mobile-profiles-surface_profile[data-active="true"] .mobile-profiles-surface_avatar { background: var(--accent); color: var(--on-accent); }
+.mobile-profiles-surface_check { color: var(--accent); }
+.lifeos-profile-appearance { display: grid; gap: 10px; }
+.lifeos-profile-appearance > strong { padding-left: 4px; }
+.lifeos-profile-appearance-options > button { padding-inline: 4px; }
+.confirm-action-sheet_copy { display: grid; gap: 6px; padding: 4px 4px 2px; text-align: center; }
+.confirm-action-sheet_actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.confirm-action-sheet_actions > button { min-height: 50px; padding-inline: 10px; }
+.ios-install-prompt_sheet > * + * { margin-top: 14px; }
+.ios-install-prompt_sheet li { display: grid; gap: 2px; padding-block: 8px; }
+.ios-install-prompt_sheet > button { width: 100%; }
+
+/* ========== 6 Desktop ========== */
+@media (min-width: 721px) and (min-height: 501px), (min-width: 1025px) {
+  :root {
+    --tap: 38px;
+    --gutter: clamp(24px, 3vw, 44px);
+    --fs-title: 30px;
+    --fs-h2: 19px;
+    --fs-h3: 16px;
+    --fs-body: 15px;
+    --fs-sub: 14px;
+    --side: 224px;
+    --page-t: calc(var(--safe-t) + 28px);
+    --page-b: 48px;
+  }
+
+  /* Shell: sidebar instead of dock, same items and states */
+  .app-shell { display: grid; grid-template-columns: var(--side) minmax(0, 1fr); }
+  .mobile-nav-wrap { display: none; }
+  .sidebar { display: flex; flex-direction: column; gap: 6px; padding: calc(var(--safe-t) + 24px) 14px 18px; border-right: 1px solid var(--line); }
+  .brand-lockup { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding-left: 8px; font-size: 18px; }
+  .brand-mark { width: 30px; height: 30px; border-radius: var(--r-sm); font-size: 16px; }
+  .sidebar .navigation-simple_nav { display: grid; gap: 4px; }
+  .sidebar :is(.navigation-simple_item, .sidebar-theme-toggle) { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; border-radius: var(--r-md); color: var(--text-2); font-size: 15px; font-weight: 500; }
+  .sidebar .navigation-simple_item[data-active="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .sidebar .lifeos-profile-avatar-item { margin-top: 10px; }
+  .sidebar-theme-toggle { margin-top: auto; }
+  .local-note { padding-left: 12px; font-size: 12px; }
+  .app-shell .local-note { font-size: 12px; }
+  .workspace, .utd-hub_content { scrollbar-width: thin; scrollbar-color: var(--fill-3) transparent; }
+  :is(.lifeos-filters, .upcoming-calendar-view_categoryGrid) { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
+  .lifeos-segmented { width: fit-content; grid-auto-columns: minmax(96px, auto); }
+  .lifeos-segmented > button { min-height: 34px; padding-inline: 18px; }
+  :where(.suite-instance-check, .chore-board_check)::after { inset: -8px; }
+  .lifeos-toast { left: calc(50% + var(--side) / 2); bottom: 28px; }
+
+  /* Sheets become centered modals */
+  :where(.sheet-backdrop, .gym-surface_pickerBackdrop, .gym-surface_actionBackdrop, .roommates-view_backdrop, .confirm-action-sheet_backdrop) { place-items: center; padding: 24px; }
+  :where(.mobile-profiles-surface_surface, .gym-surface_picker, .gym-surface_actionSheet, .gym-surface_plateSheet, .roommates-view_editor, .confirm-action-sheet_panel) { width: min(100%, 460px); padding-bottom: 20px; animation-name: lifeos-modal; }
+  .gym-surface_picker { height: min(680px, calc(100dvh - 48px)); padding-bottom: 0; }
+  :where(dialog).lifeos-modal-sheet, :where(dialog).ios-install-prompt_sheet { inset: 0; width: min(520px, calc(100vw - 48px)); height: fit-content; margin: auto; padding-bottom: 20px; animation-name: lifeos-modal; }
+  .lifeos-profile-appearance-options { width: auto; grid-auto-columns: minmax(0, 1fr); }
+
+  /* Calendar */
+  .upcoming-calendar-view_topbar { display: flex; align-items: center; gap: 12px; }
+  .upcoming-calendar-view_identity { flex: 1; }
+  .upcoming-calendar-view_topActions { display: block; }
+  .upcoming-free-label, .upcoming-filter-label { display: inline; }
+  :is(.upcoming-calendar-view_freeToggle, .upcoming-calendar-view_filterButton) { padding-inline: 16px; }
+  .upcoming-calendar-view_searchBox { max-width: 360px; }
+  .upcoming-calendar-view_forYou { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+  .upcoming-calendar-view_recommendationSection { grid-row: span 2; }
+  .upcoming-calendar-view_recommendationGrid { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .upcoming-calendar-view_recommendationGrid:not([data-mobile-expanded="true"]) > :nth-child(4) { display: grid; }
+  .upcoming-mobile-show-more { display: none; }
+  .upcoming-desktop-show-more { display: inline-flex; justify-self: start; }
+  .upcoming-calendar-view_weekFrame { grid-template-columns: 52px repeat(7, minmax(104px, 1fr)); max-height: calc(100dvh - 240px); }
+  .upcoming-calendar-view_agendaRow { grid-template-columns: 150px minmax(0, 1fr) auto; }
+  .upcoming-calendar-view_agendaTime { width: auto; }
+  .upcoming-calendar-view_agendaAside { grid-column: 3; }
+
+  /* Gym */
+  .rcw-summary { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; padding: 18px 20px; }
+  .rcw-summary-actions { display: flex; grid-column: auto; }
+  .rcw-summary-actions > a { padding-inline: 18px; }
+  .rcw-summary-actions > button { min-height: var(--tap); font-size: var(--fs-sub); }
+  :is(.rcw-plan-grid, .gym-surface_routineList, .gym-program-content, .gym-surface_exerciseStack) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
+  .gym-surface_shell { inset: 0 0 auto var(--side); grid-template: "head" auto "tabs" auto "main" minmax(0, 1fr) / minmax(0, 1fr); height: 100dvh; }
+  .gym-surface_shell::before { left: var(--side); }
+  .gym-surface_shell[aria-label="Active workout"] { grid-template: "head" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
+  :is(.gym-surface_topBar, .gym-surface_sessionTopBar) { grid-area: head; }
+  :is(.gym-surface_mainScroll, .gym-surface_sessionScroll) { grid-area: main; padding-top: 14px; }
+  :is(.gym-surface_topBar, .gym-surface_sessionTopBar, .gym-surface_mainScroll, .gym-surface_sessionScroll) { padding-inline: max(var(--gutter), calc((100% - 1120px) / 2)); }
+  .gym-surface_bottomTabs { position: static; grid-area: tabs; justify-self: start; width: fit-content; height: auto; margin: 0 0 0 max(var(--gutter), calc((100% - 1120px) / 2)); padding: 3px; border: 0; background: var(--fill-2); box-shadow: none; backdrop-filter: none; }
+  .gym-surface_bottomTabs > button { flex-direction: row; min-height: 34px; padding-inline: 18px; gap: 7px; font-size: var(--fs-sub); }
+  .gym-surface_bottomTabs svg { width: 16px; }
+  .gym-surface_bottomTabs > [data-active="true"] { background: var(--fill-3); color: var(--text); box-shadow: var(--edge); }
+  .gym-surface_bottomTabs > [data-active="true"] svg { color: var(--accent); }
+  .gym-home { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+  .gym-home > :is(.gym-home-hero, .gym-home-overview) { grid-column: 1 / -1; }
+  .gym-home > .gym-surface_nativeSection { margin-top: 0; }
+  .gym-home-actions { justify-self: start; }
+  .gym-home-actions > button { min-height: 42px; padding-inline: 22px; }
+  .gym-home-week-track { gap: 14px; }
+  .gym-surface_progressCards { grid-template-columns: repeat(4, 1fr); }
+  .gym-session-action-dock { display: none; }
+  .gym-surface_finishTop, .gym-surface_addExercise { display: inline-flex; }
+  .gym-surface_addExercise { margin-top: 14px; }
+  .gym-routine-detail-screen { max-width: 760px; }
+  .gym-routine-detail-footer { display: flex; align-items: center; }
+
+  /* Chores */
+  .suite-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .suite-personal { grid-column: 1 / -1; }
+  .suite-personal .suite-instances { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .suite-personal .suite-instance { border-top: 0; }
+  .suite-personal .suite-instance + .suite-instance { border-left: 1px solid var(--line); }
+  .suite-instance-assignee { font-size: var(--fs-sub); }
+  .chore-board_sectionGrid { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .chore-board_composerOptions > div { grid-template-columns: repeat(3, 1fr); max-width: 520px; }
+  .chore-board_composerOptions > div > :last-child { grid-column: auto; }
+
+  /* Dining */
+  .dhw-mobile-options-toggle { display: none; }
+  .dhw-search-filters, .dhw-panel[data-options-open="false"] .dhw-search-filters { display: flex; flex-wrap: wrap; gap: 10px; }
+  .dhw-menu-tools { width: 300px; }
+  .dhw-menu-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
+}
+
+/* ========== 7 Preferences ========== */
+@media (hover: hover) {
+  :where(.sidebar .navigation-simple_item, .sidebar-theme-toggle):hover { background: var(--fill-2); color: var(--text); }
+  :where(.upcoming-calendar-view_recommendationCard, .upcoming-calendar-view_compactList > button, .upcoming-calendar-view_agendaRow, .upcoming-calendar-view_sheetList > button, .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .gym-surface_actionList > button, .dhw-category-heading, .mobile-profiles-surface_profile):hover { background: var(--fill-2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; }
+  :root, :root * { --press: none; }
+  .utd-campus-loading > span, .suite-skeleton > span, .upcoming-calendar-view_spin, .lifeos-launch-progress > i { animation: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root { --fill: #17171b; --fill-2: #24242a; --fill-3: #34343c; --line: #34343c; --chrome: #1b1b20; --blur: none; --glow: 0%; }
+  html[data-lifeos-theme="light"] { --fill: #fff; --fill-2: #e6e7ec; --fill-3: #fff; --line: #d8dae1; --chrome: #fff; }
+}

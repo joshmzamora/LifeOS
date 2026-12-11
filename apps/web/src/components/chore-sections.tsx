@@ -112,7 +112,7 @@ function ChoreSection({
       {open.length > 0 ? (
         <ul className={styles.list}>{open.map((task) => <ChoreRow key={task.id} task={task} {...props} />)}</ul>
       ) : (
-        <p className={`${styles.empty} lifeos-empty`}>No {title.toLowerCase()} chores yet. Add one above when it becomes real.</p>
+        <p className={`${styles.empty} lifeos-empty`}>No {title.toLowerCase()} chores yet.</p>
       )}
       {completed.length > 0 && (
         <details className={styles.completed}>

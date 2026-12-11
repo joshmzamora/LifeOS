@@ -114,7 +114,7 @@ describe("daily-first primary navigation", () => {
     expect(doc.querySelector("nav")?.getAttribute("data-basic-nav")).toBe("true");
     expect(buttons.map(button => button.getAttribute("aria-label"))).toEqual(
       ["Calendar", "Gym", "Chores", "Dining", "Switch profile, current profile Josh"]);
-    expect(doc.querySelector(".lifeos-profile-avatar-dot")?.textContent).toBe("Josh");
+    expect(doc.querySelector(".lifeos-profile-avatar-dot")?.textContent).toBe("J");
   });
 
   it("opens Gym and Dining sections from the basic dock", () => {

@@ -8,7 +8,7 @@ Rules for editing this file:
 
 - Describe the current behavior only. If a change replaces a behavior, **rewrite** the old statement instead of adding a new section that "supersedes" it.
 - Record why and when a decision was made in [`DECISIONS.md`](./DECISIONS.md), not here.
-- Keep each rule in one place. Phone material lives in [`LIQUID_GLASS.md`](./LIQUID_GLASS.md), storage and network in [`RUNTIME_DATA_FLOW.md`](./RUNTIME_DATA_FLOW.md), and persisted formats in [`STATE_COMPATIBILITY.md`](./STATE_COMPATIBILITY.md).
+- Keep each rule in one place. Visual rules live in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md), storage and network in [`RUNTIME_DATA_FLOW.md`](./RUNTIME_DATA_FLOW.md), and persisted formats in [`STATE_COMPATIBILITY.md`](./STATE_COMPATIBILITY.md).
 
 ## Product shape
 
@@ -24,24 +24,18 @@ Deterministic domain commands and the scheduler own real commitments. Upcoming a
 
 ## Design language
 
-### Phone (installed PWA and Safari)
+Phone and desktop share one design, owned by `app/lifeos.css` and described in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md).
 
-- One **iOS Liquid Glass** material owned by `app/styles/glass.css`. It includes a static accent-tinted backdrop per destination, translucent cards with a specular edge, capsule controls, the iOS system font and **34px plain large titles**. See [`LIQUID_GLASS.md`](./LIQUID_GLASS.md) for rules.
-- Real blur (`backdrop-filter`) is only for floating chrome: the dock, Gym's tab bar and workout action bar, the To Do undo toast, and the Calendar create button. Scrolling cards never blur.
-- Phone page titles have **no** four-tile LifeOS mark and **no** boxed accent-rail masthead. Pages are never flat pure black.
-- Destination accents come from `foundation.css` in light and dark themes: blue Calendar/Upcoming, teal To Do, amber UTD/Dining, purple More/Settings. The active dock tab takes its destination's accent.
-- `prefers-reduced-transparency` replaces every glass fill with an opaque surface and removes blur and the backdrop tint.
-- Hierarchy is content-first. Use list rows and grouped cards, not dashboard walls or nested cards. Spend the first screenful on content, not controls, helper copy or decoration.
+- Every tab opens with the same large title, one line of detail and at most one control on the right. Calendar and Dining share the same previous / Today / next stepper.
+- Content sits in one kind of translucent card over a soft backdrop tinted by the tab's accent: blue Calendar, green Gym, violet Chores, amber Dining. The accents differ only in hue.
+- The primary action is filled with the accent. Everything else is neutral.
+- Every overlay is the same sheet: it rises from the bottom on phones and centers on desktop. Confirmations use it too, never a browser dialog.
+- Every success moment (+XP, badge, level, PR) is the same toast above the dock. It dismisses itself.
+- All motion uses one curve at three speeds. Tabs switch instantly. Reduced motion and reduced transparency are honored.
+- Desktop replaces the dock with a sidebar holding the same items, and uses extra columns where they help. Keyboard, hover and focus states are first-class.
+- Hierarchy is content-first. Spend the first screenful on content, not controls, helper copy or decoration.
 
-Calendar’s day schedule and week grid label timed events happening now and the next start today. Upcoming recommendations show a date tile, time and venue. The next timed discovery event within the selected week and filters is identified in For You.
-
-Titles and sheet headings settle into place over 165 ms. Calendar view and Dining meal controls give brief press feedback. Reduced motion disables these effects.
-
-### Desktop
-
-- Sidebar navigation with subtle per-destination accent cues. Page headers keep the four-tile LifeOS title mark and an accent rail.
-- Reading surfaces are centered at monitor widths. Wide layouts use extra columns where they help: Upcoming recommendations beside the weekly list, two-column Gym exercise cards, a denser More grid.
-- Keyboard, hover and focus states are first-class. Desktop presentation lives in `desktop.css`, never in `glass.css`.
+Calendar labels the next timed event in For You as Next up. Recommendations show a date tile, time and venue.
 
 ### Baseline for every surface
 
@@ -71,13 +65,13 @@ Titles and sheet headings settle into place over 165 ms. Calendar view and Dinin
   - Upcoming loads eagerly. Other screens lazy-load on first visit, and editors load when opened.
   - To Do and Dining bundles warm in the background only after **five quiet seconds** with no taps, typing or navigation (`lib/navigation/view-preload.ts`). A navigation touch starts its import immediately.
   - My Calendar preloads on switch intent. Upcoming never forces Week to load.
-- **Dock switches are instant.** They have no fade or opacity animation, and scroll restoration is instant. The one exception on phones is the iOS push/pop for More → Settings or Roommates and back: the page slides in from the right over 360ms while the dock and backdrop stay still (View Transitions; `use-app-navigation.ts` and `mobile.css`). Reduced motion, desktop and browsers without View Transitions switch instantly. Installed-app edge-back moves the visible page, not a hidden retained one, and skips the push/pop animation.
-- **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the Copy / Look Up callout, and taps have no grey flash. Inputs, editors and Upcoming event descriptions stay selectable. `:hover` styles apply only on devices that really hover, so a tapped control never stays highlighted (guarded by `css-ownership-contract.test.ts`).
+- **Dock switches are instant.** No tab has a page animation, and scroll restoration is instant. Installed-app edge-back moves the visible page, not a hidden retained one.
+- **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the Copy / Look Up callout, and taps have no grey flash. Inputs, editors and Upcoming event descriptions stay selectable. `:hover` styles apply only on devices that really hover, so a tapped control never stays highlighted (guarded by `css-contract.test.ts`).
 - **One `<main className="workspace">` landmark.** Retained destinations, including embedded To Do and Track, use sections and divs inside it. A skip link jumps straight to it.
 - **First-use loading never drops a request:** More → Track, and Gym start/resume taps, are kept until the lazily loaded screen mounts, then run once.
 - Secondary Roommates and Settings screens show an explicit back-to-More action on phones.
 - Desktop Calendar keyboard commands yield to open dialogs. The `N` shortcut has one owner.
-- **Profiles** is a fast switcher. On phones it is a full-screen modal: the dock and create button hide, focus is trapped, Escape closes it, and focus returns to the opener. Switching profiles reloads the app. Basic profiles also get a Light/Dark/System appearance control inside Profiles (there is no Settings tab for them).
+- **Profiles** is a fast switcher in the shared sheet. Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener. Switching profiles reloads the app. It also holds the Sunset/Light/Dark/System appearance control (there is no Settings tab for them).
 
 ## Upcoming and My Calendar
 

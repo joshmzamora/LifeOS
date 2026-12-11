@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, UserRound, X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profiles-surface";
 import { mobileProfilesSurfaceStyles as styles } from "@/components/lifeos-style-classes";
@@ -22,6 +22,7 @@ function clientAppearance(): LifeOSAppearance {
 }
 
 const BASIC_APPEARANCE_OPTIONS: Array<{ id: LifeOSAppearance; label: string }> = [
+  { id: "sunset", label: "Sunset" },
   { id: "light", label: "Light" },
   { id: "dark", label: "Dark" },
   { id: "system", label: "System" },
@@ -91,6 +92,9 @@ export function MobileProfilesSurface() {
   if (!open) return null;
 
   return (
+    <div className="sheet-backdrop" role="presentation" onPointerDown={(event) => {
+      if (event.target === event.currentTarget) window.dispatchEvent(new Event("lifeos:close-profiles"));
+    }}>
     <section
       ref={surfaceRef}
       className={styles.surface}
@@ -100,11 +104,8 @@ export function MobileProfilesSurface() {
       tabIndex={-1}
     >
       <header className={styles.header}>
-        <div><span>LifeOS</span><h1 id="lifeos-profiles-title" className="lifeos-page-title">Profiles</h1></div>
-        <div className={styles.headerActions}>
-          <UserRound aria-hidden="true" size={27} />
-          <button type="button" aria-label="Close profiles" onClick={() => window.dispatchEvent(new Event("lifeos:close-profiles"))}><X size={18} /></button>
-        </div>
+        <h2 id="lifeos-profiles-title">Profiles</h2>
+        <button type="button" aria-label="Close profiles" onClick={() => window.dispatchEvent(new Event("lifeos:close-profiles"))}><X size={18} aria-hidden="true" /></button>
       </header>
       <section className={styles.list} aria-label="Choose a profile">
         {PROFILES.map((profile) => {
@@ -136,5 +137,6 @@ export function MobileProfilesSurface() {
         </section>
       )}
     </section>
+    </div>
   );
 }

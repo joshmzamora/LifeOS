@@ -13,6 +13,8 @@ const baseURL = `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.e2e.ts",
+  // To Do, My Calendar and device linking have no route in the shared four-tab app.
+  testIgnore: ["**/todo*.e2e.ts", "**/calendar.e2e.ts", "**/device-link.e2e.ts"],
   // Josh's To Do list is one shared Durable Object, so specs run one at a time.
   workers: 1,
   fullyParallel: false,

@@ -59,7 +59,7 @@ export function GymHomeView({
     <div className={`${styles.screen} gym-home`}>
       <section className="gym-home-hero" aria-label="Start a workout">
         <div className="gym-home-hero-top">
-          <span className="gym-home-kicker">{suggested ? "TODAY'S MOVE" : "TRAINING MODE"}</span>
+          <span className="gym-home-kicker">{suggested ? "Today's workout" : "Training"}</span>
           <span className="gym-home-hero-symbol" aria-hidden="true"><Zap size={19} /></span>
         </div>
         <h2>{suggested ? suggested.name : "Ready to move?"}</h2>
@@ -80,8 +80,8 @@ export function GymHomeView({
 
       <div className="gym-home-overview" aria-label="Training rhythm over the last 7 days">
         <div className="gym-home-week-copy">
-          <span>YOUR WEEK</span>
-          <strong>{trainingDays}<small> / 7 active days</small></strong>
+          <span>Last 7 days</span>
+          <strong>{trainingDays}<small> of 7 active</small></strong>
         </div>
         <div className="gym-home-week-track" role="img" aria-label={`${trainingDays} of the last 7 days had a workout`}>
           {lastWeek.map((day) => (
@@ -96,7 +96,7 @@ export function GymHomeView({
         <div className="gym-rcw-head">
           <div>
             <h3>{REC_CENTER_WEST_FACILITY.name}</h3>
-            <p>{REC_CENTER_WEST_FACILITY.subtitle} · dumbbells, cardio machines and courts</p>
+            <p>{REC_CENTER_WEST_FACILITY.subtitle} · these workouts earn suite XP</p>
           </div>
         </div>
         <ul className="gym-rcw-chips" aria-label="Rec Center West features">
@@ -109,7 +109,7 @@ export function GymHomeView({
             <div className="gym-rcw-routine" key={routine.id}>
               <span>
                 <strong>{routine.name}</strong>
-                <small>{routine.exerciseIds.length} exercises · West workouts earn suite XP</small>
+                <small>{routine.exerciseIds.length} exercises</small>
               </span>
               <button type="button" className="gym-rcw-copy" aria-label={`Copy ${routine.name} to my workouts`}
                 onClick={() => onCopyWestProgram(routine.id)}>

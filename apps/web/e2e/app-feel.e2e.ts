@@ -21,27 +21,40 @@ test.describe("iPhone app feel", () => {
     const workspace = page.locator(".workspace");
     await workspace.evaluate((element) => element.scrollTo(0, 600));
     await expect.poll(() => workspace.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-    await page.locator(".mobile-nav-wrap").getByRole("button", { name: "Upcoming", exact: true }).click();
+    await page.locator(".mobile-nav-wrap").getByRole("button", { name: "Calendar", exact: true }).click();
     await expect.poll(() => workspace.evaluate((element) => element.scrollTop)).toBe(0);
   });
 
-  test("More pages push in and pop back out", async ({ page }) => {
+  test("Josh, Joel and Arav get the same tabs, and switching keeps the open tab", async ({ page }) => {
+    const tabs = () => page.locator(".mobile-nav-wrap button .navigation-simple_label").allTextContents();
     await page.goto("/", { waitUntil: "networkidle" });
-    await openDockTab(page, "More");
-    // Record every motion name the navigation sets on <html>.
+    expect(await tabs()).toEqual(["Calendar", "Gym", "Chores", "Dining", "Josh"]);
+    await openDockTab(page, "Gym");
+    for (const name of ["Joel", "Arav"]) {
+      await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Switch profile/ }).click();
+      await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
+      await expect.poll(tabs).toEqual(["Calendar", "Gym", "Chores", "Dining", name]);
+      await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+    }
+  });
+
+  test("every tab has the same title and switches without a page animation", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
     await page.evaluate(() => {
-      const seen: string[] = [];
-      (window as unknown as { __motions: string[] }).__motions = seen;
-      new MutationObserver(() => {
-        const motion = document.documentElement.dataset.lifeosNavTransition;
-        if (motion) seen.push(motion);
-      }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-lifeos-nav-transition"] });
+      const target = document as Document & { startViewTransition?: unknown };
+      target.startViewTransition = () => { throw new Error("Tabs switch instantly"); };
     });
-    await page.getByRole("navigation", { name: "More sections" }).getByRole("button", { name: /Settings/ }).click();
-    await expect(page.getByRole("navigation", { name: "Settings sections" })).toBeVisible();
-    await page.locator(".lifeos-back-link").first().click();
-    await expect(page.getByRole("navigation", { name: "More sections" })).toBeVisible();
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __motions: string[] }).__motions)).toEqual(["push", "pop"]);
+    const looks = new Set<string>();
+    for (const tab of ["Gym", "Chores", "Dining", "Calendar"] as const) {
+      await openDockTab(page, tab);
+      const title = page.getByRole("heading", { name: tab, level: 1 });
+      await expect(title).toBeVisible();
+      looks.add(await title.evaluate((element) => {
+        const style = getComputedStyle(element);
+        return [style.fontSize, style.fontWeight, style.color, Math.round(element.getBoundingClientRect().left)].join(" ");
+      }));
+    }
+    expect([...looks]).toHaveLength(1);
   });
 
   test("every iPhone size has a launch image that loads", async ({ page, request }) => {

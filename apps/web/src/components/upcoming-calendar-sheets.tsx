@@ -121,7 +121,7 @@ export function UpcomingDetailSheet({
         )}
         {!alreadyAdded && !ongoing && (
           <div className={styles.availabilityBox} data-state={availabilityLoading ? "checking" : availability?.free ? "free" : availability ? "conflict" : "unknown"}>
-            <strong>{availabilityLoading ? "Checking My Calendar…" : availability?.free ? "This fits your schedule" : availability ? "This conflicts with My Calendar" : "Availability unavailable"}</strong>
+            <strong>{availabilityLoading ? "Checking your schedule…" : availability?.free ? "This fits your schedule" : availability ? "This conflicts with your schedule" : "Availability unavailable"}</strong>
             {availability && !availability.free && (
               <div>{availability.conflicts.slice(0, 4).map((conflict) => <span key={`${conflict.kind}-${conflict.id}-${conflict.start}`}>{conflict.title} · {conflictTime(conflict.start, conflict.end)}</span>)}</div>
             )}

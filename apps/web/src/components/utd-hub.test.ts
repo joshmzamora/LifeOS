@@ -39,7 +39,6 @@ describe("UTD hub", () => {
     const html = renderToStaticMarkup(createElement(UtdHub));
 
     expect(html).not.toContain(">UTD</h1>");
-    expect(html).not.toContain("<header");
     expect(html).toContain('role="region"');
     expect(html).toContain('aria-label="UTD dining content"');
     expect(html).not.toContain('aria-label="UTD sections"');
@@ -151,12 +150,6 @@ describe("UTD hub", () => {
     expect(dining).toContain('!loading && !error && menu && !menu.unavailable && menu.periods.length > 0');
     expect(dining).toContain('Check official menu');
     expect(dining).toContain('Open Dine On Campus');
-  });
-
-  it("keeps four primary destinations available in the phone navigation", () => {
-    const css = read("../app/lifeos.css");
-    expect(css).toContain("grid-template-columns: repeat(4, minmax(0, 1fr))");
-    expect(css).not.toContain('.item[data-view="track"]');
   });
   it("keeps today\'s live closures and future dining schedules distinct", () => {
     const scheduled = { area: "Student Union", venue: "Coffee", windows: ["8 AM – 5 PM"], closed: false };

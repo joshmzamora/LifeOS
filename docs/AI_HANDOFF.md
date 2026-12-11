@@ -18,11 +18,11 @@ LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 
 
 Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons behind it are in `docs/DECISIONS.md`. The rules most often broken by accident:
 
-- **Phone presentation** is the Liquid Glass material in `glass.css`, phone media query only (`docs/LIQUID_GLASS.md`). Blur is only for floating chrome. Write unprefixed `backdrop-filter` only.
+- **Look:** one stylesheet, one set of tokens, the same parts on every screen (`docs/DESIGN_SYSTEM.md`). Blur is only for floating chrome. Write unprefixed `backdrop-filter` only.
 - **Dock:** Calendar, Gym, Chores, Dining and the named profile switcher. The sidebar uses the same destinations.
 - **To Do:** the default is a rich-text document in the private workspace. File → Open task lists opens the scheduled lists with their flat phone picker. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
-- **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-ownership-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the launch splash, regenerate the iOS launch images with `apps/web/scripts/generate-launch-images.mjs`.
+- **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the launch splash, regenerate the iOS launch images with `apps/web/scripts/generate-launch-images.mjs`.
 - **Notifications** stay removed.
 - **Shared exceptions stay narrow:** Josh's shared To Do and the all-profile shared suite are intentionally unauthenticated (honor system). Never extend either to Calendar, Gym details, or other profiles' To Do.
 - **Retired surfaces** (Today, Inbox, Plan Day, Notes, Coordinator, browser bridge, UTD popup, rest timers) stay retired unless Josh explicitly brings one back.
@@ -46,7 +46,7 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 | UTD Dining / hours / gym | `components/utd-*.tsx`, `lib/integrations/utd/` | `lib/integrations/utd/README.md` |
 | PWA splash/offline/gestures | `components/mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx`, `public/sw.js`, `lib/pwa/` | `docs/CURRENT_PRODUCT_CONTRACT.md` |
 | Persistent entities/commands | `src/worker/`, `src/server/`, `packages/core/`, `packages/commands/` | `docs/RUNTIME_DATA_FLOW.md` |
-| Styling | `apps/web/src/app/lifeos.css` entrypoint + ordered `app/styles/*` layers; phone material in `glass.css` | `docs/UI_ARCHITECTURE.md`, `docs/LIQUID_GLASS.md` |
+| Styling | `apps/web/src/app/lifeos.css` | `docs/DESIGN_SYSTEM.md` |
 
 ## Cross-chat consistency
 

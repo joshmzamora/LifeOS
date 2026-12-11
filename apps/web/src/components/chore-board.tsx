@@ -149,7 +149,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
   return (
     <div className={styles.board}>
       <div className={styles.topline}>
-        <div><h2>Chores</h2><p>Recurring personal and suite chores. Completing one automatically creates its next occurrence.</p></div>
+        <div><h2>Custom chores</h2><p>Finishing one schedules the next.</p></div>
       </div>
 
       {message && <p className={styles.message} role="status">{message}</p>}

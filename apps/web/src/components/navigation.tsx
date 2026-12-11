@@ -1,11 +1,12 @@
 "use client";
 
 /**
- * Four direct destinations for the iPhone: Upcoming, To Do, Dining, More.
+ * One navigation for the phone dock and the desktop sidebar. Every profile gets
+ * Calendar, Gym, Chores, Dining and the profile button in the same order.
  * The dock commits taps on touch release so it feels immediate in Safari.
  */
 import { CalendarDays, Dumbbell, LayoutGrid, ListChecks, UtensilsCrossed } from "lucide-react";
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { playHaptic } from "@/lib/haptics";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
@@ -51,7 +52,8 @@ interface NavigationProps {
 
 function scrollWorkspaceToTop() {
   const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
-  document.querySelector(".workspace")?.scrollTo({ top: 0, behavior });
+  // Gym and Dining scroll inside the UTD hub; the other tabs scroll the workspace.
+  document.querySelectorAll(".workspace, .utd-hub_content").forEach((element) => element.scrollTo({ top: 0, behavior }));
   window.scrollTo({ top: 0, behavior });
 }
 
@@ -76,6 +78,13 @@ export function Navigation({ activeView, onChange, onUtdShortcut, basic = false,
       window.removeEventListener("lifeos:utd-route", syncSection);
     };
   }, [basic]);
+
+  // lifeos.css picks the accent from this one attribute (see "Accent" there).
+  useLayoutEffect(() => {
+    if (!basic) return;
+    document.documentElement.dataset.lifeosTab = activeView === "utd" ? utdSection
+      : activeView === "roommates" ? "chores" : "calendar";
+  }, [activeView, basic, utdSection]);
 
   function choose(view: AppView, section?: UtdSection) {
     playHaptic("selection");
@@ -197,8 +206,8 @@ export function Navigation({ activeView, onChange, onUtdShortcut, basic = false,
         <button type="button" className={styles.item + " nav-item lifeos-profile-avatar-item"}
           aria-label={`Switch profile, current profile ${profileName}`} title="Switch profile"
           onClick={() => onOpenProfiles?.()}>
-          <span className="lifeos-profile-avatar-dot" aria-hidden="true">{profileName}</span>
-          <span className={styles.label}>Switch profile</span>
+          <span className="lifeos-profile-avatar-dot" aria-hidden="true">{profileName.charAt(0)}</span>
+          <span className={styles.label}>{profileName}</span>
         </button>
       )}
     </nav>

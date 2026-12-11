@@ -99,7 +99,7 @@ export function GymRoutinesView({
           <button type="button" className="gym-routine-detail-done" onClick={() => onEditingRoutineId(null)}>Done</button>
         </div>
         <div className="gym-routine-detail-heading">
-          <span className="gym-home-kicker">EDIT WORKOUT</span>
+          <span className="gym-home-kicker">Edit workout</span>
           <label>
             <span>Workout name</span>
             <input aria-label="Workout name" value={editing.name} onChange={(event) => onUpdateRoutine(editing.id, { name: event.target.value })} />
@@ -158,7 +158,7 @@ export function GymRoutinesView({
 
   return (
     <div className={`${styles.screen} gym-programs-screen`}>
-      <div className="gym-library-switch" role="group" aria-label="Workout library">
+      <div className="lifeos-segmented gym-library-switch" role="group" aria-label="Workout library">
         <button type="button" aria-pressed={panel === "mine"} onClick={() => onPanelChange("mine")}>My workouts</button>
         <button type="button" aria-pressed={panel === "joel"} onClick={() => onPanelChange("joel")}>Joel&apos;s program</button>
       </div>
@@ -194,7 +194,7 @@ export function GymRoutinesView({
       ) : (
         <section className="gym-program-browser" aria-label="Workout program library">
           <div className="gym-program-library-heading">
-            <span className="gym-home-kicker">PROGRAM LIBRARY</span>
+            <span className="gym-home-kicker">Program library</span>
             <h2>Joel&apos;s Push / Pull / Legs</h2>
             <p>View Joel&apos;s published three-workout template. These are not his private training logs or later edits.</p>
             <button type="button" className="gym-program-copy-all" onClick={() => onCopyJoelProgram()}><Copy size={17} aria-hidden="true" /> Copy all three to my workouts</button>

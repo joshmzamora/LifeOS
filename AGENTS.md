@@ -43,44 +43,17 @@ This file is the persistent working contract for Codex and other coding agents i
 
 ## CSS ownership
 
-`apps/web/src/app/lifeos.css` is the single root entrypoint imported by
-`apps/web/src/app/layout.tsx`. It imports six ordered ownership layers:
-`styles/foundation.css`, `styles/mobile.css`, `styles/desktop.css`,
-`styles/components.css`, `styles/product.css`, and `styles/glass.css`.
-Preserve that order unless the cascade is deliberately redesigned.
+`apps/web/src/app/lifeos.css` is the **only** stylesheet. Read `docs/DESIGN_SYSTEM.md` before changing how anything looks.
 
-- Use `.lifeos-page-title` for primary destination headings and
-  `.lifeos-segmented` for tab/segmented control surfaces; adjust the shared
-  `--lifeos-page-title-*` and `--lifeos-segment-*` tokens to change them
-  consistently throughout the application.
-- Use `.lifeos-panel`, `.lifeos-action`, and `.lifeos-field` for reusable
-  panel, button, and input presentation. Their tokens come from the same theme
-  as Calendar, Gym, Settings, and the rest of the product. Do not recreate
-  these visual declarations in each component.
-- Put foundation/tokens/shared cross-view rules in `foundation.css`, phone and
-  installed-mobile rules in `mobile.css`, desktop/theme rules in `desktop.css`,
-  shared component families in `components.css`, and late product/view-specific
-  rules in `product.css`.
-- `glass.css` is last and owns the **phone-only iOS Liquid Glass material**:
-  `--glass-*` tokens, the ambient backdrop, iOS type, and the glass shape of
-  the dock, To Do, Dining, Upcoming, More and Gym. Read `docs/LIQUID_GLASS.md`
-  before touching phone presentation. Put phone material changes there; keep
-  layout, behavior and desktop presentation with their existing owners.
-- `apps/web/src/components/lifeos-style-classes.ts` contains TypeScript mappings
-  for existing namespaced component classes. It is not a stylesheet.
-- Do not create `*.module.css`, per-page stylesheets, CSS-in-JS substitutes,
-  or extra override stacks. Add a new CSS file only for a real ownership boundary
-  and import it from the root entrypoint in an intentional order.
-- Never resurrect `globals.css`, `shared-presentation.css`, `mobile-first.css`,
-  `desktop-web.css`, `desktop-calendar-outlook-final.css`, or `dark-theme.css`
-  as independent legacy layers.
-- Keep responsive and reduced-transparency/reduced-motion behavior; don't flatten
-  functional calendar, gym, or task layout merely to share appearance.
-- Update the stylesheet ownership contract test when changing layer boundaries.
+- Every color, radius, duration and easing is a token at the top of the file. Screens use tokens and never write their own values.
+- A new card, row, button, chip, field or sheet joins the matching part in section 3. Screen sections hold layout only.
+- No `!important`, no second stylesheet, no `*.module.css`, no CSS-in-JS, no extra layout breakpoint, no override or "polish" block at the end of the file.
+- `css-contract.test.ts` enforces this. Don't add tests that assert CSS strings for one control; use `e2e/` for what a screen looks like or does.
+- `apps/web/src/components/lifeos-style-classes.ts` maps class names for TypeScript. It is not a stylesheet.
 
 ## Live product surface
 
-The current top-level views are `week`, `upcoming`, `todo`, `roommates`, `utd`, `more`, and `settings`.
+Every profile has the same four tabs: Calendar (`upcoming`), Gym (`utd#gym`), Chores (`roommates`) and Dining (`utd#dining`). The `week`, `todo`, `more` and `settings` view IDs redirect to a tab; their code and data remain but they have no styles.
 
 Do not recreate the retired Today, Inbox, Coordinator, Notes, Plan Day, browser-bridge, alternate mobile-navigation, or backup UI generations unless the product explicitly chooses to restore one. If a new feature replaces an existing surface, remove the old owner and its contract tests/styles in the same change instead of leaving parallel implementations.
 

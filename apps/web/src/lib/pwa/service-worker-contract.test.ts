@@ -109,8 +109,10 @@ describe("service worker offline fallback", () => {
         getNotifications: async () => [],
       },
     };
+    // Read from sw.js so releasing a new shell version never breaks this test.
+    const current = `lifeos-shell-${/CACHE_PREFIX\}(v\d+)/.exec(readServiceWorker())?.[1]}`;
     const cacheStorage = {
-      keys: async () => ["unrelated-app-cache", "lifeos-shell-v30", "lifeos-shell-v31", "lifeos-shell-v32", "third-party-assets"],
+      keys: async () => ["unrelated-app-cache", "lifeos-shell-v30", "lifeos-shell-v31", current, "third-party-assets"],
       delete: async (name: string) => { deleted.push(name); return true; },
     };
 

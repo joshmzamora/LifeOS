@@ -60,7 +60,7 @@ export function resetEdgeBackGesture(
 ): void {
   const duration = reducedMotion || !animate ? 0 : 170;
   gesture.view.style.transition = duration > 0
-    ? "transform 170ms cubic-bezier(.22,.72,.2,1), opacity 140ms ease, box-shadow 140ms ease"
+    ? "transform 170ms var(--ease), opacity 170ms var(--ease), box-shadow 170ms var(--ease)"
     : "none";
   gesture.view.style.transform = "translate3d(0,0,0)";
   gesture.view.style.opacity = "1";
@@ -68,7 +68,7 @@ export function resetEdgeBackGesture(
 
   if (indicator) {
     indicator.style.transition = duration > 0
-      ? "transform 150ms cubic-bezier(.22,.72,.2,1), opacity 110ms ease"
+      ? "transform 170ms var(--ease), opacity 170ms var(--ease)"
       : "none";
     indicator.style.opacity = "0";
     indicator.style.transform = "translate3d(-24px,-50%,0) scale(.82)";
@@ -97,7 +97,7 @@ export function finishTaskSwipeGesture(
   gesture.row.dataset.lifeosSwipeCommitting = commit ? "true" : "false";
   gesture.content.forEach((element) => {
     element.style.transition = duration > 0
-      ? `transform ${duration}ms cubic-bezier(.22,.72,.2,1)`
+      ? `transform ${duration}ms var(--ease)`
       : "none";
     element.style.transform = `translate3d(${targetX}px,0,0)`;
   });
@@ -114,7 +114,7 @@ export function finishTaskSwipeGesture(
   window.setTimeout(() => {
     if (!gesture.row.isConnected) return;
     gesture.content.forEach((element) => {
-      element.style.transition = reducedMotion ? "none" : "transform 150ms cubic-bezier(.22,.72,.2,1)";
+      element.style.transition = reducedMotion ? "none" : "transform 150ms var(--ease)";
       element.style.transform = "translate3d(0,0,0)";
     });
     window.setTimeout(() => {

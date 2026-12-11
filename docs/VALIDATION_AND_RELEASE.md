@@ -55,7 +55,7 @@ Prefer an end-to-end test over a new source-shape "contract" test (asserting CSS
 
 - Are file ownership and changes inside the agreed scope? Did the PR update relevant docs and `docs/FILE_INDEX.md`?
 - Did we avoid regressions to retired UI generations and notifications, and keep production deployment scoped to Cloudflare's `main` pipeline?
-- Did new selectors land in the correct ordered layer under `apps/web/src/app/styles/`, with `apps/web/src/app/lifeos.css` remaining the single root entrypoint and no ad-hoc override stylesheet added?
+- Does new styling use tokens and join an existing part in `apps/web/src/app/lifeos.css`, with no second stylesheet, `!important` or override block?
 - Are live vs cached states correctly labeled? Does any source failure erase useful saved content?
 - Are offline edits, per-profile data, legacy markers/tombstones, and validation preserved?
 - Are keyboard and screen-reader semantics intact? Are iPhone input text and tap targets comfortable?

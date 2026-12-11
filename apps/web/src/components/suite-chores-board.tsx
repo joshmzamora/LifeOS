@@ -8,14 +8,13 @@
  * (the current profile) even when the chore was assigned to someone
  * else, and the row says whose chore it was.
  */
-import { Check, Flame, Trophy, Undo2, Zap } from "lucide-react";
+import { Check, Flame, Trophy, Zap } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSharedSuite } from "@/lib/hooks/use-shared-suite";
 import {
   MONTHLY_TEMPLATES,
   SUITE_PEOPLE,
   WEEKLY_TEMPLATES,
-  dueLabelFor,
   isSuitePersonId,
   mondayKeyOf,
   monthKeyOf,
@@ -45,10 +44,9 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
   const suite = useSharedSuite();
   const { snapshot, status, ready } = suite;
   const [range, setRange] = useState<"week" | "all">("week");
-  const [xpFloat, setXpFloat] = useState<{ amount: number; key: number } | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const floatTimer = useRef<number | null>(null);
-  const floatKey = useRef(0);
+  const [xpGain, setXpGain] = useState<{ amount: number; key: number } | null>(null);
+  const [milestone, setMilestone] = useState<string | null>(null);
+  const gainKey = useRef(0);
   const prevGain = useRef<{ level: number; badges: Set<string> } | null>(null);
 
   // Snapshot arrival is the refresh trigger for "now" (week boundaries).
@@ -72,6 +70,8 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
   const quests = useMemo(() => weeklyQuestProgress(snapshot, actor, now), [snapshot, actor, now]);
   const board = useMemo(() => leaderboard(snapshot, range, now), [snapshot, range, now]);
   useEffect(() => {
+    // Badges earned earlier arrive with the first sync; only later gains are news.
+    if (!ready) return;
     const previous = prevGain.current;
     const current = {
       level: level.level,
@@ -82,20 +82,20 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
       return;
     }
     const newBadge = badges.find((badge) => badge.unlocked && !previous.badges.has(badge.id));
-    if (level.level > previous.level) setToast(`Level ${level.level} reached`);
-    else if (newBadge) setToast(`Badge unlocked: ${newBadge.label}`);
+    if (level.level > previous.level) setMilestone(`Level ${level.level} reached`);
+    else if (newBadge) setMilestone(`Badge unlocked: ${newBadge.label}`);
     prevGain.current = current;
-  }, [badges, level.level]);
+  }, [badges, level.level, ready]);
 
-  useEffect(() => () => {
-    if (floatTimer.current !== null) window.clearTimeout(floatTimer.current);
-  }, []);
+  useEffect(() => {
+    if (!xpGain && !milestone) return;
+    const timer = window.setTimeout(() => { setXpGain(null); setMilestone(null); }, 2800);
+    return () => window.clearTimeout(timer);
+  }, [xpGain, milestone]);
 
   function showXp(amount: number) {
-    floatKey.current += 1;
-    setXpFloat({ amount, key: floatKey.current });
-    if (floatTimer.current !== null) window.clearTimeout(floatTimer.current);
-    floatTimer.current = window.setTimeout(() => setXpFloat(null), 1500);
+    gainKey.current += 1;
+    setXpGain({ amount, key: gainKey.current });
   }
 
   function complete(instance: SuiteInstance) {
@@ -124,34 +124,23 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
         : `${personLabel(instance.assignee)}'s · done by ${personLabel(completedBy)}`;
     return (
       <li key={instance.id} className="suite-instance" data-done={done || undefined}>
+        <button type="button" className="suite-instance-check" aria-pressed={done}
+          aria-label={done ? `Undo ${instance.title}` : `Complete ${instance.title} as ${personLabel(actor)}`}
+          onClick={() => done ? suite.uncompleteInstance(instance.id, actor) : complete(instance)}>
+          <Check size={14} strokeWidth={3} aria-hidden="true" />
+        </button>
         <div className="suite-instance-copy">
           <strong>{instance.title}</strong>
-          <small>
-            {dueLabelFor(instance)} · +{instance.xp} XP
-          </small>
-          {doneLabel && <small className="suite-instance-done-label"><Check size={13} aria-hidden="true" /> {doneLabel}</small>}
+          <small>{doneLabel ?? `+${instance.xp} XP`}</small>
         </div>
-        {done ? (
-          <button type="button" className="suite-instance-undo" aria-label={`Undo ${instance.title}`}
-            onClick={() => suite.uncompleteInstance(instance.id, actor)}>
-            <Undo2 size={16} aria-hidden="true" /> Undo
-          </button>
-        ) : (
-          <>
-            <label className="suite-instance-reassign">
-              <span className="suite-visually-hidden">Reassign {instance.title}</span>
-              <select aria-label={`Reassign ${instance.title}`} value={instance.assignee}
-                onChange={(event) => suite.reassignInstance(instance.id, event.currentTarget.value as SuitePersonId)}>
-                {SUITE_PEOPLE.map((person) => (
-                  <option key={person} value={person}>{personLabel(person)}</option>
-                ))}
-              </select>
-            </label>
-            <button type="button" className="suite-instance-done" aria-label={`Complete ${instance.title} as ${personLabel(actor)}`}
-              onClick={() => complete(instance)}>
-              <Check size={16} aria-hidden="true" /> Done
-            </button>
-          </>
+        {!done && (
+          <select className="suite-instance-assignee" aria-label={`Reassign ${instance.title}`} value={instance.assignee}
+            data-mine={instance.assignee === actor || undefined}
+            onChange={(event) => suite.reassignInstance(instance.id, event.currentTarget.value as SuitePersonId)}>
+            {SUITE_PEOPLE.map((person) => (
+              <option key={person} value={person}>{personLabel(person)}</option>
+            ))}
+          </select>
         )}
       </li>
     );
@@ -162,14 +151,11 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
 
   return (
     <section className="suite-board" aria-label="Suite chores and XP">
-      {xpFloat && (
-        <span key={xpFloat.key} className="suite-xp-float" aria-hidden="true">+{xpFloat.amount} XP</span>
-      )}
-      {toast && (
-        <p className="suite-gain-toast" role="status">
-          <span>{toast}</span>
-          <button type="button" aria-label="Dismiss" onClick={() => setToast(null)}>×</button>
-        </p>
+      {(xpGain || milestone) && (
+        <div key={xpGain?.key} className="lifeos-toast" role="status">
+          {xpGain && <strong>+{xpGain.amount} XP</strong>}
+          {milestone && <span>{milestone}</span>}
+        </div>
       )}
 
       {loading ? (
@@ -192,9 +178,9 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
             <div className="suite-section-title"><h3>Suite this month</h3><span>{monthly.filter((instance) => instance.completedBy).length}/{monthly.length} done</span></div>
             <ul className="suite-instances">{monthly.map(renderInstance)}</ul>
           </div>
-          <div className="lifeos-panel suite-leaderboard">
+          <div className="suite-section suite-leaderboard">
             <div className="suite-section-title">
-              <h3><Trophy size={16} aria-hidden="true" /> Leaderboard</h3>
+              <h3>Leaderboard</h3>
               <div className="lifeos-segmented suite-range-switch" role="group" aria-label="Leaderboard range">
                 <button type="button" data-active={range === "week"} aria-pressed={range === "week"} onClick={() => setRange("week")}>This week</button>
                 <button type="button" data-active={range === "all"} aria-pressed={range === "all"} onClick={() => setRange("all")}>All time</button>
@@ -212,8 +198,8 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
                   <span className="suite-row-meta">
                     <span className="suite-level-chip">Lv {row.level}</span>
                     <strong>{row.total} XP</strong>
-                    <small>
-                      <Zap size={12} aria-hidden="true" /> {row.gymStreak}wk gym · <Flame size={12} aria-hidden="true" /> {row.choreStreak}wk chores
+                    <small role="img" aria-label={`Streaks: gym ${row.gymStreak} weeks, chores ${row.choreStreak} weeks`}>
+                      <Zap size={12} aria-hidden="true" />{row.gymStreak}w <Flame size={12} aria-hidden="true" />{row.choreStreak}w
                     </small>
                   </span>
                 </li>
@@ -238,14 +224,14 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
             </ul>
           </div>
 
-          <div className="lifeos-panel suite-quests">
+          <div className="suite-section suite-quests">
             <div className="suite-section-title"><h3>Weekly quests</h3></div>
             <ul>
               {quests.map((quest) => (
                 <li key={quest.id}>
                   <span className="suite-row-copy">
                     <strong>{quest.title}</strong>
-                    <small>{quest.description} · {quest.progress}/{quest.goal}</small>
+                    <small>{quest.progress}/{quest.goal} · {quest.description}</small>
                   </span>
                   {quest.claimed ? (
                     <span className="suite-quest-claimed"><Check size={15} aria-hidden="true" /> Claimed +{quest.rewardXp}</span>
