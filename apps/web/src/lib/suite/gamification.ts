@@ -129,10 +129,21 @@ export interface ActorStreaks {
   choresLongest: number;
 }
 
+/** Replay the append-only ledger in operation order. Re-completing a
+ * chore can change its owner, and a restored workout counts only once. */
+export function activeAwards(events: XpEvent[], kind: "gym" | "chore"): XpEvent[] {
+  const active = new Map<string, XpEvent>();
+  for (const event of events) {
+    if (event.kind === kind && event.xp > 0) active.set(event.refId, event);
+    if (event.kind === `${kind}-reversal`) active.delete(event.refId);
+  }
+  return [...active.values()];
+}
+
 export function qualifiedGymWeeks(events: XpEvent[], actor: SuitePersonId): Set<string> {
   const counts = new Map<string, number>();
-  for (const event of events) {
-    if (event.actor !== actor || event.kind !== "gym") continue;
+  for (const event of activeAwards(events, "gym")) {
+    if (event.actor !== actor) continue;
     const key = weekKeyOfIso(event.at);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
@@ -196,7 +207,8 @@ export interface BadgeProgress extends BadgeDefinition {
 
 export function evaluateBadges(state: SuiteState, actor: SuitePersonId, now: Date = new Date()): BadgeProgress[] {
   const events = state.xpEvents.filter((event) => event.actor === actor);
-  const choreEvents = events.filter((event) => event.kind === "chore");
+  const choreEvents = activeAwards(state.xpEvents, "chore").filter((event) => event.actor === actor);
+  const workouts = activeAwards(state.xpEvents, "gym").filter((event) => event.actor === actor);
   const total = xpTotals(events)[actor].total;
   const level = levelForXp(total).level;
   const streaks = actorStreaks(state, actor, now);
@@ -220,8 +232,8 @@ export function evaluateBadges(state: SuiteState, actor: SuitePersonId, now: Dat
     "deep-clean-demon": choreEvents.filter((event) => event.templateId && MONTHLY_TEMPLATE_IDS.has(event.templateId)).length >= 3,
     "perfect-week": qualifiedChoreWeeks(state.instances, actor).size >= 1,
     "clean-sweep": cleanSweep,
-    "west-regular": events.filter((event) => event.kind === "gym" && event.rcw).length >= 10,
-    "pr-crusher": events.some((event) => event.kind === "gym" && event.pr),
+    "west-regular": workouts.filter((event) => event.rcw).length >= 10,
+    "pr-crusher": workouts.some((event) => event.pr),
     "consistent-4": streaks.gym >= 4 || streaks.gymLongest >= 4,
     "level-5": level >= 5,
     "level-10": level >= 10,
@@ -250,9 +262,10 @@ export interface QuestDefinition {
 }
 
 export const QUEST_DEFINITIONS: QuestDefinition[] = [
-  { id: "westside-2", title: "Westside 2x", description: "Two Rec Center West workouts this week", rewardXp: 40, goal: 2 },
-  { id: "clean-sweep", title: "Clean Sweep", description: "Finish your assigned chores by Friday", rewardXp: 30, goal: 3 },
-  { id: "trash-trio", title: "Weekly trash", description: "Take out the trash this week", rewardXp: 25, goal: 1 },
+  // Preserve claim IDs so a rule change never pays the same week twice.
+  { id: "westside-2", title: "Gym", description: "Log two workouts", rewardXp: 40, goal: 2 },
+  { id: "clean-sweep", title: "Clean sweep", description: "Clear your weekly chores", rewardXp: 30, goal: 2 },
+  { id: "trash-trio", title: "Trash run", description: "Take out the recycling and trash", rewardXp: 25, goal: 1 },
 ];
 
 export function questEventId(weekKey: string, questId: string, actor: SuitePersonId): string {
@@ -266,27 +279,28 @@ export function weeklyQuestProgress(state: SuiteState, actor: SuitePersonId, now
   const assigned = state.instances.filter((instance) =>
     instance.cadence === "weekly" && instance.periodKey === weekKey && instance.assignee === actor);
   const assignedDone = assigned.filter((instance) => instance.completedBy !== null).length;
-  const trashDone = events.filter((event) =>
-    event.kind === "chore" && event.templateId && TRASH_TEMPLATE_IDS.has(event.templateId) && inWeek(event.at)).length;
+  const trashDone = activeAwards(state.xpEvents, "chore").some((event) =>
+    event.actor === actor && event.templateId && TRASH_TEMPLATE_IDS.has(event.templateId) && inWeek(event.at));
   const progressById: Record<string, number> = {
-    "westside-2": events.filter((event) => event.kind === "gym" && event.rcw && inWeek(event.at)).length,
+    "westside-2": activeAwards(state.xpEvents, "gym").filter((event) => event.actor === actor && inWeek(event.at)).length,
     "clean-sweep": assignedDone,
-    "trash-trio": Math.min(1, trashDone),
+    "trash-trio": Number(trashDone),
   };
-  const goalById: Record<string, number> = {
-    "westside-2": 2,
-    "clean-sweep": assigned.length || 2,
-    "trash-trio": 1,
-  };
-  return QUEST_DEFINITIONS.map((definition) => {
-    const goal = goalById[definition.id] ?? definition.goal;
+  const claimed = (id: string) => events.some((event) => event.id === questEventId(weekKey, id, actor));
+  return QUEST_DEFINITIONS.filter(({ id }) => {
+    if (claimed(id)) return true;
+    if (id === "trash-trio") return trashDone || assigned.some((item) => TRASH_TEMPLATE_IDS.has(item.templateId) && !item.completedBy);
+    if (id === "clean-sweep") return assigned.length > 0;
+    return true;
+  }).map((definition) => {
+    const goal = definition.id === "clean-sweep" && assigned.length ? assigned.length : definition.goal;
     const progress = Math.min(goal, progressById[definition.id] ?? 0);
     return {
       ...definition,
       goal,
       progress,
       complete: progress >= goal,
-      claimed: events.some((event) => event.id === questEventId(weekKey, definition.id, actor)),
+      claimed: claimed(definition.id),
     };
   });
 }

@@ -8,7 +8,7 @@ Tide is one shared pet for Josh, Joel and Arav. It sits in a strip at the top of
 | --- | --- | --- |
 | Model (pure) | `apps/web/src/lib/suite/orca.ts` | Name, growth stage, weekly fish and hoops, mood, tricks, helpers and recent moments, all derived from a `SuiteSnapshot`. Tests: `orca.test.ts`. |
 | Bar | `apps/web/src/components/orca-bar.tsx` | Strip above the workspace on Calendar, Gym, Chores and Dining. Plays a trick or a catch when a new moment arrives, with a toast. Tapping it opens the sheet. |
-| Sheet | `apps/web/src/components/orca-sheet.tsx` | Rename, this week's goals, growth, the pod leaderboard, quests, tricks, badges and level, recent moments. |
+| Sheet | `apps/web/src/components/orca-sheet.tsx` | Shared rename and three views. Week shows suite goals, contributions, personal quests and level progress. Rewards has replayable tricks, growth and badge requirements. Pod lists scores and recent activity. |
 | Drawing | `apps/web/src/components/orca-scene.tsx` | SVG. Every animation is CSS in `lifeos.css` ("Orca" in section 5). |
 | Shared state | `apps/web/src/lib/hooks/use-shared-suite.ts` | `SharedSuiteProvider` (mounted once in `lifeos-app.tsx`) and `useSuite()`, including `renamePet`. |
 | Storage format | `apps/web/src/lib/storage/shared-suite.ts` | Optional `pet: { name }` on the snapshot and the `rename-pet` operation. |
@@ -21,7 +21,7 @@ There is no separate pet database. Everything Tide shows is computed from the su
 
 These came from research on habit apps with pets (Finch, Habitica, Duolingo, shared couple-pet apps). Keep them when changing Tide.
 
-1. **No guilt.** Tide never gets sick, sad, hungry or dies. Missing days lowers nothing. The quietest mood is "waiting", and its line invites rather than scolds.
+1. **No guilt.** Tide never gets sick, sad, hungry or dies. Missing days lowers nothing. The quietest mood is "waiting" and the strip always shows a neutral weekly summary.
 2. **Weekly goals, not daily streaks.** The goals are 6 fish (chores) and 6 hoops (workouts) per suite week. A missed day doesn't matter; weeks start on Monday (UTC, `mondayKeyOf`) with a fresh-start line.
 3. **Split roles.** Chores feed, workouts train. Each roommate can see who helped, but the pet is the group's, so it isn't a ranking contest first.
 4. **Celebrate the moment.** A new moment plays once: a trick for a workout, a fish catch for a chore, then a toast. A device that was away gets one animation and "N more while you were away", not a backlog.
@@ -30,7 +30,9 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 
 ## How moments are counted
 
-- Each XP event is counted once by its `refId`, net of reversals. Undoing a workout or a chore takes its fish or hoop back.
+- The ledger is replayed in operation order by activity kind and `refId`. Undo removes credit and a new completion credits the latest helper. The same rule drives fish, hoops, activity badges, gym streaks and unclaimed quests.
+- Any two logged workouts earn the gym quest. Its existing claim ID (`westside-2`) prevents a second payout during the transition. The trash quest appears for the assigned roommate while open and for whoever actually took it out. Clean sweep follows the current weekly assignments. Claimed bonuses remain in the ledger.
+- The strip labels both activity counts and shows the total XP ready to claim. Growth, level and badge announcements share the activity toast. Replaying tricks on Rewards never posts XP.
 - Mood compares this week's progress with how much of the week has passed: thrilled, happy, content or waiting.
 - The bar remembers what this device has already shown in profile-scoped localStorage (`lifeos.orca.seen.v1` for the newest moment, `lifeos.orca.milestones.v1` for stage, level and badges). On first load it records the current state without playing anything.
 - While the full-screen workout log covers the bar, celebrations wait until it closes.

@@ -25,6 +25,16 @@ describe("shared orca", () => {
     expect(state.name).toBe(ORCA_DEFAULT_NAME);
   });
 
+  it("credits the new helper when a different person redoes a chore", () => {
+    const state = orcaState({ xpEvents: [
+      event("1", "joel", "chore", 10, "2026-12-06T00:00:00Z", "trash"),
+      event("2", "joel", "chore-reversal", -10, "2026-12-07T00:00:00Z", "trash"),
+      event("3", "arav", "chore", 10, NOW.toISOString(), "trash"),
+    ] }, NOW);
+    expect(state.moments.map((m) => m.actor)).toEqual(["arav"]);
+    expect(state.fish).toBe(1);
+  });
+
   it("uses the stored name", () => {
     expect(orcaState({ xpEvents: [], pet: { name: "Willow" } }, NOW)).toMatchObject({ name: "Willow", named: true });
   });
@@ -51,6 +61,7 @@ describe("shared orca", () => {
 
   it("learns tricks from lifetime hoops and shows them off in turn", () => {
     expect(trickForWorkout(1)).toBe("hoop");
+    expect([10, 25, 50].map(trickForWorkout)).toEqual(["spin", "splash", "flip"]);
     expect(new Set([10, 11].map(trickForWorkout))).toEqual(new Set(["hoop", "spin"]));
     expect(orcaState({ xpEvents: [] }, NOW).tricks.filter((trick) => trick.learned).map((trick) => trick.id)).toEqual(["hoop"]);
   });
