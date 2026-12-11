@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 530 files in 41 sections (including this index).
+**Coverage:** 489 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -34,11 +34,11 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/cloudflare-env.d.ts` — cloudflare env d project file.
 - `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
 - `apps/web/e2e/app-feel.e2e.ts` — iPhone WebKit app-feel checks: long-press selection, re-tap tab to top, More push/pop motion, launch images load.
-- `apps/web/e2e/calendar.e2e.ts` — iPhone WebKit flows for My Calendar: create an event through review/save and reload; floating + only on calendar destinations.
 - `apps/web/e2e/device-link.e2e.ts` — Exercises pairing, calendar and preference sync across devices, and restoration of the original workspace.
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
+- `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: the strip on every tab, feeding on chore completion, and name sync across profiles.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
 - `apps/web/e2e/todo-document.e2e.ts` — iPhone editing, persistence, offline merge, and workspace isolation checks.
@@ -129,14 +129,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/appearance-controller.tsx` — UI module: appearance controller; style in app/lifeos.css.
 - `apps/web/src/components/appearance-preference.tsx` — UI module: appearance preference; style in app/lifeos.css.
 - `apps/web/src/components/appearance-quick-toggle.tsx` — UI module: appearance quick toggle; style in app/lifeos.css.
-- `apps/web/src/components/calendar-desktop-experience-contract.test.ts` — Regression tests for calendar desktop experience contract.
 - `apps/web/src/components/calendar-feed-settings.tsx` — UI module: calendar feed settings; style in app/lifeos.css.
 - `apps/web/src/components/calendar-instant-load-contract.test.ts` — Regression tests for calendar instant load contract.
-- `apps/web/src/components/calendar-kind-switcher.tsx` — UI module: calendar kind switcher; style in app/lifeos.css.
-- `apps/web/src/components/calendar-profile-compare-restore.test.ts` — Regression tests for calendar profile compare restore.
-- `apps/web/src/components/calendar-profile-compare.tsx` — UI module: calendar profile compare; style in app/lifeos.css.
 - `apps/web/src/components/calendar-responsive-foundation-contract.test.ts` — Regression tests for calendar responsive foundation contract.
-- `apps/web/src/components/calendar-visibility-controls.tsx` — UI module: calendar visibility controls; style in app/lifeos.css.
 - `apps/web/src/components/chore-board.test.tsx` — ChoreBoard component regression tests for post-create filter visibility; owned by web UI.
 - `apps/web/src/components/chore-board.tsx` — UI module: chore board; style in app/lifeos.css.
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
@@ -160,46 +155,37 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-routine-target-editing.test.tsx` — Interaction tests for editing Gym routine sets and rep targets on mobile.
 - `apps/web/src/components/gym-routines-view.tsx` — UI module: gym routines view; style in app/lifeos.css.
 - `apps/web/src/components/gym-surface.tsx` — UI module: gym surface; style in app/lifeos.css.
-- `apps/web/src/components/ios-install-prompt.test.tsx` — Regression tests for ios install prompt.
-- `apps/web/src/components/ios-install-prompt.tsx` — UI module: ios install prompt; style in app/lifeos.css.
 - `apps/web/src/components/item-details-form.tsx` — UI module: item details form; style in app/lifeos.css.
 - `apps/web/src/components/item-proposal-review.tsx` — UI module: item proposal review; style in app/lifeos.css.
 - `apps/web/src/components/lifeos-app-task-detail.test.tsx` — Regression tests for lifeos app task detail.
-- `apps/web/src/components/lifeos-app.tsx` — Global shell, stores, editor sheets, and screen composition.
+- `apps/web/src/components/lifeos-app.tsx` — Global shell: SharedSuiteProvider, orca bar, More-screen routing and Back, editor sheets, screen composition.
 - `apps/web/src/components/lifeos-haptics.tsx` — Delegated touch-feedback controller for lazy views and portals.
-- `apps/web/src/components/lifeos-more-view.tsx` — UI module: lifeos more view; style in app/lifeos.css.
-- `apps/web/src/components/lifeos-navigation-shell.test.tsx` — Regression tests for lifeos navigation shell.
-- `apps/web/src/components/lifeos-navigation-shell.tsx` — Desktop sidebar, mobile dock, Calendar-only floating create button.
+- `apps/web/src/components/lifeos-navigation-shell.tsx` — Desktop sidebar and mobile dock; both render `navigation.tsx`.
 - `apps/web/src/components/lifeos-style-classes.ts` — UI module: lifeos style classes; style in app/lifeos.css.
-- `apps/web/src/components/lifeos-workspace-views.test.tsx` — Retained lazy To Do navigation regression tests for Track intent delivery and cancellation.
 - `apps/web/src/components/lifeos-workspace-views.tsx` — Retained React Activity screens and on-demand imports.
-- `apps/web/src/components/mobile-calendar-gestures.tsx` — Mobile Calendar gesture coordination and native touch behavior.
-- `apps/web/src/components/mobile-calendar-next-up.tsx` — UI module: mobile calendar next up; style in app/lifeos.css.
-- `apps/web/src/components/mobile-calendar-polish.test.ts` — Regression tests for mobile calendar polish.
-- `apps/web/src/components/mobile-calendar-profile-compare.tsx` — UI module: mobile calendar profile compare; style in app/lifeos.css.
-- `apps/web/src/components/mobile-calendar-refresh.test.ts` — Regression tests for mobile calendar refresh.
-- `apps/web/src/components/mobile-calendar-week-boundary.test.tsx` — Verifies mobile week-edge swipes wait for the newly rendered week before selecting a day.
 - `apps/web/src/components/mobile-gym-accessibility-contract.test.ts` — Regression tests for mobile gym accessibility contract.
 - `apps/web/src/components/mobile-nav-safe-area-contract.test.ts` — Regression tests for mobile nav safe area contract.
 - `apps/web/src/components/mobile-profiles-accessibility.test.ts` — Regression tests for mobile profiles accessibility.
-- `apps/web/src/components/mobile-profiles-surface.tsx` — UI module: mobile profiles surface; style in app/lifeos.css.
+- `apps/web/src/components/mobile-profiles-surface.tsx` — Profiles sheet: switch profile, More links (To Do, Campus hours, Settings), UT Dallas links, Appearance.
 - `apps/web/src/components/mobile-pwa-launch-screen.test.tsx` — Regression tests for mobile pwa launch screen.
 - `apps/web/src/components/mobile-pwa-launch-screen.tsx` — Standalone-only branded startup with readiness and fallback.
 - `apps/web/src/components/modal-sheet.tsx` — UI module: modal sheet; style in app/lifeos.css.
-- `apps/web/src/components/more-navigation-contract.test.ts` — Regression tests for more navigation contract.
 - `apps/web/src/components/native-app-chrome.tsx` — Mount visual-viewport and installed PWA native chrome runtime.
 - `apps/web/src/components/native-current-navigation-contract.test.ts` — Regression tests for native current navigation contract.
 - `apps/web/src/components/native-sheet-gestures.test.tsx` — Mobile sheet gesture regression tests for pointer ownership, interrupted animations, cleanup, and reduced motion.
 - `apps/web/src/components/native-sheet-gestures.tsx` — UI module: native sheet gestures; style in app/lifeos.css.
 - `apps/web/src/components/navigation-instant-density.test.ts` — Instant scroll restoration and idle screen prewarming regression checks.
 - `apps/web/src/components/navigation.test.tsx` — Regression tests for navigation.
-- `apps/web/src/components/navigation.tsx` — Canonical visible navigation IDs and interactions.
+- `apps/web/src/components/navigation.tsx` — The four tabs plus profile button, `tabFor`, tab accent (`data-lifeos-tab`), touch-release and swipe navigation.
+- `apps/web/src/components/orca-bar.tsx` — Tide's strip above the four tabs: name, mood, weekly fish and hoops, one-time trick/catch celebrations with a toast; opens the sheet.
+- `apps/web/src/components/orca-scene.tsx` — SVG orca, water, hoop, fish and splash; `data-act` picks the CSS animation in lifeos.css.
+- `apps/web/src/components/orca-sheet.tsx` — Tide's sheet: shared rename, weekly goals, growth, pod leaderboard, quests, tricks, badges and recent moments.
 - `apps/web/src/components/outlook-ics-import.tsx` — UI module: outlook ics import; style in app/lifeos.css.
 - `apps/web/src/components/personal-profile-bootstrap.test.tsx` — Regression tests for authoritative profile seeding, retries, completion markers and cross-tab locking.
-- `apps/web/src/components/personal-profile-bootstrap.tsx` — UI module: personal profile bootstrap; style in app/lifeos.css.
+- `apps/web/src/components/personal-profile-bootstrap.tsx` — Seeds a profile's authoritative personal state on first load; renders nothing.
 - `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
 - `apps/web/src/components/roommates-top-level-contract.test.ts` — Regression tests for roommates top level contract.
-- `apps/web/src/components/roommates-view.tsx` — UI module: roommates view; style in app/lifeos.css.
+- `apps/web/src/components/roommates-view.tsx` — Chores tab: suite board above the custom chore board.
 - `apps/web/src/components/routine-details-form.tsx` — UI module: routine details form; style in app/lifeos.css.
 - `apps/web/src/components/routine-proposal-review.tsx` — UI module: routine proposal review; style in app/lifeos.css.
 - `apps/web/src/components/routine-sheet.tsx` — UI module: routine sheet; style in app/lifeos.css.
@@ -212,7 +198,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/simple-todo-task-list.tsx` — Editable task rows, checkboxes, drag support, task details.
 - `apps/web/src/components/simple-todo-view.test.tsx` — Regression tests for simple todo view.
 - `apps/web/src/components/simple-todo-view.tsx` — To Do UI, flat mobile menu, composer connection, Completed state.
-- `apps/web/src/components/suite-chores-board.tsx` — Shared suite board UI: rotation instances, leaderboard, badges, quests and XP reward moments.
+- `apps/web/src/components/suite-chores-board.tsx` — Shared suite rotation: Yours this week, Suite this week and this month (rewards live in Tide's sheet).
 - `apps/web/src/components/todo-document-editor.tsx` — Writing page, document menus, formatting toolbar, and heading outline.
 - `apps/web/src/components/todo-document-tools.tsx` — Find and replace, links, menu interactions, and file exports.
 - `apps/web/src/components/todo-task-actions.test.tsx` — Regression tests for todo task actions.
@@ -249,19 +235,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/utd-gym-panel.tsx` — UTD Gym presentation and entry to embedded workout surface.
 - `apps/web/src/components/utd-hours-panel.tsx` — UTD Hours UI with facility/day lookup and fallback states.
 - `apps/web/src/components/utd-hub.test.ts` — Regression tests for utd hub.
-- `apps/web/src/components/utd-hub.tsx` — UTD tabs, default Dining selection, retained tab state.
+- `apps/web/src/components/utd-hub.tsx` — Gym, Dining and Campus hours sections, retained section state, Back from Campus hours.
 - `apps/web/src/components/utd-scroll-restoration.test.tsx` — Runtime regression tests for scroll callbacks after rapid UTD navigation and unmount.
-- `apps/web/src/components/week-calendar-rails.tsx` — UI module: week calendar rails; style in app/lifeos.css.
-- `apps/web/src/components/week-calendar-task-sync.test.tsx` — Regression tests for week calendar task sync.
-- `apps/web/src/components/week-calendar-timeline.tsx` — UI module: week calendar timeline; style in app/lifeos.css.
-- `apps/web/src/components/week-day-agenda.tsx` — UI module: week day agenda; style in app/lifeos.css.
-- `apps/web/src/components/week-discovery-panel.tsx` — UI module: week discovery panel; style in app/lifeos.css.
-- `apps/web/src/components/week-month-view.tsx` — UI module: week month view; style in app/lifeos.css.
-- `apps/web/src/components/week-preview-sheets.tsx` — UI module: week preview sheets; style in app/lifeos.css.
-- `apps/web/src/components/week-task-panel.tsx` — UI module: week task panel; style in app/lifeos.css.
-- `apps/web/src/components/week-view-toolbar.tsx` — UI module: week view toolbar; style in app/lifeos.css.
-- `apps/web/src/components/week-view.tsx` — Calendar Week surface, day selection, event changes and related sections.
-- `apps/web/src/components/week-workload-view.tsx` — UI module: week workload view; style in app/lifeos.css.
 - `apps/web/src/components/workspace-personal-state-sync.contract.test.ts` — Regression tests for workspace personal state sync contract.
 - `apps/web/src/components/workspace-personal-state-sync.tsx` — UI module: workspace personal state sync; style in app/lifeos.css.
 
@@ -276,14 +251,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/academics/academic-workspace.test.ts` — Regression tests for academic workspace.
 - `apps/web/src/lib/academics/academic-workspace.ts` — Reusable academics module: academic workspace.
 - `apps/web/src/lib/academics/course-model.ts` — Reusable academics module: course model.
-
-## apps/web/src/lib/calendar-compare-layout.test.ts
-
-- `apps/web/src/lib/calendar-compare-layout.test.ts` — Regression tests for calendar compare layout.
-
-## apps/web/src/lib/calendar-compare-layout.ts
-
-- `apps/web/src/lib/calendar-compare-layout.ts` — Reusable calendar-compare-layout.ts module: calendar compare layout.
 
 ## apps/web/src/lib/commands
 
@@ -328,9 +295,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/lib/hooks
 
 - `apps/web/src/lib/hooks/use-app-navigation.test.ts` — Regression tests for use app navigation.
-- `apps/web/src/lib/hooks/use-app-navigation.ts` — History, URL, tab restoration, and scroll state.
-- `apps/web/src/lib/hooks/use-calendar-profile-compare.test.tsx` — Browser-state hook regression: stale comparison data cannot appear during pending date changes.
-- `apps/web/src/lib/hooks/use-calendar-profile-compare.ts` — Reusable hooks module: use calendar profile compare.
+- `apps/web/src/lib/hooks/use-app-navigation.ts` — History, URL, tab restoration and scroll state; `resolveView` redirects retired view IDs.
 - `apps/web/src/lib/hooks/use-lifeos-calendar-session.ts` — Reusable hooks module: use lifeos calendar session.
 - `apps/web/src/lib/hooks/use-lifeos-editors.ts` — Reusable hooks module: use lifeos editors.
 - `apps/web/src/lib/hooks/use-lifeos-store-offline-reads.test.tsx` — Regression tests for coalescing concurrent offline mutation reads and observing new edits on subsequent refreshes.
@@ -338,7 +303,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/hooks/use-lifeos-store-sync-contract.test.ts` — Regression tests for use lifeos store sync contract.
 - `apps/web/src/lib/hooks/use-lifeos-store.ts` — Entity snapshot, cache, offline mutation and sync orchestration.
 - `apps/web/src/lib/hooks/use-mobile-profiles-surface.ts` — Reusable hooks module: use mobile profiles surface.
-- `apps/web/src/lib/hooks/use-shared-suite.ts` — Shared-suite live sync: optimistic queue, snapshot cache, WebSocket updates and 60-second reconciliation.
+- `apps/web/src/lib/hooks/use-shared-suite.ts` — Shared-suite live sync (optimistic queue, snapshot cache, WebSockets, 60-second reconciliation), `SharedSuiteProvider`/`useSuite()` and `renamePet`.
 - `apps/web/src/lib/hooks/use-shared-todos.ssr.test.tsx` — Regression tests for use shared todos ssr.
 - `apps/web/src/lib/hooks/use-shared-todos.ts` — To Do live updates, per-profile queue and local optimistic state.
 
@@ -404,7 +369,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/lib/personalization
 
 - `apps/web/src/lib/personalization/arav-profile.ts` — Reusable personalization module: arav profile.
-- `apps/web/src/lib/personalization/calendar-compare-preferences.ts` — Reusable personalization module: calendar compare preferences.
 - `apps/web/src/lib/personalization/joel-profile.ts` — Reusable personalization module: joel profile.
 - `apps/web/src/lib/personalization/josh-courses.ts` — Reusable personalization module: josh courses.
 - `apps/web/src/lib/personalization/josh-fall-2026-schedule.ts` — Reusable personalization module: josh fall 2026 schedule.
@@ -412,7 +376,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/personalization/personal-profile.test.ts` — Regression tests for personal profile.
 - `apps/web/src/lib/personalization/personal-profile.ts` — Reusable personalization module: personal profile.
 - `apps/web/src/lib/personalization/profile-access.test.ts` — Regression tests for the Joel/Arav basic-profile route guard and profile resolution.
-- `apps/web/src/lib/personalization/profile-access.ts` — Pure basic-profile policy: which profiles are restricted and how disallowed views redirect.
+- `apps/web/src/lib/personalization/profile-access.ts` — Active profile id (`activeProfileId`, `browserActiveProfileId`).
 - `apps/web/src/lib/personalization/profile-courses.ts` — Reusable personalization module: profile courses.
 - `apps/web/src/lib/personalization/profile-personal-state.test.ts` — Regression tests for profile personal state.
 
@@ -421,7 +385,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/planning/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/planning.
 - `apps/web/src/lib/planning/calendar-availability.test.ts` — Regression tests for calendar availability.
 - `apps/web/src/lib/planning/calendar-availability.ts` — Reusable planning module: calendar availability.
-- `apps/web/src/lib/planning/calendar-profile-compare-data.ts` — Reusable planning module: calendar profile compare data.
 - `apps/web/src/lib/planning/plan-preview-client.test.ts` — Regression tests for plan preview client.
 - `apps/web/src/lib/planning/plan-preview-client.ts` — Reusable planning module: plan preview client.
 - `apps/web/src/lib/planning/plan-preview-preferences.test.ts` — Regression tests for plan preview preferences.
@@ -437,17 +400,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/planning/upcoming-calendar-presentation.ts` — Reusable planning module: upcoming calendar presentation.
 - `apps/web/src/lib/planning/use-upcoming-calendar-data.test.tsx` — React regression tests for overlapping Upcoming loads, retained full listings, and optional-source failures.
 - `apps/web/src/lib/planning/use-upcoming-calendar-data.ts` — Reusable planning module: use upcoming calendar data.
-- `apps/web/src/lib/planning/use-week-upcoming-overlay.ts` — Reusable planning module: use week upcoming overlay.
-- `apps/web/src/lib/planning/use-week-view-environment.ts` — Reusable planning module: use week view environment.
-- `apps/web/src/lib/planning/week-calendar-layout.test.ts` — Regression tests for week calendar layout.
-- `apps/web/src/lib/planning/week-calendar-layout.ts` — Reusable planning module: week calendar layout.
-- `apps/web/src/lib/planning/week-load.ts` — Reusable planning module: week load.
-- `apps/web/src/lib/planning/week-mode.ts` — Reusable planning module: week mode.
-- `apps/web/src/lib/planning/week-view-data.ts` — Reusable planning module: week view data.
-- `apps/web/src/lib/planning/week-view-derived-data.ts` — Reusable planning module: week view derived data.
-- `apps/web/src/lib/planning/week-view-month-projection.test.tsx` — Regression tests for deferred 42-day Month projection and calendar data correctness.
-- `apps/web/src/lib/planning/week-view-preferences.ts` — Reusable planning module: week view preferences.
-- `apps/web/src/lib/planning/week-view-presentation.ts` — Reusable planning module: week view presentation.
 
 ## apps/web/src/lib/preferences
 
@@ -466,8 +418,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/pwa.
 - `apps/web/src/lib/pwa/editor-recovery.test.ts` — Regression tests for editor recovery.
 - `apps/web/src/lib/pwa/editor-recovery.ts` — Reusable pwa module: editor recovery.
-- `apps/web/src/lib/pwa/ios-install.test.ts` — Regression tests for ios install.
-- `apps/web/src/lib/pwa/ios-install.ts` — Reusable pwa module: ios install.
 - `apps/web/src/lib/pwa/native-app-chrome-active-view.test.ts` — Selects visible React Activity page for installed-app edge-back gesture animation.
 - `apps/web/src/lib/pwa/native-app-chrome-gestures.ts` — Reusable pwa module: native app chrome gestures.
 - `apps/web/src/lib/pwa/native-app-chrome-runtime.ts` — Installed app keyboard, viewport and native gesture lifecycle.
@@ -494,7 +444,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/storage/profile-workspace-bridge.ts` — Reusable storage module: profile workspace bridge.
 - `apps/web/src/lib/storage/shared-suite-live.ts` — WebSocket live updates for shared-suite snapshots with reconnect and heartbeat recovery.
 - `apps/web/src/lib/storage/shared-suite.test.ts` — Regression tests for shared-suite operation parsing, projection, idempotency and routing.
-- `apps/web/src/lib/storage/shared-suite.ts` — Validated shared-suite operations, deterministic projection, queue storage and fixed suite routing.
+- `apps/web/src/lib/storage/shared-suite.ts` — Validated shared-suite operations (including `rename-pet`), deterministic projection, queue storage and fixed suite routing.
 - `apps/web/src/lib/storage/shared-todo-references.test.ts` — Verifies unchanged shared tasks retain identity while same-timestamp edits, additions, deletions and incoming order remain correct.
 - `apps/web/src/lib/storage/shared-todos-live.test.ts` — Regression tests for shared todos live.
 - `apps/web/src/lib/storage/shared-todos-live.ts` — Reusable storage module: shared todos live.
@@ -511,6 +461,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `apps/web/src/lib/suite/gamification.test.ts` — Regression tests for levels, weekly streaks, badges, quests, leaderboard and gym XP.
 - `apps/web/src/lib/suite/gamification.ts` — Pure suite gamification derivations: levels, badges, forgiving weekly streaks, quests, leaderboard and gym XP.
+- `apps/web/src/lib/suite/orca.test.ts` — Tests for the orca model: stages, net-of-reversal counting, moods and moments.
+- `apps/web/src/lib/suite/orca.ts` — Pure Tide model derived from the suite snapshot: name, stage, weekly fish/hoops, mood, tricks, helpers, moments.
 - `apps/web/src/lib/suite/post-xp.test.ts` — Regression tests for queue-first suite XP operations and corrupt-queue handling.
 - `apps/web/src/lib/suite/post-xp.ts` — Queue-first posting and flushing of suite XP events from Gym finishes, reversals and restores.
 - `apps/web/src/lib/suite/suite-model.test.ts` — Regression tests for suite templates, deterministic rotation fairness and period windows.
@@ -603,9 +555,10 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/DESIGN_SYSTEM.md` — Rules, tokens, parts and verification steps for the one stylesheet, `lifeos.css`.
 - `docs/DOCUMENTATION_MAINTENANCE.md` — Documentation: DOCUMENTATION MAINTENANCE. Check currency against current product.
 - `docs/FILE_INDEX.md` — Documentation: FILE INDEX. Check currency against current product.
+- `docs/ORCA.md` — Tide, the shared suite orca: files, design rules, moment counting, styling and how to extend it.
 - `docs/RUNTIME_DATA_FLOW.md` — Documentation: RUNTIME DATA FLOW. Check currency against current product.
 - `docs/STATE_COMPATIBILITY.md` — Workspace/profile identity, optimistic queues, migration and Durable Object safety invariants.
-- `docs/UI_ARCHITECTURE.md` — Documentation: UI ARCHITECTURE. Check currency against current product.
+- `docs/UI_ARCHITECTURE.md` — Where each part of the screen lives: shell tree, navigation events, feature owners, tests.
 - `docs/VALIDATION_AND_RELEASE.md` — Verification, automatic CI, Cloudflare release, stale-client, and completion-report guidance.
 - `docs/archive/APPLE_LIQUID_GLASS.md` — Archived: superseded early Liquid Glass notes; current rules are in docs/LIQUID_GLASS.md.
 - `docs/archive/README.md` — Explains that docs/archive holds superseded contracts and research, not instructions.

@@ -4,16 +4,18 @@ LifeOS is an AI-independent personal scheduling and task system built with Next.
 
 ## Current product
 
-LifeOS is used mostly as an installed iPhone PWA, with a desktop layout as well. The phone dock has four destinations:
+LifeOS is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav get the same four tabs:
 
-- **Upcoming** — UTD event discovery with schedule-fit checks. **My Calendar** (week calendar, event editing and work sessions) is one tap away through the switch at the top.
-- **To Do** — Personal and class lists, Completed and Track, with offline queueing and live sync.
-- **Dining** — Dining Hall West menus. It is the default section of the UTD hub, which also holds Gym (workout log) and Campus hours.
-- **More** — Gym, Campus hours, Roommates (chores and calendar comparison), Profiles and Settings (appearance, routines, planning preferences, calendar feed and import).
+- **Calendar** — UTD event discovery (Upcoming) with schedule-fit checks.
+- **Gym** — Rec Center West hours and the workout log (routines, sets, history, progress).
+- **Chores** — the shared suite rotation (weekly and monthly) and each roommate's custom chores.
+- **Dining** — Dining Hall West menus and open status.
 
-Desktop shows the same destinations in a sidebar. The current behavior contract is `docs/CURRENT_PRODUCT_CONTRACT.md`.
+Above the tabs sits **Tide**, an orca the three roommates look after together: chores feed it, workouts train it, and it grows with the suite's XP (`docs/ORCA.md`). The last dock button is the current profile. It opens Profiles, which also holds **To Do** (a document, task lists and Track), **Campus hours**, **Settings**, UT Dallas links and Appearance.
 
-There is intentionally no separate Today, Inbox, Coordinator, Notes, Plan Day, browser-assistant bridge, notification or workspace-backup UI in the current product. Do not route new work through those retired generations unless the product explicitly brings one back.
+Desktop shows the same destinations in a sidebar. The current behavior contract is `docs/CURRENT_PRODUCT_CONTRACT.md`; `docs/UI_ARCHITECTURE.md` maps the screen to its files.
+
+There is intentionally no My Calendar week view, More page, Today, Inbox, Coordinator, Notes, Plan Day, browser-assistant bridge, notification or workspace-backup UI in the current product. Do not route new work through those retired generations unless the product explicitly brings one back.
 
 ## Architecture
 

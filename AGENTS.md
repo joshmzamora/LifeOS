@@ -53,13 +53,13 @@ This file is the persistent working contract for Codex and other coding agents i
 
 ## Live product surface
 
-Every profile has the same four tabs: Calendar (`upcoming`), Gym (`utd#gym`), Chores (`roommates`) and Dining (`utd#dining`). The `week`, `todo`, `more` and `settings` view IDs redirect to a tab; their code and data remain but they have no styles.
+Every profile has the same four tabs: Calendar (`upcoming`), Gym (`utd#gym`), Chores (`roommates`) and Dining (`utd#dining`), with **Tide**, the shared suite orca, in a strip above them (`docs/ORCA.md`). The last dock button is the current profile; it opens Profiles, which also links to the **More screens**: To Do (`todo`), Campus hours (`utd#hours`) and Settings (`settings`). They open full screen with a Back link. `docs/UI_ARCHITECTURE.md` maps every part of the screen to its files.
 
-Do not recreate the retired Today, Inbox, Coordinator, Notes, Plan Day, browser-bridge, alternate mobile-navigation, or backup UI generations unless the product explicitly chooses to restore one. If a new feature replaces an existing surface, remove the old owner and its contract tests/styles in the same change instead of leaving parallel implementations.
+Retired, with code removed: My Calendar (week view) and the More page. Their view IDs (`week`, `more`) redirect to Calendar; saved events stay in storage. Do not recreate the retired Today, Inbox, Coordinator, Notes, Plan Day, browser-bridge, alternate mobile-navigation, My Calendar, More page or backup UI generations unless the product explicitly chooses to restore one. If a new feature replaces an existing surface, remove the old owner and its contract tests/styles in the same change instead of leaving parallel implementations.
 
 ## To Do architecture
 
-The To Do destination opens a private rich-text document. Its editor, toolbar and sync live in `todo-document-editor.tsx`, `todo-document-tools.tsx`, and `todo-document-session.ts`. File → Open task lists opens the scheduler-backed lists. Keep changes to those lists in the layer that owns the behavior:
+To Do (a More screen, `todo-workspace.tsx`) opens a private rich-text document. Its editor, toolbar and sync live in `todo-document-editor.tsx`, `todo-document-tools.tsx`, and `todo-document-session.ts`. File → Open task lists opens the scheduler-backed lists. Keep changes to those lists in the layer that owns the behavior:
 
 - `apps/web/src/components/simple-todo-view.tsx`: presentation and interaction state only. Do not add persistence-format parsing or sorting rules here.
 - `apps/web/src/components/todo-task-composer.tsx`: inline checklist entry under each class/list, Enter/Shift+Enter, submission feedback, and drafts retained when filtering. Keep sections mounted (hidden when filtered) to preserve drafts; no separate top quick-add bar.

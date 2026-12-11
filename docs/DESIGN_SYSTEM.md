@@ -10,7 +10,7 @@ Owner: `apps/web/src/app/lifeos.css`, the only stylesheet. It styles phone and d
 | 2 Base | Elements, the one press response, keyframes |
 | 3 Parts | Card, row, buttons, segmented control, stepper, chips, fields, pills, notices, toast, sheet |
 | 4 Shell | Page, dock, sidebar, splash |
-| 5 Screens | Layout only, per tab |
+| 5 Screens | Layout only: Tide, Profiles, More screens, then each tab |
 | 6 Desktop | The single layout breakpoint |
 | 7 Preferences | Hover, reduced motion, reduced transparency |
 
@@ -29,7 +29,7 @@ Each tab has one accent, `--accent`, built from one formula. Only `--hue` change
 
 ## Motion
 
-One curve (`--ease`), three speeds: `--t-press` for touch, `--t-state` for color and reveal, `--t-sheet` for overlays. Sheets rise on phones and scale in on desktop. Tabs switch instantly. Scripted gestures use `var(--ease)` too. Reduced motion collapses the three speeds.
+One curve (`--ease`), three speeds: `--t-press` for touch, `--t-state` for color and reveal, `--t-sheet` for overlays. Tide's tricks use `--t-show`. Sheets rise on phones and scale in on desktop. Tabs switch instantly. Scripted gestures use `var(--ease)` too. Reduced motion collapses all four durations and stops the orca's idle swim.
 
 ## Overlays
 
@@ -39,6 +39,10 @@ Every overlay is the same sheet. Use `ModalSheet`, `ConfirmActionSheet` or a `sh
 
 Run `css-contract.test.ts` and `npm run test:e2e`, then look at 320, 390 and 430px, short landscape and desktop in both themes. WebKit emulation doesn't show real safe areas or the keyboard, so confirm those on an installed iPhone. After changing the splash or `--bg`, run `node scripts/generate-launch-images.mjs` from `apps/web`.
 
-## Screens without styles
+## Tide
 
-To Do, My Calendar, More, Settings, Track, Campus hours and their editors have no route for any profile. Their code and saved data remain, but their CSS was removed on 2026-12-10. To bring one back, style it with the parts above. The old CSS is in git at `2d52b38` for reference; don't restore it.
+The orca strip and sheet are a screen in section 5 like any other, with their own color tokens (`--orca-*`) and one extra duration, `--t-show`, for a trick. Its rules (no guilt, weekly goals, celebrate once) are in [`ORCA.md`](./ORCA.md).
+
+## More screens
+
+To Do (document, task lists, Track), Settings, Campus hours and the item, routine and task sheets are built from the same parts as the tabs: cards, rows, chips, fields, pills, switches (`input[role="switch"]`) and the shared sheet. They open full screen from Profiles with a `lifeos-back-link`. Keep new controls inside those parts rather than restyling a screen on its own.

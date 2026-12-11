@@ -1,37 +1,58 @@
-# LifeOS UI architecture — current
+# LifeOS UI architecture
 
-Updated 2026-11-17. Root `AGENTS.md`, `AI_HANDOFF.md`, and `FILE_INDEX.md` are the agent entrypoints; historical research is not an active spec.
+Updated 2026-12-11. Where each part of the screen lives and how the pieces connect. Behavior is specified in [`CURRENT_PRODUCT_CONTRACT.md`](./CURRENT_PRODUCT_CONTRACT.md); look in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md) for styling and [`FILE_INDEX.md`](./FILE_INDEX.md) for every file. Paths below are under `apps/web/src/`.
 
-## Application entry and navigation
+## The screen, top to bottom
 
-`apps/web/src/app/layout.tsx` imports **only `./lifeos.css`**, defines root metadata and initializes appearance/standalone. `app/page.tsx` mounts LifeOS, profile/appearance sync, Calendar helpers and the service-worker registrar.
+```text
+app/page.tsx
+└─ components/lifeos-app.tsx            shell: routes, editors, SharedSuiteProvider
+   ├─ lifeos-navigation-shell.tsx       desktop sidebar + phone dock (both render navigation.tsx)
+   └─ .app-main
+      ├─ orca-bar.tsx                   Tide, on the four tabs only (docs/ORCA.md)
+      └─ main.workspace
+         └─ lifeos-workspace-views.tsx  keeps visited screens mounted (React Activity)
+            ├─ upcoming-view.tsx        Calendar tab
+            ├─ utd-hub.tsx              Gym tab (#gym), Dining tab (#dining), Campus hours (#hours)
+            ├─ roommates-view.tsx       Chores tab: suite-chores-board.tsx + chore-board.tsx
+            ├─ todo-workspace.tsx       To Do (More screen): document → task lists → Track
+            └─ settings-view.tsx        Settings (More screen)
+```
 
-`components/lifeos-app.tsx` composes the shell, hooks, editor sheets, and workspaces. `lib/hooks/use-app-navigation.ts` owns history, route and scroll restoration. `components/navigation.tsx` lists the view IDs `week`, `upcoming`, `todo`, `roommates`, `utd`, `more`, `settings`. `components/lifeos-workspace-views.tsx` retains visited React Activity views and lazy-loads secondary destinations. Do not add alternate app/navigation stacks.
+The last dock button is the current profile. It opens `mobile-profiles-surface.tsx`: switch profile, the **More** links (To Do, Campus hours, Settings), UT Dallas links and Appearance. More screens open full screen with a Back link to the last tab and no orca bar.
 
-`components/lifeos-navigation-shell.tsx` owns the desktop sidebar and mobile tabs. The global floating mobile + is rendered **only in Calendar (Week/Upcoming) after navigation restore**; it opens an event for the selected day, never generic + elsewhere.
+## Navigation
+
+| Concern | Owner |
+| --- | --- |
+| Tabs, `tabFor(view, section)`, `data-lifeos-tab` accent | `components/navigation.tsx` |
+| View IDs, history, deep links (`?view=`), scroll restore | `lib/hooks/use-app-navigation.ts` (`resolveView` maps retired IDs such as `week` and `more` to a live screen) |
+| Opening a More screen from anywhere | dispatch `lifeos:open-screen` with `{ view, section }`; `lifeos-app.tsx` listens |
+| Opening Profiles | dispatch `lifeos:open-profiles` |
+| Background preloading | `lib/navigation/view-preload.ts` |
+| Native gestures, dock hiding | `lib/pwa/native-app-chrome-*.ts` |
+
+`AppView` is `upcoming | roommates | utd | todo | settings`; `UtdSection` is `gym | hours | dining`. A tab is a view plus, for UTD, a section.
 
 ## Feature owners
 
-| Screen | Canonical component(s) | Logic owner |
+| Screen | Components | Logic and data |
 | --- | --- | --- |
-| Calendar | `week-view.tsx`, `week-calendar-*.tsx` | `lib/planning/`, `lib/dates/` |
-| Upcoming | `upcoming-view.tsx`, `upcoming-calendar-view.tsx` | `lib/planning/upcoming-*.ts` |
-| To Do | `simple-todo-view.tsx`, `simple-todo-task-document.tsx`, `todo-task-composer.tsx` | `lib/todos/`, `lib/hooks/use-shared-todos.ts` |
-| Roommates | `roommates-view.tsx`, `chore-board.tsx` | Chore model and profile state |
-| UTD | `utd-hub.tsx`, `utd-campus-panel.tsx`, `utd-*-panel.tsx` | `lib/integrations/utd/` |
-| Gym/Trackers | `gym-surface.tsx`, `tracker-dashboard-v2.tsx` | `lib/gym/`, `lib/trackers/` |
-| Editors | `add-item-sheet.tsx`, `routine-sheet.tsx`, `todo-task-actions.tsx` | `lib/commands/`, `lib/items/`, `server/` |
+| Calendar (Upcoming) | `upcoming-view.tsx`, `upcoming-calendar-view.tsx` | `lib/planning/upcoming-*.ts` |
+| Gym | `gym-surface.tsx`, `gym-home-view.tsx`, `gym-*.tsx` | `lib/gym/`, `lib/suite/post-xp.ts` |
+| Chores | `roommates-view.tsx`, `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/` |
+| Tide | `orca-bar.tsx`, `orca-sheet.tsx`, `orca-scene.tsx` | `lib/suite/orca.ts` |
+| Dining and Campus hours | `utd-hub.tsx`, `utd-campus-panel.tsx`, `utd-dining-*.tsx`, `utd-hours-panel.tsx` | `lib/integrations/utd/` |
+| To Do | `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `todo-task-actions.tsx` | `lib/todos/`, `lib/hooks/use-shared-todos.ts` |
+| Track | `tracker-dashboard-*.tsx` | `lib/trackers/` |
+| Settings | `settings-view.tsx`, `appearance-preference.tsx`, `calendar-feed-settings.tsx`, `device-link-settings.tsx` | `lib/preferences/`, `lib/personalization/` |
+| Editors | `add-item-sheet.tsx`, `routine-sheet.tsx`, `todo-task-actions.tsx`, `modal-sheet.tsx`, `confirm-action-sheet.tsx` | `lib/commands/`, `lib/items/`, `server/` |
 | PWA | `mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx` | `public/sw.js`, `lib/pwa/` |
-| More and Settings | `lifeos-more-view.tsx`, `settings-view.tsx`, `mobile-profiles-surface.tsx` | `lib/preferences/`, `lib/personalization/` |
 
 ## CSS
 
-`apps/web/src/app/lifeos.css` is the only stylesheet. See [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). `components/lifeos-style-classes.ts` maps class strings and is not a stylesheet.
+`app/layout.tsx` imports only `app/lifeos.css`, the single stylesheet. `components/lifeos-style-classes.ts` maps old CSS-module names to plain class strings; it is not a stylesheet. Every class in the CSS must be rendered somewhere (`css-contract.test.ts`).
 
-## Current UX invariants
+## Tests
 
-Dock and sidebar = Calendar, Gym, Chores, Dining and the profile button, for every profile. UTD = Dining default, per-day cached-first menu, independent data requests. No push notifications. Installed mobile splash closes on readiness and fails open. Full acceptance contract: `docs/CURRENT_PRODUCT_CONTRACT.md`. Offline and Durable Object authority: `docs/RUNTIME_DATA_FLOW.md`.
-
-## Validation
-
-Check responsive layout, themes, safe areas, keyboard, offline/error states, navigation restoration and touch actions. Local lint/typecheck/tests/build and the iPhone WebKit suite (`npm run test:e2e`) are available. GitHub Actions validates pull requests to `main`; Cloudflare Workers Builds deploys `main`. Only user authorizes deployment.
+Unit and contract tests sit next to their source (`*.test.ts(x)`). iPhone WebKit flows are in `apps/web/e2e/` and run against a local Worker build: app feel, tap targets, Dining, Gym, To Do, the To Do document, Upcoming and Tide. `device-link.e2e.ts` is skipped in `playwright.config.ts` because it edits events in the removed My Calendar screen.
