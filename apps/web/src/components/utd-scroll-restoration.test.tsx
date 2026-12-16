@@ -1,15 +1,16 @@
 /** @vitest-environment jsdom */
-import { act } from "react";
+import { act, Activity } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { UtdHub } from "./utd-hub";
 
 vi.mock("./utd-campus-panel", () => ({ UtdCampusPanel: () => null }));
+const session = vi.hoisted(() => new Map<string, string>());
 vi.mock("@/lib/storage/profile-storage", () => ({
   profileLocalStorage: () => ({ setItem: vi.fn() }),
   profileSessionStorage: () => ({
-    getItem: () => JSON.stringify({ dining: 120, gym: 360, hours: 240 }),
-    setItem: vi.fn(),
+    getItem: (key: string) => session.get(key) ?? null,
+    setItem: (key: string, value: string) => { session.set(key, value); },
   }),
 }));
 
@@ -26,6 +27,8 @@ function nextFrame() {
 }
 
 beforeEach(async () => {
+  session.clear();
+  session.set("lifeos.utd-scroll.v1", JSON.stringify({ dining: 120, gym: 360, hours: 240 }));
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   frames = new Map();
@@ -75,4 +78,24 @@ it("cancels the second frame and settle timer when leaving the UTD surface", asy
   writes.length = 0;
   await act(async () => { nextFrame(); vi.advanceTimersByTime(150); });
   expect(writes).toEqual([]);
+});
+
+it("remembers the latest scroll position each time the hub is hidden mid-scroll", async () => {
+  const show = (mode: "visible" | "hidden") => act(async () => { root.render(<Activity mode={mode}><UtdHub /></Activity>); });
+  await show("visible");
+  const content = host.querySelector<HTMLElement>('[role="region"]')!;
+  const scrollTo = async (top: number) => {
+    content.scrollTop = top;
+    await act(async () => { content.dispatchEvent(new Event("scroll")); });
+  };
+
+  for (const top of [500, 700]) {
+    // Tapping another tab while the page still glides leaves the save frame pending.
+    await scrollTo(top);
+    await show("hidden");
+    content.scrollTop = 0;
+    await show("visible");
+    await act(async () => { nextFrame(); nextFrame(); vi.advanceTimersByTime(150); });
+    expect(content.scrollTop).toBe(top);
+  }
 });

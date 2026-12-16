@@ -26,6 +26,10 @@ function requestedTab(): UtdTab {
   return isUtdTab(hash) ? hash : "dining";
 }
 
+function saveScrollPositions(positions: Record<UtdTab, number>) {
+  try { profileSessionStorage().setItem("lifeos.utd-scroll.v1", JSON.stringify(positions)); } catch {}
+}
+
 /** Gym and Dining are tabs; Campus hours opens from Profiles and has a Back button. */
 export function UtdHub({ onBack }: { onBack?: () => void }) {
   const [activeTab, setActiveTab] = useState<UtdTab>(requestedTab);
@@ -39,12 +43,13 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
   const [visited, setVisited] = useState<Set<UtdTab>>(new Set());
 
   useLayoutEffect(() => {
+    const positions = scrollByTab.current;
     try {
       const parsed = JSON.parse(profileSessionStorage().getItem("lifeos.utd-scroll.v1") ?? "{}") as Partial<Record<UtdTab, unknown>>;
       for (const tab of UTD_TABS) {
         const value = parsed[tab];
         if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
-          scrollByTab.current[tab] = value;
+          positions[tab] = value;
         }
       }
     } catch {}
@@ -61,7 +66,12 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
     return () => {
       window.removeEventListener("popstate", restore);
       window.removeEventListener("lifeos:utd-route", restore);
-      if (scrollSaveFrame.current !== null) window.cancelAnimationFrame(scrollSaveFrame.current);
+      // Activity hides this screen mid-scroll: save now, or the next reveal restores an old position.
+      if (scrollSaveFrame.current !== null) {
+        window.cancelAnimationFrame(scrollSaveFrame.current);
+        scrollSaveFrame.current = null;
+        saveScrollPositions(positions);
+      }
     };
   }, []);
 
@@ -93,7 +103,7 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
     if (scrollSaveFrame.current !== null) return;
     scrollSaveFrame.current = window.requestAnimationFrame(() => {
       scrollSaveFrame.current = null;
-      try { profileSessionStorage().setItem("lifeos.utd-scroll.v1", JSON.stringify(scrollByTab.current)); } catch {}
+      saveScrollPositions(scrollByTab.current);
     });
   }
 
