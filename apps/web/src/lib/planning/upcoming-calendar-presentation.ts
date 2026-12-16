@@ -127,6 +127,11 @@ export function upcomingEventTime(event: UtdEventCandidate): string {
   if (event.allDay) return "All day";
   const start = new Date(event.start);
   const end = new Date(event.end);
+  // A weekend hackathon would otherwise read "6:00 PM–6:00 PM". A late night needs no day names.
+  if (end.getTime() - start.getTime() > 12 * 60 * 60 * 1000 && start.toDateString() !== end.toDateString()) {
+    const dayTime = { weekday: "short", hour: "numeric", minute: "2-digit" } as const;
+    return `${start.toLocaleString(undefined, dayTime)} – ${end.toLocaleString(undefined, dayTime)}`;
+  }
   return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 

@@ -10,6 +10,7 @@ import {
   studentEventReason,
   upcomingEventDay,
   upcomingEventStatus,
+  upcomingEventTime,
   upcomingFilterMatches,
   upcomingRecommendationScore,
   upcomingRangePosition,
@@ -180,6 +181,12 @@ describe("Upcoming calendar presentation", () => {
     } finally {
       process.env.TZ = systemTimezone;
     }
+  });
+
+  it("names the days of a timed event that lasts into another day", () => {
+    const times = (start: Date, end: Date) => upcomingEventTime(candidate({ start: start.toISOString(), end: end.toISOString() }));
+    expect(times(new Date(2026, 9, 23, 18), new Date(2026, 9, 25, 18))).toBe("Fri 6:00 PM – Sun 6:00 PM");
+    expect(times(new Date(2026, 9, 23, 22), new Date(2026, 9, 24, 1))).toBe("10:00 PM–1:00 AM");
   });
 
   it("includes each occupied all-day date but excludes the exclusive end date", () => {
