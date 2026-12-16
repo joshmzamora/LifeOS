@@ -112,11 +112,13 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
         setFollowToday(true);
         return;
       }
-      if (!followToday || date === today) return;
+      // A day browsed in advance can also pass entirely before the app is opened again.
+      if (date === today || (!followToday && date > today)) return;
       // Installed PWAs can stay mounted overnight. A saved yesterday menu must
       // never remain the default after Dallas crosses into a new day.
       const saved = readDiningMenuSnapshot(location?.id ?? DHW_LOCATION_ID, today, DINING_MENU_STALE_MAX_AGE_MS);
       if (saved && !saved.unavailable && saved.periods.length > 0) lastGoodMenu.current = { date: today, value: saved };
+      setFollowToday(true);
       setDate(today);
       setMenu(saved);
       setLoading(!saved);

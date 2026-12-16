@@ -299,3 +299,18 @@ it("shows loading, a real empty response, then recovers through Check again", as
   expect(host.textContent).toContain("Breakfast eggs");
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
+
+it("moves a browsed day that has since passed to today", async () => {
+  vi.setSystemTime(new Date("2026-11-14T02:00:00Z")); // Friday evening in Dallas
+  snapshots.set("2026-11-13", menuFor("2026-11-13"));
+  snapshots.set("2026-11-14", menuFor("2026-11-14", "Saturday eggs", "Saturday pasta"));
+  snapshots.set("2026-11-15", menuFor("2026-11-15", "Sunday waffles"));
+  await mount();
+  await click(host.querySelector<HTMLButtonElement>('button[aria-label="Next day"]'));
+  expect(host.textContent).toContain("Saturday eggs");
+
+  vi.setSystemTime(new Date("2026-11-15T15:00:00Z")); // Not opened again until Sunday
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  expect(host.textContent).toContain("Sunday waffles");
+  expect(host.textContent).not.toContain("Saturday eggs");
+});
