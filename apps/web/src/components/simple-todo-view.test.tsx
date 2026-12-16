@@ -640,6 +640,15 @@ describe("document checklist editing", () => {
     expect(mutate).toHaveBeenCalledWith("update", "detail", { title: "Saved on blur" });
   });
 
+  it("keeps a rename from another device when an open title editor closes unedited", async () => {
+    await render([base]);
+    await click("Assignment");
+    await render([{ ...base, title: "Renamed on laptop" }]);
+    await act(async () => host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')!.blur());
+    expect(mutate).not.toHaveBeenCalled();
+    expect(host.querySelector("[data-lifeos-task-edit]")?.textContent).toBe("Renamed on laptop");
+  });
+
   it("retains unsaved text after an error and retries without duplicating a task", async () => {
     await render([base]);
     mutate.mockRejectedValueOnce(new Error("Storage full"));

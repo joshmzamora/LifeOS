@@ -55,6 +55,7 @@ function EditableTaskTitle({ task, rename, onEditingChange }: { task: Task; rena
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const cancelled = useRef(false);
+  const openedTitle = useRef(task.title);
   const titleButton = useRef<HTMLButtonElement | null>(null);
   const errorId = useId();
 
@@ -63,7 +64,8 @@ function EditableTaskTitle({ task, rename, onEditingChange }: { task: Task; rena
     saving.current = true;
     setBusy(true);
     try {
-      await rename(task.id, draft);
+      // Closing without typing must not undo a rename that arrived meanwhile.
+      if (draft !== openedTitle.current) await rename(task.id, draft);
       setDraft(null);
       onEditingChange?.(task.id, false);
       setError(null);
@@ -76,7 +78,7 @@ function EditableTaskTitle({ task, rename, onEditingChange }: { task: Task; rena
     }
   }
 
-  if (draft === null) return <button ref={titleButton} className={styles.itemText} data-lifeos-task-edit="true" type="button" aria-label={`Edit ${task.title}`} onClick={() => { cancelled.current = false; setDraft(task.title); onEditingChange?.(task.id, true); }}><span>{task.title}</span></button>;
+  if (draft === null) return <button ref={titleButton} className={styles.itemText} data-lifeos-task-edit="true" type="button" aria-label={`Edit ${task.title}`} onClick={() => { cancelled.current = false; openedTitle.current = task.title; setDraft(task.title); onEditingChange?.(task.id, true); }}><span>{task.title}</span></button>;
 
   return <div className="todo-title-editor">
     <textarea
