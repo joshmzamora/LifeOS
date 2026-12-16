@@ -1,4 +1,5 @@
 import {
+  convertGymWeight,
   type ActiveGymWorkout,
   type GymSet,
   type GymSetType,
@@ -120,36 +121,25 @@ export function previousRoutineLog(state: GymState, routineId: string): GymWorko
     && workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed)));
 }
 
-function convertNumber(value: number | null, factor: number): number | null {
-  if (value === null) return null;
-  return Math.round(value * factor * 10) / 10;
-}
-
-export function convertExercise(exercise: GymWorkoutExercise, factor: number): GymWorkoutExercise {
-  return {
-    ...exercise,
-    sets: exercise.sets.map((set) => ({ ...set, weight: convertNumber(set.weight, factor) })),
-  };
+export function convertExercise(exercise: GymWorkoutExercise, source: GymUnit, target: GymUnit): GymWorkoutExercise {
+  return { ...exercise, sets: exercise.sets.map((set) => convertSetUnit(set, source, target)) };
 }
 
 export function convertSetUnit(set: GymSet, source: GymUnit, target: GymUnit): GymSet {
-  if (source === target) return set;
-  const factor = source === "lb" ? 0.45359237 : 2.2046226218;
-  return { ...set, weight: convertNumber(set.weight, factor) };
+  if (source === target || set.weight === null) return set;
+  return { ...set, weight: convertGymWeight(set.weight, source, target) };
 }
 
 export function convertWorkoutLogUnit(log: GymWorkoutLog, source: GymUnit, target: GymUnit): GymWorkoutLog {
   if (source === target) return log;
-  const factor = source === "lb" ? 0.45359237 : 2.2046226218;
-  return { ...log, exercises: log.exercises.map((exercise) => convertExercise(exercise, factor)) };
+  return { ...log, exercises: log.exercises.map((exercise) => convertExercise(exercise, source, target)) };
 }
 
 export function convertBodyweightDraft(value: string, source: GymUnit, target: GymUnit): string {
   if (source === target || !value.trim()) return value;
   const weight = numberFromInput(value);
   if (weight === null) return value;
-  const factor = source === "lb" ? 0.45359237 : 2.2046226218;
-  return String(Math.round(weight * factor * 10) / 10);
+  return String(convertGymWeight(weight, source, target));
 }
 
 function recordedExerciseSets(history: GymWorkoutLog[], exerciseId: string): { sets: GymSet[]; fallback: GymSet } | undefined {

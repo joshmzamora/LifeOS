@@ -14,6 +14,7 @@ import {
 import {
   allGymExercises,
   JOEL_PROGRAM,
+  convertGymWeight,
   copyGymRoutines,
   createGymSet,
   createQuickWorkout,
@@ -258,25 +259,24 @@ export function GymSurface({
     setBodyweightInput((draft) => convertBodyweightDraft(draft, state.unit, nextUnit));
     setState((current) => {
       if (current.unit === nextUnit) return current;
-      const factor = current.unit === "lb" ? 0.45359237 : 2.2046226218;
       return {
         ...current,
         unit: nextUnit,
         activeWorkout: current.activeWorkout ? {
           ...current.activeWorkout,
-          exercises: current.activeWorkout.exercises.map((exercise) => convertExercise(exercise, factor)),
+          exercises: current.activeWorkout.exercises.map((exercise) => convertExercise(exercise, current.unit, nextUnit)),
         } : null,
         history: current.history.map((workout) => ({
           ...workout,
-          exercises: workout.exercises.map((exercise) => convertExercise(exercise, factor)),
+          exercises: workout.exercises.map((exercise) => convertExercise(exercise, current.unit, nextUnit)),
         })),
         recoveredActiveWorkouts: current.recoveredActiveWorkouts?.map((workout) => ({
           ...workout,
-          exercises: workout.exercises.map((exercise) => convertExercise(exercise, factor)),
+          exercises: workout.exercises.map((exercise) => convertExercise(exercise, current.unit, nextUnit)),
         })),
         bodyweight: current.bodyweight.map((entry) => ({
           ...entry,
-          weight: Math.round(entry.weight * factor * 10) / 10,
+          weight: convertGymWeight(entry.weight, current.unit, nextUnit),
         })),
       };
     });

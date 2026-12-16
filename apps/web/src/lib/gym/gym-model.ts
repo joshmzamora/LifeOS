@@ -383,14 +383,25 @@ export function saveGymState(state: GymState): boolean {
   }
 }
 
+/** Convert one weight, rounded to 0.1. Kilograms are too coarse to tell
+ * neighboring tenths of a pound apart, so prefer the half unit that shows the
+ * same source weight: 135 lb -> 61.2 kg -> 135 lb, never 134.9.
+ */
+export function convertGymWeight(value: number, source: GymUnit, target: GymUnit): number {
+  if (source === target) return value;
+  const factor = source === "lb" ? 0.45359237 : 2.2046226218;
+  const tenth = (weight: number) => Math.round(weight * 10) / 10;
+  const half = Math.round(value * factor * 2) / 2;
+  return tenth(half / factor) === tenth(value) ? half : tenth(value * factor);
+}
+
 /** Convert device weights to the cloud snapshot's unit before merging.
  * Exercise cardio metrics and rep counts remain unchanged.
  */
 function gymStateInUnit(state: GymState, unit: GymUnit): GymState {
   if (state.unit === unit) return state;
-  const factor = state.unit === "lb" ? 0.45359237 : 2.2046226218;
   const convertWeight = (value: number | null): number | null =>
-    value === null ? null : Math.round(value * factor * 10) / 10;
+    value === null ? null : convertGymWeight(value, state.unit, unit);
   const convertExercises = (exercises: GymWorkoutExercise[]): GymWorkoutExercise[] =>
     exercises.map((exercise) => ({
       ...exercise,
