@@ -51,7 +51,7 @@ describe("time passing with the app open", () => {
       if (!online) throw new TypeError("offline");
       return Response.json({ revision: 1, instances, xpEvents: [] });
     }));
-    await act(async () => root.render(createElement(SharedSuiteProvider, null, createElement(SuiteChoresBoard, { profileId: "josh" }))));
+    await act(async () => root.render(createElement(SharedSuiteProvider, null, createElement(SuiteChoresBoard))));
     await settle();
     const mine = (week: string) => instances.filter((item) => item.periodKey === week && item.assignee === "josh").map((item) => item.title);
     expect(names("Yours this week")).toEqual(mine("2026-12-07"));
