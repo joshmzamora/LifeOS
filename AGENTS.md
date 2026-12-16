@@ -10,6 +10,7 @@ This file is the persistent working contract for Codex and other coding agents i
 
 ## Cross-agent work and status
 
+- `docs/NEXT_STEPS.md` lists known problems and worthwhile work in order. Start a step when Josh asks for it, and delete it in the PR that finishes it.
 - Follow `docs/AGENT_COORDINATION.md` for short-lived agent branches, draft PR ownership, avoiding overlap, and the shared ChatGPT completion report. Open PRs indicate current work; old `agent/*` branches alone do not.
 - **Scheduled or self-directed runs** work only from open GitHub issues labeled `agent-ready`, one open autonomous PR at a time, never a direct `main` push. With no such issue, change nothing. See "Autonomous and scheduled runs" in `docs/AGENT_COORDINATION.md`.
 - Each session rechecks the latest GitHub `main` and current open PRs before modifying overlapping code; recheck the specific submitted SHA and its Cloudflare checks before reporting completion. `npm run agents:status -- --paths <file[,file]>` checks for open-PR overlaps and a moving `main` locally when GitHub credentials are available. The ChatGPT GitHub connector can retrieve the same facts directly.

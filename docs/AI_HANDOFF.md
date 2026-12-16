@@ -1,6 +1,6 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-12-15. This is an orientation document, not a substitute for reading current source code.
+Updated 2026-12-16. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
 
 ## First five minutes
 
@@ -19,9 +19,9 @@ LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 
 Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons behind it are in `docs/DECISIONS.md`. The rules most often broken by accident:
 
 - **Look:** one stylesheet, one set of tokens, the same parts on every screen (`docs/DESIGN_SYSTEM.md`). Blur is only for floating chrome. Write unprefixed `backdrop-filter` only.
-- **Dock:** Calendar, Gym, Chores, Dining and the profile button (Profiles + More). The sidebar uses the same destinations. No floating +.
+- **Dock:** up to five tabs each profile chooses (Calendar, Gym, Chores and Dining by default) and the profile button (Profiles + More). The sidebar lists Home, those tabs, then every other screen. No floating +.
 - **Tide:** never punishes absence, weekly goals only, one celebration per moment (`docs/ORCA.md`).
-- **To Do:** the default is a rich-text document in the private workspace. File → Open task lists opens the scheduled lists with their flat phone picker. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
+- **To Do:** opens on the profile's shared task lists with their flat phone picker. Open document opens the private rich-text document. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
 - **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the launch splash, regenerate the iOS launch images with `apps/web/scripts/generate-launch-images.mjs`.
 - **Notifications** stay removed.

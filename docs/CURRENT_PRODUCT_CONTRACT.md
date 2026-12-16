@@ -14,7 +14,7 @@ Rules for editing this file:
 
 LifeOS is a personal scheduling, tasks, routines and campus companion. It is used mostly as an **installed iPhone PWA**. Desktop is a supported second surface with a sidebar, keyboard shortcuts and denser layouts.
 
-Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are Josh's To Do list (see [To Do](#to-do)) and the shared suite (see [Chores and Tide](#chores-and-tide)), which is shared across all three profiles for suite chores, XP summaries and Tide's name only.
+Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are each profile's To Do list, which opens on any device that picks that profile (see [To Do](#to-do)), and the shared suite (see [Chores and Tide](#chores-and-tide)), which is shared across all three profiles for suite chores, XP summaries and Tide's name only.
 
 Every profile starts with the same four tabs — **Calendar** (Upcoming discovery), **Gym**, **Chores** and **Dining** — and can customize which destinations sit in the bar (up to five, from Calendar, Gym, Chores, Dining, Tide, Hours, To Do and Settings), their order, the launch tab, the accent color, text size and Simple vs Detailed layouts. The profile button stays last and opens Profiles with the **More** screens (Tide, Campus hours, Settings), UT Dallas links and Appearance. Switching profiles keeps the open tab.
 

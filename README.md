@@ -127,6 +127,8 @@ Branches are short-lived. Delete merged PR branches using GitHub's native branch
 
 ## Roadmap
 
+The ordered list of what to do next, with steps and a finish line for each, is `docs/NEXT_STEPS.md`.
+
 Potential future work should build on the existing typed command/proposal and deterministic scheduling layers instead of restoring removed UI generations. Potential additions include authenticated multi-device workspaces and additional native integrations. Calendar import currently lives in the Outlook ICS integration rather than a separate import package.
 
 ## License
