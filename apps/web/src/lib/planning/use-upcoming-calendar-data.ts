@@ -128,7 +128,7 @@ export function useUpcomingCalendarData({
       void fetchClientViewSnapshot<UpcomingResponse>(
         UPCOMING_PREVIEW_CACHE.key,
         UPCOMING_PREVIEW_CACHE.url,
-        { ...UPCOMING_PREVIEW_CACHE, force, shouldCache: isUsableFeed },
+        { ...UPCOMING_PREVIEW_CACHE, maxAgeMs: RETAINED_VIEW_REFRESH_MS, force, shouldCache: isUsableFeed },
       ).then((preview) => {
         // Late previews must not replace full results or newer refreshes.
         if (loadId === latestLoad.current && !hasFullResponse.current && isUsableFeed(preview)) setResponse(preview);
@@ -141,7 +141,7 @@ export function useUpcomingCalendarData({
       const full = await fetchClientViewSnapshot<UpcomingResponse>(
         UPCOMING_FULL_CACHE.key,
         UPCOMING_FULL_CACHE.url,
-        { ...UPCOMING_FULL_CACHE, force, shouldCache: isUsableFeed },
+        { ...UPCOMING_FULL_CACHE, maxAgeMs: RETAINED_VIEW_REFRESH_MS, force, shouldCache: isUsableFeed },
       );
       if (!isUsableFeed(full)) throw new Error("Upcoming events are unavailable");
       if (loadId === latestLoad.current) {
@@ -165,12 +165,19 @@ export function useUpcomingCalendarData({
   useEffect(() => {
     // React Activity disconnects and reconnects effects when a retained screen
     // is hidden/revealed. Re-entering a tab must not refetch everything.
-    if (Date.now() - lastAutomaticLoadAt.current < RETAINED_VIEW_REFRESH_MS) return;
-    const timer = window.setTimeout(() => {
+    const loadIfStale = () => {
+      if (Date.now() - lastAutomaticLoadAt.current < RETAINED_VIEW_REFRESH_MS) return;
       lastAutomaticLoadAt.current = Date.now();
       void load(false);
-    }, 0);
-    return () => window.clearTimeout(timer);
+    };
+    const timer = window.setTimeout(loadIfStale, 0);
+    // An installed app returns from the background without reconnecting effects.
+    const onVisibility = () => { if (document.visibilityState !== "hidden") loadIfStale(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [load]);
 
   useEffect(() => {

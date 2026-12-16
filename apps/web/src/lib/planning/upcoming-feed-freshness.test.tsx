@@ -96,4 +96,37 @@ describe("Upcoming feed freshness", () => {
     await settle();
     expect(snapshot.aiEvents.map((event) => event.externalId)).toEqual(["ai-pick"]);
   });
+
+  it("fetches again on launch once the saved events are over five minutes old", async () => {
+    await launch();
+    expect(fullRequests).toBe(1);
+    act(() => root.unmount());
+
+    vi.setSystemTime(NOW.getTime() + 4 * 60_000);
+    await launch();
+    expect(fullRequests).toBe(1);
+    act(() => root.unmount());
+
+    full = { ok: true, body: listing("updated") };
+    vi.setSystemTime(NOW.getTime() + 60 * 60_000);
+    await launch();
+    expect(fullRequests).toBe(2);
+    expect(shown()).toEqual(["updated"]);
+  });
+
+  it("fetches again when the app returns to the foreground after five minutes", async () => {
+    await launch();
+    full = { ok: true, body: listing("updated") };
+    const resume = () => act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    await resume();
+    expect(fullRequests).toBe(1);
+
+    vi.setSystemTime(NOW.getTime() + 8 * 60 * 60_000);
+    await resume();
+    expect(fullRequests).toBe(2);
+    expect(shown()).toEqual(["updated"]);
+  });
 });
