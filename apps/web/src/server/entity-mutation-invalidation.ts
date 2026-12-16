@@ -1,10 +1,11 @@
-import type {
-  EntityType,
-  Event,
-  LifeOSSnapshot,
-  Routine,
-  Task,
-  WorkSession,
+import {
+  eventBlocksTime,
+  type EntityType,
+  type Event,
+  type LifeOSSnapshot,
+  type Routine,
+  type Task,
+  type WorkSession,
 } from "@lifeos/core";
 import { eventOverlapsWindow } from "@lifeos/scheduler";
 import { eventPlanningChanged, taskPlanningChanged } from "../lib/items/item-operations";
@@ -66,6 +67,7 @@ export function prepareEntitySave(
 ): PreparedEntitySave {
   if (entityType === "event") {
     const event = entity as Event;
+    if (!eventBlocksTime(event)) return { entity, invalidated: [] };
     const existing = snapshot.events.find((item) => item.id === event.id);
     if (existing && !eventPlanningChanged(existing, event)) return { entity, invalidated: [] };
     return {

@@ -793,6 +793,18 @@ describe("queued command retries", () => {
   });
 });
 
+it("does not let a Canvas deadline marker cancel or block reserved work", async () => {
+  const marker = { title: "Due: Physics — Project", start: "2026-08-10T13:30:00.000Z", end: "2026-08-10T13:31:00.000Z", category: "free", schedulingType: "optional" as const };
+  const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work"), task("essay")], workSessions: [session("reserved", "work")] });
+  const added = await createLifeChangeProposal({ command: command("marker", { kind: "create_event", event: marker }) }, store);
+  await applyLifeChangeProposal(added.proposal.id, store);
+  expect(store.getSnapshot().workSessions[0].status).toBe("planned");
+
+  store.snapshot.workSessions = [];
+  const { proposal } = await createLifeChangeProposal({ command: command("around-marker", { kind: "schedule_task", taskId: "essay", window: WINDOW, rules: RULES }) }, store);
+  expect(proposal.preview?.schedule.blocks).toMatchObject([{ start: WINDOW.start }]);
+});
+
 describe("finding time from now on", () => {
   const CHICAGO = { dayStartsAt: "07:00", dayEndsAt: "22:00", timeZone: "America/Chicago" };
   // Local midnight to midnight, as the app sends it; the request is made at 3:02:11 PM.
