@@ -161,6 +161,31 @@ describe("quests and leaderboard", () => {
     }
   });
 
+  it("takes undone XP out of the week that earned it, not the week of the undo", () => {
+    const deepClean: XpEvent = { id: "deep", actor: "joel", kind: "chore", refId: "monthly:2026-12:fridge", templateId: "fridge", xp: 25, at: "2026-12-05T10:00:00Z" };
+    const state: SuiteState = { instances: [], xpEvents: [
+      deepClean,
+      choreEvent("c1", "joel", "vacuum", "2026-12-08T10:00:00Z"),
+      { ...deepClean, id: "deep-undo", kind: "chore-reversal", xp: -25, at: "2026-12-09T10:00:00Z" },
+    ] };
+    expect(leaderboard(state, "week", NOW).find((row) => row.actor === "joel")!.total).toBe(15);
+    expect(leaderboard(state, "week", new Date("2026-12-05T12:00:00Z")).find((row) => row.actor === "joel")!.total).toBe(0);
+    expect(leaderboard(state, "all", NOW).find((row) => row.actor === "joel")!.total).toBe(15);
+  });
+
+  it("keeps a deleted and restored workout in the week it was logged", () => {
+    const old = [gymEvent("a", "arav", "2026-12-01T10:00:00Z"), gymEvent("b", "arav", "2026-12-02T10:00:00Z")];
+    const state: SuiteState = { instances: [], xpEvents: [
+      ...old,
+      ...old.map((item): XpEvent => ({ ...item, id: `undo-${item.id}`, kind: "gym-reversal", xp: -40, at: NOW.toISOString() })),
+      ...old.map((item): XpEvent => ({ ...item, id: `restore-${item.id}`, at: NOW.toISOString() })),
+    ] };
+    expect(weeklyQuestProgress(state, "arav", NOW).find((quest) => quest.id === "westside-2")).toMatchObject({ progress: 0, complete: false });
+    expect(leaderboard(state, "week", NOW).find((row) => row.actor === "arav")!.total).toBe(0);
+    expect(xpTotals(state.xpEvents).arav.total).toBe(80);
+    expect(actorStreaks(state, "arav", NOW).gym).toBe(1);
+  });
+
   it("ranks the leaderboard and filters to the current week", () => {
     const events: XpEvent[] = [
       gymEvent("old", "arav", "2026-11-20T10:00:00Z", { xp: 200 }),

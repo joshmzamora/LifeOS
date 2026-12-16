@@ -123,11 +123,26 @@ export interface ActorStreaks {
   choresLongest: number;
 }
 
+/** Date each event by the award it belongs to: an undo by the XP it takes
+ * back, a restored workout by when it was first logged. Otherwise editing
+ * an old week changes this week's standings, hoops and quests. */
+function datedByAward(events: XpEvent[]): XpEvent[] {
+  const awardedAt = new Map<string, string>();
+  return events.map((event) => {
+    if (event.kind === "quest") return event;
+    const key = `${event.kind.replace("-reversal", "")}:${event.refId}`;
+    const at = awardedAt.get(key);
+    if (at && event.kind !== "chore") return { ...event, at };
+    if (event.kind === "chore" || event.kind === "gym") awardedAt.set(key, event.at);
+    return event;
+  });
+}
+
 /** Replay the append-only ledger in operation order. Re-completing a
  * chore can change its owner, and a restored workout counts only once. */
 export function activeAwards(events: XpEvent[], kind: "gym" | "chore"): XpEvent[] {
   const active = new Map<string, XpEvent>();
-  for (const event of events) {
+  for (const event of datedByAward(events)) {
     if (event.kind === kind && event.xp > 0) active.set(event.refId, event);
     if (event.kind === `${kind}-reversal`) active.delete(event.refId);
   }
@@ -312,7 +327,7 @@ export interface LeaderboardRow {
 export function leaderboard(state: SuiteState, range: "week" | "all", now: Date = new Date()): LeaderboardRow[] {
   const weekKey = mondayKeyOf(now);
   const events = range === "week"
-    ? state.xpEvents.filter((event) => weekKeyOfIso(event.at) === weekKey)
+    ? datedByAward(state.xpEvents).filter((event) => weekKeyOfIso(event.at) === weekKey)
     : state.xpEvents;
   const allTotals = xpTotals(state.xpEvents);
   const rangeTotals = xpTotals(events);
