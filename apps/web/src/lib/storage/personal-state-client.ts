@@ -456,6 +456,12 @@ export async function hydratePersonalState<T>(
     return { payload: localPayload, source: "cloud", changed: false };
   } catch {
     if (cached && !cached.dirty) {
+      // A local value that differs from the last synced copy is an edit made
+      // just before the app closed. Queue it; the cache only fills a missing one.
+      if (hasPersistedLocalValue && cached.fingerprint !== localFingerprint) {
+        await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
+        return { payload: localPayload, source: "local", changed: false };
+      }
       return {
         payload: cached.payload as T,
         source: "cache",
