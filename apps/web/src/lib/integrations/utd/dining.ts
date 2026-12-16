@@ -393,7 +393,11 @@ export function parseUtdDiningSchedule(html: string): UtdDiningDaySchedule[] {
         : [startCell, endCell].filter(Boolean).join(" – ");
 
       if (!venueCell) {
-        if (lastItem && timeWindow) lastItem.windows.push(timeWindow);
+        if (lastItem && timeWindow) {
+          lastItem.windows.push(timeWindow);
+          // A venue's first row can close only its after-midnight window.
+          lastItem.closed = false;
+        }
         continue;
       }
 

@@ -133,6 +133,20 @@ describe("UTD dining parser", () => {
     expect(schedules[1].items[0].area).toBe("Andromeda Hall (RHA)");
   });
 
+  it("keeps a venue open when only its after-midnight row is closed", () => {
+    // UTD lists Comet Pi and the Andromeda Market this way over winter break.
+    const [thursday] = parseUtdDiningSchedule(`
+      <div class="accordion_three_hold" id="thursday"><table>
+        <tr><td>Andromeda Hall (RHA)</td><td>Comet Pi</td><td colspan="3"><em>closed</em></td></tr>
+        <tr><td>&#160;</td><td>&#160;</td><td>11:00&#160;a.m.</td><td>&#045;</td><td>9:00&#160;p.m.</td></tr>
+        <tr><td>&#160;</td><td>Dining Hall West</td><td colspan="3"><em>closed</em></td></tr>
+      </table></div>`);
+    expect(thursday.items).toEqual([
+      { area: "Andromeda Hall (RHA)", venue: "Comet Pi", windows: ["11:00 a.m. – 9:00 p.m."], closed: false },
+      { area: "Andromeda Hall (RHA)", venue: "Dining Hall West", windows: [], closed: true },
+    ]);
+  });
+
   it("keeps an official dated schedule available when the UTD certificate chain is rejected upstream", () => {
     const schedules = officialUtdDiningScheduleFallback(new Date("2026-08-29T17:00:00Z"));
     expect(schedules).toHaveLength(7);
