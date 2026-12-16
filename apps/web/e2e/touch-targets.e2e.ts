@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openDockTab, test } from "./fixtures";
+import { DETAILED, expect, hold, openDockTab, savePreferences, test } from "./fixtures";
 
 /**
  * Every visible, enabled control on the main phone screens must have at least
@@ -60,7 +60,28 @@ test.describe("iPhone tap targets", () => {
     });
   });
 
+  test("simple Gym and Chores, the hold menu, the chore form and the tab editor are at least 44px", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await openDockTab(page, "Gym");
+    await expect(page.getByRole("region", { name: "Next workout" })).toBeVisible();
+    await expectTouchSafe(page, "simple Gym");
+    await openDockTab(page, "Chores");
+    const chore = page.getByRole("region", { name: "Your chores" }).locator(".simple-check").first();
+    await expect(chore).toBeVisible();
+    await expectTouchSafe(page, "simple Chores");
+    await hold(page, chore);
+    await expectTouchSafe(page, "hold menu");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "Add a chore" }).click();
+    await expectTouchSafe(page, "chore form");
+    await page.getByRole("button", { name: "Cancel" }).click();
+    await hold(page, page.locator(".mobile-nav-wrap").getByRole("button", { name: "Gym", exact: true }));
+    await expect(page.getByRole("region", { name: "Edit tabs" })).toBeVisible();
+    await expectTouchSafe(page, "tab editor");
+  });
+
   test("Calendar, Chores, Dining, Profiles and More controls are at least 44px", async ({ page }) => {
+    await savePreferences(page, DETAILED);
     await page.goto("/", { waitUntil: "networkidle" });
     await expectTouchSafe(page, "Calendar");
     await page.getByRole("button", { name: /^Filters/ }).click();
@@ -97,6 +118,7 @@ test.describe("iPhone tap targets", () => {
   });
 
   test("Gym and workout controls are at least 44px", async ({ page }) => {
+    await savePreferences(page, DETAILED);
     await page.goto("/", { waitUntil: "networkidle" });
     await openDockTab(page, "Gym");
     await expectTouchSafe(page, "Gym");

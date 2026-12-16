@@ -1,5 +1,6 @@
 "use client";
 
+import { useEventHold } from "@/components/upcoming-event-menu";
 import { useEffect, useRef } from "react";
 import { toDateInputValue } from "@/lib/dates/calendar";
 import { useLocalDay } from "@/lib/dates/use-local-day";
@@ -45,6 +46,7 @@ export function UpcomingWeekGrid({
   onOpenDay,
   onOverflow,
 }: UpcomingWeekGridProps) {
+  const hold = useEventHold();
   const weekFrameRef = useRef<HTMLElement>(null);
   const todayKey = useLocalDay();
   const focusedDayKey = toDateInputValue(focusedDate);
@@ -133,6 +135,7 @@ export function UpcomingWeekGrid({
               type="button"
               data-priority={event.priority}
               aria-label={`${event.title}, all day, ${days[index].toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}`}
+              {...hold(event)}
               onClick={() => onSelect(event)}
             >{event.title}</button>
           ))}
@@ -170,7 +173,8 @@ export function UpcomingWeekGrid({
                 title={`${event.title} · ${eventTime(event)}${event.location ? ` · ${event.location}` : ""}`}
                 aria-label={`${event.title}, ${eventTime(event)}, ${days[dayIndex].toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })}${event.location ? `, ${event.location}` : ""}`}
                 style={{ top: position.top, height: position.height, left: `calc(${lane * width}% + 3px)`, width: `calc(${width}% - 6px)` }}
-                onClick={() => onSelect(event)}
+                {...hold(event)}
+              onClick={() => onSelect(event)}
               >
                 <strong>{event.title}</strong>
                 {position.height >= timeThreshold && <span>{eventTime(event)}</span>}

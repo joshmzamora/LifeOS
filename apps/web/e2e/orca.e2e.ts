@@ -1,10 +1,12 @@
-import { expect, openDockTab, test } from "./fixtures";
+import { DETAILED, expect, openDockTab, savePreferences, test } from "./fixtures";
 
 /**
  * The suite orca (docs/ORCA.md): one shared pet for Josh, Joel and Arav.
  * Chores feed it, workouts train it, and its name is shared by every profile.
  */
 test.describe("Suite orca on iPhone", () => {
+  test.beforeEach(({ page }) => savePreferences(page, DETAILED));
+
   test("sits above every tab and is fed when a chore is done", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const bar = page.locator(".orca-bar");

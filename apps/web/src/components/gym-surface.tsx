@@ -69,6 +69,7 @@ import {
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { useLocalDay } from "@/lib/dates/use-local-day";
+import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { playHaptic } from "@/lib/haptics";
 import { REC_CENTER_WEST_PROGRAM } from "@/lib/gym/rec-center-west-program";
 import { postGymXp } from "@/lib/suite/post-xp";
@@ -146,7 +147,10 @@ export function GymSurface({
     setState,
     setOpen,
     setView,
+    setEditingRoutineId,
   });
+  const { gymLayout } = usePreferences();
+  const simple = gymLayout === "simple";
   const customExercises = state.customExercises;
   const library = useMemo(() => allGymExercises({ customExercises }), [customExercises]);
   // Gym often stays open overnight. A new day moves the windows below.
@@ -1106,7 +1110,7 @@ export function GymSurface({
         />
       </div>
 
-      {xpToast && (
+      {xpToast && !simple && (
         <div className="lifeos-toast" role="status"><strong>+{xpToast.xp} XP</strong>{xpToast.pr && <span>New PR bonus</span>}</div>
       )}
 

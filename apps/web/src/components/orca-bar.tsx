@@ -6,7 +6,7 @@
  * remembers the moments it has shown, so a celebration plays once, even when
  * a roommate's phone syncs an earlier one late.
  */
-import { ChevronRight, Dumbbell, Fish, Sparkles, Trophy } from "lucide-react";
+import { ChevronRight, Dumbbell, EyeOff, Fish, Sparkles, Trophy } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OrcaScene, type OrcaAct } from "@/components/orca-scene";
@@ -16,6 +16,8 @@ import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { evaluateBadges, levelForXp, questEventId, weeklyQuestProgress, xpTotals } from "@/lib/suite/gamification";
 import { FISH_GOAL, HOOP_GOAL, ORCA_STAGES, momentLine, orcaState, recentMomentIds, trickForWorkout, unseenMoments } from "@/lib/suite/orca";
+import { useHoldMenu } from "@/components/hold-menu";
+import { OPEN_TIDE_EVENT } from "@/components/navigation";
 import { isSuitePersonId, mondayKeyOf, type SuitePersonId } from "@/lib/suite/suite-model";
 
 const OrcaSheet = dynamic(() => import("@/components/orca-sheet").then((module) => module.OrcaSheet));
@@ -93,7 +95,9 @@ export function ActivityQuest({ kind, actor }: { kind: "gym" | "chores"; actor?:
   );
 }
 
-export function OrcaBar() {
+/** The strip shows only when `visible`; the sheet opens from anywhere (Profiles, the tab bar). */
+export function OrcaBar({ visible = true, onHide }: { visible?: boolean; onHide?: () => void }) {
+  const { bind, sheet: menu } = useHoldMenu();
   const suite = useSuite();
   const { now } = suite;
   const [viewer] = useState<SuitePersonId | null>(() => {
@@ -114,7 +118,8 @@ export function OrcaBar() {
   // Fold milestones into the same celebration. A reversal must never
   // announce growth, or replay a workout undone while the log was open.
   useEffect(() => {
-    if (!suite.ready) return;
+    // Without the strip there is nowhere to celebrate, so moments wait until it is back.
+    if (!suite.ready || !visible) return;
     const seen = read<string>(SEEN_KEY);
     const previous = read<Milestones>(MILESTONE_KEY);
     const stored = read<string[]>(SHOWN_KEY);
@@ -160,7 +165,13 @@ export function OrcaBar() {
     return () => window.clearTimeout(timer);
     // Only newly arrived or undone moments should restart the wait.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [recentIds.join(), suite.ready]);
+  }, [recentIds.join(), suite.ready, visible]);
+
+  useEffect(() => {
+    const open = () => setSheetOpen(true);
+    window.addEventListener(OPEN_TIDE_EVENT, open);
+    return () => window.removeEventListener(OPEN_TIDE_EVENT, open);
+  }, []);
 
   // An undone moment takes its celebration with it.
   const celebrating = toast && state.moments.some((moment) => moment.id === toast.key) ? toast : null;
@@ -174,10 +185,17 @@ export function OrcaBar() {
 
   return (
     <>
-      <section className="orca-bar" data-mood={state.mood} aria-label={`${state.name}, the suite orca`}>
+      {visible && <section className="orca-bar" data-mood={state.mood} aria-label={`${state.name}, the suite orca`}>
         <button type="button" className="orca-bar_open"
           aria-label={`${state.name}. This week the suite completed ${state.fish} chores and ${state.hoops} workouts. ${readyXp ? `${readyXp} XP ready to claim. ` : ""}Open details.`}
-          onClick={() => { playHaptic("selection"); setSheetOpen(true); }}>
+          onClick={() => { playHaptic("selection"); setSheetOpen(true); }}
+          {...bind(() => ({
+            title: state.name,
+            actions: [
+              { label: `Open ${state.name}`, icon: Fish, onSelect: () => setSheetOpen(true) },
+              { label: "Hide this bar", icon: EyeOff, onSelect: () => onHide?.() },
+            ],
+          }))}>
           <OrcaScene replay={toast?.key} act={celebrating ? act : null} scale={state.stage.scale} />
           <span className="orca-bar_copy">
             <strong>{state.name}</strong>
@@ -189,8 +207,9 @@ export function OrcaBar() {
           </span>
           <ChevronRight size={16} aria-hidden="true" />
         </button>
-      </section>
-      {celebrating && (
+      </section>}
+      {menu}
+      {visible && celebrating && (
         <div key={celebrating.key} className="lifeos-toast" role="status">
           {celebrating.xp ? <strong>+{celebrating.xp} XP</strong> : null}<span>{celebrating.text}</span>
         </div>

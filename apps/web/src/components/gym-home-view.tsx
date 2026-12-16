@@ -17,6 +17,7 @@ import {
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 
 interface GymHomeViewProps {
   state: GymState;
@@ -43,6 +44,7 @@ export function GymHomeView({
   onResumeRecoveredWorkout,
   onRepeatWorkout,
 }: GymHomeViewProps) {
+  const simple = usePreferences().gymLayout === "simple";
   const rotation = gymRotation(state);
   const nextRoutine = recommendNextGymRoutine(state);
   const suggested = state.routines.find((routine) => routine.id === nextRoutine?.routineId);
@@ -64,7 +66,7 @@ export function GymHomeView({
 
   return (
     <div className={`${styles.screen} gym-home`}>
-      <GymSplitPicker value={currentGymSplit(state)} onChange={onChooseSplit} />
+      {!simple && <GymSplitPicker value={currentGymSplit(state)} onChange={onChooseSplit} />}
       <section className="gym-home-hero" aria-label="Start a workout">
         <div className="gym-home-hero-top">
           <span className="gym-home-kicker">{suggested ? "Today's workout" : "Training"}</span>
@@ -86,7 +88,7 @@ export function GymHomeView({
         </div>
       </section>
 
-      <div className="gym-home-overview" aria-label="Training rhythm over the last 7 days">
+      {!simple && <><div className="gym-home-overview" aria-label="Training rhythm over the last 7 days">
         <div className="gym-home-week-copy">
           <span>Last 7 days</span>
           <strong>{trainingDays}<small> of 7 active</small></strong>
@@ -126,7 +128,7 @@ export function GymHomeView({
             </div>
           ))}
         </div>
-      </section>
+      </section></>}
 
       {Boolean(state.recoveredActiveWorkouts?.length) && (
         <section className={styles.nativeSection} aria-label="Unfinished workout recovery">
@@ -172,9 +174,9 @@ export function GymHomeView({
               </div>
             );
           })}
-          <button type="button" className="gym-home-program-link" onClick={onOpenJoelProgram}>
+          {!simple && <button type="button" className="gym-home-program-link" onClick={onOpenJoelProgram}>
             <Copy size={18} aria-hidden="true" /><span>View Joel&apos;s program<small>Push, Pull and Legs/Abs · copy and customize</small></span><ChevronRight size={17} aria-hidden="true" />
-          </button>
+          </button>}
         </div>
       </section>
 

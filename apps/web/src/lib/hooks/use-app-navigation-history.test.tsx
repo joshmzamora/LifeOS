@@ -76,7 +76,7 @@ it("stays on Gym when a keyboard user skips to the content", async () => {
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
   window.history.replaceState({}, "", "/?view=utd#gym");
   await act(async () => root.render(<>
-    <LifeOSNavigationShell activeView="utd" onChange={() => {}} onUtdShortcut={() => {}} profileName="Josh" loading={false} connection="online" />
+    <LifeOSNavigationShell activeView="utd" onChange={() => {}} onUtdShortcut={() => {}} profileName="Josh" tabs={["calendar", "gym"]} onTabsChange={() => {}} loading={false} connection="online" />
     <main id="lifeos-main-content" tabIndex={-1}><UtdHub /></main>
   </>));
   await act(async () => host.querySelector<HTMLAnchorElement>(".lifeos-skip-link")!.click());

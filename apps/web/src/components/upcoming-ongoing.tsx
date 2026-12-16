@@ -6,6 +6,7 @@ import {
   upcomingCategoryLabel as categoryLabel,
   upcomingEventDay as eventDay,
 } from "@/lib/planning/upcoming-calendar-presentation";
+import { useEventHold } from "@/components/upcoming-event-menu";
 import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-classes";
 
 const COLLAPSED_COUNT = 3;
@@ -21,6 +22,7 @@ interface UpcomingOngoingProps {
  */
 export function UpcomingOngoing({ events, onSelect }: UpcomingOngoingProps) {
   const [expanded, setExpanded] = useState(false);
+  const hold = useEventHold();
   if (events.length === 0) return null;
   const visible = expanded ? events : events.slice(0, COLLAPSED_COUNT);
 
@@ -31,7 +33,7 @@ export function UpcomingOngoing({ events, onSelect }: UpcomingOngoingProps) {
       </div>
       <div className={styles.compactList}>
         {visible.map((event) => (
-          <button key={`ongoing-${event.externalId}`} type="button" onClick={() => onSelect(event)}>
+          <button key={`ongoing-${event.externalId}`} type="button" {...hold(event)} onClick={() => onSelect(event)}>
             <span className={styles.compactDate}>{eventDay(event)}</span>
             <span className={styles.compactMain}><strong>{event.title}</strong><small>{[categoryLabel(event), event.location].filter(Boolean).join(" · ")}</small></span>
           </button>

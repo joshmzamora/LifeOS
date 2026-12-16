@@ -15,7 +15,7 @@ import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
 import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { OrcaBar } from "@/components/orca-bar";
-import { tabFor, type AppView, type UtdSection } from "@/components/navigation";
+import { tabFor, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
 import { requestManualProposal } from "@/lib/commands/life-change-client";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
@@ -27,7 +27,7 @@ import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import { schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
-import { useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
+import { PreferencesProvider, useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 
 function subscribeActiveProfile(onStoreChange: () => void): () => void {
@@ -67,7 +67,15 @@ export function LifeOSApp() {
     };
   }, []);
   const { selectedDate, weekAnchor, selectFromWeek } = useLifeOSCalendarSession();
-  const { preferences, updatePreferences } = useLifeOSPreferences();
+  const { preferences, preferencesReady, updatePreferences } = useLifeOSPreferences();
+  const { tabs } = preferences;
+  const isTab = useCallback((view: AppView, shownSection: UtdSection) =>
+    tabFor(view, shownSection) !== "more" || tabs.includes(tabKeyFor(view, shownSection)), [tabs]);
+  // lifeos.css reads both from <html>, like the theme.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.lifeosAccent = preferences.accent;
+    document.documentElement.dataset.lifeosText = preferences.textSize;
+  }, [preferences.accent, preferences.textSize]);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [deletedDetailTask, setDeletedDetailTask] = useState<Task | null>(null);
@@ -89,7 +97,7 @@ export function LifeOSApp() {
     window.dispatchEvent(new Event("lifeos:close-profiles"));
     const previousView = activeViewRef.current;
     const previousSection = utdSectionFromHash();
-    if (tabFor(previousView, previousSection) !== "more") lastTab.current = { view: previousView, section: previousView === "utd" ? previousSection : undefined };
+    if (isTab(previousView, previousSection)) lastTab.current = { view: previousView, section: previousView === "utd" ? previousSection : undefined };
     activeViewRef.current = view;
     // Keep the screen being left mounted so returning to it is instant.
     setVisited((previous) => previous.has(previousView) && previous.has(view)
@@ -99,7 +107,7 @@ export function LifeOSApp() {
     if (view === "utd" && (!utdSection || utdSection === "dining")) {
       window.requestAnimationFrame(() => warmLifeOSView("utd"));
     }
-  }, [navigate]);
+  }, [isTab, navigate]);
 
   const goBack = useCallback(() => changeActiveView(lastTab.current.view, lastTab.current.section), [changeActiveView]);
 
@@ -147,24 +155,30 @@ export function LifeOSApp() {
   const addDetailedTask = useCallback(() => openAdd("task"), [openAdd]);
   const editDetailedTask = useCallback((id: string) => { setDeletedDetailTask(null); setDetailTaskId(id); }, []);
   const detailTask = sharedTodos.tasks.find(task => task.id === detailTaskId) ?? deletedDetailTask;
-  const onTab = tabFor(activeView, section) !== "more";
+  const tab = tabFor(activeView, section);
+  // Simple Gym and Chores leave Tide out completely; its screen is in Profiles and the tab bar.
+  const tideBar = preferences.tideBar && tab !== "more"
+    && !(tab === "gym" && preferences.gymLayout === "simple") && !(tab === "chores" && preferences.choresLayout === "simple");
 
   return (
+    <PreferencesProvider value={preferences}>
     <SharedSuiteProvider>
       <div className="app-shell" data-active-view={activeView}>
-        <MobilePwaLaunchScreen ready={navigationReady} />
+        <MobilePwaLaunchScreen ready={navigationReady && preferencesReady} />
         <MobileProfilesSurface />
         <LifeOSNavigationShell
           activeView={activeView}
           onChange={changeActiveView}
           onUtdShortcut={section => changeActiveView("utd", section)}
           profileName={profileName}
+          tabs={tabs}
+          onTabsChange={(next) => updatePreferences({ tabs: next })}
           loading={store.loading}
           connection={store.connection}
         />
 
         <div className="app-main">
-          {onTab && <OrcaBar />}
+          <OrcaBar visible={tideBar} onHide={() => updatePreferences({ tideBar: false })} />
           <main id="lifeos-main-content" tabIndex={-1} className="workspace" aria-label="LifeOS workspace">
             {changeError && <div className="error-banner lifeos-workspace-banner" role="alert">
               <span>{changeError}</span>
@@ -244,5 +258,6 @@ export function LifeOSApp() {
         )}
       </div>
     </SharedSuiteProvider>
+    </PreferencesProvider>
   );
 }

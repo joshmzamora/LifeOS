@@ -14,6 +14,7 @@ import {
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { cardioDurationLabel, cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
+import { HoldMenuSheet, useHold } from "@/components/hold-menu";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 
@@ -37,17 +38,19 @@ interface GymHistoryViewProps {
 
 // History edits are local to one expanded workout. Keep summaries for every
 // other workout out of that input's render path.
-const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expanded, onExpandedHistoryId, onEdit, currentYear }: {
+const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expanded, onExpandedHistoryId, onEdit, onHold, currentYear }: {
   workout: GymWorkoutLog;
   unit: GymUnit;
   expanded: boolean;
   onExpandedHistoryId(id: string | null): void;
   onEdit(workout: GymWorkoutLog): void;
+  onHold(workout: GymWorkoutLog): void;
   currentYear: number;
 }) {
+  const hold = useHold();
   const date = formatGymDate(workout.endedAt, currentYear);
   return <div className="gym-history-card-top">
-    <button type="button" className={styles.historySummary} aria-expanded={expanded} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
+    <button type="button" className={styles.historySummary} aria-expanded={expanded} {...hold(() => onHold(workout))} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
       <span><small>{date}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} {completedSetCount(workout) === 1 ? "set" : "sets"} · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
       <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
     </button>
@@ -283,6 +286,8 @@ export function GymHistoryView({
     } : null);
   };
 
+  // Only the held workout is state here, so typing in another one never rerenders every summary.
+  const [held, setHeld] = useState<GymWorkoutLog | null>(null);
   const beginEditing = useCallback((workout: GymWorkoutLog) => {
     setEditError(null);
     setNumberDrafts({});
@@ -365,7 +370,7 @@ export function GymHistoryView({
                 const expanded = expandedHistoryId === workout.id;
                 return <article role="listitem" aria-setsize={visibleHistory.length} aria-posinset={historyIndex + 1}
                   data-history-index={historyIndex} data-workout-id={workout.id} className={styles.historyCard} key={workout.id}>
-              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} currentYear={currentYear} />
+              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} onHold={setHeld} currentYear={currentYear} />
               {expanded && (
                 <div className={styles.historyDetails}>
                   {editing?.id === workout.id ? (
@@ -488,6 +493,15 @@ export function GymHistoryView({
           </div>
         </div>
       </details>
+      {held && <HoldMenuSheet onClose={() => setHeld(null)} menu={{
+        title: held.name,
+        detail: formatGymDate(held.endedAt, currentYear),
+        actions: [
+          { label: "Do it again", icon: RotateCcw, onSelect: () => onRepeatWorkout(held) },
+          { label: "Edit", icon: Pencil, onSelect: () => beginEditing(held) },
+          { label: "Delete", icon: Trash2, destructive: true, onSelect: () => onDeleteHistory(held.id) },
+        ],
+      }} />}
     </div>
   );
 }

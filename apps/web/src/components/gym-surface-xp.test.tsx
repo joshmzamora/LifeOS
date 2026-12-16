@@ -13,6 +13,8 @@ vi.mock("@/lib/storage/personal-state-client", () => ({
   gymPendingSync: async () => false, resolveGymSyncConflict: vi.fn(), queuePersonalStateSync: vi.fn(),
 }));
 
+import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
+import { PreferencesProvider } from "@/lib/preferences/use-lifeos-preferences";
 import { GymSurface } from "./gym-surface";
 
 const exercises = (weight: number, completed = true): GymWorkoutLog["exercises"] => [{
@@ -45,7 +47,7 @@ const start = async (patch: Partial<GymState>, events: XpEvent[] = []) => {
   server = { ...emptySuiteSnapshot(), revision: firstRevision += 100, xpEvents: events };
   profileLocalStorage().setItem("lifeos.shared-suite.snapshot.v1", JSON.stringify(server));
   saveGymState({ ...defaultGymStateForProfile("josh"), ...patch });
-  await act(async () => { root.render(<GymSurface locationAutoOpenEnabled={false} />); });
+  await act(async () => { root.render(<PreferencesProvider value={{ ...DEFAULT_PREFERENCES, gymLayout: "detailed" }}><GymSurface locationAutoOpenEnabled={false} /></PreferencesProvider>); });
   await act(async () => { requestGymOpen(); });
 };
 const deleteWorkout = async (name: string) => {

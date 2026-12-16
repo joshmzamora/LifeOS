@@ -2,13 +2,11 @@
 
 import type { Routine } from "@lifeos/core";
 import { ChevronLeft, Pencil, Plus, Power, Trash2 } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { isTouchFeedbackEnabled, isTouchFeedbackSupported, playHaptic, serverTouchFeedbackEnabled, serverTouchFeedbackSupported, setTouchFeedbackEnabled, subscribeTouchFeedback, subscribeTouchFeedbackSupport } from "@/lib/haptics";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { formatClockTime } from "@/lib/dates/calendar";
-import type { LifeOSPreferences } from "@/lib/preferences/preferences";
+import { DEFAULT_PREFERENCES, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
-import { OrcaScene, setOceanMotion, useOceanMotion } from "./orca-scene";
-import { AppearancePreference } from "./appearance-preference";
+import { SettingsCustomize } from "./settings-customize";
 import { DeviceLinkSettings } from "./device-link-settings";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
@@ -27,9 +25,12 @@ interface SettingsViewProps {
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const SECTION_LINKS = [
-  { id: "appearance-settings", label: "Appearance", detail: "Theme" },
-  { id: "routine-settings", label: "Routines", detail: "" },
-  { id: "calendar-settings", label: "Calendar", detail: "Time & feeds" },
+  { id: "appearance-settings", label: "Look" },
+  { id: "tab-settings", label: "Tabs" },
+  { id: "screen-settings", label: "Gym & Chores" },
+  { id: "tide-settings", label: "Tide" },
+  { id: "calendar-settings", label: "Calendar & devices" },
+  { id: "routine-settings", label: "Routines" },
 ] as const;
 type SettingsSectionId = typeof SECTION_LINKS[number]["id"];
 
@@ -68,6 +69,12 @@ function useCurrentSettingsSection(navRef: RefObject<HTMLElement | null>): Setti
       if (frame) cancelAnimationFrame(frame);
     };
   }, [navRef]);
+  useEffect(() => {
+    // Keep the current chip in view on a phone, where the row of sections scrolls sideways.
+    const nav = navRef.current;
+    const chip = nav?.querySelector<HTMLElement>('[aria-current="location"]');
+    if (nav && chip) nav.scrollTo?.({ left: chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+  }, [current, navRef]);
   return current;
 }
 
@@ -89,12 +96,10 @@ export function SettingsView({
   onSetRoutineActive,
   onDeleteRoutine,
 }: SettingsViewProps) {
-  const motion = useOceanMotion();
+  const [resetting, setResetting] = useState(false);
   const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
   const sectionNavRef = useRef<HTMLElement>(null);
   const currentSection = useCurrentSettingsSection(sectionNavRef);
-  const touchFeedback = useSyncExternalStore(subscribeTouchFeedback, isTouchFeedbackEnabled, serverTouchFeedbackEnabled);
-  const touchFeedbackSupported = useSyncExternalStore(subscribeTouchFeedbackSupport, isTouchFeedbackSupported, serverTouchFeedbackSupported);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
   );
@@ -110,41 +115,69 @@ export function SettingsView({
         </header>
 
         <nav ref={sectionNavRef} className={layoutStyles.sectionNav} aria-label="Settings sections">
-          {SECTION_LINKS.map(({ id, label, detail }) => (
+          {SECTION_LINKS.map(({ id, label }) => (
             <a key={id} href={`#${id}`} aria-current={currentSection === id ? "location" : undefined}>
-              <strong>{label}</strong>
-              <span>{id === "routine-settings" ? `${orderedRoutines.length} saved` : detail}</span>
+              {label}{id === "routine-settings" && orderedRoutines.length > 0 && <span>{orderedRoutines.length}</span>}
             </a>
           ))}
         </nav>
 
-        <section className="settings-section settings-look" aria-labelledby="appearance-settings">
-          <h2 id="appearance-settings">Appearance</h2>
-          <p className={preferenceStyles.preferenceNote}>
-            Choose a theme for this profile.
-          </p>
-          <AppearancePreference />
-          <div className={preferenceStyles.preferenceList}>
-            <label className={preferenceStyles.preferenceRow}>
-              <span className="settings-motion"><OrcaScene act={null} />Ocean motion</span>
-              <input type="checkbox" role="switch" checked={motion} onChange={event => setOceanMotion(event.currentTarget.checked)} />
-            </label>
-            {touchFeedbackSupported && <>
-              <div className={layoutStyles.subsectionDivider} />
-              <label className={preferenceStyles.preferenceRow}>
-                <span>Touch feedback</span>
-                <input type="checkbox" role="switch" checked={touchFeedback} onChange={event => {
-                  const enabled = event.currentTarget.checked;
-                  setTouchFeedbackEnabled(enabled);
-                  if (enabled) playHaptic("selection");
-                }} />
-              </label>
-            </>}
-          </div>
-          <p className={preferenceStyles.preferenceNote}>Saved on this device. Ocean motion animates the orca between tricks and respects Reduce Motion.</p>
-        </section>
+        <SettingsCustomize preferences={preferences} onChange={onChangePreferences} />
 
         <div className={layoutStyles.settingsGrid}>
+          <section className={`settings-section ${layoutStyles.calendarSection}`} aria-labelledby="calendar-settings">
+          <h2 id="calendar-settings">Calendar and devices</h2>
+          <div className={preferenceStyles.preferenceList}>
+            <label className={preferenceStyles.preferenceRow}>
+              <span>Week starts</span>
+              <select
+                aria-label="Week starts"
+                value={preferences.weekStartsOn}
+                onChange={(event) => onChangePreferences({ weekStartsOn: Number(event.currentTarget.value) as 0 | 1 })}
+              >
+                <option value={1}>Monday</option>
+                <option value={0}>Sunday</option>
+              </select>
+            </label>
+            <div className={preferenceStyles.preferenceRow}>
+              <span>Planning day</span>
+              <div className={preferenceStyles.timeRange}>
+                <input
+                  type="time"
+                  aria-label="Planning day starts"
+                  value={preferences.planningDayStart}
+                  onChange={(event) => onChangePreferences({ planningDayStart: event.currentTarget.value })}
+                />
+                <span>to</span>
+                <input
+                  type="time"
+                  aria-label="Planning day ends"
+                  value={preferences.planningDayEnd}
+                  onChange={(event) => onChangePreferences({ planningDayEnd: event.currentTarget.value })}
+                />
+              </div>
+            </div>
+            <label className={preferenceStyles.preferenceRow}>
+              <span>Time format</span>
+              <select
+                aria-label="Time format"
+                value={preferences.timeFormat}
+                onChange={(event) => onChangePreferences({
+                  timeFormat: event.currentTarget.value as LifeOSPreferences["timeFormat"],
+                })}
+              >
+                <option value="12-hour">12 hour</option>
+                <option value="24-hour">24 hour</option>
+              </select>
+            </label>
+          </div>
+          <p className={preferenceStyles.preferenceNote}>
+            These preferences sync with this workspace and immediately affect calendar and day planning.
+          </p>
+          <CalendarFeedSettings />
+          <DeviceLinkSettings />
+          </section>
+
           <section className="settings-section" aria-labelledby="routine-settings">
           <div className={styles.settingsSectionHeading}>
             <div>
@@ -202,61 +235,24 @@ export function SettingsView({
             </ul>
           )}
           </section>
-
-          <section className={`settings-section ${layoutStyles.calendarSection}`} aria-labelledby="calendar-settings">
-          <h2 id="calendar-settings">Calendar</h2>
-          <div className={preferenceStyles.preferenceList}>
-            <label className={preferenceStyles.preferenceRow}>
-              <span>Week starts</span>
-              <select
-                aria-label="Week starts"
-                value={preferences.weekStartsOn}
-                onChange={(event) => onChangePreferences({ weekStartsOn: Number(event.currentTarget.value) as 0 | 1 })}
-              >
-                <option value={1}>Monday</option>
-                <option value={0}>Sunday</option>
-              </select>
-            </label>
-            <div className={preferenceStyles.preferenceRow}>
-              <span>Planning day</span>
-              <div className={preferenceStyles.timeRange}>
-                <input
-                  type="time"
-                  aria-label="Planning day starts"
-                  value={preferences.planningDayStart}
-                  onChange={(event) => onChangePreferences({ planningDayStart: event.currentTarget.value })}
-                />
-                <span>to</span>
-                <input
-                  type="time"
-                  aria-label="Planning day ends"
-                  value={preferences.planningDayEnd}
-                  onChange={(event) => onChangePreferences({ planningDayEnd: event.currentTarget.value })}
-                />
-              </div>
-            </div>
-            <label className={preferenceStyles.preferenceRow}>
-              <span>Time format</span>
-              <select
-                aria-label="Time format"
-                value={preferences.timeFormat}
-                onChange={(event) => onChangePreferences({
-                  timeFormat: event.currentTarget.value as LifeOSPreferences["timeFormat"],
-                })}
-              >
-                <option value="12-hour">12 hour</option>
-                <option value="24-hour">24 hour</option>
-              </select>
-            </label>
-          </div>
-          <p className={preferenceStyles.preferenceNote}>
-            These preferences sync with this workspace and immediately affect calendar and day planning.
-          </p>
-          <CalendarFeedSettings />
-          <DeviceLinkSettings />
-          </section>
         </div>
       </div>
+
+      <div className="settings-reset">
+        <button type="button" className="lifeos-action" onClick={() => setResetting(true)}>Reset look, tabs and layouts</button>
+      </div>
+      <ConfirmActionSheet
+        open={resetting}
+        title="Reset to default?"
+        message="Colors, text size, tabs and layouts go back to how LifeOS started. Your workouts, chores and calendar stay."
+        confirmLabel="Reset"
+        onCancel={() => setResetting(false)}
+        onConfirm={() => {
+          const { tabs, startTab, gymLayout, choresLayout, tideBar, accent, textSize } = DEFAULT_PREFERENCES;
+          onChangePreferences({ tabs: [...tabs], startTab, gymLayout, choresLayout, tideBar, accent, textSize });
+          setResetting(false);
+        }}
+      />
 
       <ConfirmActionSheet
         open={deleteRoutine !== null}

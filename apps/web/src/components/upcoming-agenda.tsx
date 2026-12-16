@@ -3,6 +3,7 @@
 import { MapPin } from "lucide-react";
 import { toDateInputValue } from "@/lib/dates/calendar";
 import { useLocalDay } from "@/lib/dates/use-local-day";
+import { useEventHold } from "@/components/upcoming-event-menu";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import {
   UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
@@ -31,6 +32,7 @@ export function UpcomingAgenda({
   onSelect,
 }: UpcomingAgendaProps) {
   const todayKey = useLocalDay();
+  const hold = useEventHold();
   return (
     <section className={styles.agenda} aria-label="Upcoming agenda">
       {agendaByDay.map((events, index) => events.length > 0 ? (
@@ -43,7 +45,7 @@ export function UpcomingAgenda({
             {events.map((event) => {
               const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
               return (
-                <button key={event.externalId} type="button" className={styles.agendaRow} data-priority={event.priority} onClick={() => onSelect(event)}>
+                <button key={event.externalId} type="button" className={styles.agendaRow} data-priority={event.priority} {...hold(event)} onClick={() => onSelect(event)}>
                   <span className={styles.agendaTime}>{eventTime(event)}</span>
                   <span className={styles.agendaMain}><strong>{event.title}</strong><small>{event.location ? <><MapPin size={12} aria-hidden="true" /> {event.location}</> : categoryLabel(event) || sourceLabel(event)}</small></span>
                   <span className={styles.agendaAside}>

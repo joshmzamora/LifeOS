@@ -1,4 +1,4 @@
-import { test as base, expect, type Page, type Route } from "@playwright/test";
+import { test as base, expect, type Locator, type Page, type Route } from "@playwright/test";
 
 /**
  * Shared fixtures for the iPhone end-to-end suite.
@@ -26,6 +26,25 @@ export { expect };
 /** Unique per test run, because Josh's To Do list is one shared workspace across tests. */
 export function uniqueTitle(label: string): string {
   return `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/** Saves Settings choices for Josh before the app loads. Tests of XP, splits and programs use the Detailed layouts. */
+export async function savePreferences(page: Page, preferences: Record<string, unknown>): Promise<void> {
+  await page.addInitScript((saved) => {
+    const key = "lifeos.profile-state.josh.v1:lifeos.preferences";
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(saved));
+  }, preferences);
+}
+export const DETAILED = { gymLayout: "detailed", choresLayout: "detailed" };
+
+/** Press and hold, as a thumb does. */
+export async function hold(page: Page, target: Locator): Promise<void> {
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
 }
 
 /** Opens a dock destination the way a phone user does. */

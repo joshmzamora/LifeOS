@@ -22,6 +22,7 @@ import type {
 import { GymActiveExerciseCard } from "@/components/gym-active-exercise-card";
 import { GymExerciseActionSheet, GymExercisePicker, GymPlateCalculator } from "@/components/gym-overlays";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 
 type PlateCalc = { exerciseId: string; setId: string; target: number; bar: number };
 
@@ -140,6 +141,7 @@ export function GymActiveWorkoutView({
   onClosePlate,
   onUsePlate,
 }: GymActiveWorkoutViewProps) {
+  const simple = usePreferences().gymLayout === "simple";
   const completedSets = completedSetCount(active);
   const totalSets = active.exercises.reduce((count, exercise) => count + exercise.sets.length, 0);
   const nextExercise = active.exercises.find((exercise) => exercise.sets.some((set) => !set.completed));
@@ -167,7 +169,7 @@ export function GymActiveWorkoutView({
           <div className="gym-session-overview-head">
             <div className="gym-session-overview-copy">
               <strong>{totalSets === 0 ? "Ready to build your workout" : `${completedSets} / ${totalSets} sets`}
-                {totalSets > 0 && <span className="gym-session-progress-percent">{Math.round((completedSets / totalSets) * 100)}%</span>}
+                {totalSets > 0 && !simple && <span className="gym-session-progress-percent">{Math.round((completedSets / totalSets) * 100)}%</span>}
               </strong>
               <span>{active.exercises.length} exercises · {totalSets > 0 && completedSets === totalSets ? "Ready to finish" : "Keep going"}</span>
             </div>
@@ -178,7 +180,7 @@ export function GymActiveWorkoutView({
             )}
           </div>
           <progress max={Math.max(1, totalSets)} value={completedSets} aria-label="Workout set progress" />
-          {active.exercises.length > 1 && (
+          {active.exercises.length > 1 && !simple && (
             <details className="gym-jump">
               <summary>Jump to exercise <span>{finished}/{active.exercises.length} done <ChevronRight size={15} aria-hidden /></span></summary>
               {active.exercises.map((exercise, index) => {
@@ -198,7 +200,7 @@ export function GymActiveWorkoutView({
           )}
         </section>
         <div className={styles.sessionMeta}>
-          <span><Weight size={14} aria-hidden="true" />{Math.round(workoutVolume(active)).toLocaleString()} {state.unit}</span>
+          {!simple && <span><Weight size={14} aria-hidden="true" />{Math.round(workoutVolume(active)).toLocaleString()} {state.unit}</span>}
           <span className={styles.swipeHint}>Tap ✓ to log a set</span>
           <button type="button" onClick={onDiscard}><Trash2 size={14} aria-hidden="true" />Discard</button>
         </div>
@@ -242,10 +244,10 @@ export function GymActiveWorkoutView({
         {active.exercises.length === 0 && <p className="gym-session-empty">Choose an exercise to start logging sets.</p>}
         <button type="button" className={styles.addExercise} onClick={onAddExercise}><Plus size={18} aria-hidden="true" />Add exercise</button>
 
-        <label className={styles.workoutNotes}>
+        {(!simple || active.notes) && <label className={styles.workoutNotes}>
           <span>Workout notes</span>
           <textarea value={active.notes} placeholder="Add note" onChange={(event) => onWorkoutNotes(event.target.value)} />
-        </label>
+        </label>}
       </main>
 
       <div className="gym-session-action-dock" aria-label="Workout actions">

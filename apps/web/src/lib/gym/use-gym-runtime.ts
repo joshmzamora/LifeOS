@@ -8,6 +8,7 @@ import {
   type SetStateAction,
 } from "react";
 import {
+  createQuickWorkout,
   createWorkoutFromRoutine,
   distanceMeters,
   GYM_STORAGE_KEY,
@@ -23,7 +24,7 @@ import {
   type NativeGymPrefs,
 } from "@/lib/gym/gym-native-preferences";
 import { millisecondsUntilWorkoutMinuteChange, previousRoutineLog } from "@/lib/gym/gym-surface-helpers";
-import { OPEN_GYM_EVENT, takePendingGymOpen } from "@/lib/gym/gym-open-request";
+import { OPEN_GYM_EVENT, takePendingGymOpen, type GymOpenRequest } from "@/lib/gym/gym-open-request";
 import type { GymView } from "@/components/gym-dashboard-views";
 
 const CLOSE_GYM_EVENT = "lifeos:close-gym";
@@ -48,6 +49,7 @@ interface UseGymRuntimeInput {
   setState: Dispatch<SetStateAction<GymState>>;
   setOpen: Dispatch<SetStateAction<boolean>>;
   setView: Dispatch<SetStateAction<GymView>>;
+  setEditingRoutineId: Dispatch<SetStateAction<string | null>>;
 }
 
 export function useGymRuntime({
@@ -58,6 +60,7 @@ export function useGymRuntime({
   setState,
   setOpen,
   setView,
+  setEditingRoutineId,
 }: UseGymRuntimeInput) {
   const [clock, setClock] = useState(() => Date.now());
   const [atGym, setAtGym] = useState(false);
@@ -121,7 +124,7 @@ export function useGymRuntime({
       takePendingGymOpen();
       // After a failed save the screen, not storage, has the latest sets.
       const nextState = saveFailedRef.current ? { ...currentStateRef.current } : loadGymState();
-      const routineId = (event as CustomEvent<{ routineId?: string }>).detail?.routineId;
+      const { routineId, view = "workout", editRoutineId, quick } = (event as CustomEvent<GymOpenRequest>).detail ?? {};
       const requestedRoutine = routineId
         ? nextState.routines.find((routine) => routine.id === routineId)
         : undefined;
@@ -132,9 +135,11 @@ export function useGymRuntime({
           previousRoutineLog(nextState, requestedRoutine.id),
         );
       }
+      if (quick && !nextState.activeWorkout) nextState.activeWorkout = createQuickWorkout();
       setState(nextState);
       setOpen(true);
-      setView("workout");
+      setEditingRoutineId(editRoutineId ?? null);
+      setView(editRoutineId ? "routines" : view);
     };
 
     const closeGym = () => setOpen(false);
@@ -146,7 +151,7 @@ export function useGymRuntime({
       window.removeEventListener(OPEN_GYM_EVENT, openGym);
       window.removeEventListener(CLOSE_GYM_EVENT, closeGym);
     };
-  }, [setOpen, setState, setView]);
+  }, [setEditingRoutineId, setOpen, setState, setView]);
 
   const activeWorkoutId = active?.id;
   const activeStartedAt = active?.startedAt;

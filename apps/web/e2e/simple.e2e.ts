@@ -1,0 +1,120 @@
+import { expect, hold, openDockTab, openMoreScreen, test, uniqueTitle } from "./fixtures";
+
+/** The default Gym and Chores: what to do next, and nothing else. */
+test.describe("Simple Gym and Chores on iPhone", () => {
+  const points = /\bXP\b|\bTide\b|orca|quest|unlock/i;
+
+  test("Gym shows the next workout with one Start button, and never mentions Tide", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".orca-bar")).toBeVisible();
+    await openDockTab(page, "Gym");
+    const next = page.getByRole("region", { name: "Next workout" });
+    await expect(next.getByRole("heading", { name: "Upper A" })).toBeVisible();
+    await expect(page.locator(".orca-bar")).toHaveCount(0);
+    expect(await page.locator(".workspace").innerText()).not.toMatch(points);
+
+    await page.getByRole("button", { name: /^Lower A/ }).first().click();
+    await expect(next.getByRole("heading", { name: "Lower A" })).toBeVisible();
+    await page.getByRole("button", { name: /^Upper A/ }).first().click();
+    await next.getByRole("button", { name: "Start Upper A" }).click();
+
+    const log = page.locator(".gym-surface_shell");
+    await page.getByLabel("Smith Bench Press set 1 weight").fill("95");
+    await page.getByLabel("Smith Bench Press set 1 reps").fill("8");
+    await page.getByRole("button", { name: "Smith Bench Press, set 1: complete set" }).click();
+    await page.getByRole("button", { name: /^Finish workout/ }).filter({ visible: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();
+    await expect(page.locator(".gym-surface_historySummary", { hasText: "Upper A" }).filter({ visible: true })).toHaveCount(1);
+    expect(await log.innerText()).not.toMatch(points);
+
+    // The same hold works on a past workout.
+    await hold(page, page.locator(".gym-surface_historySummary").first());
+    const menu = page.getByRole("dialog", { name: "Upper A" });
+    await expect(menu.getByRole("button", { name: "Do it again" })).toBeVisible();
+    await menu.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "Close Gym" }).click();
+    await expect(next.getByRole("heading", { name: "Lower A" })).toBeVisible();
+  });
+
+  test("a chore added on one phone can be checked off on a roommate's", async ({ browser, page }) => {
+    const title = uniqueTitle("Buy sponges");
+    await page.goto("/", { waitUntil: "networkidle" });
+    await openDockTab(page, "Chores");
+    await expect(page.locator(".orca-bar")).toHaveCount(0);
+    await page.getByRole("button", { name: "Add a chore" }).click();
+    const form = page.getByRole("dialog", { name: "Add a chore" });
+    await form.getByLabel("Chore name").fill(title);
+    await form.getByRole("button", { name: "Joel" }).click();
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    await page.locator(".simple-person", { hasText: "Joel" }).locator("summary").click();
+    await expect(page.getByRole("button", { name: title })).toBeVisible();
+    expect(await page.locator(".workspace").innerText()).not.toMatch(points);
+
+    const joel = await browser.newPage();
+    await joel.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "joel"));
+    await joel.goto(new URL("/?view=roommates", page.url()).href);
+    const mine = joel.getByRole("region", { name: "Your chores" }).getByRole("button", { name: title });
+    await mine.click();
+    await expect(mine).toHaveAttribute("aria-pressed", "true");
+    // Josh's open screen follows along without a reload.
+    await expect(page.getByRole("button", { name: title })).toHaveAttribute("aria-pressed", "true", { timeout: 15_000 });
+    await joel.close();
+
+    await hold(page, page.getByRole("button", { name: title }));
+    await page.getByRole("button", { name: "Remove for everyone" }).click();
+    await expect(page.getByRole("button", { name: title })).toHaveCount(0);
+  });
+});
+
+test.describe("Customizing LifeOS on iPhone", () => {
+  const labels = /^(Calendar|Gym|Chores|Dining|Tide|Hours|To Do|Settings|Josh)$/;
+
+  test("hold a tab to move, remove and add tabs, and they stay after a reload", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const dock = page.locator(".mobile-nav-wrap");
+    const tabs = async () => (await dock.locator(".navigation-simple_label").allTextContents()).filter((label) => labels.test(label));
+    const gym = (await dock.getByRole("button", { name: "Gym", exact: true }).boundingBox())!;
+    const dining = (await dock.getByRole("button", { name: "Dining", exact: true }).boundingBox())!;
+    const y = gym.y + gym.height / 2;
+    await page.mouse.move(gym.x + gym.width / 2, y);
+    await page.mouse.down();
+    await page.waitForTimeout(650);
+    await page.mouse.move(dining.x + dining.width / 2, y, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(tabs).toEqual(["Calendar", "Chores", "Dining", "Gym", "Josh"]);
+    // Dragging a tab never opens it.
+    await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
+
+    await dock.getByRole("button", { name: "Remove Dining" }).click();
+    await dock.getByRole("button", { name: "Add Tide" }).click();
+    await dock.getByRole("button", { name: "Done", exact: true }).click();
+    await page.reload({ waitUntil: "networkidle" });
+    await expect.poll(tabs).toEqual(["Calendar", "Chores", "Gym", "Tide", "Josh"]);
+    await dock.getByRole("button", { name: "Tide", exact: true }).click();
+    await expect(page.getByRole("dialog", { name: /the suite orca$/ })).toBeVisible();
+  });
+
+  test("Settings switches layouts, color and the screen LifeOS opens on", async ({ browser, page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await openMoreScreen(page, "Settings");
+    await page.getByLabel("Gym layout").selectOption("detailed");
+    await page.getByLabel("Open LifeOS on").selectOption("gym");
+    await page.getByRole("radio", { name: "Pink" }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "pink");
+    const state = await page.context().storageState({ indexedDB: true });
+
+    // A fresh launch: saved settings, but no open session.
+    const launch = await browser.newContext({ storageState: state, baseURL: page.url(), serviceWorkers: "block" });
+    const app = await launch.newPage();
+    await app.goto("/");
+    await expect(app.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+    await expect(app.getByRole("group", { name: "Workout split" })).toBeVisible();
+    await expect(app.locator(".orca-bar")).toBeVisible();
+    await launch.close();
+
+    await page.getByRole("button", { name: "Reset look, tabs and layouts" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Reset", exact: true }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "tab");
+    await expect(page.getByLabel("Gym layout")).toHaveValue("simple");
+  });
+});

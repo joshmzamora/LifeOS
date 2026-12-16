@@ -24,6 +24,8 @@ import type {
   PointerEvent as ReactPointerEvent,
 } from "react";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { useHold } from "@/components/hold-menu";
+import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { playHaptic } from "@/lib/haptics";
 
 // Keep a user's unfinished decimal (such as "2." or "0.5") visible while
@@ -170,6 +172,8 @@ export function GymActiveExerciseCard({
   onAddSet,
   onNotesChange,
 }: GymActiveExerciseCardProps) {
+  const hold = useHold();
+  const simple = usePreferences().gymLayout === "simple";
   const completedSets = exercise.sets.filter((set) => set.completed).length;
   const smallStep = weightStep / 2;
   const formatStep = (value: number) => `${Math.round(value * 100) / 100}`;
@@ -180,7 +184,7 @@ export function GymActiveExerciseCard({
   return (
     <article id={`gym-session-${exercise.id}`} className={styles.exerciseCard} data-superset={Boolean(exercise.supersetGroup)} data-finished={exercise.sets.every((set) => set.completed)} data-focused={exercise.sets.some((set) => set.id === focusedSetId)}>
       {groupLabel && <div className={styles.supersetTag}><Link2 size={12} />{groupLabel}</div>}
-      <header className={styles.exerciseHeader}>
+      <header className={styles.exerciseHeader} {...hold(() => onOpenActions(exercise.id))}>
         <div>
           <span>{exerciseIndex + 1}</span>
           <div>
@@ -291,10 +295,10 @@ export function GymActiveExerciseCard({
       </div>
 
       <button type="button" className={styles.addSet} onClick={() => onAddSet(exercise.id)}><Plus size={15} aria-hidden="true" />Add set</button>
-      <details className={styles.exerciseNotes}>
+      {(!simple || exercise.notes) && <details className={styles.exerciseNotes}>
         <summary>Notes</summary>
         <textarea aria-label={`Notes for ${exercise.name}`} value={exercise.notes} placeholder="Add note" onChange={(event) => onNotesChange(event.target.value)} />
-      </details>
+      </details>}
     </article>
   );
 }

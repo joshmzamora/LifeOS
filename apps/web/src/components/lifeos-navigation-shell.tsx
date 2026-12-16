@@ -4,6 +4,7 @@
 import type { MouseEvent } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { Navigation, type AppView, type UtdSection } from "@/components/navigation";
+import type { TabKey } from "@/lib/preferences/preferences";
 
 /** The URL hash names the UTD section, so move focus without following the link. */
 function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
@@ -20,10 +21,12 @@ interface LifeOSNavigationShellProps {
   loading: boolean;
   connection: string;
   profileName: string;
+  tabs: TabKey[];
+  onTabsChange(tabs: TabKey[]): void;
 }
 
-export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loading, connection, profileName }: LifeOSNavigationShellProps) {
-  const navigation = <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} profileName={profileName} />;
+export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loading, connection, profileName, tabs, onTabsChange }: LifeOSNavigationShellProps) {
+  const navigation = <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} profileName={profileName} tabs={tabs} onTabsChange={onTabsChange} />;
   return (
     <>
       <a className="lifeos-skip-link" href="#lifeos-main-content" onClick={skipToContent}>Skip to content</a>

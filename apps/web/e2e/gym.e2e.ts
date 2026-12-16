@@ -1,6 +1,8 @@
-import { expect, openDockTab, test } from "./fixtures";
+import { DETAILED, expect, openDockTab, savePreferences, test } from "./fixtures";
 
 test.describe("Gym on iPhone", () => {
+  test.beforeEach(({ page }) => savePreferences(page, DETAILED));
+
   test("chooses PPL, previews the targets and starts the saved split", async ({ page }) => {
     await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
     const picker = page.getByRole("group", { name: "Workout split" });

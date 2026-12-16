@@ -3,7 +3,7 @@ import type { Task } from "@lifeos/core";
 import { Plus } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
-import { completeRecurringChore } from "@/lib/todos/complete-recurring-chore";
+import { toggleChoreTask } from "@/lib/todos/finish-chore";
 import {
   CHORE_FREQUENCIES as FREQUENCIES,
   CHORE_PROFILES as PROFILES,
@@ -99,30 +99,10 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
 
   async function toggleChore(task: Task) {
     if (busy) return;
-    const meta = choreMeta(task);
     setBusy(task.id);
     setMessage(null);
     try {
-      if (task.completed) {
-        await onToggleTask(task.id);
-        return;
-      }
-      const current = new Date();
-      const anchor = task.due ? new Date(task.due) : current;
-      const from = Number.isFinite(anchor.getTime()) && anchor.getTime() > current.getTime() ? anchor : current;
-      const due = nextDue(meta.frequency, from);
-      // Restoring a chore leaves its next occurrence in place, so don't add that one again.
-      const scheduled = chores.some((other) => {
-        const next = choreMeta(other);
-        return other.id !== task.id && !other.completed && other.title === task.title
-          && Date.parse(other.due ?? "") === Date.parse(due)
-          && next.scope === meta.scope && next.frequency === meta.frequency && next.assignee === meta.assignee;
-      });
-      await completeRecurringChore({
-        complete: () => onToggleTask(task.id),
-        createNext: async () => { if (!scheduled) await onCreateTask(taskInput(task, meta, due), false, true); },
-        restore: () => onToggleTask(task.id),
-      });
+      await toggleChoreTask(task, chores, { toggle: onToggleTask, create: (input) => onCreateTask(input, false, true) });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "LifeOS could not complete and roll this chore forward.");
     } finally {
@@ -157,7 +137,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
   return (
     <div className={styles.board}>
       <div className={styles.topline}>
-        <div><h2>Custom chores</h2><p>Finishing one schedules the next.</p></div>
+        <div><h2>Private chores</h2><p>Only you can see these. Finishing one schedules the next.</p></div>
       </div>
 
       {message && <p className={styles.message} role="status">{message}</p>}

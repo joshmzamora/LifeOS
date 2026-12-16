@@ -28,6 +28,7 @@ import {
 } from "@/lib/planning/upcoming-calendar-presentation";
 import { useUpcomingCalendarData } from "@/lib/planning/use-upcoming-calendar-data";
 import { UpcomingAgenda } from "./upcoming-agenda";
+import { UpcomingEventMenu } from "@/components/upcoming-event-menu";
 import { UpcomingForYou } from "./upcoming-for-you";
 import { UpcomingWeekGrid } from "./upcoming-week-grid";
 import { UpcomingDaySheet, UpcomingDetailSheet, UpcomingOverflowSheet } from "./upcoming-calendar-sheets";
@@ -191,6 +192,7 @@ export function UpcomingCalendarView({
   }
 
   return (
+    <UpcomingEventMenu onSelect={setSelected}>
     <div className={`view ${styles.shell}`} data-upcoming-view="true">
       <header className={styles.topbar}>
         <div className={styles.identity}>
@@ -381,5 +383,6 @@ export function UpcomingCalendarView({
         />
       )}
     </div>
+    </UpcomingEventMenu>
   );
 }

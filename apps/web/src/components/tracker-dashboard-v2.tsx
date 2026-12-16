@@ -31,6 +31,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
   const {
     state,
     studyState,
+    schedule,
     selectedCourseId,
     setSelectedCourseId,
     ready,
@@ -193,6 +194,7 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
             selectedCalendarIds={selectedCalendarIds}
             outlookError={outlookError}
             outlookEvents={outlookEvents}
+            schedule={schedule}
             selectedCourseId={selectedCourseId}
             studyToday={studyToday}
             studyTotal={studyTotal}

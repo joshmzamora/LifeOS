@@ -398,7 +398,7 @@ export function convertGymWeight(value: number, source: GymUnit, target: GymUnit
 /** Convert device weights to the cloud snapshot's unit before merging.
  * Exercise cardio metrics and rep counts remain unchanged.
  */
-function gymStateInUnit(state: GymState, unit: GymUnit): GymState {
+export function gymStateInUnit(state: GymState, unit: GymUnit): GymState {
   if (state.unit === unit) return state;
   const convertWeight = (value: number | null): number | null =>
     value === null ? null : convertGymWeight(value, state.unit, unit);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
   DEFAULT_PREFERENCES,
@@ -14,6 +14,13 @@ import {
   profileLocalStorage,
   profileStorageEventKey,
 } from "@/lib/storage/profile-storage";
+
+const PreferencesContext = createContext<LifeOSPreferences>(DEFAULT_PREFERENCES);
+/** The app shell owns the state; screens read it here instead of loading their own copy. */
+export const PreferencesProvider = PreferencesContext.Provider;
+export function usePreferences(): LifeOSPreferences {
+  return useContext(PreferencesContext);
+}
 
 export function useLifeOSPreferences() {
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);

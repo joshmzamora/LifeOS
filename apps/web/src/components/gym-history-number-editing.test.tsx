@@ -7,6 +7,8 @@ import type { ActiveGymWorkout, GymSet, GymState, GymWorkoutExercise, GymWorkout
 import { GymHistoryView } from "./gym-history-view";
 import { GymActiveExerciseCard } from "./gym-active-exercise-card";
 import { GymActiveWorkoutView } from "./gym-active-workout-view";
+import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
+import { PreferencesProvider } from "@/lib/preferences/use-lifeos-preferences";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
@@ -381,14 +383,14 @@ describe("Gym active cardio copy controls", () => {
           cardio: { durationSeconds: 1, distanceKm: 0.1 } },
       ],
     };
-    const html = renderToStaticMarkup(createElement(GymActiveExerciseCard, {
+    const html = renderToStaticMarkup(createElement(PreferencesProvider, { value: { ...DEFAULT_PREFERENCES, gymLayout: "detailed" } }, createElement(GymActiveExerciseCard, {
       exercise, exerciseIndex: 0, groupLabel: null, muscleLabel: "Cardio", unit: "lb",
       history: [], isCardio: true, swipeOffsets: {}, focusedSetId: null, weightStep: 5,
       onOpenActions: vi.fn(), onPointerDown: vi.fn(), onPointerMove: vi.fn(), onPointerFinish: vi.fn(),
       onCycleSetType: vi.fn(), onFillPrevious: vi.fn(), onRegisterInput: vi.fn(), onFocusSet: vi.fn(),
       onUpdateSet: vi.fn(), onInputKey: vi.fn(), onCompleteSet: vi.fn(), onAdjustWeight: vi.fn(),
       onOpenPlate: vi.fn(), onAddSet: vi.fn(), onNotesChange: vi.fn(),
-    }));
+    })));
     const host = document.createElement("div");
     host.innerHTML = html;
     const previous = host.querySelectorAll<HTMLButtonElement>(".gym-cardio-previous");

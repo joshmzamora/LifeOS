@@ -14,6 +14,8 @@ const sync = vi.hoisted(() => ({
 vi.mock("@/lib/storage/personal-state-client", () => sync);
 vi.mock("@/lib/suite/post-xp", () => ({ postSuiteXpEvent: vi.fn(async () => true), postGymXp: vi.fn(() => null) }));
 
+import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
+import { PreferencesProvider } from "@/lib/preferences/use-lifeos-preferences";
 import { GymSurface } from "./gym-surface";
 
 const set = (id: string, patch: Partial<GymSet> = {}): GymSet =>
@@ -48,7 +50,9 @@ const type = (field: HTMLInputElement, value: string) => act(() => {
 });
 const pointer = (node: Element, kind: string) => act(() => { node.dispatchEvent(new Event(kind, { bubbles: true, cancelable: true })); });
 const mount = (mode: "visible" | "hidden" = "visible") =>
-  act(async () => { root.render(<Activity mode={mode}><GymSurface locationAutoOpenEnabled={false} /></Activity>); });
+  act(async () => { root.render(<PreferencesProvider value={{ ...DEFAULT_PREFERENCES, gymLayout: "detailed" }}>
+    <Activity mode={mode}><GymSurface locationAutoOpenEnabled={false} /></Activity>
+  </PreferencesProvider>); });
 const openGym = () => act(async () => { requestGymOpen(); });
 /** What the workspace sync does after it accepts a newer snapshot from another device. */
 const applyRemote = (state: GymState) => act(async () => {

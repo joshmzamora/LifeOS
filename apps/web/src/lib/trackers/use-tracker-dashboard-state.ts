@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  CLASS_MEETINGS,
   STARTER_TRACKER_IDS,
   cloneTrackerTemplates,
   completeTrackerOnDay,
@@ -18,6 +17,8 @@ import {
   saveTrackerState,
 } from "@/lib/trackers/tracker-storage";
 import { useLocalDay } from "@/lib/dates/use-local-day";
+import { browserActiveProfileId } from "@/lib/personalization/profile-access";
+import { studyScheduleFor } from "@/lib/trackers/study-schedule";
 
 interface UndoState {
   label: string;
@@ -29,7 +30,8 @@ export function useTrackerDashboardState() {
   const [state, setState] = useState<TrackerState>(() => ({ trackers: [], setupComplete: false, version: 2 }));
   const [starterIds, setStarterIds] = useState<string[]>(STARTER_TRACKER_IDS);
   const [studyState, setStudyState] = useState<StudyState>({});
-  const [selectedCourseId, setSelectedCourseId] = useState("phys2325");
+  const [schedule] = useState(() => studyScheduleFor(browserActiveProfileId()));
+  const [selectedCourseId, setSelectedCourseId] = useState(schedule.courses[0]?.id ?? "");
   const [ready, setReady] = useState(false);
   const [undo, setUndo] = useState<UndoState | null>(null);
   const stateRef = useRef(state);
@@ -59,12 +61,12 @@ export function useTrackerDashboardState() {
       loadTrackers();
       storedStudy.current = readStudyState();
       setStudyState(storedStudy.current);
-      const firstTodayCourse = CLASS_MEETINGS.find((meeting) => meeting.day === new Date().getDay())?.courseId;
+      const firstTodayCourse = schedule.meetings.find((meeting) => meeting.day === new Date().getDay())?.courseId;
       if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
       setReady(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [loadTrackers]);
+  }, [loadTrackers, schedule]);
 
   useEffect(() => {
     window.addEventListener("lifeos:tracker-updated", loadTrackers);
@@ -163,6 +165,7 @@ export function useTrackerDashboardState() {
   return {
     state,
     studyState,
+    schedule,
     selectedCourseId,
     setSelectedCourseId,
     ready,

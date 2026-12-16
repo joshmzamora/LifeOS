@@ -14,7 +14,10 @@ const { task, mutations } = vi.hoisted(() => ({
 vi.mock("@/lib/storage/shared-suite-live", () => ({ connectSharedSuite: () => () => undefined }));
 vi.mock("@/lib/hooks/use-app-navigation", () => ({ useAppNavigation: () => ({ activeView: "todo", ready: true, navigate: vi.fn() }) }));
 vi.mock("@/lib/hooks/use-lifeos-calendar-session", () => ({ useLifeOSCalendarSession: () => ({ selectedDate: new Date(), weekAnchor: new Date() }) }));
-vi.mock("@/lib/preferences/use-lifeos-preferences", () => ({ useLifeOSPreferences: () => ({ preferences: { timeFormat: "12-hour" }, preferencesReady: true }) }));
+vi.mock("@/lib/preferences/use-lifeos-preferences", async (original) => {
+  const { DEFAULT_PREFERENCES } = await import("@/lib/preferences/preferences");
+  return { ...await original<typeof import("@/lib/preferences/use-lifeos-preferences")>(), useLifeOSPreferences: () => ({ preferences: DEFAULT_PREFERENCES, preferencesReady: true }) };
+});
 vi.mock("@/lib/hooks/use-lifeos-store", () => ({ useLifeOSStore: () => ({ data: { tasks: [task], events: [], routines: [], workSessions: [] } }) }));
 vi.mock("@/lib/hooks/use-lifeos-editors", () => ({ useLifeOSEditors: () => ({ sheetOpen: false, routineSheetOpen: false }) }));
 vi.mock("@/lib/notifications/use-notification-action-handoff", () => ({ useNotificationActionHandoff: () => ({}) }));

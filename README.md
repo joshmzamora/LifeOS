@@ -4,14 +4,14 @@ LifeOS is an AI-independent personal scheduling and task system built with Next.
 
 ## Current product
 
-LifeOS is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav get the same four tabs:
+LifeOS is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav start with the same four customizable tabs (up to five):
 
 - **Calendar** — UTD event discovery (Upcoming) with schedule-fit checks.
-- **Gym** — Rec Center West hours and the workout log (routines, sets, history, progress).
-- **Chores** — the shared suite rotation (weekly and monthly) and each roommate's custom chores.
+- **Gym** — Rec Center West hours and the workout log (Simple next-workout home by default, or Detailed splits/routines/history/progress).
+- **Chores** — Simple checklist or Detailed shared suite rotation, shared added chores and each roommate's private chores.
 - **Dining** — Dining Hall West menus and open status.
 
-Above the tabs sits **Tide**, an orca the three roommates look after together: chores feed it, workouts train it, and it grows with the suite's XP (`docs/ORCA.md`). The last dock button is the current profile. It opens Profiles, which also holds **To Do** (a document, task lists and Track), **Campus hours**, **Settings**, UT Dallas links and Appearance.
+Above Calendar and Dining (and Detailed Gym/Chores) sits **Tide**, an orca the three roommates look after together: chores feed it, workouts train it, and it grows with the suite's XP (`docs/ORCA.md`). The last dock button is the current profile. It opens Profiles, which also holds **Tide**, **Campus hours**, **Settings** (tabs, layouts, colors, routines, calendar, devices), UT Dallas links and Appearance.
 
 Desktop shows the same destinations in a sidebar. The current behavior contract is `docs/CURRENT_PRODUCT_CONTRACT.md`; `docs/UI_ARCHITECTURE.md` maps the screen to its files.
 

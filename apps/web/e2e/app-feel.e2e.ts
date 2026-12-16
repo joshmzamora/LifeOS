@@ -18,10 +18,13 @@ test.describe("iPhone app feel", () => {
 
   test("tapping the tab you're on scrolls back to the top", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
+    await openDockTab(page, "Chores");
+    // Open both roommates so the screen is taller than the phone.
+    for (const roommate of await page.locator(".simple-person > summary").all()) await roommate.click();
     const workspace = page.locator(".workspace");
     await workspace.evaluate((element) => element.scrollTo(0, 600));
     await expect.poll(() => workspace.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-    await page.locator(".mobile-nav-wrap").getByRole("button", { name: "Calendar", exact: true }).click();
+    await page.locator(".mobile-nav-wrap").getByRole("button", { name: "Chores", exact: true }).click();
     await expect.poll(() => workspace.evaluate((element) => element.scrollTop)).toBe(0);
   });
 

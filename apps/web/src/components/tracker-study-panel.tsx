@@ -5,14 +5,11 @@ import type {
   OutlookCalendarConnectionState,
   OutlookCalendarEvent,
 } from "@/lib/integrations/outlook/outlook-calendar-access";
-import {
-  CLASS_MEETINGS,
-  COURSES,
-  courseById,
-  formatTrackerNumber as formatNumber,
-} from "@/lib/trackers/tracker-model";
+import type { StudySchedule } from "@/lib/trackers/study-schedule";
+import { formatTrackerNumber as formatNumber } from "@/lib/trackers/tracker-model";
 
 interface TrackerStudyPanelProps {
+  schedule: StudySchedule;
   outlook: OutlookCalendarConnectionState;
   selectedCalendarIds: string[];
   outlookError: string;
@@ -33,6 +30,7 @@ function formatEventTime(event: OutlookCalendarEvent): { start: string; end: str
 }
 
 export function TrackerStudyPanel({
+  schedule,
   outlook,
   selectedCalendarIds,
   outlookError,
@@ -45,7 +43,8 @@ export function TrackerStudyPanel({
   onSelectedCourseId,
   onChangeStudy,
 }: TrackerStudyPanelProps) {
-  const fallbackMeetings = CLASS_MEETINGS.filter((meeting) => meeting.day === weekday);
+  const { courses, meetings, online } = schedule;
+  const fallbackMeetings = meetings.filter((meeting) => meeting.day === weekday);
   const useLiveOutlook = outlook.connected && selectedCalendarIds.length > 0 && !outlookError;
 
   return (
@@ -83,7 +82,7 @@ export function TrackerStudyPanel({
           ) : fallbackMeetings.length > 0 ? (
             <div className="class-list">
               {fallbackMeetings.map((meeting, index) => {
-                const course = courseById(meeting.courseId);
+                const course = courses.find((item) => item.id === meeting.courseId);
                 if (!course) return null;
                 return (
                   <div className="class-row" key={`${meeting.courseId}-${meeting.start}-${index}`}>
@@ -95,14 +94,14 @@ export function TrackerStudyPanel({
               })}
             </div>
           ) : <p className="study-empty-note">No scheduled UTD classes today.</p>}
-          {!useLiveOutlook && <div className="online-course-note"><strong>MATH 2415</strong><span>Calculus III · Dallas College online</span></div>}
+          {!useLiveOutlook && online && <div className="online-course-note"><strong>{online.code}</strong><span>{online.detail}</span></div>}
         </div>
 
         <div className="study-log">
           <h3>Log study time</h3>
-          <label className="study-course-select"><span>Course</span><span className="tracker-select-wrap"><select value={selectedCourseId} onChange={(event) => onSelectedCourseId(event.target.value)}>{COURSES.map((course) => <option value={course.id} key={course.id}>{course.code} · {course.name}</option>)}</select><ChevronDown size={15} aria-hidden="true" /></span></label>
+          <label className="study-course-select"><span>Course</span><span className="tracker-select-wrap"><select value={selectedCourseId} onChange={(event) => onSelectedCourseId(event.target.value)}>{courses.map((course) => <option value={course.id} key={course.id}>{course.code} · {course.name}</option>)}</select><ChevronDown size={15} aria-hidden="true" /></span></label>
           <div className="study-log-control"><button type="button" onClick={() => onChangeStudy(selectedCourseId, -0.5)}><Minus size={16} aria-hidden="true" /> 30m</button><strong>{formatNumber(studyToday[selectedCourseId] ?? 0)} hr</strong><button type="button" onClick={() => onChangeStudy(selectedCourseId, 0.5)}><Plus size={16} aria-hidden="true" /> 30m</button></div>
-          {studyTotal > 0 && <div className="study-breakdown">{COURSES.filter((course) => (studyToday[course.id] ?? 0) > 0).map((course) => <div key={course.id}><span>{course.code}</span><strong>{formatNumber(studyToday[course.id])} hr</strong></div>)}</div>}
+          {studyTotal > 0 && <div className="study-breakdown">{courses.filter((course) => (studyToday[course.id] ?? 0) > 0).map((course) => <div key={course.id}><span>{course.code}</span><strong>{formatNumber(studyToday[course.id])} hr</strong></div>)}</div>}
         </div>
       </div>
     </section>

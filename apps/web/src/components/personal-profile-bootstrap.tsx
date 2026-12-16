@@ -92,7 +92,7 @@ export function PersonalProfileBootstrap() {
       for (const event of profile.events) {
         const existing = existingEventsByTitle.get(event.title);
         if (existing) {
-          if (profile.id === "josh" && event.category === "UT Dallas" && !matchesProfileEvent(existing, event)) {
+          if (event.category === "UT Dallas" && !matchesProfileEvent(existing, event)) {
             const proposal = await requestManualProposal(
               { kind: "update_event", eventId: existing.id, patch: event },
               `Sync “${event.title}” to the current ${profile.label} class schedule.`,

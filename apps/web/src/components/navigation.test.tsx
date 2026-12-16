@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import type { TabKey } from "@/lib/preferences/preferences";
 import { Navigation, tabFor, type AppView, type UtdSection } from "./navigation";
 
 vi.mock("@/lib/navigation/view-preload", () => ({ preloadLifeOSView: vi.fn() }));
@@ -76,5 +77,81 @@ describe("navigation", () => {
       act(() => nav.button("Profile and more").click());
       expect(opened).toHaveBeenCalledTimes(1);
     } finally { window.removeEventListener("lifeos:open-profiles", opened); nav.cleanup(); }
+  });
+
+  describe("editing tabs", () => {
+    function editable(initial: TabKey[] = ["calendar", "gym", "chores", "dining"]) {
+      const host = document.createElement("div");
+      host.className = "mobile-nav-wrap";
+      document.body.appendChild(host);
+      const root = createRoot(host);
+      let tabs = initial;
+      const onChange = vi.fn();
+      const draw = () => act(() => root.render(createElement(Navigation, {
+        activeView: "upcoming", onChange, onUtdShortcut: vi.fn(), profileName: "Joel", tabs,
+        onTabsChange: (next: TabKey[]) => { tabs = next; },
+      })));
+      draw();
+      const button = (name: string) => [...host.querySelectorAll("button")].find((item) => item.getAttribute("aria-label")?.startsWith(name))!;
+      const slots = () => [...host.querySelectorAll<HTMLElement>("[data-slot]")];
+      // jsdom has no layout: give each tab a 60px slot in a row.
+      const layOut = () => slots().forEach((slot, index) => { slot.getBoundingClientRect = () => ({ left: index * 60, top: 0, width: 60, height: 60 }) as DOMRect; });
+      return { host, button, onChange, draw, layOut, tabs: () => tabs, cleanup: () => { act(() => root.unmount()); host.remove(); } };
+    }
+    const press = (target: Element, type: string, x: number) => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, { pointerType: { value: "touch" }, pointerId: { value: 1 }, button: { value: 0 }, clientX: { value: x }, clientY: { value: 30 } });
+      act(() => { target.dispatchEvent(event); });
+    };
+
+    it("picks a tab up after a hold and drops it where the finger lets go, without opening it", () => {
+      vi.useFakeTimers();
+      const nav = editable();
+      try {
+        nav.layOut();
+        const calendar = nav.button("Calendar");
+        press(calendar, "pointerdown", 30);
+        act(() => { vi.advanceTimersByTime(500); });
+        expect(nav.button("Done") ?? nav.host.querySelector(".nav-editor")).toBeTruthy();
+        press(calendar, "pointermove", 95);
+        press(calendar, "pointermove", 150);
+        press(calendar, "pointerup", 150);
+        nav.draw();
+        expect(nav.tabs()).toEqual(["gym", "chores", "calendar", "dining"]);
+        expect(nav.onChange).not.toHaveBeenCalled();
+      } finally { nav.cleanup(); vi.useRealTimers(); }
+    });
+
+    it("does not start editing when the finger swipes or lifts early", () => {
+      vi.useFakeTimers();
+      const nav = editable();
+      try {
+        press(nav.button("Gym"), "pointerdown", 90);
+        press(nav.button("Gym"), "pointermove", 130);
+        act(() => { vi.advanceTimersByTime(600); });
+        press(nav.button("Gym"), "pointerup", 130);
+        press(nav.button("Chores"), "pointerdown", 150);
+        press(nav.button("Chores"), "pointerup", 150);
+        act(() => { vi.advanceTimersByTime(600); });
+        expect(nav.host.querySelector(".nav-editor")).toBeNull();
+      } finally { nav.cleanup(); vi.useRealTimers(); }
+    });
+
+    it("adds and removes tabs, moves them with the keyboard, and always keeps one", () => {
+      const nav = editable(["calendar", "gym"]);
+      try {
+        act(() => { nav.button("Gym").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); });
+        act(() => nav.button("Add Tide").click());
+        nav.draw();
+        expect(nav.tabs()).toEqual(["calendar", "gym", "tide"]);
+        act(() => { nav.button("Tide, position 3").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true })); });
+        nav.draw();
+        expect(nav.tabs()).toEqual(["calendar", "tide", "gym"]);
+        for (const name of ["Remove Calendar", "Remove Tide"]) { act(() => nav.button(name).click()); nav.draw(); }
+        expect(nav.tabs()).toEqual(["gym"]);
+        expect(nav.button("Remove Gym")).toBeUndefined();
+        expect(nav.button("Profile and more")).toBeDefined();
+      } finally { nav.cleanup(); }
+    });
   });
 });

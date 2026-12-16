@@ -26,8 +26,7 @@ afterEach(async () => {
 describe("Mobile PWA launch screen", () => {
   it("does not wait for the remote workspace before revealing navigation", () => {
     const app = readSource(import.meta.url, "./lifeos-app.tsx");
-    expect(app).toContain("<MobilePwaLaunchScreen ready={navigationReady} />");
-    expect(app).not.toContain("ready={navigationReady && !store.loading}");
+    expect(app).toMatch(/<MobilePwaLaunchScreen ready=\{navigationReady && preferencesReady\} \/>/);
   });
 
   it("renders a branded startup status while the workspace is still loading", async () => {

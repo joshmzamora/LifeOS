@@ -1,31 +1,31 @@
 # LifeOS UI architecture
 
-Updated 2026-12-11. Where each part of the screen lives and how the pieces connect. Behavior is specified in [`CURRENT_PRODUCT_CONTRACT.md`](./CURRENT_PRODUCT_CONTRACT.md); look in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md) for styling and [`FILE_INDEX.md`](./FILE_INDEX.md) for every file. Paths below are under `apps/web/src/`.
+Updated 2026-12-15. Where each part of the screen lives and how the pieces connect. Behavior is specified in [`CURRENT_PRODUCT_CONTRACT.md`](./CURRENT_PRODUCT_CONTRACT.md); look in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md) for styling and [`FILE_INDEX.md`](./FILE_INDEX.md) for every file. Paths below are under `apps/web/src/`.
 
 ## The screen, top to bottom
 
 ```text
 app/page.tsx
-└─ components/lifeos-app.tsx            shell: routes, editors, SharedSuiteProvider
-   ├─ lifeos-navigation-shell.tsx       desktop sidebar + phone dock (both render navigation.tsx)
+└─ components/lifeos-app.tsx            shell: PreferencesProvider, SharedSuiteProvider, routes, editors
+   ├─ lifeos-navigation-shell.tsx       desktop sidebar + phone dock (both render navigation.tsx; customizable tabs)
    └─ .app-main
-      ├─ orca-bar.tsx                   Tide, on the four tabs only (docs/ORCA.md)
+      ├─ orca-bar.tsx                   Tide strip (Calendar, Dining; Detailed Gym/Chores when tideBar is on) + sheet
       └─ main.workspace
          └─ lifeos-workspace-views.tsx  keeps visited screens mounted (React Activity)
-            ├─ upcoming-view.tsx        Calendar tab
-            ├─ utd-hub.tsx              Gym tab (#gym), Dining tab (#dining), Campus hours (#hours)
-            ├─ roommates-view.tsx       Chores tab: suite-chores-board.tsx + chore-board.tsx
+            ├─ upcoming-view.tsx        Calendar tab (with upcoming-event-menu.tsx hold menu)
+            ├─ utd-hub.tsx              Gym tab (#gym: simple-gym.tsx or utd-gym-panel.tsx), Dining tab (#dining), Campus hours (#hours)
+            ├─ roommates-view.tsx       Chores tab: simple-chores.tsx (Simple) or suite-chores-board.tsx + added + chore-board.tsx (Detailed)
             ├─ todo-workspace.tsx       To Do (More screen): document → task lists → Track
-            └─ settings-view.tsx        Settings (More screen)
+            └─ settings-view.tsx        Settings (More screen; settings-customize.tsx)
 ```
 
-The last dock button is the current profile. It opens `mobile-profiles-surface.tsx`: switch profile, the **More** links (To Do, Campus hours, Settings), UT Dallas links and Appearance. More screens open full screen with a Back link to the last tab and no orca bar.
+The last dock button is the current profile. It opens `mobile-profiles-surface.tsx`: switch profile, the **More** links (Tide, Campus hours, Settings), UT Dallas links and Appearance. Screens not in the tab bar open full screen with a Back link to the last tab.
 
 ## Navigation
 
 | Concern | Owner |
 | --- | --- |
-| Tabs, `tabFor(view, section)`, `data-lifeos-tab` accent | `components/navigation.tsx` |
+| Tabs, `tabFor(view, section)`, `tabKeyFor`, `data-lifeos-tab` accent, inline tab editor | `components/navigation.tsx`, `lib/preferences/preferences.ts` |
 | View IDs, history, deep links (`?view=`), scroll restore | `lib/hooks/use-app-navigation.ts` (`resolveView` maps retired IDs such as `week` and `more` to a live screen) |
 | Opening a More screen from anywhere | dispatch `lifeos:open-screen` with `{ view, section }`; `lifeos-app.tsx` listens |
 | Opening Profiles | dispatch `lifeos:open-profiles` |
@@ -38,15 +38,15 @@ The last dock button is the current profile. It opens `mobile-profiles-surface.t
 
 | Screen | Components | Logic and data |
 | --- | --- | --- |
-| Calendar (Upcoming) | `upcoming-view.tsx`, `upcoming-calendar-view.tsx` | `lib/planning/upcoming-*.ts` |
-| Gym | `gym-surface.tsx`, `gym-home-view.tsx`, `gym-*.tsx` | `lib/gym/`, `lib/suite/post-xp.ts` |
-| Chores | `roommates-view.tsx`, `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/` |
+| Calendar (Upcoming) | `upcoming-view.tsx`, `upcoming-calendar-view.tsx`, `upcoming-event-menu.tsx` | `lib/planning/upcoming-*.ts` |
+| Gym | `simple-gym.tsx`, `utd-gym-panel.tsx`, `gym-surface.tsx`, `gym-home-view.tsx`, `gym-*.tsx` | `lib/gym/`, `lib/suite/post-xp.ts` |
+| Chores | `roommates-view.tsx`, `simple-chores.tsx`, `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/`, `lib/todos/finish-chore.ts` |
 | Tide | `orca-bar.tsx`, `orca-sheet.tsx`, `orca-scene.tsx`, `orca-renderer.ts` | `lib/suite/orca.ts` |
 | Dining and Campus hours | `utd-hub.tsx`, `utd-campus-panel.tsx`, `utd-dining-*.tsx`, `utd-hours-panel.tsx` | `lib/integrations/utd/` |
 | To Do | `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `todo-task-actions.tsx` | `lib/todos/`, `lib/hooks/use-shared-todos.ts` |
-| Track | `tracker-dashboard-*.tsx` | `lib/trackers/` |
-| Settings | `settings-view.tsx`, `appearance-preference.tsx`, `calendar-feed-settings.tsx`, `device-link-settings.tsx` | `lib/preferences/`, `lib/personalization/` |
-| Editors | `add-item-sheet.tsx`, `routine-sheet.tsx`, `todo-task-actions.tsx`, `modal-sheet.tsx`, `confirm-action-sheet.tsx` | `lib/commands/`, `lib/items/`, `server/` |
+| Track | `tracker-dashboard-*.tsx`, `tracker-study-panel.tsx` | `lib/trackers/`, `lib/trackers/study-schedule.ts` |
+| Settings | `settings-view.tsx`, `settings-customize.tsx`, `appearance-preference.tsx`, `calendar-feed-settings.tsx`, `device-link-settings.tsx` | `lib/preferences/`, `lib/personalization/` |
+| Editors & hold menus | `hold-menu.tsx`, `add-item-sheet.tsx`, `routine-sheet.tsx`, `todo-task-actions.tsx`, `modal-sheet.tsx`, `confirm-action-sheet.tsx` | `lib/commands/`, `lib/items/`, `server/` |
 | PWA | `mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx` | `public/sw.js`, `lib/pwa/` |
 
 ## CSS
