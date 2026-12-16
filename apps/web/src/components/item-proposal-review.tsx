@@ -6,8 +6,6 @@ import {
   CalendarClock,
   CalendarPlus,
   CheckSquare2,
-  CircleDashed,
-  Clock3,
   PencilLine,
   ShieldCheck,
   X,
@@ -74,22 +72,21 @@ export function ItemProposalReview({
 
     return (
       <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && onClose()}>
-        <section className={`add-sheet ${styles.quickTaskSheet}`} data-editor-kind="task" data-editor-stage="review" role="dialog" aria-modal="true" aria-labelledby="quick-task-title" tabIndex={-1}>
-          <div className={styles.quickTaskHandle} aria-hidden="true" />
-          <header className={styles.quickTaskHeader}>
+        <section className="add-sheet" data-editor-kind="task" data-editor-stage="review" role="dialog" aria-modal="true" aria-labelledby="quick-task-title" tabIndex={-1}>
+          <header className="sheet-header">
             <div>
               <h2 id="quick-task-title">Add task</h2>
               <p>Review and confirm the details below.</p>
             </div>
-            <button className={styles.quickTaskClose} type="button" onClick={onClose} aria-label="Close" disabled={busy}>
-              <X aria-hidden="true" size={24} />
+            <button type="button" onClick={onClose} aria-label="Close" disabled={busy}>
+              <X aria-hidden="true" size={21} />
             </button>
           </header>
 
           <div className={styles.quickTaskBody}>
             <div className={styles.quickTaskPreview}>
-              <span className={styles.quickTaskPreviewIcon}>
-                <CheckSquare2 aria-hidden="true" size={29} />
+              <span className={styles.proposalIcon}>
+                <CheckSquare2 aria-hidden="true" size={19} />
               </span>
               <div>
                 <small>New task</small>
@@ -99,61 +96,59 @@ export function ItemProposalReview({
             </div>
 
             {blocks.length > 0 && (
-              <div className={styles.quickTaskSchedule} role="status">
-                <CalendarClock aria-hidden="true" size={19} />
+              <div className={styles.proposalSchedule} role="status">
+                <CalendarClock aria-hidden="true" size={18} />
                 <div>
                   <small>LifeOS also found time</small>
                   <strong>{proposalTime(blocks[0].start)}–{endTime(blocks[0].end)}</strong>
-                  {blocks.length > 1 && <span>+ {blocks.length - 1} more block{blocks.length === 2 ? "" : "s"}</span>}
+                  {blocks.length > 1 && <p>+ {blocks.length - 1} more block{blocks.length === 2 ? "" : "s"}</p>}
                 </div>
               </div>
             )}
 
             {warning && (
-              <div className={styles.quickTaskNote} role="status">
+              <div className={styles.proposalWarning} role="status">
                 LifeOS can add the task, but could not reserve time yet. {warning.detail}
               </div>
             )}
 
             <div className={styles.quickTaskQuestion}>
-              <h3>How long will it take?</h3>
-              <p>This helps us plan your day better.</p>
-              <div className={styles.quickEstimateGrid} role="group" aria-label="Task duration">
+              <h3 id="quick-task-duration">How long will it take?</h3>
+              <p>This helps LifeOS plan your day.</p>
+              <div className="lifeos-segmented" role="group" aria-labelledby="quick-task-duration">
                 {QUICK_ESTIMATES.map((minutes) => (
                   <button
                     key={minutes}
                     type="button"
-                    data-selected={selectedEstimate === minutes}
+                    aria-pressed={selectedEstimate === minutes}
                     onClick={() => onQuickEstimate(minutes)}
                     disabled={busy}
                   >
-                    <Clock3 aria-hidden="true" size={25} />
-                    <span>{minutes === 60 ? "1 hr" : `${minutes} min`}</span>
+                    {minutes === 60 ? "1 hr" : `${minutes} min`}
                   </button>
                 ))}
-                <button type="button" onClick={onEditDetails} disabled={busy}>
-                  <CircleDashed aria-hidden="true" size={25} />
-                  <span>Custom</span>
+                <button type="button" aria-pressed={selectedEstimate !== null && !QUICK_ESTIMATES.some((minutes) => minutes === selectedEstimate)} onClick={onEditDetails} disabled={busy}>
+                  Custom
                 </button>
               </div>
             </div>
 
             {proposal.status === "needs_clarification" && (
-              <p className={styles.quickTaskHint} role="status">Choose a duration to continue.</p>
+              <p role="status">Choose a duration to continue.</p>
             )}
             {formError && <p className={styles.formError} role="alert">{formError}</p>}
 
-            <div className={styles.quickTaskActions}>
+            <div className="form-actions">
+              <button type="button" className="button-secondary" onClick={onEditDetails} disabled={busy}>
+                <PencilLine aria-hidden="true" size={16} /> Edit details
+              </button>
               <button
                 type="button"
-                className={styles.quickTaskPrimary}
+                className="button-primary"
                 onClick={onApply}
                 disabled={busy || proposal.status !== "ready_for_review"}
               >
                 {applying ? "Creating…" : submitting ? "Updating…" : "Create task"}
-              </button>
-              <button type="button" className={styles.quickTaskSecondary} onClick={onEditDetails} disabled={busy}>
-                <PencilLine aria-hidden="true" size={20} /> Edit details
               </button>
             </div>
           </div>

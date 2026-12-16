@@ -38,6 +38,12 @@ export function subscribeTouchFeedback(onChange: () => void): () => void {
   };
 }
 export function serverTouchFeedbackEnabled(): boolean { return true; }
+/** iPhone Safari has no Vibration API, so the setting is hidden there instead of doing nothing. */
+export function isTouchFeedbackSupported(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+}
+export function subscribeTouchFeedbackSupport(): () => void { return () => {}; }
+export function serverTouchFeedbackSupported(): boolean { return false; }
 
 /** Invoke on user interaction only; permission, browser, and DND rules remain native. */
 export function playHaptic(kind: HapticKind = "tap"): boolean {

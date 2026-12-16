@@ -48,7 +48,6 @@ export function installNativeAppChrome(): (() => void) | undefined {
     let navObserver: MutationObserver | null = null;
     let scrollFrame = 0;
     let viewportFrame = 0;
-    let compact = false;
     let keyboardOpen = false;
     let lastKeyboardInset = -1;
     let lastViewportHeight = -1;
@@ -81,24 +80,35 @@ export function installNativeAppChrome(): (() => void) | undefined {
         currentView = nextView;
       }
       syncCanGoBack();
+      queueScrollSync();
+    };
+
+    // The visible tab's scroller drives the compact Tide bar (html[data-lifeos-scrolled]).
+    // UTD tabs (Gym, Dining) scroll .utd-hub_content; the rest scroll .workspace.
+    const activeScroller = (): HTMLElement | null => {
+      if (document.querySelector('.app-shell[data-active-view="utd"]')) {
+        return Array.from(document.querySelectorAll<HTMLElement>(".utd-hub_content"))
+          .find((node) => node.getClientRects().length > 0) ?? null;
+      }
+      return workspace;
     };
 
     const syncScroll = () => {
       scrollFrame = 0;
-      if (!workspace) return;
-
-      const nextCompact = compact
-        ? workspace.scrollTop > COMPACT_EXIT_PX
-        : workspace.scrollTop >= COMPACT_ENTER_PX;
-
-      if (nextCompact === compact && workspace.dataset.lifeosScrolled) return;
-      compact = nextCompact;
-      workspace.dataset.lifeosScrolled = String(compact);
+      const top = activeScroller()?.scrollTop ?? 0;
+      const compact = root.dataset.lifeosScrolled === "true";
+      const nextCompact = compact ? top > COMPACT_EXIT_PX : top >= COMPACT_ENTER_PX;
+      if (nextCompact !== compact || !root.dataset.lifeosScrolled) root.dataset.lifeosScrolled = String(nextCompact);
     };
 
     const queueScrollSync = () => {
       if (scrollFrame !== 0) return;
       scrollFrame = window.requestAnimationFrame(syncScroll);
+    };
+
+    const handleScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Element && target.matches(".workspace, .utd-hub_content")) queueScrollSync();
     };
 
     const syncViewport = () => {
@@ -134,11 +144,8 @@ export function installNativeAppChrome(): (() => void) | undefined {
       const nextWorkspace = document.querySelector<HTMLElement>(".workspace");
       if (!nextWorkspace || nextWorkspace === workspace) return Boolean(nextWorkspace);
 
-      workspace?.removeEventListener("scroll", queueScrollSync);
       workspace = nextWorkspace;
-      compact = workspace.scrollTop >= COMPACT_ENTER_PX;
-      workspace.dataset.lifeosScrolled = String(compact);
-      workspace.addEventListener("scroll", queueScrollSync, { passive: true });
+      queueScrollSync();
       return true;
     };
 
@@ -403,6 +410,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
     window.visualViewport?.addEventListener("resize", queueViewportSync, { passive: true });
     window.visualViewport?.addEventListener("scroll", queueViewportSync, { passive: true });
     document.addEventListener("click", handleHeaderTap);
+    document.addEventListener("scroll", handleScroll, { passive: true, capture: true });
     document.addEventListener("focusin", handleFocusIn);
     document.addEventListener("pointerdown", handlePointerDown, { passive: true, capture: true });
     document.addEventListener("pointermove", handlePointerMove, { passive: false, capture: true });
@@ -416,7 +424,8 @@ export function installNativeAppChrome(): (() => void) | undefined {
       if (viewportFrame !== 0) window.cancelAnimationFrame(viewportFrame);
       observer?.disconnect();
       navObserver?.disconnect();
-      workspace?.removeEventListener("scroll", queueScrollSync);
+      document.removeEventListener("scroll", handleScroll, true);
+      delete root.dataset.lifeosScrolled;
       window.removeEventListener("pageshow", handlePageShow);
       window.removeEventListener("resize", queueViewportSync);
       window.removeEventListener("orientationchange", queueViewportSync);

@@ -36,6 +36,7 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 - Mood compares this week's progress with how much of the week has passed: thrilled, happy, content or waiting.
 - The bar remembers what this device has already shown in profile-scoped localStorage (`lifeos.orca.seen.v1` for the newest moment, `lifeos.orca.milestones.v1` for stage, level and badges). On first load it records the current state without playing anything.
 - While the full-screen workout log covers the bar, celebrations wait until it closes.
+- On an installed phone, the bar eases from 62 to 46 points once the visible tab scrolls past 18 points, and back near the top (8 points). The name, the note and both weekly meters stay. `native-app-chrome-runtime.ts` sets `data-lifeos-scrolled` on `<html>` from `.workspace` or the visible `.utd-hub_content`.
 
 ## Styling
 

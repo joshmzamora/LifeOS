@@ -66,6 +66,7 @@ export function TodoTaskComposer({ label, create, inputRef, destination, appeara
           ref={node => { input.current = node; inputRef(node); }}
           value={draft}
           rows={Math.min(6, Math.max(1, draft.split("\n").length))}
+          enterKeyHint="done"
           disabled={busy}
           onChange={event => { setDrafts(current => ({ ...current, [draftKey]: event.target.value })); setErrors(current => ({ ...current, [draftKey]: null })); }}
           onKeyDown={event => {

@@ -98,7 +98,7 @@ export function RoutineDetailsForm({
           <div className="form-row form-row-three">
             <label className="field"><span>Preferred start</span><input type="time" name="preferredStart" defaultValue={draftString(draft, "preferredStart", routine?.preferredWindow.start ?? "07:00")} required /></label>
             <label className="field"><span>Preferred end</span><input type="time" name="preferredEnd" defaultValue={draftString(draft, "preferredEnd", routine?.preferredWindow.end ?? "08:00")} required /></label>
-            <label className="field"><span>Estimate</span><input type="number" name="estimatedMinutes" min={5} step={5} defaultValue={draftString(draft, "estimatedMinutes", String(routine?.estimatedMinutes ?? 30))} required /></label>
+            <label className="field"><span>Estimate</span><input type="number" inputMode="numeric" name="estimatedMinutes" min={5} step={5} defaultValue={draftString(draft, "estimatedMinutes", String(routine?.estimatedMinutes ?? 30))} required /></label>
           </div>
 
           <fieldset className="scheduling-type">
@@ -126,8 +126,8 @@ export function RoutineDetailsForm({
 
             <div className={styles.adaptiveFields}>
               <div className="form-row">
-                <label className="field"><span>Target per week</span><input type="number" name="timesPerWeek" min={1} max={7} step={1} defaultValue={draftString(draft, "timesPerWeek", String(routine?.adaptive?.timesPerWeek ?? 3))} /></label>
-                <label className="field"><span>Recovery hours</span><input type="number" name="recoveryHours" min={0} max={168} step={1} defaultValue={draftString(draft, "recoveryHours", String(routine?.adaptive?.recoveryHours ?? 24))} /></label>
+                <label className="field"><span>Target per week</span><input type="number" inputMode="numeric" name="timesPerWeek" min={1} max={7} step={1} defaultValue={draftString(draft, "timesPerWeek", String(routine?.adaptive?.timesPerWeek ?? 3))} /></label>
+                <label className="field"><span>Recovery hours</span><input type="number" inputMode="numeric" name="recoveryHours" min={0} max={168} step={1} defaultValue={draftString(draft, "recoveryHours", String(routine?.adaptive?.recoveryHours ?? 24))} /></label>
               </div>
 
               <fieldset className={styles.days}>

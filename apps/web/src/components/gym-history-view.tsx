@@ -307,7 +307,7 @@ export function GymHistoryView({
     <div className={styles.screen}>
       <div className="gym-history-heading"><h2>Past workouts</h2><span>{state.history.length} {state.history.length === 1 ? "session" : "sessions"}</span></div>
       <div role="search" className="gym-history-search">
-        <input className="lifeos-field" type="search" aria-label="Search workout history"
+        <input className="lifeos-field" type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} aria-label="Search workout history"
           placeholder="Search workouts and exercises" value={searchQuery}
           onChange={event => setSearchQuery(event.target.value)} />
         {searchQuery && <button type="button" className="lifeos-action"

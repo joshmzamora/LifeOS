@@ -3,7 +3,7 @@
 import type { Routine } from "@lifeos/core";
 import { ChevronLeft, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { isTouchFeedbackEnabled, playHaptic, serverTouchFeedbackEnabled, setTouchFeedbackEnabled, subscribeTouchFeedback } from "@/lib/haptics";
+import { isTouchFeedbackEnabled, isTouchFeedbackSupported, playHaptic, serverTouchFeedbackEnabled, serverTouchFeedbackSupported, setTouchFeedbackEnabled, subscribeTouchFeedback, subscribeTouchFeedbackSupport } from "@/lib/haptics";
 import { formatClockTime } from "@/lib/dates/calendar";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
@@ -94,6 +94,7 @@ export function SettingsView({
   const sectionNavRef = useRef<HTMLElement>(null);
   const currentSection = useCurrentSettingsSection(sectionNavRef);
   const touchFeedback = useSyncExternalStore(subscribeTouchFeedback, isTouchFeedbackEnabled, serverTouchFeedbackEnabled);
+  const touchFeedbackSupported = useSyncExternalStore(subscribeTouchFeedbackSupport, isTouchFeedbackSupported, serverTouchFeedbackSupported);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
   );
@@ -128,17 +129,19 @@ export function SettingsView({
               <span className="settings-motion"><OrcaScene act={null} />Ocean motion</span>
               <input type="checkbox" role="switch" checked={motion} onChange={event => setOceanMotion(event.currentTarget.checked)} />
             </label>
-            <div className={layoutStyles.subsectionDivider} />
-            <label className={preferenceStyles.preferenceRow}>
-              <span>Touch feedback</span>
-              <input type="checkbox" role="switch" checked={touchFeedback} onChange={event => {
-                const enabled = event.currentTarget.checked;
-                setTouchFeedbackEnabled(enabled);
-                if (enabled) playHaptic("selection");
-              }} />
-            </label>
+            {touchFeedbackSupported && <>
+              <div className={layoutStyles.subsectionDivider} />
+              <label className={preferenceStyles.preferenceRow}>
+                <span>Touch feedback</span>
+                <input type="checkbox" role="switch" checked={touchFeedback} onChange={event => {
+                  const enabled = event.currentTarget.checked;
+                  setTouchFeedbackEnabled(enabled);
+                  if (enabled) playHaptic("selection");
+                }} />
+              </label>
+            </>}
           </div>
-          <p className={preferenceStyles.preferenceNote}>Saved on this device. Ocean motion animates the orca between tricks and respects Reduce Motion. Haptics depend on device support.</p>
+          <p className={preferenceStyles.preferenceNote}>Saved on this device. Ocean motion animates the orca between tricks and respects Reduce Motion.</p>
         </section>
 
         <div className={layoutStyles.settingsGrid}>
