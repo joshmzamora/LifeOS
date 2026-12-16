@@ -102,6 +102,18 @@ describe("shared task detail sheet", () => {
     await click("Save details");
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ title: "Call Dad", priority: "high", notes: expect.stringContaining("Bring groceries") }));
   });
+  it("saves the same field again without reporting its own first save as another device's change", async () => {
+    const show = (next: Task) => act(async () => root.render(createElement(TodoTaskActions, { task: next, tasks: [next], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
+    await fill("Task title", "Call Mom"); await click("Save details");
+    await show({ ...task, title: "Call Mom" });
+    await fill("Task title", "Call Grandma"); await click("Save details");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call Grandma" }));
+    await show({ ...task, title: "Call Grandma" });
+    // Returning to the title the sheet opened with is still an edit.
+    await fill("Task title", "Call home"); await click("Save details");
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call home" }));
+  });
   it("blocks a conflicting remote field update instead of overwriting it", async () => {
     await fill("Task title", "Call Mom");
     const updatedTask = { ...task, title: "Call Dad", updatedAt: "2026-10-02T12:00:00Z" };

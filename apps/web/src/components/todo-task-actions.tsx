@@ -26,10 +26,23 @@ interface TodoTaskActionsProps {
 
 const noop = () => {};
 
+function savedDetails(task: Task) {
+  return {
+    title: task.title,
+    due: task.due ? toDateInputValue(new Date(task.due)) : "",
+    minutes: task.estimatedMinutes?.toString() ?? "",
+    priority: task.priority,
+    list: todoSavedList(task),
+    notes: todoHumanNotes(task),
+  };
+}
+
 /** One detail sheet and task identity from either To Do or Calendar. */
 export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onPreview, onApply, onToggle, onDelete, onClose }: TodoTaskActionsProps) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const openedTask = useRef(task);
+  // What the fields held when the sheet opened or last saved, to tell edits made
+  // here from edits made on another device.
+  const initialDetails = useRef(savedDetails(task));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -69,40 +82,24 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
     if (!title.trim()) throw new Error("Give this task a title.");
     const estimate = minutes ? Number(minutes) : null;
     if (estimate !== null && (!Number.isSafeInteger(estimate) || estimate < 1 || estimate > 10080)) throw new Error("Enter a duration from 1 to 10,080 minutes.");
-    const initial = openedTask.current;
-    const initialDue = initial.due ? toDateInputValue(new Date(initial.due)) : "";
-    const currentDue = task.due ? toDateInputValue(new Date(task.due)) : "";
-    const initialEstimate = initial.estimatedMinutes?.toString() ?? "";
-    const currentEstimate = task.estimatedMinutes?.toString() ?? "";
-    const initialList = todoSavedList(initial);
-    const currentList = todoSavedList(task);
-    const initialNotes = todoHumanNotes(initial);
-    const currentNotes = todoHumanNotes(task);
-    if (onlyIfChanged
-      && title.trim() === initial.title && due === initialDue
-      && minutes === initialEstimate && priority === initial.priority
-      && list === initialList && notes === initialNotes) return;
-    const changes = [
-      [title.trim(), initial.title, task.title],
-      [due, initialDue, currentDue],
-      [minutes, initialEstimate, currentEstimate],
-      [priority, initial.priority, task.priority],
-      [list, initialList, currentList],
-      [notes, initialNotes, currentNotes],
-    ];
-    if (changes.some(([local, before, latest]) => local !== before && latest !== before && local !== latest)) {
+    const initial = initialDetails.current;
+    const current = savedDetails(task);
+    const local = { title: title.trim(), due, minutes, priority, list, notes };
+    const edited = (Object.keys(local) as (keyof typeof local)[]).filter(key => local[key] !== initial[key]);
+    if (onlyIfChanged && edited.length === 0) return;
+    if (edited.some(key => current[key] !== initial[key] && local[key] !== current[key])) {
       throw new Error("This task changed on another device. Close and reopen it to review the latest details before saving.");
     }
     // Fresh synced fields win when the user has not changed them in this sheet.
-    const chosenList = list === initialList ? currentList : list;
-    const chosenNotes = notes === initialNotes ? currentNotes : notes;
+    const changed = new Set(edited);
     await onSave({
-      title: title.trim() === initial.title ? task.title : title.trim(),
-      due: due === initialDue ? task.due ?? null : due ? taskDueFromDateInput(due) : null,
-      estimatedMinutes: minutes === initialEstimate ? task.estimatedMinutes ?? null : estimate,
-      priority: priority === initial.priority ? task.priority : priority,
-      notes: todoDetailNotes(task, chosenList, chosenNotes),
+      title: changed.has("title") ? local.title : task.title,
+      due: !changed.has("due") ? task.due ?? null : due ? taskDueFromDateInput(due) : null,
+      estimatedMinutes: changed.has("minutes") ? estimate : task.estimatedMinutes ?? null,
+      priority: changed.has("priority") ? priority : task.priority,
+      notes: todoDetailNotes(task, changed.has("list") ? list : current.list, changed.has("notes") ? notes : current.notes),
     });
+    initialDetails.current = local;
   }
 
   async function preview() {
