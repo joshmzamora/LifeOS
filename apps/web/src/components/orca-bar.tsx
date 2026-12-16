@@ -52,11 +52,9 @@ function WeeklyMeter({ value, goal, kind }: { value: number; goal: number; kind:
 
 /** Show the same quest and deterministic claim as the orca sheet at the point of action. */
 export function ActivityQuest({ kind, actor }: { kind: "gym" | "chores"; actor?: SuitePersonId }) {
-  const { snapshot, ready, postXp } = useSuite();
+  const { snapshot, ready, now, postXp } = useSuite();
   const [profile] = useState(browserActiveProfileId);
   const viewer = actor ?? profile;
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- use the same week boundary as the strip.
-  const now = useMemo(() => new Date(), [snapshot]);
   const gym = kind === "gym";
   const quest = useMemo(() => {
     if (!isSuitePersonId(viewer)) return null;
@@ -95,12 +93,11 @@ export function ActivityQuest({ kind, actor }: { kind: "gym" | "chores"; actor?:
 
 export function OrcaBar() {
   const suite = useSuite();
+  const { now } = suite;
   const [viewer] = useState<SuitePersonId | null>(() => {
     const id = browserActiveProfileId();
     return isSuitePersonId(id) ? id : null;
   });
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- a new snapshot is the moment to re-read the clock.
-  const now = useMemo(() => new Date(), [suite.snapshot]);
   const state = useMemo(() => orcaState(suite.snapshot, now), [suite.snapshot, now]);
   const [act, setAct] = useState<OrcaAct>(null);
   const [toast, setToast] = useState<{ key: string; text: string; xp?: number } | null>(null);

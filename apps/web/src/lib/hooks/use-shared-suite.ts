@@ -61,6 +61,8 @@ export interface SharedSuite {
   snapshot: SuiteSnapshot;
   status: string;
   ready: boolean;
+  /** Current time to the minute, so weeks and ages advance even when the snapshot doesn't change. */
+  now: Date;
   mutate(op: SuiteOperationDraft): SuiteOperation;
   completeInstance(instanceId: string, actor: XpEvent["actor"]): void;
   uncompleteInstance(instanceId: string, actor: XpEvent["actor"]): void;
@@ -106,6 +108,10 @@ export function useSharedSuite(): SharedSuite {
   const [snapshot, setSnapshot] = useState<SuiteSnapshot>(base.current);
   const [status, setStatus] = useState("Connecting…");
   const [ready, setReady] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  const tick = useCallback(() => {
+    setNow((shown) => Math.floor(shown.getTime() / 60_000) === Math.floor(Date.now() / 60_000) ? shown : new Date());
+  }, []);
 
   const redraw = useCallback(() => {
     if (!alive.current) return;
@@ -118,6 +124,7 @@ export function useSharedSuite(): SharedSuite {
     if (!sameSuiteSnapshot(rendered.current, next)) {
       rendered.current = next;
       setSnapshot(next);
+      setNow(new Date());
     }
   }, [getStorage]);
 
@@ -234,6 +241,7 @@ export function useSharedSuite(): SharedSuite {
     const resume = () => {
       if (document.visibilityState !== "visible") return;
       lastPollAt = Date.now();
+      tick();
       redraw();
       void sync();
     };
@@ -241,7 +249,9 @@ export function useSharedSuite(): SharedSuite {
       if (profileStorageEventKey(event.key) === SUITE_QUEUE_STORAGE_KEY) resume();
     };
     const timer = window.setInterval(() => {
-      if (document.visibilityState !== "visible" || navigator.onLine === false) return;
+      if (document.visibilityState !== "visible") return;
+      tick();
+      if (navigator.onLine === false) return;
       if (!live.current || readSuiteQueue(storage).length || Date.now() - lastPollAt >= 60_000) resume();
     }, 2000);
     window.addEventListener("online", resume);
@@ -260,7 +270,7 @@ export function useSharedSuite(): SharedSuite {
       channel.current?.close();
       channel.current = null;
     };
-  }, [getScope, getStorage, redraw, sync]);
+  }, [getScope, getStorage, redraw, sync, tick]);
 
-  return { snapshot, status, ready, mutate, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };
+  return { snapshot, status, ready, now, mutate, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };
 }
