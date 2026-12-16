@@ -3,6 +3,8 @@ import type { EventInput } from "@/lib/items/item-operations";
 
 const DEFAULT_TIME_ZONE = "America/Chicago";
 const MAX_EXPANDED_DAYS = 2_000;
+/** LifeOS rejects longer notes, which would stop the import at that event. */
+const MAX_NOTES_LENGTH = 4_000;
 
 /** Windows zone names that Outlook and Exchange write as TZID. */
 const WINDOWS_TIME_ZONES: Record<string, string> = {
@@ -354,13 +356,16 @@ function categoryFor(event: ParsedEvent): string {
 }
 
 function notesFor(event: ParsedEvent, recurrenceKey?: string): string | undefined {
-  const parts: string[] = [];
-  if (event.location) parts.push(`Location: ${event.location}`);
-  if (event.description) parts.push(event.description);
-  if (event.start.allDay) parts.push("All-day event imported from Outlook.");
-  parts.push(`Outlook ICS UID: ${event.uid}`);
-  if (recurrenceKey) parts.push(`Outlook recurrence: ${recurrenceKey}`);
-  return parts.filter(Boolean).join("\n\n") || undefined;
+  const before = event.location ? [`Location: ${event.location}`] : [];
+  const after: string[] = [];
+  if (event.start.allDay) after.push("All-day event imported from Outlook.");
+  after.push(`Outlook ICS UID: ${event.uid}`);
+  if (recurrenceKey) after.push(`Outlook recurrence: ${recurrenceKey}`);
+  const room = MAX_NOTES_LENGTH - [...before, "", ...after].join("\n\n").length;
+  const description = event.description && event.description.length > room
+    ? `${event.description.slice(0, Math.max(0, room - 1)).trimEnd()}…`
+    : event.description;
+  return [...before, description, ...after].filter(Boolean).join("\n\n") || undefined;
 }
 
 function baseItem(event: ParsedEvent, recurrence?: RecurrenceRule, recurrenceKey?: string): OutlookIcsImportItem {
