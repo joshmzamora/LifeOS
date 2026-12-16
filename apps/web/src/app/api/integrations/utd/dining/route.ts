@@ -19,6 +19,8 @@ interface DiningSourceResult {
   ok: boolean;
   locations: UtdDiningLocation[];
   schedule: UtdDiningDaySchedule[];
+  /** The schedule was read from the source now, not from the built-in snapshot. */
+  scheduleLive?: boolean;
   upstreamStatus?: number;
 }
 
@@ -81,6 +83,7 @@ async function fetchAuxiliaryDining(): Promise<DiningSourceResult> {
       ok: true,
       locations: parseUtdDiningOpenNow(html),
       schedule: schedule.length > 0 ? schedule : fallbackSchedule,
+      scheduleLive: schedule.length > 0,
     };
   } catch {
     return { ok: false, locations: [], schedule: fallbackSchedule };
@@ -109,8 +112,8 @@ export async function GET(): Promise<Response> {
       openNow,
       locations,
       schedule: auxiliary.schedule,
-      scheduleSource: auxiliary.ok ? "live" : "official-snapshot",
-      scheduleCheckedAt: auxiliary.ok ? date : UTD_DINING_SCHEDULE_FALLBACK_CHECKED_AT,
+      scheduleSource: auxiliary.scheduleLive ? "live" : "official-snapshot",
+      scheduleCheckedAt: auxiliary.scheduleLive ? date : UTD_DINING_SCHEDULE_FALLBACK_CHECKED_AT,
       unavailable,
       message: unavailable
         ? "UT Dallas dining sources are temporarily unavailable."
