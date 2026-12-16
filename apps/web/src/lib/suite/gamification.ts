@@ -111,15 +111,9 @@ export function currentWeeklyStreak(qualifiedWeeks: ReadonlySet<string>, now: Da
 }
 
 export function longestWeeklyStreak(qualifiedWeeks: ReadonlySet<string>): number {
-  if (!qualifiedWeeks.size) return 0;
-  const sorted = [...qualifiedWeeks].sort();
-  let best = 1;
-  let run = 1;
-  for (let index = 1; index < sorted.length; index += 1) {
-    run = addWeekKey(sorted[index - 1], 1) === sorted[index] ? run + 1 : 1;
-    best = Math.max(best, run);
-  }
-  return best;
+  // Same one-miss rule as the current streak, so a streak that was reached stays reached.
+  return Math.max(0, ...[...qualifiedWeeks].map((week) =>
+    currentWeeklyStreak(qualifiedWeeks, new Date(`${week}T00:00:00Z`))));
 }
 
 export interface ActorStreaks {

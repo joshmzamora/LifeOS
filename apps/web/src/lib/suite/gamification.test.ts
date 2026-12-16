@@ -62,6 +62,15 @@ describe("weekly streaks", () => {
     expect(currentWeeklyStreak(openCurrent, new Date("2026-12-16T12:00:00Z"))).toBe(2);
   });
 
+  it("keeps the 4-week badge after a streak that used its forgiven week ends", () => {
+    const xpEvents = ["2026-08-03", "2026-08-10", "2026-08-24", "2026-08-31"].flatMap((week) =>
+      [gymEvent(`${week}-a`, "joel", `${week}T10:00:00Z`), gymEvent(`${week}-b`, "joel", `${week}T11:00:00Z`)]);
+    const earned = (now: string) => evaluateBadges({ instances: [], xpEvents }, "joel", new Date(now))
+      .find((badge) => badge.id === "consistent-4")!.unlocked;
+    expect(earned("2026-09-03T12:00:00Z")).toBe(true);
+    expect(earned("2026-12-10T12:00:00Z")).toBe(true);
+  });
+
   it("counts gym weeks at two workouts and chore weeks when assigned work is fulfilled", () => {
     const events: XpEvent[] = [
       gymEvent("a", "joel", "2026-12-08T10:00:00Z"),
