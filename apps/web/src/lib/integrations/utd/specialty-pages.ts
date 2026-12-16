@@ -103,23 +103,42 @@ function parseDate(value: string, now: number): CampusDay | null {
   return null;
 }
 
-function parseTime(value: string): { hour: number; minute: number } | null {
-  const match = value.match(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/i);
+const DATE_TEXT = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?:,?\s+20\d{2})?\b|\b\d{1,2}\/\d{1,2}\/(?:20)?\d{2}\b/gi;
+// "4 PM", "2 – 5 p.m." or "4:00 PM - 6:00 PM". A range wins over its own closing time.
+const TIME_TEXT = /\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(?:([ap])\.?m\b\.?)?\s*(?:-|–|—|\bto\b)\s*(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])\.?m\b|\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])\.?m\b/i;
+
+/** Minutes after midnight; an end past midnight is over 1440. */
+function parseTime(value: string): { start: number; end: number } | null {
+  // Remove dates first, so "September 11 - 4:00 PM" is not read as 11 to 4.
+  const match = value.replace(DATE_TEXT, "|").match(TIME_TEXT);
   if (!match) return null;
-  let hour = Number(match[1]) % 12;
-  if (/p/i.test(match[3])) hour += 12;
-  return { hour, minute: Number(match[2] ?? 0) };
+  const minutes = (hour: string, minute: string | undefined, half: string) => (
+    (Number(hour) % 12 + (half.toLowerCase() === "p" ? 12 : 0)) * 60 + Number(minute ?? 0)
+  );
+  if (match[9]) {
+    const start = minutes(match[7], match[8], match[9]);
+    return { start, end: start + 60 };
+  }
+  const end = minutes(match[4], match[5], match[6]);
+  let start = minutes(match[1], match[2], match[3] ?? match[6]);
+  // "11 - 1 p.m." starts in the other half of the day.
+  if (!match[3] && start > end) start = (start + 12 * 60) % (24 * 60);
+  if (start === end) return { start, end: start + 60 };
+  return { start, end: end > start ? end : end + 24 * 60 };
 }
 
 function eventTiming(date: CampusDay, context: string): { start: number; end: number; allDay: boolean } {
   const time = parseTime(context);
-  const at = (day: number, hour: number, minute: number) => (
-    zonedDate({ ...date, day, hour, minute }, DEFAULT_TIME_ZONE).getTime()
-  );
+  const at = (minutes: number) => zonedDate({
+    ...date,
+    day: date.day + Math.floor(minutes / (24 * 60)),
+    hour: Math.floor(minutes / 60) % 24,
+    minute: minutes % 60,
+  }, DEFAULT_TIME_ZONE).getTime();
   // The next local midnight, so 23- and 25-hour days still cover one date.
-  if (!time) return { start: at(date.day, 0, 0), end: at(date.day + 1, 0, 0), allDay: true };
-  const start = at(date.day, time.hour, time.minute);
-  return { start, end: start + 60 * 60 * 1_000, allDay: false };
+  return time
+    ? { start: at(time.start), end: at(time.end), allDay: false }
+    : { start: at(0), end: at(24 * 60), allDay: true };
 }
 
 /** Keep a listing for three hours after it starts, and an all-day one until its day ends. */

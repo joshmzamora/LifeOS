@@ -86,6 +86,20 @@ describe("UTD specialty page parsing", () => {
     ]);
   });
 
+  it("uses the published start and end of a time range", () => {
+    const urec = { id: "urec-events", label: "UREC", url: "https://urec.utdallas.edu/", organizer: "University Recreation" };
+    const times = (when: string) => {
+      const [event] = normalizeSpecialtyPage(`<a href="/a">Rec Center Night</a><p>When ${when} Where Rec Center West</p>`, urec, NOW);
+      return [event.start, event.end];
+    };
+    expect(times("September 13 @ 2 &#8211; 5 p.m.")).toEqual(["2026-09-13T19:00:00.000Z", "2026-09-13T22:00:00.000Z"]);
+    expect(times("September 13, 2026 · 4:00 PM - 6:00 PM")).toEqual(["2026-09-13T21:00:00.000Z", "2026-09-13T23:00:00.000Z"]);
+    expect(times("Sept. 13, 11 - 1 p.m.")).toEqual(["2026-09-13T16:00:00.000Z", "2026-09-13T18:00:00.000Z"]);
+    expect(times("Sept. 13 at 10 p.m. to 1 a.m.")).toEqual(["2026-09-14T03:00:00.000Z", "2026-09-14T06:00:00.000Z"]);
+    // The day of the month is not the first half of a time range.
+    expect(times("September 11 - 4:00 PM")).toEqual(["2026-09-11T21:00:00.000Z", "2026-09-11T22:00:00.000Z"]);
+  });
+
   describe("on the Worker's UTC clock", () => {
     const innovation = { id: "innovation-events", label: "Innovation", url: "https://innovation.utdallas.edu/", organizer: "Innovation" };
     const previousTimezone = process.env.TZ;
