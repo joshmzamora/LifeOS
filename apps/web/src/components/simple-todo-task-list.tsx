@@ -5,6 +5,7 @@ import type { CSSProperties, Ref } from "react";
 import { Check, Ellipsis } from "lucide-react";
 import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { toDateInputValue } from "@/lib/dates/calendar";
 import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import {
@@ -30,7 +31,10 @@ export function taskMatchesFullSearch(task: Task, terms: readonly string[]): boo
   if (terms.length === 0) return true;
   const notes = (task.notes ?? "").split("\n")
     .filter(line => !/^(LifeOS (list|order): |Legacy To Do ID: )/.test(line)).join(" ");
-  const text = [task.title, notes, task.due ?? "", task.priority].join(" ").toLocaleLowerCase();
+  // Search the local day the row shows ("Nov 14"), with its year, not the stored UTC instant.
+  const dueAt = todoDueTime(task);
+  const due = dueAt === null ? "" : `${toDateInputValue(new Date(dueAt))} ${displayDate(new Date(dueAt), new Date(0))}`;
+  const text = [task.title, notes, due, task.priority].join(" ").toLocaleLowerCase();
   return terms.every(term => text.includes(term));
 }
 

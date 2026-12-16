@@ -3,7 +3,7 @@ import type { Task } from "@lifeos/core";
 import { Activity, act, createElement, memo } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { SimpleTodoTaskList } from "./simple-todo-task-list";
+import { SimpleTodoTaskList, taskMatchesFullSearch } from "./simple-todo-task-list";
 
 const due = new Date(2026, 10, 14, 12).toISOString();
 const task = {
@@ -52,6 +52,23 @@ it("keeps a long list windowed while preserving an offscreen rename draft", () =
     expect(host.querySelectorAll("[data-lifeos-task-row]").length).toBeLessThan(240);
     expect(host.querySelector("textarea")).toBe(draft);
   } finally { act(() => root.unmount()); }
+});
+
+it("finds a task by the due date shown on its row, not the next UTC day", () => {
+  const originalTimeZone = process.env.TZ;
+  process.env.TZ = "America/Chicago";
+  try {
+    // Task details saves the end of the chosen local day.
+    const evening = { ...task, due: new Date(2026, 10, 14, 23, 59, 59).toISOString() };
+    expect(evening.due).toMatch(/^2026-11-15/);
+    expect(taskMatchesFullSearch(evening, ["2026-11-14"])).toBe(true);
+    expect(taskMatchesFullSearch(evening, ["nov", "14"])).toBe(true);
+    expect(taskMatchesFullSearch(evening, ["2026-11-15"])).toBe(false);
+    expect(taskMatchesFullSearch({ ...task, due: undefined }, ["nov"])).toBe(false);
+  } finally {
+    if (originalTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimeZone;
+  }
 });
 
 it("searches and renders an offscreen task without mounting the full list", () => {
