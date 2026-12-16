@@ -93,4 +93,20 @@ describe("shared suite sync", () => {
     expect(vi.mocked(fetch).mock.calls.length - before).toBe(3); // save, confirm, other tab
     await act(async () => second.unmount());
   });
+
+  it("still delivers a change when this device cannot store it", async () => {
+    const trash = server.instances.find((item) => item.templateId === "trash-mon")!;
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    online = false;
+    await act(async () => suite.completeInstance(trash.id, "josh"));
+    expect(suite.snapshot.instances.find((item) => item.id === trash.id)!.completedBy).toBe("josh");
+    online = true;
+    await settle(5000);
+    full.mockRestore();
+    expect(server.instances.find((item) => item.id === trash.id)!.completedBy).toBe("josh");
+    expect(server.xpEvents).toHaveLength(1);
+    expect(suite.status).toBe("All changes saved");
+  });
 });

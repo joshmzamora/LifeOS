@@ -135,9 +135,14 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
 /** Profile-scoped offline queue key shared by the suite hook and XP posters. */
 export const SUITE_QUEUE_STORAGE_KEY = "lifeos.shared-suite.queue.v1";
 
+/** Queues this device could not store (full or blocked storage), kept until they are delivered. */
+const unstoredQueues = new WeakMap<object, SuiteOperation[]>();
+
 export function readSuiteQueue(
   storage: Pick<Storage, "getItem">,
 ): SuiteOperation[] {
+  const unstored = unstoredQueues.get(storage);
+  if (unstored) return unstored;
   try {
     const parsed = JSON.parse(storage.getItem(SUITE_QUEUE_STORAGE_KEY) ?? "[]") as unknown;
     if (!Array.isArray(parsed)) return [];
@@ -154,7 +159,8 @@ export function writeSuiteQueue(
   try {
     if (ops.length) storage.setItem(SUITE_QUEUE_STORAGE_KEY, JSON.stringify(ops));
     else storage.removeItem(SUITE_QUEUE_STORAGE_KEY);
-  } catch { /* The in-memory queue still drives this session. */ }
+    unstoredQueues.delete(storage);
+  } catch { unstoredQueues.set(storage, ops); /* Still delivered while the app stays open. */ }
 }
 
 function opTime(op: SuiteOperation, now: string): string {
