@@ -1,8 +1,17 @@
 "use client";
 
 /** Desktop sidebar and phone dock, both rendering the same Navigation. */
+import type { MouseEvent } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
 import { Navigation, type AppView, type UtdSection } from "@/components/navigation";
+
+/** The URL hash names the UTD section, so move focus without following the link. */
+function skipToContent(event: MouseEvent<HTMLAnchorElement>) {
+  const content = document.getElementById("lifeos-main-content");
+  if (!content) return;
+  event.preventDefault();
+  content.focus();
+}
 
 interface LifeOSNavigationShellProps {
   activeView: AppView;
@@ -17,7 +26,7 @@ export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loa
   const navigation = <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} profileName={profileName} />;
   return (
     <>
-      <a className="lifeos-skip-link" href="#lifeos-main-content">Skip to content</a>
+      <a className="lifeos-skip-link" href="#lifeos-main-content" onClick={skipToContent}>Skip to content</a>
       <aside className="sidebar">
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true" />

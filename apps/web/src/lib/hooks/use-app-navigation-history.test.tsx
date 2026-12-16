@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { Navigation } from "@/components/navigation";
 import { UtdHub } from "@/components/utd-hub";
 import { useAppNavigation } from "./use-app-navigation";
@@ -69,4 +70,18 @@ it("selects Dining after View menu in Campus hours", async () => {
   await act(async () => host.querySelector<HTMLButtonElement>("[data-panel='hours']")!.click());
   expect(window.location.hash).toBe("#dining");
   expect(selectedTab()).toBe("Dining");
+});
+
+it("stays on Gym when a keyboard user skips to the content", async () => {
+  vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
+  window.history.replaceState({}, "", "/?view=utd#gym");
+  await act(async () => root.render(<>
+    <LifeOSNavigationShell activeView="utd" onChange={() => {}} onUtdShortcut={() => {}} profileName="Josh" loading={false} connection="online" />
+    <main id="lifeos-main-content" tabIndex={-1}><UtdHub /></main>
+  </>));
+  await act(async () => host.querySelector<HTMLAnchorElement>(".lifeos-skip-link")!.click());
+  // Browsers report the fragment change after the click.
+  await act(async () => { window.dispatchEvent(new PopStateEvent("popstate")); });
+  expect(host.querySelector("[data-utd-active-section]")?.getAttribute("data-utd-active-section")).toBe("gym");
+  expect(document.activeElement?.id).toBe("lifeos-main-content");
 });
