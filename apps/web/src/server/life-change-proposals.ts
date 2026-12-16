@@ -417,6 +417,7 @@ function canonicalRoutineDraft(
     estimatedMinutes: values.estimatedMinutes ?? 30,
     schedulingType: values.schedulingType ?? "flexible",
     active: values.active ?? true,
+    ...(values.adaptive ? { adaptive: values.adaptive } : {}),
     ...(optionalString(values.notes, "routine.notes") ? { notes: optionalString(values.notes, "routine.notes") } : {}),
   };
 }

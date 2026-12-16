@@ -690,3 +690,29 @@ describe("schedule one existing task", () => {
     await expect(createLifeChangeProposal({ command: command("already-done", { kind: "schedule_task", taskId: "done", window: WINDOW, rules: RULES }) }, store)).rejects.toThrow("Reopen this task");
   });
 });
+
+describe("routine form fields", () => {
+  const routineInput = {
+    title: "Gym",
+    active: true,
+    daysOfWeek: [1, 3, 5],
+    preferredWindow: { start: "17:00", end: "19:00" },
+    estimatedMinutes: 60,
+    schedulingType: "flexible" as const,
+    adaptive: { timesPerWeek: 2, preferredDays: [1], avoidDays: [5], recoveryHours: 48 },
+  };
+
+  it("saves Smart weekly placement when a routine is created and edited", async () => {
+    const store = new MemoryProposalStore();
+    const created = await createLifeChangeProposal({ command: command("routine-new", { kind: "create_routine", routine: routineInput }) }, store);
+    await applyLifeChangeProposal(created.proposal.id, store);
+    const saved = store.getSnapshot().routines[0];
+    expect(saved.adaptive).toEqual(routineInput.adaptive);
+
+    const edited = await createLifeChangeProposal({
+      command: command("routine-edit", { kind: "update_routine", routineId: saved.id, patch: { ...routineInput, title: "Gym session" } }),
+    }, store);
+    await applyLifeChangeProposal(edited.proposal.id, store);
+    expect(store.getSnapshot().routines[0]).toMatchObject({ title: "Gym session", adaptive: routineInput.adaptive });
+  });
+});
