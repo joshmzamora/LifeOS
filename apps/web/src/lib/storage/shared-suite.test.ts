@@ -62,6 +62,18 @@ describe("shared-suite operations", () => {
     expect(again.xpEvents).toHaveLength(redone.xpEvents.length);
   });
 
+  it("undoes only the completion that was on screen", () => {
+    const { state, vacuum } = stateWithWeek();
+    const done = projectSuite(state, { id: "op-1", kind: "complete-instance", instanceId: vacuum.id, actor: "joel" }, NOW);
+    const undo = (completedAt?: string) => projectSuite(done, parseSuiteOperation({
+      id: "op-2", kind: "uncomplete-instance", instanceId: vacuum.id, actor: "josh", completedAt,
+    })!, "2026-12-10T13:00:00.000Z");
+    expect(undo("2026-12-10T11:00:00.000Z")).toEqual(done);
+    expect(undo(NOW).xpEvents).toHaveLength(2);
+    // Operations queued before this field existed still undo the chore.
+    expect(undo().xpEvents).toHaveLength(2);
+  });
+
   it("supports manual reassignment without touching completion", () => {
     const { state, trash } = stateWithWeek();
     const target = trash.assignee === "joel" ? "arav" : "joel";

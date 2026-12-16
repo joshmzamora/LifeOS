@@ -184,7 +184,8 @@ export function useSharedSuite(): SharedSuite {
     mutate({ kind: "complete-instance", instanceId, actor });
   }, [mutate]);
   const uncompleteInstance = useCallback<SharedSuite["uncompleteInstance"]>((instanceId, actor) => {
-    mutate({ kind: "uncomplete-instance", instanceId, actor });
+    const completedAt = rendered.current.instances.find((instance) => instance.id === instanceId)?.completedAt;
+    mutate({ kind: "uncomplete-instance", instanceId, actor, ...(completedAt ? { completedAt } : {}) });
   }, [mutate]);
   const reassignInstance = useCallback<SharedSuite["reassignInstance"]>((instanceId, assignee) => {
     mutate({ kind: "reassign-instance", instanceId, assignee });

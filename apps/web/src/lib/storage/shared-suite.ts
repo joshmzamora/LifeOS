@@ -67,7 +67,8 @@ export function parsePetName(value: unknown): string | null {
 
 export type SuiteOperation =
   | { id: string; kind: "complete-instance"; instanceId: string; actor: SuitePersonId; at?: number }
-  | { id: string; kind: "uncomplete-instance"; instanceId: string; actor: SuitePersonId; at?: number }
+  /** `completedAt` names the completion being undone; older queued operations lack it. */
+  | { id: string; kind: "uncomplete-instance"; instanceId: string; actor: SuitePersonId; completedAt?: string; at?: number }
   | { id: string; kind: "reassign-instance"; instanceId: string; assignee: SuitePersonId; at?: number }
   | { id: string; kind: "post-xp"; event: Omit<XpEvent, "at"> & { at?: string }; at?: number }
   | { id: string; kind: "rename-pet"; name: string; at?: number };
@@ -112,7 +113,9 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
   const at = typeof op.at === "number" && Number.isFinite(op.at) && op.at > 0 ? op.at : undefined;
   if (op.kind === "complete-instance" || op.kind === "uncomplete-instance") {
     if (!validId(op.instanceId) || !isSuitePersonId(op.actor)) return null;
-    return { id: op.id, kind: op.kind, instanceId: op.instanceId, actor: op.actor, at };
+    const base = { id: op.id, instanceId: op.instanceId, actor: op.actor, at };
+    if (op.kind === "complete-instance") return { ...base, kind: op.kind };
+    return { ...base, kind: op.kind, ...(typeof op.completedAt === "string" ? { completedAt: op.completedAt } : {}) };
   }
   if (op.kind === "reassign-instance") {
     if (!validId(op.instanceId) || !isSuitePersonId(op.assignee)) return null;
@@ -201,6 +204,8 @@ export function projectSuite(state: SuiteState, op: SuiteOperation, now: string)
   }
   const completer = instance.completedBy;
   if (!completer || !instance.completedAt) return state;
+  // A late undo must not erase a roommate's completion that replaced the one undone.
+  if (op.completedAt && op.completedAt !== instance.completedAt) return state;
   const at = opTime(op, now);
   const instances = [...state.instances];
   instances[index] = { ...instance, completedBy: null, completedAt: null };
