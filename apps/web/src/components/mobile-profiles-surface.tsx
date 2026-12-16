@@ -77,8 +77,10 @@ export function MobileProfilesSurface() {
       if (!items.length) { event.preventDefault(); return; }
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus({ preventScroll: true }); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus({ preventScroll: true }); }
+      const active = document.activeElement;
+      const outside = active === dialogSurface || !dialogSurface.contains(active);
+      if (event.shiftKey && (active === first || outside)) { event.preventDefault(); last.focus({ preventScroll: true }); }
+      else if (!event.shiftKey && (active === last || outside)) { event.preventDefault(); first.focus({ preventScroll: true }); }
     }
 
     document.addEventListener("keydown", onKeyDown);
