@@ -120,7 +120,7 @@ function daysSince(value?: string): number | null {
   const then = new Date(`${value}T12:00:00`);
   const today = new Date(`${trackerDayKey()}T12:00:00`);
   if (!Number.isFinite(then.getTime())) return null;
-  return Math.max(0, Math.floor((today.getTime() - then.getTime()) / 86_400_000));
+  return Math.max(0, dayDifference(today, then));
 }
 
 export function hasTrackerLog(tracker: Tracker, date: string): boolean {
