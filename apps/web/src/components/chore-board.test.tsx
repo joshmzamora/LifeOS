@@ -2,7 +2,9 @@
 import { act, createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Task } from "@lifeos/core";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
+import { buildChoreNotes } from "@/lib/todos/chore-model";
 import { ChoreBoard } from "./chore-board";
 
 const { changeView } = vi.hoisted(() => ({ changeView: vi.fn() }));
@@ -65,5 +67,37 @@ describe("Chore creation visibility", () => {
     await add();
     expect(createChore).toHaveBeenCalledOnce();
     expect(changeView).not.toHaveBeenCalled();
+  });
+});
+
+describe("Completing a repeating chore again after an undo", () => {
+  const notes = buildChoreNotes({ scope: "shared", frequency: "weekly", assignee: "josh" });
+  const chore = (id: string, due: Date, title = "Wash dishes") =>
+    ({ id, title, notes, due: due.toISOString(), completed: false, priority: "normal" }) as unknown as Task;
+  const at = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    date.setHours(20, 0, 0, 0);
+    return date;
+  };
+  async function complete(tasks: Task[]) {
+    const onToggleTask = vi.fn(async () => undefined);
+    await act(async () => root.render(createElement(ChoreBoard, {
+      tasks, onCreateTask: createChore, onToggleTask,
+      onUpdateTask: async () => undefined, onEditTask: () => undefined, onDeleteTask: async () => undefined,
+    })));
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Complete Wash dishes"]')!.click());
+    expect(onToggleTask).toHaveBeenCalledOnce();
+  }
+
+  it("does not schedule the next occurrence twice", async () => {
+    await complete([chore("restored", at(3)), chore("next", at(10))]);
+    expect(createChore).not.toHaveBeenCalled();
+  });
+
+  it("still schedules the next one beside a similar chore on another day", async () => {
+    await complete([chore("monday", at(3)), chore("thursday", at(6)), chore("other", at(10), "Sweep")]);
+    expect(createChore).toHaveBeenCalledOnce();
+    expect(createChore.mock.calls[0][0].due).toBe(at(10).toISOString());
   });
 });
