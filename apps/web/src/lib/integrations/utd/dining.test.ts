@@ -221,6 +221,15 @@ describe("UTD dining parser", () => {
     });
   });
 
+  it("keeps calories the provider sends as numbers", () => {
+    const item = (calories: unknown) => normalizeDineOnCampusMenu({ menu: { periods: { id: "p", name: "Breakfast", categories: [
+      { id: "grill", name: "Grill", items: [{ id: "eggs", name: "Scrambled Eggs", calories, filters: [] }] },
+    ] } } })[0].categories[0].items[0];
+    expect(item(210).calories).toBe("210");
+    expect(item(0).calories).toBe("0");
+    expect(item(null).calories).toBeUndefined();
+  });
+
   it("filters dietary options only from affirmative provider labels", () => {
     const items = [
       { id: "chicken", name: "Chicken", description: "Vegetarian sides, contains gluten", labels: [] },

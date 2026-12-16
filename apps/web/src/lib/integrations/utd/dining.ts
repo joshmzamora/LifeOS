@@ -533,7 +533,9 @@ function normalizeMenuItem(value: unknown): UtdDiningMenuItem | null {
     })
     : [];
   const description = text(item.desc);
-  const calories = text(item.calories);
+  const calories = typeof item.calories === "number" && Number.isFinite(item.calories)
+    ? String(item.calories)
+    : text(item.calories);
   return {
     id,
     name,
