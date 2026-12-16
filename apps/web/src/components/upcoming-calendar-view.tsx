@@ -112,11 +112,19 @@ export function UpcomingCalendarView({
     saveDisplayMode(mode);
   }
 
-  // For You hides events that already ended; refresh that cut-off every few minutes.
+  // For You hides events that already ended; refresh that cut-off every few minutes,
+  // and right away after another tab or the background, where this timer doesn't run.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 5 * 60_000);
-    return () => window.clearInterval(timer);
+    const refresh = () => setNow((current) => Math.abs(Date.now() - current) < 60_000 ? current : Date.now());
+    const reveal = window.setTimeout(refresh, 0);
+    const timer = window.setInterval(refresh, 5 * 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(reveal);
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   const {
