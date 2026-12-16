@@ -361,6 +361,26 @@ export interface PersonalStateHydration<T> {
   payload: T;
   source: "local" | "cloud" | "cache";
   changed: boolean;
+  /** Call once a changed cloud payload has been applied on this device. */
+  accept?: () => Promise<void>;
+}
+
+/**
+ * The synced revision is the base of the next upload, so record a newer one only
+ * after its payload is applied. Otherwise an edit of the old copy, or a failed
+ * apply, would replace another device's work without a revision conflict.
+ */
+async function settleRemote<T>(
+  workspaceId: string,
+  remote: PersonalStateEnvelope,
+  localFingerprint: string,
+): Promise<PersonalStateHydration<T>> {
+  const payload = remote.payload as T;
+  if (fingerprint(payload) === localFingerprint) {
+    await saveClean(workspaceId, remote);
+    return { payload, source: "cloud", changed: false };
+  }
+  return { payload, source: "cloud", changed: true, accept: () => saveClean(workspaceId, remote) };
 }
 
 export async function hydratePersonalState<T>(
@@ -421,36 +441,21 @@ export async function hydratePersonalState<T>(
     // (or a verified cached copy when offline) wins. A manufactured default
     // must never overwrite a real historical workout.
     if ((namespace === "gym" || linked) && !hasPersistedLocalValue) {
-      await saveClean(workspaceId, remote);
-      return {
-        payload: remote.payload as T,
-        source: "cloud",
-        changed: fingerprint(remote.payload) !== localFingerprint,
-      };
+      return await settleRemote<T>(workspaceId, remote, localFingerprint);
     }
 
     if (!cached) {
-      await saveClean(workspaceId, remote);
-      return {
-        payload: remote.payload as T,
-        source: "cloud",
-        changed: fingerprint(remote.payload) !== localFingerprint,
-      };
+      return await settleRemote<T>(workspaceId, remote, localFingerprint);
     }
 
-    if (cached.fingerprint !== localFingerprint) {
+    if (cached.fingerprint !== localFingerprint && fingerprint(remote.payload) !== localFingerprint) {
       await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
       const source = await flushPersonalStateForWorkspace(workspaceId, namespace);
       return { payload: localPayload, source: source === "cloud" ? "cloud" : "local", changed: false };
     }
 
     if (remote.revision > cached.revision || fingerprint(remote.payload) !== cached.fingerprint) {
-      await saveClean(workspaceId, remote);
-      return {
-        payload: remote.payload as T,
-        source: "cloud",
-        changed: fingerprint(remote.payload) !== localFingerprint,
-      };
+      return await settleRemote<T>(workspaceId, remote, localFingerprint);
     }
 
     return { payload: localPayload, source: "cloud", changed: false };

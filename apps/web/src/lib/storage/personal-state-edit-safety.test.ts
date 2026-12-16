@@ -97,3 +97,51 @@ describe("a saved edit that had not reached the sync queue when the app closed",
     expect(ids(result.payload)).toEqual(["monday"]);
   });
 });
+
+describe("a newer cloud copy that this device has not applied", () => {
+  it("does not let an edit made during the read overwrite the other device's workout", async () => {
+    cache("gym", gym("monday"), 1);
+    const server = cloud(gym("monday", "other-device"), 2);
+
+    // The read returns the newer copy, but the user has already changed the old one.
+    await hydratePersonalState("gym", gym("monday"), true);
+    await queuePersonalStateSync("gym", gym("monday", "tonight"));
+    expect(await flushPersonalState("gym")).toBe("offline");
+
+    expect(ids(server.state.payload)).toEqual(["monday", "other-device"]);
+    expect(ids(record()?.payload)).toEqual(["monday", "tonight"]);
+    expect(record()).toMatchObject({ dirty: true });
+    await expect(gymPendingSync()).resolves.toBe(true);
+  });
+
+  it("does not upload the old copy when the newer one could not be saved on this device", async () => {
+    cache("gym", gym("monday"), 1);
+    const server = cloud(gym("monday", "other-device"), 2);
+
+    await hydratePersonalState("gym", gym("monday"), true); // Browser storage is full: nothing is applied.
+    const retry = await hydratePersonalState("gym", gym("monday"), true);
+
+    expect(retry.changed).toBe(true);
+    expect(server.state.puts).toEqual([]);
+  });
+
+  it("is settled once applied, without a false conflict", async () => {
+    cache("gym", gym("monday"), 1);
+    const server = cloud(gym("monday", "other-device"), 2);
+    const result = await hydratePersonalState("gym", gym("monday"), true);
+    await result.accept?.();
+
+    await queuePersonalStateSync("gym", gym("monday", "other-device", "tonight"));
+    expect(await flushPersonalState("gym")).toBe("cloud");
+    expect(ids(server.state.payload)).toEqual(["monday", "other-device", "tonight"]);
+  });
+
+  it("settles on the next read when the app closed between applying and accepting it", async () => {
+    cache("gym", gym("monday"), 1);
+    const remote = gym("monday", "other-device");
+    const server = cloud(remote, 2);
+    expect(await hydratePersonalState("gym", remote, true)).toMatchObject({ changed: false });
+    expect(record()).toMatchObject({ dirty: false, revision: 2 });
+    expect(server.state.puts).toEqual([]);
+  });
+});

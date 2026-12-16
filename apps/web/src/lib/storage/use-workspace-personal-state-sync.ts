@@ -219,6 +219,7 @@ export function useWorkspacePersonalStateSync() {
           // Applying remote state dispatches synchronous events; a listener may
           // make a newer edit. Let the next scan inspect those bytes.
           if (!hydrated.changed) scannedBytes.set(namespace, afterBytes);
+          if (hydrated.changed && applied) await hydrated.accept?.();
         } catch {
           // A storage/backend failure in one namespace must not disable syncing for the others.
           deferred.add(namespace);
@@ -320,6 +321,7 @@ export function useWorkspacePersonalStateSync() {
             }
             const applied = applyRemote(namespace, hydrated.payload);
             fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : payload));
+            if (applied) await hydrated.accept?.();
           } else if (previous === undefined) {
             fingerprints.current.set(namespace, nextFingerprint);
           }

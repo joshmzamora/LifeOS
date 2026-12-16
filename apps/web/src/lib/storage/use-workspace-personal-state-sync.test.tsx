@@ -61,7 +61,7 @@ vi.mock("@/lib/storage/personal-state-client", () => ({
 
 import { useWorkspacePersonalStateSync } from "./use-workspace-personal-state-sync";
 
-type Hydration = { payload: unknown; source: "local" | "cloud" | "cache"; changed: boolean };
+type Hydration = { payload: unknown; source: "local" | "cloud" | "cache"; changed: boolean; accept?: () => Promise<void> };
 type Deferred<T> = { promise: Promise<T>; resolve: (value: T) => void; reject: (error: Error) => void };
 
 const TODOS_KEY = "lifeos.simple-todo.v1";
@@ -358,6 +358,28 @@ describe("workspace personal-state sync coordinator", () => {
     } finally {
       window.removeEventListener(APPLIED_EVENT, applied);
     }
+  });
+
+  it("accepts a cloud revision only when its payload was applied on this device", async () => {
+    const remote = todos("cloud", "Remote update");
+    const accept = vi.fn(async () => undefined);
+    io.hydrate.mockImplementation(async (namespace: string, payload: unknown) => namespace === "todos"
+      ? { payload: remote, source: "cloud", changed: true, accept }
+      : { payload, source: "cloud", changed: false });
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("QuotaExceededError"); });
+    try {
+      await mount();
+      window.dispatchEvent(new Event("focus"));
+      await act(async () => { await settleMicrotasks(); });
+      expect(hydrationCalls("todos")).toHaveLength(2);
+      expect(accept).not.toHaveBeenCalled();
+    } finally {
+      full.mockRestore();
+    }
+    window.dispatchEvent(new Event("focus"));
+    await act(async () => { await settleMicrotasks(); });
+    expect(readTodos()).toEqual(remote);
+    expect(accept).toHaveBeenCalledOnce();
   });
 
   it("serializes reconnect behind a pending local write and runs the local and remote intervals", async () => {
