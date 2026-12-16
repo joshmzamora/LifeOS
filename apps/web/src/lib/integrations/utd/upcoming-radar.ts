@@ -144,11 +144,15 @@ export function dedupeUpcomingEvents(events: UtdEventCandidate[]): UtdEventCandi
     }
     const existingRichness = (existing.description?.length ?? 0) + (existing.location ? 40 : 0) + existing.sourceIds.length * 10;
     const eventRichness = (event.description?.length ?? 0) + (event.location ? 40 : 0) + event.sourceIds.length * 10;
-    if (eventRichness > existingRichness) {
-      matches[index] = { ...event, sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])] };
-    } else {
-      matches[index] = { ...existing, sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])] };
-    }
+    const [richer, other] = eventRichness > existingRichness ? [event, existing] : [existing, event];
+    // Only the AI copy carries a priority, and it is often the one with less text.
+    const ranked = richer.priority ? richer : other;
+    matches[index] = {
+      ...richer,
+      sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])],
+      ...(ranked.priority ? { priority: ranked.priority } : {}),
+      ...(ranked.priorityReason ? { priorityReason: ranked.priorityReason } : {}),
+    };
   }
   return [...byKey.values()].flat();
 }
