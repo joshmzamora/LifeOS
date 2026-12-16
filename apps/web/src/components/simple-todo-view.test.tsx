@@ -377,6 +377,20 @@ describe("To Do list workflows", () => {
     expect(call[2].notes).toContain(todoListMarker(personalTodoList("Calls")));
   });
 
+  it("leaves tasks whose position did not change untouched when one is moved", async () => {
+    // Rewriting them would replace notes just edited on another device.
+    const base = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+    const placed = (id: string, list: Parameters<typeof todoListMarker>[0], order: number) =>
+      ({ ...base, id, title: id, notes: `${todoListMarker(list)}\nLifeOS order: ${order}\nNotes for ${id}` });
+    const calls = personalTodoList("Calls");
+    await render([placed("first", "personal", 1000), placed("moved", "personal", 2000), placed("last", "personal", 3000), placed("call", calls, 1000)]);
+    const start = new Event("dragstart", { bubbles: true });
+    Object.defineProperty(start, "dataTransfer", { value: { setData: () => undefined } });
+    await act(async () => host.querySelector('[data-task-id="moved"]')!.dispatchEvent(start));
+    await act(async () => host.querySelector('section[aria-label="Calls list"]')!.dispatchEvent(new Event("drop", { bubbles: true, cancelable: true })));
+    expect(mutate.mock.calls).toEqual([["update", "moved", { notes: `${todoListMarker(calls)}\nLifeOS order: 2000\nNotes for moved` }]]);
+  });
+
   it("shows only the selected list and restores the overview with All lists", async () => {
     const base = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
     await render([{ ...base, id: "p", title: "Call home" }, { ...base, id: "w", title: "Inspect robot", notes: todoListMarker(personalTodoList("Work")) }]);
@@ -624,6 +638,15 @@ describe("document checklist editing", () => {
     await fill('textarea[aria-label="Task name"]', "Saved on blur");
     await act(async () => host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')!.blur());
     expect(mutate).toHaveBeenCalledWith("update", "detail", { title: "Saved on blur" });
+  });
+
+  it("keeps a rename from another device when an open title editor closes unedited", async () => {
+    await render([base]);
+    await click("Assignment");
+    await render([{ ...base, title: "Renamed on laptop" }]);
+    await act(async () => host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')!.blur());
+    expect(mutate).not.toHaveBeenCalled();
+    expect(host.querySelector("[data-lifeos-task-edit]")?.textContent).toBe("Renamed on laptop");
   });
 
   it("retains unsaved text after an error and retries without duplicating a task", async () => {

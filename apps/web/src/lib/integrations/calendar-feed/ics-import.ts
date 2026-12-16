@@ -3,12 +3,47 @@ import type { EventInput } from "@/lib/items/item-operations";
 
 const DEFAULT_TIME_ZONE = "America/Chicago";
 const MAX_EXPANDED_DAYS = 2_000;
+/** LifeOS rejects longer notes, which would stop the import at that event. */
+const MAX_NOTES_LENGTH = 4_000;
 
+/** Windows zone names that Outlook and Exchange write as TZID. */
 const WINDOWS_TIME_ZONES: Record<string, string> = {
   "Central Standard Time": "America/Chicago",
   "Eastern Standard Time": "America/New_York",
   "Mountain Standard Time": "America/Denver",
   "Pacific Standard Time": "America/Los_Angeles",
+  "US Mountain Standard Time": "America/Phoenix",
+  "US Eastern Standard Time": "America/Indiana/Indianapolis",
+  "Alaskan Standard Time": "America/Anchorage",
+  "Hawaiian Standard Time": "Pacific/Honolulu",
+  "Atlantic Standard Time": "America/Halifax",
+  "Central Standard Time (Mexico)": "America/Mexico_City",
+  "Central America Standard Time": "America/Guatemala",
+  "SA Pacific Standard Time": "America/Bogota",
+  "E. South America Standard Time": "America/Sao_Paulo",
+  "GMT Standard Time": "Europe/London",
+  "Greenwich Standard Time": "Atlantic/Reykjavik",
+  "W. Europe Standard Time": "Europe/Berlin",
+  "Romance Standard Time": "Europe/Paris",
+  "Central Europe Standard Time": "Europe/Budapest",
+  "Central European Standard Time": "Europe/Warsaw",
+  "Arabian Standard Time": "Asia/Dubai",
+  "Pakistan Standard Time": "Asia/Karachi",
+  "India Standard Time": "Asia/Kolkata",
+  "SE Asia Standard Time": "Asia/Bangkok",
+  "Singapore Standard Time": "Asia/Singapore",
+  "China Standard Time": "Asia/Shanghai",
+  "Tokyo Standard Time": "Asia/Tokyo",
+  "Korea Standard Time": "Asia/Seoul",
+  "AUS Eastern Standard Time": "Australia/Sydney",
+  "tzone://Microsoft/Utc": "UTC",
+  // Exchange display names.
+  "Central Time (US & Canada)": "America/Chicago",
+  "Eastern Time (US & Canada)": "America/New_York",
+  "Mountain Time (US & Canada)": "America/Denver",
+  "Pacific Time (US & Canada)": "America/Los_Angeles",
+  "Arizona": "America/Phoenix",
+  "Coordinated Universal Time": "UTC",
 };
 
 const DAY_INDEX: Record<string, number> = {
@@ -50,6 +85,10 @@ interface ParsedEvent {
   categories?: string;
   status?: string;
   rrule?: Record<string, string>;
+  /** Deleted occurrences, as local keys. */
+  excluded: string[];
+  /** Days from the UTC weekday of a UTC start to its local weekday. */
+  weekdayShift: number;
 }
 
 export interface OutlookIcsImportItem {
@@ -72,12 +111,17 @@ function unfoldIcs(text: string): string[] {
     .split(/\r?\n/);
 }
 
+/** Split on separators outside quotes: TZID="(UTC-06:00) Central Time (US & Canada)". */
+export function splitIcsLine(line: string): { head: string[]; value: string } | null {
+  const match = /^((?:[^":]|"[^"]*")+):(.*)$/.exec(line);
+  if (!match) return null;
+  return { head: match[1].match(/(?:[^";]|"[^"]*")+/g) ?? [], value: match[2] };
+}
+
 function splitProperty(line: string): IcsProperty | null {
-  const colon = line.indexOf(":");
-  if (colon <= 0) return null;
-  const left = line.slice(0, colon);
-  const value = line.slice(colon + 1);
-  const [rawName, ...rawParams] = left.split(";");
+  const split = splitIcsLine(line);
+  if (!split) return null;
+  const { value, head: [rawName, ...rawParams] } = split;
   const params: Record<string, string> = {};
   for (const rawParam of rawParams) {
     const equals = rawParam.indexOf("=");
@@ -90,9 +134,12 @@ function splitProperty(line: string): IcsProperty | null {
 function rawEvents(text: string): RawIcsEvent[] {
   const events: RawIcsEvent[] = [];
   let current: IcsProperty[] | null = null;
+  // An alarm inside an event has its own DESCRIPTION and SUMMARY.
+  let nested = 0;
   for (const line of unfoldIcs(text)) {
     if (line === "BEGIN:VEVENT") {
       current = [];
+      nested = 0;
       continue;
     }
     if (line === "END:VEVENT") {
@@ -101,6 +148,9 @@ function rawEvents(text: string): RawIcsEvent[] {
       continue;
     }
     if (!current) continue;
+    if (line.startsWith("BEGIN:")) nested += 1;
+    if (line.startsWith("END:")) nested -= 1;
+    if (nested > 0 || line.startsWith("END:")) continue;
     const property = splitProperty(line);
     if (property) current.push(property);
   }
@@ -111,20 +161,33 @@ function property(event: RawIcsEvent, name: string): IcsProperty | undefined {
   return event.properties.find((item) => item.name === name);
 }
 
-function unescapeText(value: string): string {
+/** One pass, so an escaped backslash before an "n" stays a backslash. */
+export function unescapeIcsText(value: string): string {
   return value
-    .replace(/\\n/gi, "\n")
-    .replace(/\\,/g, ",")
-    .replace(/\\;/g, ";")
-    .replace(/\\\\/g, "\\")
+    .replace(/\\([\\;,n])/gi, (_, escaped: string) => escaped.toLowerCase() === "n" ? "\n" : escaped)
     .trim();
 }
 
-function timeZoneFor(propertyValue: IcsProperty, fallback = DEFAULT_TIME_ZONE): string {
+/** The IANA zone for a TZID, or null when it is not one we can place in time. */
+export function resolveIcsTimeZone(tzid: string): string | null {
+  const name = tzid.replace(/^"|"$/g, "").replace(/^\((?:UTC|GMT)[^)]*\)\s*/i, "").trim();
+  // Some apps prefix the zone with a vendor path: /mozilla.org/20050126_1/America/Chicago.
+  const suffix = /[A-Za-z]+\/[A-Za-z_]+(?:\/[A-Za-z_]+)?$/.exec(name)?.[0];
+  for (const zone of [WINDOWS_TIME_ZONES[name], name, suffix]) {
+    if (!zone) continue;
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: zone });
+      return zone;
+    } catch {
+      // Try the next reading of the name.
+    }
+  }
+  return null;
+}
+
+function timeZoneFor(propertyValue: IcsProperty, fallback = DEFAULT_TIME_ZONE): string | null {
   const raw = propertyValue.params.TZID;
-  if (!raw) return fallback;
-  const decoded = raw.replace(/^"|"$/g, "");
-  return WINDOWS_TIME_ZONES[decoded] ?? decoded;
+  return raw ? resolveIcsTimeZone(raw) : fallback;
 }
 
 function dateTimeParts(value: string): {
@@ -209,6 +272,7 @@ function parseDateTime(value: IcsProperty, fallbackTimeZone = DEFAULT_TIME_ZONE)
   const parts = dateTimeParts(value.value);
   if (!parts) return null;
   const timeZone = timeZoneFor(value, fallbackTimeZone);
+  if (!timeZone) return null;
   if (value.value.endsWith("Z")) {
     const date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second));
     const iso = date.toISOString();
@@ -237,12 +301,22 @@ function parseRule(value: string | undefined): Record<string, string> | undefine
   );
 }
 
+function keyDay(key: string): number {
+  return Date.UTC(Number(key.slice(0, 4)), Number(key.slice(4, 6)) - 1, Number(key.slice(6, 8)));
+}
+
 function parseEvent(event: RawIcsEvent, warnings: string[]): ParsedEvent | null {
   const uidValue = property(event, "UID")?.value?.trim();
   const startValue = property(event, "DTSTART");
   const endValue = property(event, "DTEND");
   if (!uidValue || !startValue || !endValue) {
     warnings.push("Skipped an Outlook item that did not contain UID, DTSTART, and DTEND.");
+    return null;
+  }
+  const unknownZone = [startValue, endValue].map((value) => value.params.TZID).find((zone) => zone && !resolveIcsTimeZone(zone));
+  if (unknownZone) {
+    const title = unescapeIcsText(property(event, "SUMMARY")?.value ?? "") || "Untitled event";
+    warnings.push(`Skipped “${title}” because its time zone, ${unknownZone}, is not recognized.`);
     return null;
   }
   const start = parseDateTime(startValue);
@@ -257,14 +331,21 @@ function parseEvent(event: RawIcsEvent, warnings: string[]): ParsedEvent | null 
     uid: uidValue,
     recurrenceId: recurrence?.value,
     recurrenceIdKey: recurrenceDate?.localKey,
-    title: unescapeText(property(event, "SUMMARY")?.value ?? "") || "Untitled event",
+    title: unescapeIcsText(property(event, "SUMMARY")?.value ?? "") || "Untitled event",
     start,
     end,
-    description: unescapeText(property(event, "DESCRIPTION")?.value ?? "") || undefined,
-    location: unescapeText(property(event, "LOCATION")?.value ?? "") || undefined,
-    categories: unescapeText(property(event, "CATEGORIES")?.value ?? "") || undefined,
+    description: unescapeIcsText(property(event, "DESCRIPTION")?.value ?? "") || undefined,
+    location: unescapeIcsText(property(event, "LOCATION")?.value ?? "") || undefined,
+    categories: unescapeIcsText(property(event, "CATEGORIES")?.value ?? "") || undefined,
     status: property(event, "STATUS")?.value?.trim().toUpperCase(),
     rrule: parseRule(property(event, "RRULE")?.value),
+    excluded: event.properties
+      .filter((item) => item.name === "EXDATE")
+      .flatMap((item) => item.value.split(",").map((value) => parseDateTime({ ...item, value: value.trim() }, start.timeZone)?.localKey))
+      .filter((key): key is string => Boolean(key)),
+    weekdayShift: startValue.value.endsWith("Z")
+      ? Math.round((keyDay(start.localKey) - keyDay(startValue.value)) / 86_400_000)
+      : 0,
   };
 }
 
@@ -275,13 +356,16 @@ function categoryFor(event: ParsedEvent): string {
 }
 
 function notesFor(event: ParsedEvent, recurrenceKey?: string): string | undefined {
-  const parts: string[] = [];
-  if (event.location) parts.push(`Location: ${event.location}`);
-  if (event.description) parts.push(event.description);
-  if (event.start.allDay) parts.push("All-day event imported from Outlook.");
-  parts.push(`Outlook ICS UID: ${event.uid}`);
-  if (recurrenceKey) parts.push(`Outlook recurrence: ${recurrenceKey}`);
-  return parts.filter(Boolean).join("\n\n") || undefined;
+  const before = event.location ? [`Location: ${event.location}`] : [];
+  const after: string[] = [];
+  if (event.start.allDay) after.push("All-day event imported from Outlook.");
+  after.push(`Outlook ICS UID: ${event.uid}`);
+  if (recurrenceKey) after.push(`Outlook recurrence: ${recurrenceKey}`);
+  const room = MAX_NOTES_LENGTH - [...before, "", ...after].join("\n\n").length;
+  const description = event.description && event.description.length > room
+    ? `${event.description.slice(0, Math.max(0, room - 1)).trimEnd()}…`
+    : event.description;
+  return [...before, description, ...after].filter(Boolean).join("\n\n") || undefined;
 }
 
 function baseItem(event: ParsedEvent, recurrence?: RecurrenceRule, recurrenceKey?: string): OutlookIcsImportItem {
@@ -307,13 +391,15 @@ function coreRecurrence(event: ParsedEvent): RecurrenceRule | null {
   const daysOfWeek = (event.rrule.BYDAY ?? "")
     .split(",")
     .map((day) => DAY_INDEX[day.toUpperCase()])
-    .filter((day): day is number => Number.isInteger(day));
+    .filter((day): day is number => Number.isInteger(day))
+    .map((day) => (day + event.weekdayShift + 7) % 7);
   let until: string | undefined;
   if (event.rrule.UNTIL) {
     const untilProperty: IcsProperty = {
       name: "UNTIL",
       params: event.rrule.UNTIL.endsWith("Z") ? {} : { TZID: event.start.timeZone },
-      value: event.rrule.UNTIL,
+      // A bare date includes that whole day, not just its first minute.
+      value: /^\d{8}$/.test(event.rrule.UNTIL) && !event.start.allDay ? `${event.rrule.UNTIL}T235959` : event.rrule.UNTIL,
     };
     until = parseDateTime(untilProperty, event.start.timeZone)?.iso;
   }
@@ -373,6 +459,7 @@ function expandRecurringMaster(
   master: ParsedEvent,
   exceptions: ParsedEvent[],
   warnings: string[],
+  now: Date,
 ): OutlookIcsImportItem[] {
   const recurrence = coreRecurrence(master);
   if (!recurrence) {
@@ -390,8 +477,8 @@ function expandRecurringMaster(
     ? Date.parse(recurrence.until)
     : count
       ? Number.POSITIVE_INFINITY
-      : Date.parse(master.start.iso) + 366 * 86_400_000;
-  if (!recurrence.until && !count) warnings.push(`“${master.title}” has no recurrence end date, so LifeOS imported one year of occurrences.`);
+      : Math.max(Date.parse(master.start.iso), now.getTime()) + 366 * 86_400_000;
+  if (!recurrence.until && !count) warnings.push(`“${master.title}” has no recurrence end date, so LifeOS imported occurrences for the next year.`);
   const weekStartsOn = DAY_INDEX[(rule.WKST ?? "MO").toUpperCase()] ?? 1;
   const exceptionByKey = new Map(exceptions.filter((item) => item.recurrenceIdKey).map((item) => [item.recurrenceIdKey!, item]));
   const result: OutlookIcsImportItem[] = [];
@@ -406,8 +493,11 @@ function expandRecurringMaster(
       if (Date.parse(occurrenceStart) > untilMs) break;
       // COUNT includes cancelled occurrences; only emitted items are skipped.
       occurrenceCount += 1;
-      const exception = exceptionByKey.get(occurrenceKey);
-      if (exception?.status !== "CANCELLED") {
+      // All-day series identify an occurrence by its date alone.
+      const dayKey = occurrenceKey.slice(0, 8);
+      const exception = exceptionByKey.get(occurrenceKey) ?? exceptionByKey.get(dayKey);
+      const deleted = master.excluded.includes(occurrenceKey) || master.excluded.includes(dayKey);
+      if (exception ? exception.status !== "CANCELLED" : !deleted) {
         if (exception) {
           result.push(baseItem(exception, undefined, occurrenceKey));
         } else {
@@ -438,7 +528,7 @@ function uniqueWarnings(warnings: string[]): string[] {
   return [...new Set(warnings)];
 }
 
-export function parseOutlookIcs(text: string): OutlookIcsImportResult {
+export function parseOutlookIcs(text: string, now = new Date()): OutlookIcsImportResult {
   const warnings: string[] = [];
   const source = rawEvents(text);
   const parsed = source.map((event) => parseEvent(event, warnings)).filter((event): event is ParsedEvent => Boolean(event));
@@ -469,11 +559,11 @@ export function parseOutlookIcs(text: string): OutlookIcsImportResult {
       continue;
     }
     // LifeOS recurrence rules have no COUNT field: expand finite series instead.
-    if (recurrence && !count && !exceptions.some((exception) => exceptionChangesOccurrence(master, exception))) {
+    if (recurrence && !count && !master.excluded.length && !exceptions.some((exception) => exceptionChangesOccurrence(master, exception))) {
       items.push(baseItem(master, recurrence));
       continue;
     }
-    items.push(...expandRecurringMaster(master, exceptions, warnings));
+    items.push(...expandRecurringMaster(master, exceptions, warnings, now));
     if (masters.length > 1) warnings.push(`Outlook contained multiple master events for ${uid.slice(0, 12)}…; LifeOS used the first one.`);
   }
 

@@ -41,6 +41,7 @@ function Harness({ enabled }: { enabled: boolean }) {
     setState,
     setOpen,
     setView,
+    setEditingRoutineId: vi.fn(),
   });
   return null;
 }
@@ -83,7 +84,7 @@ function AwakeHarness({ workoutId = "workout", open = true, keepAwake = true }: 
     // A fresh object mimics recording a set without changing the workout ID.
     state: { ...state, activeWorkout: { id: workoutId } } as GymState,
     prefs: { ...prefs, keepAwake }, open, locationAutoOpenEnabled: false,
-    setState, setOpen, setView,
+    setState, setOpen, setView, setEditingRoutineId: vi.fn(),
   });
   return null;
 }

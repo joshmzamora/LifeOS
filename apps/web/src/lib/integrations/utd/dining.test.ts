@@ -133,6 +133,20 @@ describe("UTD dining parser", () => {
     expect(schedules[1].items[0].area).toBe("Andromeda Hall (RHA)");
   });
 
+  it("keeps a venue open when only its after-midnight row is closed", () => {
+    // UTD lists Comet Pi and the Andromeda Market this way over winter break.
+    const [thursday] = parseUtdDiningSchedule(`
+      <div class="accordion_three_hold" id="thursday"><table>
+        <tr><td>Andromeda Hall (RHA)</td><td>Comet Pi</td><td colspan="3"><em>closed</em></td></tr>
+        <tr><td>&#160;</td><td>&#160;</td><td>11:00&#160;a.m.</td><td>&#045;</td><td>9:00&#160;p.m.</td></tr>
+        <tr><td>&#160;</td><td>Dining Hall West</td><td colspan="3"><em>closed</em></td></tr>
+      </table></div>`);
+    expect(thursday.items).toEqual([
+      { area: "Andromeda Hall (RHA)", venue: "Comet Pi", windows: ["11:00 a.m. – 9:00 p.m."], closed: false },
+      { area: "Andromeda Hall (RHA)", venue: "Dining Hall West", windows: [], closed: true },
+    ]);
+  });
+
   it("keeps an official dated schedule available when the UTD certificate chain is rejected upstream", () => {
     const schedules = officialUtdDiningScheduleFallback(new Date("2026-08-29T17:00:00Z"));
     expect(schedules).toHaveLength(7);
@@ -159,6 +173,15 @@ describe("UTD dining parser", () => {
       menuUrl: "https://dineoncampus.com/utdallasdining/whats-on-the-menu/comet-pi-the-market-dhw/2026-08-11/every-day",
     });
     expect(locations[1].open).toBe(false);
+  });
+
+  it("trusts an open status label when the provider's open flag is false", () => {
+    // Every location reports open: false, even while its own status says open.
+    const locations = normalizeDineOnCampusLocations({ status: "success", locations: [
+      { id: "taco", name: "Taco Bell Cantina", open: false, status: { label: "open", message: "Open. Closes at 12:00am." } },
+      { id: "crave", name: "Crave", open: false, status: { label: "closed", message: "Closed. Opens tomorrow at 11:00am." } },
+    ] });
+    expect(locations.map((location) => location.open)).toEqual([true, false]);
   });
 
   it("builds the exact Dine On Campus route shape for a location and date", () => {
@@ -205,6 +228,26 @@ describe("UTD dining parser", () => {
         }],
       }],
     });
+  });
+
+  it("keeps calories the provider sends as numbers", () => {
+    const item = (calories: unknown) => normalizeDineOnCampusMenu({ menu: { periods: { id: "p", name: "Breakfast", categories: [
+      { id: "grill", name: "Grill", items: [{ id: "eggs", name: "Scrambled Eggs", calories, filters: [] }] },
+    ] } } })[0].categories[0].items[0];
+    expect(item(210).calories).toBe("210");
+    expect(item(0).calories).toBe("0");
+    expect(item(null).calories).toBeUndefined();
+  });
+
+  it("puts diet labels ahead of allergens so the short tag list shows them", () => {
+    // The provider lists allergens first, and a dish row has room for three tags.
+    const [period] = normalizeDineOnCampusMenu({ menu: { periods: { id: "p", name: "Breakfast", categories: [
+      { id: "grill", name: "Grill", items: [{ id: "sausage", name: "Vegan Sausage", filters: [
+        { name: "Celery*", type: "allergen" }, { name: "Garlic", type: "allergen" }, { name: "Soy", type: "allergen" },
+        { name: "Vegan", type: "label" }, { name: "Vegetarian", type: "label" },
+      ] }] },
+    ] } } });
+    expect(period.categories[0].items[0].labels).toEqual(["Vegan", "Vegetarian", "Celery*", "Garlic", "Soy"]);
   });
 
   it("filters dietary options only from affirmative provider labels", () => {

@@ -23,6 +23,16 @@ interface UpcomingResponse {
   message?: string;
 }
 
+/** The route answers 200 with no events when every source is down; that is not an empty calendar. */
+function isUsableFeed(feed: UpcomingResponse | null): feed is UpcomingResponse {
+  return Boolean(feed) && feed?.unavailable !== true && Array.isArray(feed?.events);
+}
+
+function readSavedFeed({ key, maxAgeMs }: { key: string; maxAgeMs: number }): UpcomingResponse | null {
+  const saved = readClientViewSnapshot<UpcomingResponse>(key, maxAgeMs);
+  return isUsableFeed(saved) ? saved : null;
+}
+
 interface AvailabilityBatchResponse {
   results?: Array<CalendarAvailability & { id: string }>;
 }
@@ -55,9 +65,9 @@ export function useUpcomingCalendarData({
     results: Record<string, CalendarAvailability>;
   } | null>(null);
   const [initialFeed] = useState(() => {
-    const full = readClientViewSnapshot<UpcomingResponse>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs);
+    const full = readSavedFeed(UPCOMING_FULL_CACHE);
     return {
-      response: full ?? readClientViewSnapshot<UpcomingResponse>(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.maxAgeMs),
+      response: full ?? readSavedFeed(UPCOMING_PREVIEW_CACHE),
       hasFullResponse: Boolean(full),
     };
   });
@@ -86,7 +96,8 @@ export function useUpcomingCalendarData({
       headers: { [WORKSPACE_HEADER]: getWorkspaceId() },
       cache: "no-store",
     });
-    if (!result.ok) return [];
+    // Throw, so a failed request keeps the AI events already shown.
+    if (!result.ok) throw new Error("AI discovery unavailable");
     const payload = await result.json() as UpcomingResponse;
     return Array.isArray(payload.events) ? payload.events : [];
   }, []);
@@ -117,10 +128,10 @@ export function useUpcomingCalendarData({
       void fetchClientViewSnapshot<UpcomingResponse>(
         UPCOMING_PREVIEW_CACHE.key,
         UPCOMING_PREVIEW_CACHE.url,
-        { ...UPCOMING_PREVIEW_CACHE, force },
+        { ...UPCOMING_PREVIEW_CACHE, maxAgeMs: RETAINED_VIEW_REFRESH_MS, force, shouldCache: isUsableFeed },
       ).then((preview) => {
         // Late previews must not replace full results or newer refreshes.
-        if (loadId === latestLoad.current && !hasFullResponse.current) setResponse(preview);
+        if (loadId === latestLoad.current && !hasFullResponse.current && isUsableFeed(preview)) setResponse(preview);
       }).catch(() => {
         // A preview failure must not prevent the complete feed.
       });
@@ -130,8 +141,9 @@ export function useUpcomingCalendarData({
       const full = await fetchClientViewSnapshot<UpcomingResponse>(
         UPCOMING_FULL_CACHE.key,
         UPCOMING_FULL_CACHE.url,
-        { ...UPCOMING_FULL_CACHE, force },
+        { ...UPCOMING_FULL_CACHE, maxAgeMs: RETAINED_VIEW_REFRESH_MS, force, shouldCache: isUsableFeed },
       );
+      if (!isUsableFeed(full)) throw new Error("Upcoming events are unavailable");
       if (loadId === latestLoad.current) {
         hasFullResponse.current = true;
         setResponse(full);
@@ -153,12 +165,19 @@ export function useUpcomingCalendarData({
   useEffect(() => {
     // React Activity disconnects and reconnects effects when a retained screen
     // is hidden/revealed. Re-entering a tab must not refetch everything.
-    if (Date.now() - lastAutomaticLoadAt.current < RETAINED_VIEW_REFRESH_MS) return;
-    const timer = window.setTimeout(() => {
+    const loadIfStale = () => {
+      if (Date.now() - lastAutomaticLoadAt.current < RETAINED_VIEW_REFRESH_MS) return;
       lastAutomaticLoadAt.current = Date.now();
       void load(false);
-    }, 0);
-    return () => window.clearTimeout(timer);
+    };
+    const timer = window.setTimeout(loadIfStale, 0);
+    // An installed app returns from the background without reconnecting effects.
+    const onVisibility = () => { if (document.visibilityState !== "hidden") loadIfStale(); };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
   }, [load]);
 
   useEffect(() => {

@@ -16,6 +16,7 @@ import {
 } from "@/lib/integrations/calendar-feed/ics-import";
 import type { EventInput } from "@/lib/items/item-operations";
 import { getWorkspaceId } from "@/lib/storage/workspace";
+import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 import { calendarFeedSettingsStyles as styles } from "@/components/lifeos-style-classes";
 
 type ImportAction = "create" | "update" | "skip";
@@ -44,11 +45,11 @@ function exactCalendarMatch(event: Event, input: EventInput): boolean {
   return sameTiming(event, input) && stable(event.recurrence) === stable(input.recurrence);
 }
 
-function sameImportedEvent(event: Event, item: OutlookIcsImportItem): boolean {
-  const notes = event.notes ?? "";
-  if (!notes.includes(`Outlook ICS UID: ${item.uid}`)) return false;
-  if (item.recurrenceKey) return notes.includes(`Outlook recurrence: ${item.recurrenceKey}`);
-  return !notes.includes("Outlook recurrence:");
+/** The import identity saved in an event's notes. Whole lines, because one UID can start with another. */
+function importedIdentity(event: Event): { uid?: string; recurrenceKey?: string } {
+  const lines = (event.notes ?? "").split("\n").map((line) => line.trim());
+  const value = (label: string) => lines.filter((line) => line.startsWith(label)).at(-1)?.slice(label.length);
+  return { uid: value("Outlook ICS UID: "), recurrenceKey: value("Outlook recurrence: ") };
 }
 
 function equivalentImportedInput(event: Event, input: EventInput): boolean {
@@ -59,8 +60,23 @@ function equivalentImportedInput(event: Event, input: EventInput): boolean {
 }
 
 function importPlan(events: Event[], parsed: OutlookIcsImportResult): PlannedImport[] {
+  const identities = new Map(events.map((event) => [event.id, importedIdentity(event)]));
+  const replaced = new Set<string>();
+  const importedAs = (uid: string, recurrenceKey?: string) => events.find((event) => {
+    const identity = identities.get(event.id);
+    return identity?.uid === uid && identity.recurrenceKey === recurrenceKey && !replaced.has(event.id);
+  });
   return parsed.items.map((item) => {
-    const imported = events.find((event) => sameImportedEvent(event, item));
+    let imported = importedAs(item.uid, item.recurrenceKey);
+    if (!imported && item.recurrenceKey) {
+      // A series saved as one repeating event now arrives as separate days. Turn
+      // the repeating event into the first of them so its days are not doubled.
+      const series = importedAs(item.uid);
+      if (series?.recurrence) {
+        imported = series;
+        replaced.add(series.id);
+      }
+    }
     if (imported) {
       return {
         item,
@@ -92,6 +108,11 @@ function extracted(input: EventInput) {
   ];
 }
 
+/** Null ends a repeat. An omitted field would keep the saved one. */
+function withClearedRecurrence(input: EventInput): EventInput {
+  return { ...input, recurrence: input.recurrence ?? null } as EventInput;
+}
+
 function commandFor(plan: PlannedImport): LifeOSCommand {
   const now = new Date().toISOString();
   const updating = plan.action === "update" && plan.existingId;
@@ -106,7 +127,7 @@ function commandFor(plan: PlannedImport): LifeOSCommand {
       implementation: "outlook-ics",
     },
     intent: updating
-      ? { kind: "update_event", eventId: plan.existingId!, patch: plan.item.input }
+      ? { kind: "update_event", eventId: plan.existingId!, patch: withClearedRecurrence(plan.item.input) }
       : { kind: "create_event", event: plan.item.input },
     interpretation: {
       summary: updating
@@ -151,14 +172,28 @@ export function OutlookIcsImport() {
   }
 
   async function runImport() {
-    const pending = plan.filter((item) => item.action !== "skip");
-    if (!pending.length || busy) {
-      if (!busy) setMessage("Everything in this file is already in LifeOS.");
-      return;
-    }
+    if (!parsed || busy) return;
     setBusy(true);
     setMessage(null);
     const workspaceId = getWorkspaceId();
+    let pending: PlannedImport[];
+    let skipped: number;
+    try {
+      // Compare with the saved calendar, not the copy on screen. After a lost
+      // connection that copy lacks events that were already imported.
+      const repository = new WorkerLifeOSRepository();
+      const latest = await repository.getSnapshot();
+      if (repository.lastReadSource !== "worker") throw new Error("LifeOS is offline.");
+      const current = importPlan(latest.events, parsed);
+      pending = current.filter((item) => item.action !== "skip");
+      skipped = current.length - pending.length;
+    } catch {
+      setMessage("LifeOS can’t reach your calendar. Connect to the internet and import again.");
+      setBusy(false);
+      return;
+    }
+    const updates = pending.filter((item) => item.action === "update").length;
+    const created = pending.length - updates;
     let completed = 0;
     try {
       for (const item of pending) {
@@ -169,7 +204,7 @@ export function OutlookIcsImport() {
       }
       await refresh();
       setProgress(null);
-      setMessage(`Imported ${counts.create} new event${counts.create === 1 ? "" : "s"}${counts.update ? ` and updated ${counts.update}` : ""}. ${counts.skip ? `${counts.skip} already matched LifeOS and were skipped.` : ""}`.trim());
+      setMessage(`Imported ${created} new event${created === 1 ? "" : "s"}${updates ? ` and updated ${updates}` : ""}. ${skipped ? `${skipped} already matched LifeOS and were skipped.` : ""}`.trim());
     } catch (error) {
       await refresh();
       setProgress(null);

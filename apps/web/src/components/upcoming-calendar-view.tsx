@@ -28,6 +28,7 @@ import {
 } from "@/lib/planning/upcoming-calendar-presentation";
 import { useUpcomingCalendarData } from "@/lib/planning/use-upcoming-calendar-data";
 import { UpcomingAgenda } from "./upcoming-agenda";
+import { UpcomingEventMenu } from "@/components/upcoming-event-menu";
 import { UpcomingForYou } from "./upcoming-for-you";
 import { UpcomingWeekGrid } from "./upcoming-week-grid";
 import { UpcomingDaySheet, UpcomingDetailSheet, UpcomingOverflowSheet } from "./upcoming-calendar-sheets";
@@ -112,11 +113,19 @@ export function UpcomingCalendarView({
     saveDisplayMode(mode);
   }
 
-  // For You hides events that already ended; refresh that cut-off every few minutes.
+  // For You hides events that already ended; refresh that cut-off every few minutes,
+  // and right away after another tab or the background, where this timer doesn't run.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 5 * 60_000);
-    return () => window.clearInterval(timer);
+    const refresh = () => setNow((current) => Math.abs(Date.now() - current) < 60_000 ? current : Date.now());
+    const reveal = window.setTimeout(refresh, 0);
+    const timer = window.setInterval(refresh, 5 * 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(reveal);
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
   }, []);
 
   const {
@@ -150,6 +159,8 @@ export function UpcomingCalendarView({
   const showEmptyWeek = !loading && filtered.length === 0 && ongoing.length === 0
     && (!loadError || Boolean(response) || aiEvents.length > 0)
     && (!freeOnly || weekAvailabilityResolved || weekAvailabilityError);
+  // Nothing has loaded yet, so there is no count to show and no list to call empty.
+  const feedMissing = !response && aiEvents.length === 0;
   const daySheetEvents = daySheetIndex === null ? [] : agendaByDay[daySheetIndex] ?? [];
   const daySheetDate = daySheetIndex === null ? null : days[daySheetIndex];
 
@@ -181,13 +192,14 @@ export function UpcomingCalendarView({
   }
 
   return (
+    <UpcomingEventMenu onSelect={setSelected}>
     <div className={`view ${styles.shell}`} data-upcoming-view="true">
       <header className={styles.topbar}>
         <div className={styles.identity}>
           <div className={styles.headingRow}>
             <div>
               <h1 className="lifeos-page-title">Calendar</h1>
-              <p><span>{weekRangeLabel(days)}</span> · <span>{filtered.length} {filtered.length === 1 ? "event" : "events"}</span></p>
+              <p><span>{weekRangeLabel(days)}</span>{!feedMissing && <> · <span>{filtered.length} {filtered.length === 1 ? "event" : "events"}</span></>}</p>
             </div>
             <div className={`lifeos-stepper ${styles.weekNav}`} role="group" aria-label="Change calendar week">
               <button type="button" aria-label="Previous week" onClick={() => onChangeAnchor(addDays(anchorDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></button>
@@ -280,7 +292,7 @@ export function UpcomingCalendarView({
 
       {loading && !response ? (
         <div className={styles.loadingState}>Loading Upcoming…</div>
-      ) : displayMode === "for-you" ? (
+      ) : feedMissing ? null : displayMode === "for-you" ? (
         showEmptyWeek ? null : <UpcomingForYou
           nextTimedId={filtered.find(event => !event.allDay && Date.parse(event.start) > now)?.externalId}
           recommendations={recommendations}
@@ -371,5 +383,6 @@ export function UpcomingCalendarView({
         />
       )}
     </div>
+    </UpcomingEventMenu>
   );
 }

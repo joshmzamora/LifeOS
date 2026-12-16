@@ -6,9 +6,11 @@ import type {
 import type { Event, LifeOSSnapshot, Routine, Task, WorkSession } from "@lifeos/core";
 import { taskEffortSummary } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
+import { createManualCommand } from "../lib/commands/life-change-client";
 import {
   applyLifeChangeProposal,
   createLifeChangeProposal,
+  handleCreateLifeChangeProposalRequest,
   stableStringify,
   undoChangeSet,
   type LifeChangeProposalStore,
@@ -682,11 +684,181 @@ describe("schedule one existing task", () => {
     const retry = await createLifeChangeProposal({ command: command("reserve-again", { kind: "schedule_task", taskId: "target", window: WINDOW, rules: RULES }) }, store);
     expect(retry.proposal.preview?.schedule.blocks).toHaveLength(0);
   });
+  it("reserves time for a task kept on another list, without copying that task here", async () => {
+    const stale = task("shared", { estimatedMinutes: 30 });
+    for (const tasks of [[], [stale]]) {
+      const store = new MemoryProposalStore({ ...emptySnapshot(), tasks });
+      const { proposal } = await createLifeChangeProposal({
+        command: command("shared-list", {
+          kind: "schedule_task", taskId: "shared", window: WINDOW, rules: RULES,
+          task: { title: "Shared essay ".repeat(30), estimatedMinutes: 90, priority: "high" },
+        }),
+      }, store);
+      const blocks = proposal.preview!.schedule.blocks;
+      expect(blocks.reduce((sum, block) => sum + (Date.parse(block.end) - Date.parse(block.start)) / 60_000, 0)).toBe(90);
+      await applyLifeChangeProposal(proposal.id, store);
+      expect(store.getSnapshot().tasks).toEqual(tasks);
+      expect(store.getSnapshot().workSessions.every((item) => item.taskId === "shared")).toBe(true);
+    }
+  });
   it("asks for an estimate and rejects completed tasks", async () => {
     const snapshot = emptySnapshot(); snapshot.tasks = [task("no-estimate", { estimatedMinutes: undefined }), task("done", { completed: true })];
     const store = new MemoryProposalStore(snapshot);
     const missing = await createLifeChangeProposal({ command: command("needs-duration", { kind: "schedule_task", taskId: "no-estimate", window: WINDOW, rules: RULES }) }, store);
     expect(missing.proposal.status).toBe("needs_clarification");
     await expect(createLifeChangeProposal({ command: command("already-done", { kind: "schedule_task", taskId: "done", window: WINDOW, rules: RULES }) }, store)).rejects.toThrow("Reopen this task");
+  });
+});
+
+describe("routine form fields", () => {
+  const routineInput = {
+    title: "Gym",
+    active: true,
+    daysOfWeek: [1, 3, 5],
+    preferredWindow: { start: "17:00", end: "19:00" },
+    estimatedMinutes: 60,
+    schedulingType: "flexible" as const,
+    adaptive: { timesPerWeek: 2, preferredDays: [1], avoidDays: [5], recoveryHours: 48 },
+  };
+
+  it("saves Smart weekly placement when a routine is created and edited", async () => {
+    const store = new MemoryProposalStore();
+    const created = await createLifeChangeProposal({ command: command("routine-new", { kind: "create_routine", routine: routineInput }) }, store);
+    await applyLifeChangeProposal(created.proposal.id, store);
+    const saved = store.getSnapshot().routines[0];
+    expect(saved.adaptive).toEqual(routineInput.adaptive);
+
+    const edited = await createLifeChangeProposal({
+      command: command("routine-edit", { kind: "update_routine", routineId: saved.id, patch: { ...routineInput, title: "Gym session" } }),
+    }, store);
+    await applyLifeChangeProposal(edited.proposal.id, store);
+    expect(store.getSnapshot().routines[0]).toMatchObject({ title: "Gym session", adaptive: routineInput.adaptive });
+  });
+
+  async function saveForm(store: MemoryProposalStore, intent: AtomicLifeOSIntent): Promise<void> {
+    const response = await handleCreateLifeChangeProposalRequest(new Request("https://lifeos.internal/commands/proposals", {
+      method: "POST",
+      body: JSON.stringify({ command: createManualCommand(intent, "Save the form.") }),
+    }), store);
+    expect(response.status).toBe(201);
+    await applyLifeChangeProposal((await response.json() as { id: string }).id, store);
+  }
+
+  it("clears routine notes and Smart weekly placement that the form left empty", async () => {
+    const store = new MemoryProposalStore({
+      ...emptySnapshot(),
+      routines: [{ ...routineInput, id: "gym", notes: "Bring a towel", createdAt: RECEIVED_AT, updatedAt: RECEIVED_AT }],
+    });
+    await saveForm(store, {
+      kind: "update_routine",
+      routineId: "gym",
+      patch: { ...routineInput, adaptive: undefined, notes: undefined },
+    });
+    const saved = store.getSnapshot().routines[0];
+    expect(saved.title).toBe("Gym");
+    expect(saved.notes).toBeUndefined();
+    expect(saved.adaptive).toBeUndefined();
+  });
+
+  it("clears an emptied task date and estimate and a removed event repeat, and keeps fields the patch omits", async () => {
+    const store = new MemoryProposalStore({
+      ...emptySnapshot(),
+      tasks: [task("report", { due: WINDOW.end, notes: "Keep me" })],
+      events: [{ ...fixedEvent(), recurrence: { frequency: "weekly", interval: 1 } }],
+    });
+    await saveForm(store, { kind: "update_task", taskId: "report", patch: { title: "Report", due: undefined, estimatedMinutes: undefined } });
+    await saveForm(store, { kind: "update_event", eventId: "fixed-event", patch: { title: "Doctor", recurrence: undefined } });
+    const { tasks: [savedTask], events: [savedEvent] } = store.getSnapshot();
+    expect(savedTask).toMatchObject({ title: "Report", notes: "Keep me" });
+    expect(savedTask.due).toBeUndefined();
+    expect(savedTask.estimatedMinutes).toBeUndefined();
+    expect(savedEvent).toMatchObject({ title: "Doctor", start: fixedEvent().start });
+    expect(savedEvent.recurrence).toBeUndefined();
+  });
+});
+
+describe("queued command retries", () => {
+  const post = (body: unknown) => new Request("https://lifeos.internal/commands/proposals", { method: "POST", body: JSON.stringify(body) });
+  const gym: Routine = {
+    id: "gym", title: "Gym", active: true, daysOfWeek: [1], estimatedMinutes: 60,
+    preferredWindow: { start: "17:00", end: "19:00" }, schedulingType: "flexible",
+    createdAt: RECEIVED_AT, updatedAt: RECEIVED_AT,
+  };
+  const pause = command("pause-gym", { kind: "set_routine_active", routineId: "gym", active: false });
+
+  it("accepts the same command again after the first response was lost", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), routines: [gym] });
+    const first = await (await handleCreateLifeChangeProposalRequest(post({ command: pause }), store)).json() as { id: string };
+    await applyLifeChangeProposal(first.id, store);
+
+    const retry = await handleCreateLifeChangeProposalRequest(post({ command: pause }), store);
+    expect(retry.status).toBe(201);
+    await expect(applyLifeChangeProposal(first.id, store)).resolves.toMatchObject({ status: "already_applied" });
+    expect(store.commitCalls).toBe(1);
+  });
+
+  it("applies a retried command against the workspace as it is now", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), routines: [gym] });
+    const unsent = await createLifeChangeProposal({ command: pause }, store);
+    const other = await createLifeChangeProposal({ command: command("other", { kind: "create_task", task: { title: "Other" } }) }, store);
+    await applyLifeChangeProposal(other.proposal.id, store);
+
+    const retry = await createLifeChangeProposal({ command: clone(pause) }, store);
+    expect(retry.proposal.id).toBe(unsent.proposal.id);
+    await expect(applyLifeChangeProposal(retry.proposal.id, store)).resolves.toMatchObject({ status: "applied" });
+    expect(store.getSnapshot().routines[0].active).toBe(false);
+  });
+});
+
+it("does not let a Canvas deadline marker cancel or block reserved work", async () => {
+  const marker = { title: "Due: Physics — Project", start: "2026-08-10T13:30:00.000Z", end: "2026-08-10T13:31:00.000Z", category: "free", schedulingType: "optional" as const };
+  const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("work"), task("essay")], workSessions: [session("reserved", "work")] });
+  const added = await createLifeChangeProposal({ command: command("marker", { kind: "create_event", event: marker }) }, store);
+  await applyLifeChangeProposal(added.proposal.id, store);
+  expect(store.getSnapshot().workSessions[0].status).toBe("planned");
+
+  store.snapshot.workSessions = [];
+  const { proposal } = await createLifeChangeProposal({ command: command("around-marker", { kind: "schedule_task", taskId: "essay", window: WINDOW, rules: RULES }) }, store);
+  expect(proposal.preview?.schedule.blocks).toMatchObject([{ start: WINDOW.start }]);
+});
+
+describe("finding time from now on", () => {
+  const CHICAGO = { dayStartsAt: "07:00", dayEndsAt: "22:00", timeZone: "America/Chicago" };
+  // Local midnight to midnight, as the app sends it; the request is made at 3:02:11 PM.
+  const TODAY = { start: "2026-08-10T05:00:00.000Z", end: "2026-08-11T05:00:00.000Z" };
+  const NOW = "2026-08-10T20:02:11.000Z";
+
+  it.each([
+    ["an existing task", { kind: "schedule_task", taskId: "essay", window: TODAY, rules: CHICAGO }],
+    ["a new task", { kind: "create_task", task: { title: "Essay", estimatedMinutes: 60 }, schedule: { window: TODAY, rules: CHICAGO } }],
+  ] as [string, AtomicLifeOSIntent][])("never reserves time that has already passed today for %s", async (_label, intent) => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("essay")] });
+    const { proposal } = await createLifeChangeProposal({ command: { ...command("today", intent), receivedAt: NOW } }, store);
+    expect(proposal.preview?.schedule.blocks.map((block) => block.start)).toEqual(["2026-08-10T20:05:00.000Z"]);
+  });
+
+  it("reserves new time for a task whose planned session was missed", async () => {
+    const missed = session("missed", "essay", { plannedStart: "2026-08-09T15:00:00.000Z", plannedEnd: "2026-08-09T16:00:00.000Z" });
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("essay")], workSessions: [missed] });
+    const { proposal } = await createLifeChangeProposal({
+      command: { ...command("missed", { kind: "schedule_task", taskId: "essay", window: TODAY, rules: CHICAGO }), receivedAt: NOW },
+    }, store);
+    expect(proposal.preview?.schedule.blocks).toHaveLength(1);
+    await applyLifeChangeProposal(proposal.id, store);
+    expect(store.getSnapshot().workSessions).toMatchObject([{ id: "missed", status: "planned", plannedStart: "2026-08-10T20:05:00.000Z" }]);
+  });
+
+  it("still lets a task be added when the chosen day is already over", async () => {
+    const store = new MemoryProposalStore();
+    const { proposal } = await createLifeChangeProposal({
+      command: {
+        ...command("late", { kind: "create_task", task: { title: "Essay", estimatedMinutes: 60 }, schedule: { window: TODAY, rules: CHICAGO } }),
+        receivedAt: "2026-08-12T20:00:00.000Z",
+      },
+    }, store);
+    expect(proposal.status).toBe("ready_for_review");
+    expect(proposal.preview?.schedule).toMatchObject({ blocks: [], unscheduled: [{ reason: "no_planning_window" }] });
+    await applyLifeChangeProposal(proposal.id, store);
+    expect(store.getSnapshot()).toMatchObject({ tasks: [{ title: "Essay" }], workSessions: [] });
   });
 });

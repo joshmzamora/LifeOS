@@ -7,6 +7,7 @@ import {
 const DINE_ON_CAMPUS_API = "https://api.dineoncampus.com/v1";
 const DINE_ON_CAMPUS_SITE_URL = "https://dineoncampus.com/utdallasdining/whats-on-the-menu";
 const MAX_PERIODS = 8;
+const RETRY_SOON = "public, max-age=20, s-maxage=30, stale-while-revalidate=90";
 
 function validLocationId(value: string): boolean {
   return /^[a-zA-Z0-9_-]{2,80}$/.test(value);
@@ -43,6 +44,20 @@ async function fetchJson(url: URL): Promise<{ ok: boolean; status: number; body?
   }
 }
 
+function unavailableMenu(upstreamStatus: number): Response {
+  return Response.json(
+    {
+      periods: [],
+      unavailable: true,
+      message: "This Dine On Campus menu is temporarily unavailable.",
+      upstreamStatus: upstreamStatus || undefined,
+      source: "Dine On Campus",
+      sourceUrl: DINE_ON_CAMPUS_SITE_URL,
+    },
+    { headers: { "cache-control": RETRY_SOON } },
+  );
+}
+
 export async function GET(request: Request): Promise<Response> {
   const requestUrl = new URL(request.url);
   const locationId = requestUrl.searchParams.get("locationId")?.trim() ?? "";
@@ -60,19 +75,7 @@ export async function GET(request: Request): Promise<Response> {
   periodsUrl.searchParams.set("date", requestedDate);
   const periodsResponse = await fetchJson(periodsUrl);
 
-  if (!periodsResponse.ok || !periodsResponse.body) {
-    return Response.json(
-      {
-        periods: [],
-        unavailable: true,
-        message: "This Dine On Campus menu is temporarily unavailable.",
-        upstreamStatus: periodsResponse.status || undefined,
-        source: "Dine On Campus",
-        sourceUrl: DINE_ON_CAMPUS_SITE_URL,
-      },
-      { headers: { "cache-control": "public, max-age=20, s-maxage=30, stale-while-revalidate=90" } },
-    );
-  }
+  if (!periodsResponse.ok || !periodsResponse.body) return unavailableMenu(periodsResponse.status);
 
   const directPeriods = normalizeDineOnCampusMenu(periodsResponse.body);
   const periodDescriptors = (() => {
@@ -87,27 +90,34 @@ export async function GET(request: Request): Promise<Response> {
   })();
 
   let detailPeriods: UtdDiningMenuPeriod[] = [];
+  let failedStatus: number | null = null;
   if (periodDescriptors.length > 0) {
     const details = await Promise.all(periodDescriptors.map(async (periodId) => {
       const detailUrl = new URL(`${DINE_ON_CAMPUS_API}/location/${encodeURIComponent(locationId)}/periods/${encodeURIComponent(periodId)}`);
       detailUrl.searchParams.set("platform", "0");
       detailUrl.searchParams.set("date", requestedDate);
       const detail = await fetchJson(detailUrl);
-      return detail.ok && detail.body ? normalizeDineOnCampusMenu(detail.body) : [];
+      if (detail.ok && detail.body) return normalizeDineOnCampusMenu(detail.body);
+      // The periods response already includes the dishes for one meal.
+      if (!directPeriods.some((period) => period.id === periodId)) failedStatus = detail.status;
+      return [];
     }));
     detailPeriods = mergeDiningMenuPeriods(...details);
   }
 
   const periods = mergeDiningMenuPeriods(directPeriods, detailPeriods);
+  // A failed request is an outage, not a meal or a day without a posted menu.
+  if (periods.length === 0 && failedStatus !== null) return unavailableMenu(failedStatus);
   return Response.json(
     {
       periods,
       unavailable: false,
+      ...(failedStatus !== null ? { incomplete: true } : {}),
       date: requestedDate,
       fetchedAt: new Date().toISOString(),
       source: "Dine On Campus",
       sourceUrl: DINE_ON_CAMPUS_SITE_URL,
     },
-    { headers: { "cache-control": "public, max-age=120, s-maxage=300, stale-while-revalidate=900" } },
+    { headers: { "cache-control": failedStatus !== null ? RETRY_SOON : "public, max-age=120, s-maxage=300, stale-while-revalidate=900" } },
   );
 }

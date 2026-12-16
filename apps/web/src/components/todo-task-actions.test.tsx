@@ -43,8 +43,9 @@ describe("shared task detail sheet", () => {
     await act(async () => root.render(createElement(TodoTaskActions, { task: legacyTask, tasks: [legacyTask], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close, key: "legacy" })));
     const list = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task list")!;
     expect(list.value).toBe("legacy-calendar");
+    await fill("Task notes", "Ask about the ride");
     await click("Save details");
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ notes: "LifeOS list: legacy-calendar\nAsk about the visit" }));
+    expect(save).toHaveBeenCalledWith({ notes: "LifeOS list: legacy-calendar\nAsk about the ride" });
   });
   it("moves lists and clears optional details while preserving ordering and legacy identity metadata", async () => {
     expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Task notes"]')?.value).toBe("Ask about the visit");
@@ -100,7 +101,36 @@ describe("shared task detail sheet", () => {
     const updatedTask = { ...task, title: "Call Dad", priority: "high" as const, updatedAt: "2026-10-02T12:00:00Z" };
     await act(async () => root.render(createElement(TodoTaskActions, { task: updatedTask, tasks: [updatedTask], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
     await click("Save details");
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ title: "Call Dad", priority: "high", notes: expect.stringContaining("Bring groceries") }));
+    expect(save).toHaveBeenCalledWith({ notes: expect.stringContaining("Bring groceries") });
+  });
+  it("sends only edited fields, so an offline save cannot revert another device's changes", async () => {
+    // This device has not yet received the other device's new title, due date or notes.
+    await act(async () => {
+      const priority = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task priority")!;
+      priority.value = "high"; priority.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await click("Save details");
+    expect(save).toHaveBeenCalledExactlyOnceWith({ priority: "high" });
+  });
+  it("accepts another edit after saving notes that end with a blank line", async () => {
+    const show = (next: Task) => act(async () => root.render(createElement(TodoTaskActions, { task: next, tasks: [next], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
+    await fill("Task notes", "Bring snacks\n"); await click("Save details");
+    await show({ ...task, notes: "LifeOS list: personal\nBring snacks" });
+    await fill("Task notes", "Bring snacks and water"); await click("Save details");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(save).toHaveBeenCalledTimes(2);
+  });
+  it("saves the same field again without reporting its own first save as another device's change", async () => {
+    const show = (next: Task) => act(async () => root.render(createElement(TodoTaskActions, { task: next, tasks: [next], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
+    await fill("Task title", "Call Mom"); await click("Save details");
+    await show({ ...task, title: "Call Mom" });
+    await fill("Task title", "Call Grandma"); await click("Save details");
+    expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call Grandma" }));
+    await show({ ...task, title: "Call Grandma" });
+    // Returning to the title the sheet opened with is still an edit.
+    await fill("Task title", "Call home"); await click("Save details");
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call home" }));
   });
   it("blocks a conflicting remote field update instead of overwriting it", async () => {
     await fill("Task title", "Call Mom");

@@ -160,7 +160,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
         // A pre-restore cache can have a revision higher than the shared server.
         // Keep its offline tasks visible but always accept the first shared snapshot.
         const matching = storage.getItem(cacheScopeKey) === scope.workspaceId;
-        base.current = matching || scope.profileId !== "josh" ? cached : { ...cached, revision: -1 };
+        base.current = matching || scope.workspaceId === scope.sourceWorkspaceId ? cached : { ...cached, revision: -1 };
       }
       redraw();
     } catch { /* The server can still load a fresh list. */ }

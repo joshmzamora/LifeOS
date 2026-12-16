@@ -1,7 +1,7 @@
 import type { Event as LifeOSEvent } from "@lifeos/core";
 import type { UtdEventCandidate, UpcomingEventPriority } from "@/lib/integrations/utd/localist";
 import { dedupeUpcomingEvents } from "@/lib/integrations/utd/upcoming-radar";
-import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
+import { DEFAULT_TIME_ZONE, zonedParts, type CalendarAvailability } from "@/lib/planning/calendar-availability";
 
 export type UpcomingFilterId =
   | "all"
@@ -127,6 +127,11 @@ export function upcomingEventTime(event: UtdEventCandidate): string {
   if (event.allDay) return "All day";
   const start = new Date(event.start);
   const end = new Date(event.end);
+  // A weekend hackathon would otherwise read "6:00 PM–6:00 PM". A late night needs no day names.
+  if (end.getTime() - start.getTime() > 12 * 60 * 60 * 1000 && start.toDateString() !== end.toDateString()) {
+    const dayTime = { weekday: "short", hour: "numeric", minute: "2-digit" } as const;
+    return `${start.toLocaleString(undefined, dayTime)} – ${end.toLocaleString(undefined, dayTime)}`;
+  }
   return `${start.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}`;
 }
 
@@ -209,6 +214,24 @@ export function upcomingCategoryLabel(event: UtdEventCandidate): string {
   return ordered.find(([source]) => event.sourceIds.includes(source))?.[1] ?? "Campus";
 }
 
+/**
+ * An all-day event means a calendar date, not an instant. Feeds send Dallas midnight and AI picks
+ * with a bare date are stored as midnight UTC; move both to this device's midnight so the event
+ * sits on its published date in any timezone.
+ */
+function withLocalAllDayDates(event: UtdEventCandidate): UtdEventCandidate {
+  if (!event.allDay) return event;
+  const local = (value: string): string => {
+    const date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return value;
+    // Dallas midnight is 5 or 6 AM UTC, so midnight UTC is always a bare date.
+    const bareDate = date.getTime() % (24 * 60 * 60 * 1000) === 0;
+    const { year, month, day, hour, minute } = zonedParts(date, bareDate ? "UTC" : DEFAULT_TIME_ZONE);
+    return new Date(year, month - 1, day, hour, minute).toISOString();
+  };
+  return { ...event, start: local(event.start), end: local(event.end) };
+}
+
 export function mergeDiscoveryEvents(
   officialEvents: UtdEventCandidate[],
   aiEvents: UtdEventCandidate[],
@@ -224,13 +247,18 @@ export function mergeDiscoveryEvents(
     merged.set(event.externalId, {
       ...existing,
       ...event,
-      location: event.location || existing.location,
+      // The saved pick keeps the details it was saved with; the feed knows about later changes.
+      title: existing.title,
+      start: existing.start,
+      end: existing.end,
+      allDay: existing.allDay,
+      location: existing.location || event.location,
       description: event.description || existing.description,
       organizer: event.organizer || existing.organizer,
       sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])],
     });
   }
-  return dedupeUpcomingEvents([...merged.values()]);
+  return dedupeUpcomingEvents([...merged.values()].map(withLocalAllDayDates));
 }
 
 function priorityWeight(event: UtdEventCandidate): number {

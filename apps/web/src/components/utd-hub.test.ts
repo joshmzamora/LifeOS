@@ -71,7 +71,6 @@ describe("UTD hub", () => {
     expect(picker).toContain("Push, Pull, Legs/Abs");
     expect(shell).toContain("recommendNextGymRoutine");
     expect(shell).toContain("requestGymOpen(routineId)");
-    expect(gym).toContain("detail?.routineId");
     expect(gym).toContain("createWorkoutFromRoutine");
     expect(shell).toContain("Facility details");
     expect(shell).toContain("https://urec.utdallas.edu/urec-facilities/");

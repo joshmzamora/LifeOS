@@ -4,11 +4,12 @@
  * Only owner of route/history/scroll restoration; do not duplicate navigation state in UI.
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
-import { profileSessionStorage } from "@/lib/storage/profile-storage";
+import { loadPreferences } from "@/lib/preferences/preferences";
+import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 import { deviceLinkFromHash } from "@/lib/storage/device-link-code";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppView, type UtdSection } from "@/components/navigation";
+import { DESTINATIONS, LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppView, type UtdSection } from "@/components/navigation";
 
 const KEY = "lifeos.active-view.v1";
 export function resolveUtdTab(value: unknown): "gym" | "hours" | "dining" {
@@ -23,6 +24,10 @@ export function resolveView(value: unknown): AppView {
   if (value === "settings") return "settings";
   // today, week (My Calendar) and more were retired; they open Calendar.
   return "upcoming";
+}
+/** Where a fresh launch opens. A reload or a link still returns to its own screen. */
+function startScreen() {
+  try { return DESTINATIONS[loadPreferences(profileLocalStorage()).startTab]; } catch { return DESTINATIONS.calendar; }
 }
 function stored(key: string): string | null {
   try { return profileSessionStorage().getItem(key); } catch { return null; }
@@ -64,7 +69,12 @@ export function useAppNavigation() {
       // Restore legacy calendar links and saved sessions to Upcoming.
       const savedView = stored(KEY);
       // Explicit To Do links still work while the list is hidden from the shell.
-      const requested = url.searchParams.get("view") ?? (resolveView(savedView) === "todo" ? "upcoming" : savedView);
+      const launch = url.searchParams.get("view") === null && savedView === null ? startScreen() : null;
+      if (launch?.section) {
+        url.hash = launch.section;
+        history.replaceState({ ...history.state }, "", url);
+      }
+      const requested = launch?.view ?? url.searchParams.get("view") ?? savedView;
       const view = requested === "utd" && url.hash === "#upcoming" ? "upcoming" : resolveView(requested);
       current.current = view;
       save(KEY, view);
@@ -82,7 +92,12 @@ export function useAppNavigation() {
     history.scrollRestoration = "manual";
     const onNavigate = (event: Event) => navigate((event as CustomEvent<AppView>).detail);
     const onPageHide = () => saveScroll(current.current);
-    const onPop = () => { saveScroll(current.current); restore(); };
+    const onPop = () => {
+      saveScroll(current.current);
+      restore();
+      // Browsers skip hashchange when the query changes too, so announce the UTD section here.
+      if (current.current === "utd") window.dispatchEvent(new Event("lifeos:utd-route"));
+    };
     window.addEventListener("popstate", onPop);
     window.addEventListener(LIFEOS_CORE_NAVIGATE_EVENT, onNavigate);
     window.addEventListener("pagehide", onPageHide);

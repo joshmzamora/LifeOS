@@ -1,0 +1,113 @@
+// @vitest-environment jsdom
+import { act, createElement, useEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseSuiteOperation, projectSuite, type SuiteSnapshot } from "@/lib/storage/shared-suite";
+import { generateInstances } from "@/lib/suite/suite-model";
+import { useSharedSuite, type SharedSuite } from "./use-shared-suite";
+
+vi.mock("@/lib/storage/shared-suite-live", () => ({
+  connectSharedSuite: (_: unknown, onConnection: (live: boolean) => void) => { onConnection(true); return () => undefined; },
+}));
+
+let root: Root;
+let host: HTMLDivElement;
+let suite: SharedSuite;
+let server: SuiteSnapshot;
+let online: boolean;
+let channels: Array<{ onmessage: (() => void) | null }>;
+
+function apply(value: unknown) {
+  const op = parseSuiteOperation(value)!;
+  server = { ...server, ...projectSuite(server, op, new Date().toISOString()), revision: server.revision + 1 };
+}
+async function settle(ms = 50) {
+  await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+}
+function Probe() {
+  const value = useSharedSuite();
+  useEffect(() => { suite = value; });
+  return null;
+}
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: new Date("2026-12-10T18:00:00Z"), toFake: ["Date", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "requestAnimationFrame", "cancelAnimationFrame"] });
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  localStorage.clear();
+  localStorage.setItem("lifeos.personal-profile.v1", "josh");
+  server = { revision: 1, epochMonday: "2026-12-07", instances: generateInstances(["2026-12-07"], ["2026-12"]), xpEvents: [] };
+  online = true;
+  vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => {
+    if (!online) throw new TypeError("offline");
+    if (init.method === "POST") apply(JSON.parse(init.body as string));
+    return Response.json(server);
+  }));
+  channels = [];
+  vi.stubGlobal("BroadcastChannel", class {
+    onmessage: (() => void) | null = null;
+    constructor() { channels.push(this); }
+    postMessage() {
+      for (const other of channels) if (other !== this) setTimeout(() => other.onmessage?.(), 10);
+    }
+    close() { channels = channels.filter((channel) => channel !== this); }
+  });
+  host = document.createElement("div");
+  root = createRoot(host);
+  await act(async () => root.render(createElement(Probe)));
+  await settle();
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
+
+describe("shared suite sync", () => {
+  it("keeps a roommate's completion when an offline tap and its undo replay late", async () => {
+    const trash = server.instances.find((item) => item.templateId === "trash-mon")!;
+    online = false;
+    await act(async () => suite.completeInstance(trash.id, "josh"));
+    await settle(5000);
+    await act(async () => suite.uncompleteInstance(trash.id, "josh"));
+    apply({ id: "joel-tap", kind: "complete-instance", instanceId: trash.id, actor: "joel", at: Date.now() });
+
+    online = true;
+    await settle(5000);
+    expect(suite.status).toBe("All changes saved");
+    expect(server.instances.find((item) => item.id === trash.id)!.completedBy).toBe("joel");
+    expect(server.xpEvents.map((event) => [event.actor, event.xp])).toEqual([["joel", 10]]);
+  });
+
+  it("does not let two open tabs refresh each other forever", async () => {
+    const second = createRoot(document.createElement("div"));
+    await act(async () => second.render(createElement(Probe)));
+    await settle(1000);
+    const before = vi.mocked(fetch).mock.calls.length;
+    await settle(20_000);
+    expect(vi.mocked(fetch).mock.calls.length - before).toBe(0);
+
+    // A change in one tab still reaches the other.
+    const trash = server.instances.find((item) => item.templateId === "trash-mon")!;
+    await act(async () => suite.completeInstance(trash.id, "josh"));
+    await settle(1000);
+    expect(vi.mocked(fetch).mock.calls.length - before).toBe(3); // save, confirm, other tab
+    await act(async () => second.unmount());
+  });
+
+  it("still delivers a change when this device cannot store it", async () => {
+    const trash = server.instances.find((item) => item.templateId === "trash-mon")!;
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    online = false;
+    await act(async () => suite.completeInstance(trash.id, "josh"));
+    expect(suite.snapshot.instances.find((item) => item.id === trash.id)!.completedBy).toBe("josh");
+    online = true;
+    await settle(5000);
+    full.mockRestore();
+    expect(server.instances.find((item) => item.id === trash.id)!.completedBy).toBe("josh");
+    expect(server.xpEvents).toHaveLength(1);
+    expect(suite.status).toBe("All changes saved");
+  });
+});

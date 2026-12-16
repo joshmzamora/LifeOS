@@ -15,6 +15,9 @@ import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "./workspace-identity";
 import {
   SUITE_EPOCH_MONDAY,
   isSuitePersonId,
+  mondayKeyOf,
+  monthKeyOf,
+  weekIndexForMonday,
   type SuiteInstance,
   type SuitePersonId,
 } from "@/lib/suite/suite-model";
@@ -43,6 +46,23 @@ export interface SuitePet {
   name: string;
 }
 
+export type SharedChoreRepeat = "once" | "daily" | "weekly" | "biweekly" | "monthly";
+
+/**
+ * A chore a roommate added. It sits beside the rotation and pays no XP, so adding
+ * chores can't change the standings. A repeating one is open again when its next day, week
+ * or month starts (see sharedChoreDone), so nothing has to be rescheduled.
+ */
+export interface SharedChore {
+  id: string;
+  title: string;
+  /** null: whoever gets to it first. */
+  assignee: SuitePersonId | null;
+  repeat: SharedChoreRepeat;
+  completedBy: SuitePersonId | null;
+  completedAt: string | null;
+}
+
 export interface SuiteSnapshot {
   revision: number;
   epochMonday: string;
@@ -50,27 +70,60 @@ export interface SuiteSnapshot {
   xpEvents: XpEvent[];
   /** Absent until someone names the orca (snapshots before 2026-12-11). */
   pet?: SuitePet;
+  /** Absent until someone adds a chore (snapshots before 2026-12-15). */
+  chores?: SharedChore[];
 }
 
 export interface SuiteState {
   instances: SuiteInstance[];
   xpEvents: XpEvent[];
   pet?: SuitePet;
+  chores?: SharedChore[];
+}
+
+export const SHARED_CHORE_LIMIT = 100;
+const REPEATS: SharedChoreRepeat[] = ["once", "daily", "weekly", "biweekly", "monthly"];
+
+/** The apartment's calendar day. Phones and the UTC Worker must agree on it. */
+const apartmentDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" });
+
+export function parseChoreTitle(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const title = value.trim().replace(/\s+/g, " ");
+  return title && title.length <= 120 ? title : null;
+}
+
+/** Done for now: ever, for a one-off; this day, week or month, for a repeating chore. */
+export function sharedChoreDone(chore: SharedChore, now: Date): boolean {
+  if (!chore.completedBy || !chore.completedAt) return false;
+  if (chore.repeat === "daily") return apartmentDay.format(new Date(chore.completedAt)) === apartmentDay.format(now);
+  if (chore.repeat === "biweekly") return weekIndexForMonday(mondayKeyOf(now)) - weekIndexForMonday(mondayKeyOf(chore.completedAt)) < 2;
+  if (chore.repeat === "weekly") return mondayKeyOf(chore.completedAt) === mondayKeyOf(now);
+  if (chore.repeat === "monthly") return monthKeyOf(chore.completedAt) === monthKeyOf(now);
+  return true;
 }
 
 /** Letters, numbers, spaces and . ' - ; 1–24 characters after trimming. */
 export function parsePetName(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const name = value.trim().replace(/\s+/g, " ");
+  // iPhone keyboards type a curly apostrophe by default.
+  const name = value.trim().replace(/\s+/g, " ").replace(/[\u2018\u2019]/g, "'");
   return /^[\p{L}\p{N} .'-]{1,24}$/u.test(name) ? name : null;
 }
 
 export type SuiteOperation =
   | { id: string; kind: "complete-instance"; instanceId: string; actor: SuitePersonId; at?: number }
-  | { id: string; kind: "uncomplete-instance"; instanceId: string; actor: SuitePersonId; at?: number }
+  /** `completedAt` names the completion being undone; older queued operations lack it. */
+  | { id: string; kind: "uncomplete-instance"; instanceId: string; actor: SuitePersonId; completedAt?: string; at?: number }
   | { id: string; kind: "reassign-instance"; instanceId: string; assignee: SuitePersonId; at?: number }
   | { id: string; kind: "post-xp"; event: Omit<XpEvent, "at"> & { at?: string }; at?: number }
-  | { id: string; kind: "rename-pet"; name: string; at?: number };
+  | { id: string; kind: "rename-pet"; name: string; at?: number }
+  /** Adds the chore, or replaces its title, person and repeat when the id exists. */
+  | { id: string; kind: "save-chore"; choreId: string; title: string; assignee: SuitePersonId | null; repeat: SharedChoreRepeat; at?: number }
+  | { id: string; kind: "delete-chore"; choreId: string; at?: number }
+  | { id: string; kind: "complete-chore"; choreId: string; actor: SuitePersonId; at?: number }
+  /** `completedAt` names the completion being undone, so a late undo can't erase a newer one. */
+  | { id: string; kind: "uncomplete-chore"; choreId: string; completedAt: string; at?: number };
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
@@ -112,7 +165,9 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
   const at = typeof op.at === "number" && Number.isFinite(op.at) && op.at > 0 ? op.at : undefined;
   if (op.kind === "complete-instance" || op.kind === "uncomplete-instance") {
     if (!validId(op.instanceId) || !isSuitePersonId(op.actor)) return null;
-    return { id: op.id, kind: op.kind, instanceId: op.instanceId, actor: op.actor, at };
+    const base = { id: op.id, instanceId: op.instanceId, actor: op.actor, at };
+    if (op.kind === "complete-instance") return { ...base, kind: op.kind };
+    return { ...base, kind: op.kind, ...(typeof op.completedAt === "string" ? { completedAt: op.completedAt } : {}) };
   }
   if (op.kind === "reassign-instance") {
     if (!validId(op.instanceId) || !isSuitePersonId(op.assignee)) return null;
@@ -126,15 +181,31 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
     const name = parsePetName(op.name);
     return name ? { id: op.id, kind: "rename-pet", name, at } : null;
   }
+  if (!validId(op.choreId)) return null;
+  const chore = { id: op.id, choreId: op.choreId, at };
+  if (op.kind === "save-chore") {
+    const title = parseChoreTitle(op.title);
+    const assignee = op.assignee ?? null;
+    if (!title || !REPEATS.includes(op.repeat as SharedChoreRepeat) || (assignee !== null && !isSuitePersonId(assignee))) return null;
+    return { ...chore, kind: op.kind, title, assignee, repeat: op.repeat as SharedChoreRepeat };
+  }
+  if (op.kind === "delete-chore") return { ...chore, kind: op.kind };
+  if (op.kind === "complete-chore") return isSuitePersonId(op.actor) ? { ...chore, kind: op.kind, actor: op.actor } : null;
+  if (op.kind === "uncomplete-chore") return typeof op.completedAt === "string" ? { ...chore, kind: op.kind, completedAt: op.completedAt } : null;
   return null;
 }
 
 /** Profile-scoped offline queue key shared by the suite hook and XP posters. */
 export const SUITE_QUEUE_STORAGE_KEY = "lifeos.shared-suite.queue.v1";
 
+/** Queues this device could not store (full or blocked storage), kept until they are delivered. */
+const unstoredQueues = new WeakMap<object, SuiteOperation[]>();
+
 export function readSuiteQueue(
   storage: Pick<Storage, "getItem">,
 ): SuiteOperation[] {
+  const unstored = unstoredQueues.get(storage);
+  if (unstored) return unstored;
   try {
     const parsed = JSON.parse(storage.getItem(SUITE_QUEUE_STORAGE_KEY) ?? "[]") as unknown;
     if (!Array.isArray(parsed)) return [];
@@ -151,7 +222,8 @@ export function writeSuiteQueue(
   try {
     if (ops.length) storage.setItem(SUITE_QUEUE_STORAGE_KEY, JSON.stringify(ops));
     else storage.removeItem(SUITE_QUEUE_STORAGE_KEY);
-  } catch { /* The in-memory queue still drives this session. */ }
+    unstoredQueues.delete(storage);
+  } catch { unstoredQueues.set(storage, ops); /* Still delivered while the app stays open. */ }
 }
 
 function opTime(op: SuiteOperation, now: string): string {
@@ -160,12 +232,42 @@ function opTime(op: SuiteOperation, now: string): string {
   return now;
 }
 
+type ChoreOperation = Extract<SuiteOperation, { choreId: string }>;
+
+function projectChores(chores: SharedChore[], op: ChoreOperation, now: string): SharedChore[] {
+  const existing = chores.find((chore) => chore.id === op.choreId);
+  if (op.kind === "save-chore") {
+    const details = { title: op.title, assignee: op.assignee, repeat: op.repeat };
+    if (existing) return chores.map((chore) => chore === existing ? { ...chore, ...details } : chore);
+    // Finished one-offs are only kept long enough to undo, so the list never fills up.
+    const keepAfter = Date.parse(opTime(op, now)) - 14 * 86_400_000;
+    const kept = chores.filter((chore) => chore.repeat !== "once" || !chore.completedAt || Date.parse(chore.completedAt) > keepAfter);
+    if (kept.length >= SHARED_CHORE_LIMIT) return chores;
+    return [...kept, { id: op.choreId, ...details, completedBy: null, completedAt: null }];
+  }
+  if (!existing) return chores;
+  if (op.kind === "delete-chore") return chores.filter((chore) => chore !== existing);
+  const replace = (patch: Pick<SharedChore, "completedBy" | "completedAt">) =>
+    chores.map((chore) => chore === existing ? { ...chore, ...patch } : chore);
+  if (op.kind === "uncomplete-chore") {
+    return existing.completedAt === op.completedAt ? replace({ completedBy: null, completedAt: null }) : chores;
+  }
+  const at = opTime(op, now);
+  // The first roommate to finish it this period keeps the credit, and a late sync can't move it back.
+  if (sharedChoreDone(existing, new Date(at)) || (existing.completedAt && existing.completedAt > at)) return chores;
+  return replace({ completedBy: op.actor, completedAt: at });
+}
+
 /**
  * Apply one operation to suite state. Pure: the same operation applied to
  * the same state always yields the same result, which is what makes the
  * client optimistic queue and the server authoritative copy converge.
  */
 export function projectSuite(state: SuiteState, op: SuiteOperation, now: string): SuiteState {
+  if (op.kind === "save-chore" || op.kind === "delete-chore" || op.kind === "complete-chore" || op.kind === "uncomplete-chore") {
+    const chores = projectChores(state.chores ?? [], op, now);
+    return chores === state.chores || (!state.chores && !chores.length) ? state : { ...state, chores };
+  }
   if (op.kind === "rename-pet") {
     return state.pet?.name === op.name ? state : { ...state, pet: { name: op.name } };
   }
@@ -201,6 +303,8 @@ export function projectSuite(state: SuiteState, op: SuiteOperation, now: string)
   }
   const completer = instance.completedBy;
   if (!completer || !instance.completedAt) return state;
+  // A late undo must not erase a roommate's completion that replaced the one undone.
+  if (op.completedAt && op.completedAt !== instance.completedAt) return state;
   const at = opTime(op, now);
   const instances = [...state.instances];
   instances[index] = { ...instance, completedBy: null, completedAt: null };
@@ -228,12 +332,14 @@ export function parseSuiteSnapshot(value: unknown): SuiteSnapshot | null {
   if (!Array.isArray(snapshot.instances) || !Array.isArray(snapshot.xpEvents)) return null;
   if (snapshot.epochMonday !== undefined && typeof snapshot.epochMonday !== "string") return null;
   const petName = parsePetName(snapshot.pet?.name);
+  const chores = Array.isArray(snapshot.chores) ? snapshot.chores : [];
   return {
     revision: snapshot.revision as number,
     epochMonday: snapshot.epochMonday ?? SUITE_EPOCH_MONDAY,
     instances: snapshot.instances as SuiteInstance[],
     xpEvents: snapshot.xpEvents as XpEvent[],
     ...(petName ? { pet: { name: petName } } : {}),
+    ...(chores.length ? { chores } : {}),
   };
 }
 
@@ -242,7 +348,8 @@ export function sameSuiteSnapshot(previous: SuiteSnapshot, incoming: SuiteSnapsh
     && previous.epochMonday === incoming.epochMonday
     && JSON.stringify(previous.instances) === JSON.stringify(incoming.instances)
     && JSON.stringify(previous.xpEvents) === JSON.stringify(incoming.xpEvents)
-    && previous.pet?.name === incoming.pet?.name;
+    && previous.pet?.name === incoming.pet?.name
+    && JSON.stringify(previous.chores ?? []) === JSON.stringify(incoming.chores ?? []);
 }
 
 /** All three suite profiles share one workspace; `none` is rejected. */

@@ -112,30 +112,49 @@ function roundedStart(event: UtdEventCandidate): number | null {
   return Math.round(start / (30 * 60_000));
 }
 
+function organizerKey(event: UtdEventCandidate): string {
+  return event.organizer?.trim().toLowerCase() ?? "";
+}
+
+/** Two clubs can each list a "General Meeting" at 7 PM; one feed naming two hosts means two events. */
+function separateHosts(left: UtdEventCandidate, right: UtdEventCandidate): boolean {
+  const feed = (event: UtdEventCandidate) => event.externalId.split(":", 1)[0];
+  return organizerKey(left) !== "" && organizerKey(right) !== ""
+    && organizerKey(left) !== organizerKey(right) && feed(left) === feed(right);
+}
+
 /**
  * Multiple UTD feeds sometimes surface the same event with different external IDs.
  * Keep the richer copy instead of making the user dismiss near-identical cards twice.
  */
 export function dedupeUpcomingEvents(events: UtdEventCandidate[]): UtdEventCandidate[] {
-  const byKey = new Map<string, UtdEventCandidate>();
+  const byKey = new Map<string, UtdEventCandidate[]>();
   for (const event of events) {
     const title = normalizedTitle(event.title);
     const start = roundedStart(event);
     const key = title && start !== null ? `${title}:${start}` : event.externalId;
-    const existing = byKey.get(key);
+    const matches = byKey.get(key) ?? [];
+    if (matches.length === 0) byKey.set(key, matches);
+    let index = matches.findIndex((match) => organizerKey(match) !== "" && organizerKey(match) === organizerKey(event));
+    if (index < 0) index = matches.findIndex((match) => !separateHosts(match, event));
+    const existing = matches[index];
     if (!existing) {
-      byKey.set(key, event);
+      matches.push(event);
       continue;
     }
     const existingRichness = (existing.description?.length ?? 0) + (existing.location ? 40 : 0) + existing.sourceIds.length * 10;
     const eventRichness = (event.description?.length ?? 0) + (event.location ? 40 : 0) + event.sourceIds.length * 10;
-    if (eventRichness > existingRichness) {
-      byKey.set(key, { ...event, sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])] });
-    } else {
-      byKey.set(key, { ...existing, sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])] });
-    }
+    const [richer, other] = eventRichness > existingRichness ? [event, existing] : [existing, event];
+    // Only the AI copy carries a priority, and it is often the one with less text.
+    const ranked = richer.priority ? richer : other;
+    matches[index] = {
+      ...richer,
+      sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])],
+      ...(ranked.priority ? { priority: ranked.priority } : {}),
+      ...(ranked.priorityReason ? { priorityReason: ranked.priorityReason } : {}),
+    };
   }
-  return [...byKey.values()];
+  return [...byKey.values()].flat();
 }
 
 export function learnedUpcomingPreferenceScore(

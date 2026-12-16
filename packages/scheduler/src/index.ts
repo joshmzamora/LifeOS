@@ -229,6 +229,7 @@ function mondayOfWeek(date: CalendarDate): CalendarDate {
   return addCalendarDays(date, -(weekday === 0 ? 6 : weekday - 1));
 }
 
+/** A time skipped by spring-forward moves to the hour after the change, as calendars show it. */
 function zonedDateTimeToInstant(
   date: CalendarDate,
   hour: number,
@@ -236,7 +237,6 @@ function zonedDateTimeToInstant(
   second: number,
   millisecond: number,
   timeZone: string,
-  label: string,
 ): number {
   const target = Date.UTC(date.year, date.month - 1, date.day, hour, minute, second, millisecond);
   let candidate = target;
@@ -253,22 +253,12 @@ function zonedDateTimeToInstant(
       parts.millisecond,
     );
     const adjustment = target - represented;
-    if (adjustment === 0) break;
+    if (adjustment === 0) return candidate;
+    // Inside the gap the search alternates between its two sides; end on the later one.
+    if (attempt === 3) return Math.max(candidate, candidate + adjustment);
     candidate += adjustment;
   }
 
-  const actual = zonedDateTimeParts(candidate, timeZone);
-  if (
-    actual.year !== date.year ||
-    actual.month !== date.month ||
-    actual.day !== date.day ||
-    actual.hour !== hour ||
-    actual.minute !== minute ||
-    actual.second !== second ||
-    actual.millisecond !== millisecond
-  ) {
-    throw new RangeError(`${label} is not a valid local time in ${timeZone}`);
-  }
   return candidate;
 }
 
@@ -281,15 +271,14 @@ function timeOnLocalDate(date: CalendarDate, hhmm: string, timeZone: string, lab
     0,
     0,
     timeZone,
-    label,
   );
 }
 
 function localDayInterval(date: CalendarDate, timeZone: string): Interval {
   const nextDate = addCalendarDays(date, 1);
   return {
-    start: zonedDateTimeToInstant(date, 0, 0, 0, 0, timeZone, `start of ${dateKey(date)}`),
-    end: zonedDateTimeToInstant(nextDate, 0, 0, 0, 0, timeZone, `start of ${dateKey(nextDate)}`),
+    start: zonedDateTimeToInstant(date, 0, 0, 0, 0, timeZone),
+    end: zonedDateTimeToInstant(nextDate, 0, 0, 0, 0, timeZone),
   };
 }
 
@@ -397,7 +386,6 @@ function eventIntervals(event: Event, bounds: Interval, timeZone: string): Inter
       eventParts.second,
       eventParts.millisecond,
       timeZone,
-      `event ${event.id} recurrence`,
     );
     if (start < eventStart || start > until) continue;
     const clamped = clampInterval({ start, end: start + duration }, bounds);
@@ -513,7 +501,7 @@ function taskCandidates(
       .map((window) => clampInterval(window, { start: bounds.start, end: due }))
       .filter((window): window is Interval => Boolean(window));
     if (eligibleWindows.length === 0) {
-      addUnscheduled(unscheduled, task.id, "task", "no_planning_window", "No configured planning window exists before the task deadline.");
+      addUnscheduled(unscheduled, task.id, "task", "no_planning_window", "No planning hours are left in this window before the task deadline.");
       continue;
     }
 

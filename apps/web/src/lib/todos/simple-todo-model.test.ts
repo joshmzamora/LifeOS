@@ -8,6 +8,7 @@ import {
   todoListPacingLabel,
   todoMatchesFocus,
   todoOpenSummary,
+  todoHumanNotes,
   todoPlacedNotes,
   todoTaskList,
   personalTodoList,
@@ -68,6 +69,15 @@ describe("simple todo model", () => {
     }), "personal", 2000);
 
     expect(notes).toBe("LifeOS list: personal\nLifeOS order: 2000\nBring calculator");
+  });
+
+  it("keeps blank lines between paragraphs of a task's notes when it is reordered", () => {
+    const original = task("a", { notes: "LifeOS list: personal\nBring calculator\n\nAsk about the curve" });
+    const moved = task("a", { notes: todoPlacedNotes(original, "personal", 1000) });
+    expect(todoHumanNotes(moved)).toBe("Bring calculator\n\nAsk about the curve");
+    // Repeated moves replace the metadata rather than piling up lines.
+    expect(todoPlacedNotes(moved, "personal", 1000)).toBe(moved.notes);
+    expect(todoPlacedNotes(task("b"), "personal", 1000)).toBe("LifeOS list: personal\nLifeOS order: 1000");
   });
 
   it("builds one deterministic model for personal, class, and completed tasks", () => {

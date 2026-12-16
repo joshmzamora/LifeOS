@@ -1,4 +1,4 @@
-import { test as base, expect, type Page, type Route } from "@playwright/test";
+import { test as base, expect, type Locator, type Page, type Route } from "@playwright/test";
 
 /**
  * Shared fixtures for the iPhone end-to-end suite.
@@ -28,13 +28,32 @@ export function uniqueTitle(label: string): string {
   return `${label} ${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
 }
 
+/** Saves Settings choices for Josh before the app loads. Tests of XP, splits and programs use the Detailed layouts. */
+export async function savePreferences(page: Page, preferences: Record<string, unknown>): Promise<void> {
+  await page.addInitScript((saved) => {
+    const key = "lifeos.profile-state.josh.v1:lifeos.preferences";
+    if (localStorage.getItem(key) === null) localStorage.setItem(key, JSON.stringify(saved));
+  }, preferences);
+}
+export const DETAILED = { gymLayout: "detailed", choresLayout: "detailed" };
+
+/** Press and hold, as a thumb does. */
+export async function hold(page: Page, target: Locator): Promise<void> {
+  await target.scrollIntoViewIfNeeded();
+  const box = (await target.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
+}
+
 /** Opens a dock destination the way a phone user does. */
 export async function openDockTab(page: Page, name: "Calendar" | "Gym" | "Chores" | "Dining"): Promise<void> {
   await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).click();
 }
 
 /** Opens a screen from the More section of the profile sheet (the last dock button). */
-export async function openMoreScreen(page: Page, name: "Campus hours" | "Settings"): Promise<void> {
+export async function openMoreScreen(page: Page, name: "To Do" | "Campus hours" | "Settings"): Promise<void> {
   await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
   await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
 }
@@ -44,8 +63,12 @@ export async function expectTodoSaved(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: /Retry task sync\. All changes saved/ })).toBeVisible({ timeout: 15_000 });
 }
 
-/** The scheduler-backed task lists remain available from the document's File menu. */
+/** To Do opens on the shared task lists. */
 export async function openTaskLists(page: Page) {
-  await page.locator(".doc-menu summary").filter({ hasText: /^File$/ }).click();
-  await page.getByRole("button", { name: "Open task lists" }).click();
+  await expect(page.getByRole("button", { name: "Open document" })).toBeVisible();
+}
+
+/** The private writing page behind the task lists. */
+export async function openDocument(page: Page) {
+  await page.getByRole("button", { name: "Open document" }).click();
 }

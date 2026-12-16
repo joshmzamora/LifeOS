@@ -42,7 +42,7 @@ describe("routine management UI", () => {
     const html = renderSettings([routine()]);
     expect(html.match(/aria-current="location"/g)).toHaveLength(1);
     expect(html).toMatch(/href="#appearance-settings" aria-current="location"/);
-    expect(html).toContain("1 saved");
+    expect(html).toMatch(/href="#routine-settings">Routines<span>1<\/span>/);
     expect(html).toContain("Ocean motion");
     expect(html).not.toContain("todo-settings");
   });

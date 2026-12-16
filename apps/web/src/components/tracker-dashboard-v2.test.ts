@@ -3,8 +3,8 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { clearTrackerDay, completeTrackerOnDay, recurringDueState } from "@/lib/trackers/tracker-model";
-import { TrackerSetupView } from "./tracker-dashboard-sections";
+import { clearTrackerDay, completeTrackerOnDay, lastDoneLabel, recurringDueState } from "@/lib/trackers/tracker-model";
+import { TrackerGroups, TrackerSetupView } from "./tracker-dashboard-sections";
 import { AddTrackerDialog } from "./tracker-dashboard-controls";
 
 type RecurringTracker = Parameters<typeof recurringDueState>[0];
@@ -64,6 +64,33 @@ describe("recurringDueState", () => {
     const completed = completeTrackerOnDay(tracker(), "2026-08-29");
     expect(clearTrackerDay(completed, "2026-08-29")).toMatchObject({ lastDone: undefined, logs: {} });
     expect(clearTrackerDay(tracker({ lastDone: "2026-08-20", logs: { "2026-08-20": 1 } }), "2026-08-29").lastDone).toBe("2026-08-20");
+  });
+  it("counts calendar days since the last completion across the spring clock change", () => {
+    const originalTimeZone = process.env.TZ;
+    process.env.TZ = "America/Chicago";
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(2027, 2, 14, 9) });
+    try {
+      expect(lastDoneLabel(tracker({ lastDone: "2027-03-14" }))).toBe("Today");
+      expect(lastDoneLabel(tracker({ lastDone: "2027-03-13" }))).toBe("Yesterday");
+      expect(lastDoneLabel(tracker({ lastDone: "2027-03-07" }))).toBe("7 days ago");
+      expect(lastDoneLabel(tracker({ lastDone: "bad" }))).toBe("Not logged yet");
+    } finally {
+      vi.useRealTimers();
+      if (originalTimeZone === undefined) delete process.env.TZ;
+      else process.env.TZ = originalTimeZone;
+    }
+  });
+  it("marks the days a recurring tracker was done in its seven-day history", () => {
+    const completed = completeTrackerOnDay(tracker({ lastDone: "2026-08-25" }), "2026-08-29");
+    const recentDays = ["2026-08-25", "2026-08-28", "2026-08-29"].map(key => ({ key, label: key }));
+    const host = document.createElement("div");
+    host.innerHTML = renderToStaticMarkup(createElement(TrackerGroups, {
+      grouped: [["Life", [completed]]], today: "2026-08-29", recentDays, compact: true,
+      onSetTodayValue: () => {}, onMarkDone: () => {}, onRemove: () => {},
+    }));
+    expect([...host.querySelectorAll(".tracker-week span")].map(day => day.getAttribute("title"))).toEqual([
+      "2026-08-25 complete", "2026-08-28 not complete", "2026-08-29 complete",
+    ]);
   });
 });
 

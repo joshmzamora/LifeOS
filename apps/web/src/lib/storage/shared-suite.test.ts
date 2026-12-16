@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  SHARED_CHORE_LIMIT,
   SUITE_WORKSPACE,
+  emptySuiteSnapshot,
+  parsePetName,
   parseSuiteOperation,
   parseSuiteSnapshot,
   projectSuite,
+  sameSuiteSnapshot,
+  sharedChoreDone,
   suiteRoute,
   suiteWorkspaceForProfile,
   type SuiteState,
@@ -62,6 +67,18 @@ describe("shared-suite operations", () => {
     expect(again.xpEvents).toHaveLength(redone.xpEvents.length);
   });
 
+  it("undoes only the completion that was on screen", () => {
+    const { state, vacuum } = stateWithWeek();
+    const done = projectSuite(state, { id: "op-1", kind: "complete-instance", instanceId: vacuum.id, actor: "joel" }, NOW);
+    const undo = (completedAt?: string) => projectSuite(done, parseSuiteOperation({
+      id: "op-2", kind: "uncomplete-instance", instanceId: vacuum.id, actor: "josh", completedAt,
+    })!, "2026-12-10T13:00:00.000Z");
+    expect(undo("2026-12-10T11:00:00.000Z")).toEqual(done);
+    expect(undo(NOW).xpEvents).toHaveLength(2);
+    // Operations queued before this field existed still undo the chore.
+    expect(undo().xpEvents).toHaveLength(2);
+  });
+
   it("supports manual reassignment without touching completion", () => {
     const { state, trash } = stateWithWeek();
     const target = trash.assignee === "joel" ? "arav" : "joel";
@@ -80,6 +97,12 @@ describe("shared-suite operations", () => {
     const twice = projectSuite(once, { ...op, id: "op-gym-1-retry" }, NOW);
     expect(twice.xpEvents).toHaveLength(1);
     expect(twice.xpEvents[0]).toMatchObject({ xp: 55, rcw: true, at: NOW });
+  });
+
+  it("accepts the curly apostrophe an iPhone keyboard types in a name", () => {
+    expect(parsePetName(" Josh\u2019s  orca ")).toBe("Josh's orca");
+    expect(parsePetName("<b>")).toBeNull();
+    expect(parsePetName("a".repeat(25))).toBeNull();
   });
 
   it("parses snapshots defensively", () => {
@@ -102,5 +125,61 @@ describe("shared-suite operations", () => {
     expect(suiteRoute(request("none"))).toBeNull();
     const live = new Request("https://lifeos.example/api/shared-suite/live?workspace=123e4567-e89b-12d3-a456-426614174000&profile=arav");
     expect(suiteRoute(live, true)).toEqual({ workspaceId: SUITE_WORKSPACE });
+  });
+
+  describe("chores roommates add", () => {
+    const at = (iso: string) => Date.parse(iso);
+    const run = (state: SuiteState, ...ops: Array<Record<string, unknown>>) => ops.reduce<SuiteState>((current, draft, index) => {
+      const op = parseSuiteOperation({ id: `op-${index}`, ...draft });
+      if (!op) throw new Error(`Rejected ${JSON.stringify(draft)}`);
+      return projectSuite(current, op, new Date(op.at ?? 0).toISOString());
+    }, state);
+    const empty: SuiteState = { instances: [], xpEvents: [] };
+    const add = { kind: "save-chore", choreId: "c1", title: "Dishes", assignee: "joel", repeat: "weekly" };
+
+    it("opens a repeating chore again each period without rescheduling, and pays no XP", () => {
+      const done = run(empty, add, { kind: "complete-chore", choreId: "c1", actor: "josh", at: at("2026-12-16T18:00:00Z") });
+      const chore = done.chores![0];
+      expect(chore).toMatchObject({ assignee: "joel", completedBy: "josh" });
+      expect(done.xpEvents).toEqual([]);
+      expect(sharedChoreDone(chore, new Date("2026-12-20T12:00:00Z"))).toBe(true);
+      expect(sharedChoreDone(chore, new Date("2026-12-21T12:00:00Z"))).toBe(false);
+      expect(sharedChoreDone({ ...chore, repeat: "biweekly" }, new Date("2026-12-27T12:00:00Z"))).toBe(true);
+      expect(sharedChoreDone({ ...chore, repeat: "biweekly" }, new Date("2026-12-28T12:00:00Z"))).toBe(false);
+      expect(sharedChoreDone({ ...chore, repeat: "monthly" }, new Date("2027-01-02T12:00:00Z"))).toBe(false);
+      // 5 AM UTC is still the same evening in the apartment.
+      expect(sharedChoreDone({ ...chore, repeat: "daily" }, new Date("2026-12-17T05:00:00Z"))).toBe(true);
+      expect(sharedChoreDone({ ...chore, repeat: "daily" }, new Date("2026-12-17T07:00:00Z"))).toBe(false);
+      expect(sharedChoreDone({ ...chore, repeat: "once" }, new Date("2027-12-17T07:00:00Z"))).toBe(true);
+    });
+
+    it("credits the first roommate, and a late undo leaves a newer completion alone", () => {
+      const first = run(empty, add,
+        { kind: "complete-chore", choreId: "c1", actor: "josh", at: at("2026-12-15T18:00:00Z") },
+        { kind: "complete-chore", choreId: "c1", actor: "arav", at: at("2026-12-16T18:00:00Z") });
+      expect(first.chores![0].completedBy).toBe("josh");
+      const nextWeek = run(first, { kind: "complete-chore", choreId: "c1", actor: "arav", at: at("2026-12-22T18:00:00Z") },
+        { kind: "uncomplete-chore", choreId: "c1", completedAt: "2026-12-15T18:00:00.000Z" });
+      expect(nextWeek.chores![0].completedBy).toBe("arav");
+    });
+
+    it("edits in place, removes for everyone and survives a snapshot round trip", () => {
+      const edited = run(empty, add, { kind: "complete-chore", choreId: "c1", actor: "josh", at: at("2026-12-15T18:00:00Z") }, { ...add, title: " All  dishes ", assignee: null });
+      expect(edited.chores).toMatchObject([{ title: "All dishes", assignee: null, completedBy: "josh" }]);
+      const snapshot = { ...emptySuiteSnapshot(), ...edited };
+      expect(parseSuiteSnapshot(JSON.parse(JSON.stringify(snapshot)))?.chores).toEqual(edited.chores);
+      expect(sameSuiteSnapshot(snapshot, { ...snapshot, chores: [] })).toBe(false);
+      expect(run(edited, { kind: "delete-chore", choreId: "c1" }).chores).toEqual([]);
+    });
+
+    it("rejects bad input and drops finished one-offs before the list fills up", () => {
+      for (const bad of [{ title: " " }, { title: "x".repeat(121) }, { repeat: "hourly" }, { assignee: "mallory" }, { choreId: "a b" }]) {
+        expect(parseSuiteOperation({ id: "op", ...add, ...bad })).toBeNull();
+      }
+      const full: SuiteState = { ...empty, chores: Array.from({ length: SHARED_CHORE_LIMIT }, (_, index) => ({
+        id: `old-${index}`, title: "Old", assignee: null, repeat: "once" as const, completedBy: "josh" as const, completedAt: "2026-11-01T00:00:00.000Z",
+      })) };
+      expect(run(full, { ...add, at: at("2026-12-16T18:00:00Z") }).chores).toMatchObject([{ id: "c1" }]);
+    });
   });
 });

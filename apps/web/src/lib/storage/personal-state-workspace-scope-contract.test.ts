@@ -45,7 +45,6 @@ describe("personal state workspace cache", () => {
   it("does not upload a fabricated Gym default over cloud history when the local snapshot is missing", () => {
     const source = read("./personal-state-client.ts");
     expect(source).toContain('(namespace === "gym" || linked) && !hasPersistedLocalValue');
-    expect(source).toContain('payload: remote.payload as T');
     expect(source).toContain('if (cached) return { payload: cached.payload as T');
   });
 
@@ -155,9 +154,9 @@ describe("pending personal-state hydration", () => {
     })));
 
     const { hydratePersonalState } = await import("./personal-state-client");
-    expect(await hydratePersonalState("preferences", local, true)).toEqual({
-      payload: cloud, source: "cloud", changed: true,
-    });
+    const hydrated = await hydratePersonalState("preferences", local, true);
+    expect(hydrated).toMatchObject({ payload: cloud, source: "cloud", changed: true });
+    await hydrated.accept?.();
     expect(personalStateRecords.get("audit-workspace:preferences")).toMatchObject({ dirty: false, payload: cloud });
   });
 });

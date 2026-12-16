@@ -73,9 +73,9 @@ export function todoTasksInList(model: TodoTaskModel, list: TodoList): Task[] {
 }
 
 export function todoPlacedNotes(task: Task, list: TodoList, order: number): string {
-  const rest = (task.notes ?? "")
-    .split("\n")
-    .filter(line => line && !line.startsWith(TODO_LIST_PREFIX) && !line.startsWith(TODO_ORDER_PREFIX));
+  const rest = task.notes
+    ? task.notes.split("\n").filter(line => !line.startsWith(TODO_LIST_PREFIX) && !line.startsWith(TODO_ORDER_PREFIX))
+    : [];
 
   return [todoListMarker(list), `${TODO_ORDER_PREFIX}${order}`, ...rest].join("\n");
 }

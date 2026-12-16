@@ -8,8 +8,9 @@ import { TodoDocumentEditor } from "./todo-document-editor";
 const TaskLists = dynamic(() => import("./simple-todo-view").then(module => module.SimpleTodoView));
 const Tracker = dynamic(() => import("./tracker-dashboard-v2").then(module => module.TrackerDashboardV2));
 
+/** Opens on the task lists, which each profile shares across every device. The document stays private to one workspace. */
 export function TodoWorkspace(props: ComponentProps<typeof SimpleTodoView>) {
-  const [screen, setScreen] = useState<"document" | "tasks" | "track">("document");
+  const [screen, setScreen] = useState<"document" | "tasks" | "track">("tasks");
   const { trackOpenRequest, onTrackRequestHandled } = props;
   useEffect(() => {
     const open = () => setScreen("track");
@@ -26,8 +27,10 @@ export function TodoWorkspace(props: ComponentProps<typeof SimpleTodoView>) {
   }, [trackOpenRequest, onTrackRequestHandled]);
   if (screen === "document") return <TodoDocumentEditor originalTasks={props.shared.status.startsWith("All changes saved") ? props.shared.tasks : undefined} openTasks={() => setScreen("tasks")} />;
   return <div className="view doc-secondary">
-    <button type="button" className="lifeos-action" onClick={() => setScreen("document")}>Back to document</button>
-    {screen === "track" ? <section aria-label="Daily tracking"><Tracker embedded compact showStudyPanel={false} /></section>
+    {screen === "track"
+      ? <button type="button" className="lifeos-action" onClick={() => setScreen("tasks")}>Back to tasks</button>
+      : <button type="button" className="lifeos-action" onClick={() => setScreen("document")}>Open document</button>}
+    {screen === "track" ? <section aria-label="Daily tracking"><Tracker embedded compact /></section>
       : <TaskLists {...props} trackOpenRequest={0} />}
   </div>;
 }

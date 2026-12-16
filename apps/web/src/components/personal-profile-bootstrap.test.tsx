@@ -44,6 +44,7 @@ vi.mock("@/lib/personalization/personal-profile", () => ({
         schedulingType: "fixed",
       },
     ],
+    retired: { events: ["Sleep"], routines: ["Lunch"] },
     routines: [
       { title: "Study", daysOfWeek: [1], estimatedMinutes: 30, preferredWindow: { start: "16:00", end: "17:00" }, schedulingType: "flexible", active: true },
     ],
@@ -62,7 +63,7 @@ vi.mock("@/lib/commands/life-change-client", () => ({
 }));
 vi.mock("./calendar-visibility-controls", () => ({ CalendarVisibilityControls: () => null }));
 
-type Intent = { kind: string; eventId?: string; event?: { title: string; start: string; end: string }; patch?: { title: string }; routine?: { title: string } };
+type Intent = { kind: string; eventId?: string; entityId?: string; event?: { title: string; start: string; end: string }; patch?: { title: string }; routine?: { title: string } };
 type Snapshot = { events: Array<Record<string, unknown>>; routines: Array<Record<string, unknown>> };
 const storageKey = "lifeos.personal-profile.seed.workspace_test.josh.v4";
 let snapshot: Snapshot;
@@ -114,6 +115,9 @@ beforeEach(() => {
     } else if (intent.kind === "update_event") {
       const event = snapshot.events.find((entry) => entry.id === intent.eventId);
       if (event) Object.assign(event, intent.patch);
+    } else if (intent.kind === "delete_entity") {
+      snapshot.events = snapshot.events.filter((entry) => entry.id !== intent.entityId);
+      snapshot.routines = snapshot.routines.filter((entry) => entry.id !== intent.entityId);
     } else if (intent.kind === "create_routine") {
       snapshot.routines.push({ ...intent.routine, id });
     }
@@ -139,6 +143,17 @@ describe("PersonalProfileBootstrap seed", () => {
     await renderBootstrap();
     expect(mocks.getSnapshot).toHaveBeenCalledTimes(1);
     expect(dispatchedKinds()).toHaveLength(3);
+  });
+
+  it("removes retired routines and events once, and leaves everything else", async () => {
+    snapshot.events.push({ id: "sleep", title: "Sleep" }, { id: "party", title: "Birthday" });
+    snapshot.routines.push({ id: "lunch", title: "Lunch" }, { id: "mine", title: "Lunch with Joel" });
+    await renderBootstrap();
+    expect(snapshot.events.map((event) => event.title)).toEqual(["Birthday", "Class", "Personal"]);
+    expect(snapshot.routines.map((routine) => routine.title)).toEqual(["Lunch with Joel", "Study"]);
+    const calls = dispatchedKinds().length;
+    await renderBootstrap();
+    expect(dispatchedKinds()).toHaveLength(calls);
   });
 
   it("resumes an interrupted seed without creating the already applied event again", async () => {

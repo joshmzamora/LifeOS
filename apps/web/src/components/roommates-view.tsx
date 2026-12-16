@@ -5,9 +5,13 @@ import type { Task } from "@lifeos/core";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ChoreBoard } from "@/components/chore-board";
+import { SimpleChores } from "@/components/simple-chores";
 import { SuiteChoresBoard } from "@/components/suite-chores-board";
 import { useLifeOSStore, type NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { loadPreferences } from "@/lib/preferences/preferences";
+import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
+import { isChore } from "@/lib/todos/chore-model";
+import { toggleChoreTask } from "@/lib/todos/finish-chore";
 import { roommatesViewStyles as styles } from "@/components/lifeos-style-classes";
 
 function taskUpdateInput(task: Task, title: string): NewTaskInput {
@@ -23,6 +27,7 @@ function taskUpdateInput(task: Task, title: string): NewTaskInput {
 
 export function RoommatesView() {
   const store = useLifeOSStore();
+  const { choresLayout } = usePreferences();
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editingTitle, setEditingTitle] = useState("");
   const [savingTitle, setSavingTitle] = useState(false);
@@ -105,6 +110,20 @@ export function RoommatesView() {
     }
   }
 
+  const togglePrivate = (task: Task) => toggleChoreTask(task, store.data.tasks.filter(isChore), {
+    toggle: async (id) => { await store.toggleTask(id); }, create: createTask,
+  });
+  const deletePrivate = async (id: string) => { await store.deleteTask(id); };
+
+  if (choresLayout === "simple") {
+    return (
+      <div className={styles.view} data-roommates-view="true">
+        <header className={styles.header}><h1 className="lifeos-page-title">Chores</h1></header>
+        <SimpleChores privateTasks={store.data.tasks} onTogglePrivate={togglePrivate} onDeletePrivate={deletePrivate} />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.view} data-roommates-view="true">
       <header className={styles.header}>
@@ -117,6 +136,7 @@ export function RoommatesView() {
 
         <section className={styles.content}>
           <SuiteChoresBoard />
+          <SimpleChores addedOnly privateTasks={store.data.tasks} onTogglePrivate={togglePrivate} onDeletePrivate={deletePrivate} />
           {store.loading && store.data.tasks.length === 0 ? (
             <p className="lifeos-load-state" role="status">Loading chores…</p>
           ) : store.error && store.data.tasks.length === 0 ? (
@@ -131,7 +151,7 @@ export function RoommatesView() {
               onToggleTask={async (id) => { await store.toggleTask(id); }}
               onUpdateTask={updateTask}
               onEditTask={editTask}
-              onDeleteTask={async (id) => { await store.deleteTask(id); }}
+              onDeleteTask={deletePrivate}
             />
           )}
         </section>

@@ -12,6 +12,8 @@ import { UTD_UPCOMING_SOURCES, utdUpcomingSourceById } from "@/lib/integrations/
 
 const LOCALIST_EVENTS_URL = "https://calendar.utdallas.edu/api/2/events";
 const LOCALIST_PAGE_LIMIT = 5;
+// The answer waits for every source, so one that hangs must give up and let the others show.
+const SOURCE_TIMEOUT_MS = 8_000;
 const CALENDAR_URL = "https://calendar.utdallas.edu/";
 const ATHLETICS_URL = "https://utdcomets.com/calendar";
 const ACM_EVENTS_URL = "https://acmutd.co/api/events";
@@ -95,6 +97,7 @@ async function loadLocalistPage(upstream: URL): Promise<unknown | null> {
       accept: "application/json",
       "user-agent": "LifeOS/1.0 (+UT Dallas campus integration)",
     },
+    signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
   if (!response.ok) return null;
@@ -127,6 +130,7 @@ async function loadAthleticsEvents(): Promise<UtdEventCandidate[]> {
       accept: "text/html",
       "user-agent": "LifeOS/1.0 (+UT Dallas campus integration)",
     },
+    signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
   if (!response.ok) return [];
@@ -139,6 +143,7 @@ async function loadUtdClubsEvents(days: number): Promise<UtdEventCandidate[]> {
       accept: "application/json",
       "user-agent": "LifeOS/1.0 (+UT Dallas public club events)",
     },
+    signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
   if (!response.ok) return [];
@@ -160,6 +165,7 @@ async function loadAcmUtdEvents(days: number, requestedSources: string[]): Promi
       accept: "application/json",
       "user-agent": "LifeOS/1.0 (+ACM UTD public events)",
     },
+    signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
   if (!response.ok) return [];
@@ -177,6 +183,7 @@ async function loadSpecialtyEvents(days: number, requestedSources: string[]): Pr
         accept: "text/html",
         "user-agent": "LifeOS/1.0 (+UT Dallas public specialty events)",
       },
+      signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
       next: { revalidate: 600 },
     });
     if (!response.ok) return [];
@@ -192,6 +199,7 @@ async function loadStudentEmailEvents(days: number, requestedSources: string[]):
       accept: "text/html",
       "user-agent": "LifeOS/1.0 (+UT Dallas public student announcements)",
     },
+    signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 900 },
   });
   if (!response.ok) return [];

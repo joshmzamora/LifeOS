@@ -1,8 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import {
   LifeChangeRequestError,
   createManualCommand,
   requestLifeChangeProposal,
+  requestTaskProposal,
   reviewSummaryForIntent,
 } from "./life-change-client";
 
@@ -78,5 +80,34 @@ describe("proposal review summaries", () => {
       kind: "create_event",
       event: { title: "physics" },
     }, "Add a fixed calendar event.")).toBe("Add a fixed calendar event.");
+  });
+});
+
+describe("finding time for a new task", () => {
+  it.each([
+    ["today when the selected day has passed", new Date(2026, 8, 21, 8, 0), 23],
+    ["the selected day when it is still ahead", new Date(2026, 8, 25, 0, 0), 25],
+  ])("searches %s", async (_label, selectedDate, expectedDay) => {
+    vi.useFakeTimers({ now: new Date(2026, 8, 23, 14, 12), toFake: ["Date"] });
+    try {
+      const fetcher = vi.fn(async (_path: string, init: RequestInit) => {
+        void init;
+        return Response.json({});
+      });
+      await requestTaskProposal(
+        { title: "Essay", estimatedMinutes: 60, priority: "normal", schedulingType: "flexible" },
+        "capture_and_schedule",
+        selectedDate,
+        DEFAULT_PREFERENCES,
+        { fetcher: fetcher as unknown as typeof fetch, workspaceId: "workspace_12345678" },
+      );
+      const { command } = JSON.parse(String(fetcher.mock.calls[0][1].body));
+      expect(command.intent.schedule.window).toEqual({
+        start: new Date(2026, 8, expectedDay).toISOString(),
+        end: new Date(2026, 8, expectedDay + 1).toISOString(),
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

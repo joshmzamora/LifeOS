@@ -1,4 +1,4 @@
-import type { Event, LifeOSSnapshot, PlannedTiming, Routine } from "@lifeos/core";
+import { eventBlocksTime, type Event, type LifeOSSnapshot, type PlannedTiming, type Routine } from "@lifeos/core";
 import {
   createSchedulePlan,
   DEFAULT_SCHEDULER_RULES,
@@ -286,7 +286,7 @@ export function buildSchedulerInput(
   return {
     window: body.window,
     events: [
-      ...snapshot.events,
+      ...snapshot.events.filter(eventBlocksTime),
       ...committedAsEvents(snapshot, body.window),
       ...transitionEvents,
     ],

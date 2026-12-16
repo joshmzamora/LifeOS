@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PREFERENCES,
   loadPreferences,
+  MAX_TABS,
+  TAB_KEYS,
+  type LifeOSPreferences,
   normalizePreferences,
   planningDayHours,
   planningRulesForPreferences,
@@ -74,11 +77,16 @@ describe("LifeOS preferences", () => {
 
   it("round-trips editable calendar preferences through storage", () => {
     const storage = memoryStorage();
-    const preferences = {
-      weekStartsOn: 0 as const,
+    const preferences: LifeOSPreferences = {
+      ...DEFAULT_PREFERENCES,
+      tabs: ["chores", "gym", "tide"],
+      startTab: "gym",
+      choresLayout: "detailed",
+      accent: "pink",
+      weekStartsOn: 0,
       planningDayStart: "06:30",
       planningDayEnd: "23:15",
-      timeFormat: "24-hour" as const,
+      timeFormat: "24-hour",
     };
 
     savePreferences(storage, preferences);
@@ -95,11 +103,16 @@ describe("LifeOS preferences", () => {
   });
 
   it("keeps preferences usable when persistence writes are blocked", () => {
-    const preferences = {
-      weekStartsOn: 1 as const,
+    const preferences: LifeOSPreferences = {
+      ...DEFAULT_PREFERENCES,
+      tabs: ["chores", "gym", "tide"],
+      startTab: "gym",
+      choresLayout: "detailed",
+      accent: "pink",
+      weekStartsOn: 1,
       planningDayStart: "06:30",
       planningDayEnd: "23:15",
-      timeFormat: "24-hour" as const,
+      timeFormat: "24-hour",
     };
     const storage = {
       getItem: (key: string) => key === PREFERENCES_STORAGE_KEY ? JSON.stringify(preferences) : "true",
@@ -126,5 +139,15 @@ describe("LifeOS preferences", () => {
       planningDayStart: "22:00",
       planningDayEnd: "06:00",
     })).toBe(8);
+  });
+
+  it("repairs tabs and layouts saved by another version", () => {
+    const load = (saved: unknown) => normalizePreferences(saved);
+    expect(load({ timeFormat: "24-hour" })).toEqual({ ...DEFAULT_PREFERENCES, timeFormat: "24-hour" });
+    expect(load({ tabs: ["gym", "gym", "inbox", 4, "chores"] }).tabs).toEqual(["gym", "chores"]);
+    expect(load({ tabs: [] }).tabs).toEqual(DEFAULT_PREFERENCES.tabs);
+    expect(load({ tabs: [...TAB_KEYS] }).tabs).toHaveLength(MAX_TABS);
+    // Tide is a sheet, so it can't be the screen the app opens on.
+    expect(load({ startTab: "tide", gymLayout: "huge", accent: "red" })).toMatchObject({ startTab: "calendar", gymLayout: "simple", accent: "tab" });
   });
 });

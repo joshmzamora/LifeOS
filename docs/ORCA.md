@@ -1,13 +1,13 @@
 # Tide, the suite orca
 
-Tide is one shared pet for Josh, Joel and Arav. It sits in a strip at the top of every tab and turns the shared suite's XP into something the roommates look after together: **chores feed Tide, workouts train Tide**. The default name is Tide. Anyone can rename it, and the new name reaches every profile. "Shamu" is avoided on purpose, because it is SeaWorld's trademarked character.
+Tide is one shared pet for Josh, Joel and Arav. It sits in a strip at the top of Calendar and Dining (and Gym and Chores in Detailed layout) when `tideBar` is enabled, and can also be opened from Profiles → More or a Tide tab. It turns the shared suite's XP into something the roommates look after together: **chores feed Tide, workouts train Tide**. The default name is Tide. Anyone can rename it, and the new name reaches every profile. "Shamu" is avoided on purpose, because it is SeaWorld's trademarked character.
 
 ## Where it lives
 
 | Piece | File | Notes |
 | --- | --- | --- |
 | Model (pure) | `apps/web/src/lib/suite/orca.ts` | Name, growth stage, weekly fish and hoops, mood, tricks, helpers and recent moments, all derived from a `SuiteSnapshot`. Tests: `orca.test.ts`. |
-| Bar | `apps/web/src/components/orca-bar.tsx` | Strip above the workspace on Calendar, Gym, Chores and Dining. Plays a trick or a catch when a new moment arrives, with a toast. Tapping it opens the sheet. |
+| Bar | `apps/web/src/components/orca-bar.tsx` | Strip above Calendar and Dining (and Detailed Gym/Chores) when `tideBar` is on; stays mounted when hidden so `OPEN_TIDE_EVENT` still opens the sheet. Plays a trick or a catch when a new moment arrives, with a toast. Tapping opens the sheet; holding offers Open or Hide this bar. |
 | Sheet | `apps/web/src/components/orca-sheet.tsx` | Shared rename and three views. Week shows suite goals, contributions, personal quests and level progress. Rewards has replayable tricks, growth and badge requirements. Pod lists scores and recent activity. |
 | Drawing | `apps/web/src/components/orca-scene.tsx`, `orca-renderer.ts` | WebGL 2 renders the orca between SVG water and foreground toys. The animated SVG body remains visible during loading, on failed downloads and on devices without WebGL. |
 | Shared state | `apps/web/src/lib/hooks/use-shared-suite.ts` | `SharedSuiteProvider` (mounted once in `lifeos-app.tsx`) and `useSuite()`, including `renamePet`. |
@@ -35,7 +35,7 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 - The strip labels both activity counts and shows the total XP ready to claim. Growth, level and badge announcements share the activity toast. Replaying tricks on Rewards never posts XP.
 - Mood compares this week's progress with how much of the week has passed: thrilled, happy, content or waiting.
 - The bar remembers what this device has already shown in profile-scoped localStorage (`lifeos.orca.seen.v1` for the newest moment, `lifeos.orca.milestones.v1` for stage, level and badges). On first load it records the current state without playing anything.
-- While the full-screen workout log covers the bar, celebrations wait until it closes.
+- While the full-screen workout log covers the bar, or while the strip is hidden (`visible === false`), celebrations wait until it is visible again.
 - On an installed phone, the bar eases from 62 to 46 points once the visible tab scrolls past 18 points, and back near the top (8 points). The name, the note and both weekly meters stay. `native-app-chrome-runtime.ts` sets `data-lifeos-scrolled` on `<html>` from `.workspace` or the visible `.utd-hub_content`.
 
 ## Styling

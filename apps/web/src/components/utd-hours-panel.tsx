@@ -32,6 +32,7 @@ export function UtdHoursPanel({
   onOpenDining: () => void;
 }) {
   const [query, setQuery] = useState("");
+  /** Empty follows today, so the panel moves on at midnight. */
   const [selectedDay, setSelectedDay] = useState<UtdDiningDayId | "">("");
   const [showClosed, setShowClosed] = useState(false);
   const [filter, setFilter] = useState<HoursFilter>("all");
@@ -78,7 +79,7 @@ export function UtdHoursPanel({
   const openFacilityCount = facilities.filter((facility) => facility.open === true).length;
   const hasResults = groupedDining.length > 0 || visibleFacilities.length > 0;
   const chooseDay = (day: UtdDiningDayId) => {
-    setSelectedDay(day);
+    setSelectedDay(day === today ? "" : day);
     if (day !== today && filter === "open") setFilter("all");
   };
 
@@ -89,7 +90,7 @@ export function UtdHoursPanel({
         <div><span>Campus facilities</span><strong>{openFacilityCount}</strong><small>open right now</small></div>
       </section>
       <nav className={discovery.shortcuts} aria-label="UTD quick access">
-        <button type="button" onClick={() => { setQuery(""); setSelectedDay(today); setFilter("open"); }}><Clock3 size={18} aria-hidden />Open now</button>
+        <button type="button" onClick={() => { setQuery(""); setSelectedDay(""); setFilter("open"); }}><Clock3 size={18} aria-hidden />Open now</button>
         <button type="button" onClick={() => { setQuery("library"); setFilter("facilities"); }}><Search size={18} aria-hidden />Library hours</button>
         <button type="button" onClick={() => { setQuery("gym"); setFilter("facilities"); }}><Dumbbell size={18} aria-hidden />Recreation hours</button>
       </nav>

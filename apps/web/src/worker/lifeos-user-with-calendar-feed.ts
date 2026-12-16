@@ -97,6 +97,7 @@ function randomFeedToken(): string {
 export class LifeOSUserWithCalendarFeed extends LifeOSUserWithPersonalState {
   private readonly calendarFeedStorage: DurableObjectStorage;
   private readonly calendarFeedEnv: CalendarFeedEnv;
+  private calendarFeedChange: Promise<unknown> = Promise.resolve();
 
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
@@ -315,7 +316,13 @@ export class LifeOSUserWithCalendarFeed extends LifeOSUserWithPersonalState {
 
   override async fetch(request: Request): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/calendar-feed") return this.handleCalendarFeed(request);
+    if (url.pathname === "/calendar-feed") {
+      // A change waits on another object, so two could interleave and leave a live
+      // link that no longer has a saved token to revoke. Run them one at a time.
+      const change = this.calendarFeedChange.then(() => this.handleCalendarFeed(request));
+      this.calendarFeedChange = change.catch(() => undefined);
+      return change;
+    }
     if (url.pathname === "/upcoming-events") return this.handleUpcomingEvents(request);
     if (url.pathname === "/calendar-availability") return this.handleCalendarAvailability(request);
     return super.fetch(request);

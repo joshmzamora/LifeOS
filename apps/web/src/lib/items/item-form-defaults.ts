@@ -12,6 +12,11 @@ function sameLocalDate(left: Date, right: Date): boolean {
     && left.getDate() === right.getDate();
 }
 
+/** The app can stay open for days, so a remembered day may already be over. */
+export function currentOrLaterDay(selected: Date, now = new Date()): Date {
+  return selected < now ? now : selected;
+}
+
 export function defaultEventTimes(
   initialDate: Date | undefined,
   initialEndDate: Date | undefined,
@@ -26,7 +31,7 @@ export function defaultEventTimes(
     return { start, end: new Date(start.getTime() + 60 * 60 * 1_000) };
   }
 
-  const selectedDay = new Date(initialDate);
+  const selectedDay = new Date(currentOrLaterDay(initialDate, now));
   selectedDay.setHours(0, 0, 0, 0);
   if (!sameLocalDate(selectedDay, now)) {
     const start = new Date(selectedDay);

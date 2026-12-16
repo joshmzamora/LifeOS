@@ -1,12 +1,7 @@
 "use client";
 
-import { Check, ChevronDown, Minus, Plus, RefreshCw, X } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus, X } from "lucide-react";
 import { useEffect, useRef } from "react";
-import {
-  beginOutlookCalendarAuthorization,
-  type OutlookCalendarChoice,
-  type OutlookCalendarConnectionState,
-} from "@/lib/integrations/outlook/outlook-calendar-access";
 import type { Tracker, TrackerType } from "@/lib/trackers/tracker-model";
 
 interface TrackerControlProps {
@@ -117,58 +112,6 @@ export function AddTrackerDialog({
         {(type === "number" || type === "time") && <div className="tracker-dialog-row"><label>Goal<input type="number" inputMode="decimal" min="0" step={type === "time" ? "0.5" : "1"} value={goal} onChange={(event) => onGoalChange(Number(event.target.value) || 0)} /></label><label>Unit<input value={unit} onChange={(event) => onUnitChange(event.target.value)} placeholder={type === "time" ? "hr" : "x"} /></label></div>}
         {type === "lastDone" && <label>Repeat every<span className="tracker-inline-field"><input type="number" inputMode="numeric" min="1" value={intervalDays} onChange={(event) => onIntervalDaysChange(Number(event.target.value) || 1)} /><span>days</span></span></label>}
         <div className="tracker-dialog-actions"><button type="button" className="secondary" onClick={onClose}>Cancel</button><button type="button" className="primary" onClick={onAdd} disabled={!name.trim()}>Add tracker</button></div>
-      </section>
-    </div>
-  );
-}
-
-interface OutlookCalendarDialogProps {
-  outlook: OutlookCalendarConnectionState;
-  calendars: OutlookCalendarChoice[];
-  selectedCalendarIds: string[];
-  loading: boolean;
-  error: string;
-  onClose(): void;
-  onRefresh(): void;
-  onToggleCalendar(id: string): void;
-  onDisconnect(): void;
-}
-
-export function OutlookCalendarDialog({
-  outlook,
-  calendars,
-  selectedCalendarIds,
-  loading,
-  error,
-  onClose,
-  onRefresh,
-  onToggleCalendar,
-  onDisconnect,
-}: OutlookCalendarDialogProps) {
-  const dialogRef = useTrackerDialogKeyboard(onClose);
-  return (
-    <div className="tracker-dialog-backdrop" role="presentation" onMouseDown={(event) => { if (event.currentTarget === event.target) onClose(); }}>
-      <section ref={dialogRef} className="tracker-dialog outlook-dialog" role="dialog" aria-modal="true" aria-labelledby="outlook-title">
-        <div className="tracker-dialog-heading"><div><p>Study source</p><h2 id="outlook-title">Outlook calendars</h2></div><button type="button" aria-label="Close" onClick={onClose}><X size={18} /></button></div>
-
-        {!outlook.configured ? (
-          <div className="outlook-setup-copy"><strong>Outlook is not configured yet.</strong><p>LifeOS needs its Microsoft application ID configured once before this button can work.</p></div>
-        ) : !outlook.connected ? (
-          <div className="outlook-connect-copy"><p>Connect only your calendar. LifeOS requests read-only basic calendar access. No email, contacts, or event editing.</p><button className="outlook-connect-button" type="button" onClick={() => void beginOutlookCalendarAuthorization()}>Connect Outlook</button></div>
-        ) : (
-          <>
-            <div className="outlook-account-row"><div><strong>Connected</strong>{outlook.accountLabel && <span>{outlook.accountLabel}</span>}</div><button type="button" onClick={onRefresh} disabled={loading}><RefreshCw size={14} aria-hidden="true" /> Refresh</button></div>
-            <div className="outlook-permission-note">Choose only the calendars LifeOS should use for Study.</div>
-            <div className="outlook-calendar-list">
-              {calendars.map((calendar) => (
-                <label key={calendar.id}><input type="checkbox" checked={selectedCalendarIds.includes(calendar.id)} onChange={() => onToggleCalendar(calendar.id)} /><span>{calendar.name}</span></label>
-              ))}
-              {!loading && calendars.length === 0 && <p>No calendars found.</p>}
-            </div>
-            {error && <p className="outlook-dialog-error">{error}</p>}
-            <div className="outlook-dialog-footer"><button type="button" className="outlook-disconnect" onClick={onDisconnect}>Disconnect</button><button type="button" className="outlook-done" onClick={onClose}>Done</button></div>
-          </>
-        )}
       </section>
     </div>
   );

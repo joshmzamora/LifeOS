@@ -14,6 +14,7 @@ import {
 import {
   allGymExercises,
   JOEL_PROGRAM,
+  convertGymWeight,
   copyGymRoutines,
   createGymSet,
   createQuickWorkout,
@@ -24,6 +25,7 @@ import {
   latestExercisePerformance,
   loadGymState,
   mergeGymStates,
+  mergeLateGymEdits,
   selectGymSplit,
   isGymState,
   workoutsInLastDays,
@@ -41,7 +43,7 @@ import {
 import { loadNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
 import { useGymRuntime } from "@/lib/gym/use-gym-runtime";
-import { gymPendingSync, resolveGymSyncConflict } from "@/lib/storage/personal-state-client";
+import { gymPendingSync, queuePersonalStateSync, resolveGymSyncConflict } from "@/lib/storage/personal-state-client";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
@@ -66,11 +68,11 @@ import {
   setType,
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { useLocalDay } from "@/lib/dates/use-local-day";
+import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { playHaptic } from "@/lib/haptics";
 import { REC_CENTER_WEST_PROGRAM } from "@/lib/gym/rec-center-west-program";
-import { gymXpForWorkout } from "@/lib/suite/gamification";
-import { postSuiteXpEvent } from "@/lib/suite/post-xp";
-import { isSuitePersonId } from "@/lib/suite/suite-model";
+import { postGymXp } from "@/lib/suite/post-xp";
 
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
@@ -145,18 +147,24 @@ export function GymSurface({
     setState,
     setOpen,
     setView,
+    setEditingRoutineId,
   });
+  const { gymLayout } = usePreferences();
+  const simple = gymLayout === "simple";
   const customExercises = state.customExercises;
   const library = useMemo(() => allGymExercises({ customExercises }), [customExercises]);
+  // Gym often stays open overnight. A new day moves the windows below.
+  useLocalDay();
   const showProgress = open && !active && view === "progress";
   const showHome = open && !active && view === "workout";
   const records = useMemo(() => showProgress ? exerciseRecords(state.history) : [], [showProgress, state.history]);
-  const recentSeven = useMemo(() => showHome || showProgress ? workoutsInLastDays(state.history, 7) : [], [showHome, showProgress, state.history]);
-  const recentThirty = useMemo(() => showProgress ? workoutsInLastDays(state.history, 30) : [], [showProgress, state.history]);
+  const recentSeven = showHome || showProgress ? workoutsInLastDays(state.history, 7) : [];
+  const recentThirty = showProgress ? workoutsInLastDays(state.history, 30) : [];
   const weightStep = state.unit === "lb" ? 5 : 2.5;
 
   useEffect(() => {
-    const onConflict = () => setSyncConflict(true);
+    // A queued upload can still report a conflict that a merge just settled.
+    const onConflict = () => void gymPendingSync().then(setSyncConflict, () => setSyncConflict(true));
     const onApplied = (event: Event) => {
       if ((event as CustomEvent<{ namespace?: string }>).detail?.namespace !== "gym") return;
       void gymPendingSync().then((pending) => { if (!pending) setSyncConflict(false); });
@@ -174,10 +182,13 @@ export function GymSurface({
     setRecovering(true);
     setRecoveryStatus(null);
     try {
-      const before = JSON.stringify(state);
+      const before = state;
+      // The background scan may not have queued the last few seconds yet, and
+      // the merge reads only what is queued.
+      await queuePersonalStateSync("gym", before);
       const result = await resolveGymSyncConflict();
-      if (result.applied && JSON.stringify(loadGymState()) === before) {
-        setState(result.state);
+      if (result.applied) {
+        setState((current) => current === before ? result.state : mergeLateGymEdits(result.state, before, current));
         setSyncConflict(false);
         setRecoveryStatus("Your Gym changes, histories and recovery copies have been safely merged.");
       } else {
@@ -258,25 +269,24 @@ export function GymSurface({
     setBodyweightInput((draft) => convertBodyweightDraft(draft, state.unit, nextUnit));
     setState((current) => {
       if (current.unit === nextUnit) return current;
-      const factor = current.unit === "lb" ? 0.45359237 : 2.2046226218;
       return {
         ...current,
         unit: nextUnit,
         activeWorkout: current.activeWorkout ? {
           ...current.activeWorkout,
-          exercises: current.activeWorkout.exercises.map((exercise) => convertExercise(exercise, factor)),
+          exercises: current.activeWorkout.exercises.map((exercise) => convertExercise(exercise, current.unit, nextUnit)),
         } : null,
         history: current.history.map((workout) => ({
           ...workout,
-          exercises: workout.exercises.map((exercise) => convertExercise(exercise, factor)),
+          exercises: workout.exercises.map((exercise) => convertExercise(exercise, current.unit, nextUnit)),
         })),
         recoveredActiveWorkouts: current.recoveredActiveWorkouts?.map((workout) => ({
           ...workout,
-          exercises: workout.exercises.map((exercise) => convertExercise(exercise, factor)),
+          exercises: workout.exercises.map((exercise) => convertExercise(exercise, current.unit, nextUnit)),
         })),
         bodyweight: current.bodyweight.map((entry) => ({
           ...entry,
-          weight: Math.round(entry.weight * factor * 10) / 10,
+          weight: convertGymWeight(entry.weight, current.unit, nextUnit),
         })),
       };
     });
@@ -331,27 +341,6 @@ export function GymSurface({
   const exerciseIsCardio = (exercise: ActiveGymWorkout["exercises"][number]) => {
     const definition = library.find((item) => item.id === exercise.exerciseId);
     return isCardioWorkoutExercise(exercise, definition);
-  };
-
-  const postGymXp = (
-    log: GymWorkoutLog,
-    priorHistory: GymWorkoutLog[],
-    mode: "forward" | "reversal" | "restore",
-  ) => {
-    let actorId: string | null = null;
-    try { actorId = resolvePersonalProfile(profileLocalStorage())?.id ?? null; } catch { return null; }
-    if (!isSuitePersonId(actorId)) return null;
-    const result = gymXpForWorkout(log, priorHistory);
-    void postSuiteXpEvent({
-      id: mode === "forward" ? `xp:gym:${log.id}` : mode === "restore" ? `xp:gym-restore:${log.id}` : `xp:gym-reversal:${log.id}`,
-      actor: actorId,
-      kind: mode === "reversal" ? "gym-reversal" : "gym",
-      refId: log.id,
-      xp: mode === "reversal" ? -result.xp : result.xp,
-      ...(log.name.startsWith("West") ? { rcw: true } : {}),
-      ...(result.pr ? { pr: true } : {}),
-    });
-    return result;
   };
 
   const completeWorkout = () => {
@@ -413,7 +402,7 @@ export function GymSurface({
       activeWorkout: { ...restored, exercises: convertWorkoutLogUnit(justFinished, justFinished.snapshotUnit, current.unit).exercises },
       history: current.history.filter((workout) => workout.id !== justFinished.id),
     }));
-    postGymXp(justFinished, state.history.filter((workout) => workout.id !== justFinished.id), "reversal");
+    postGymXp(justFinished, state.history, "reversal");
     setXpToast(null);
     setJustFinished(null);
     setView("workout");
@@ -434,9 +423,8 @@ export function GymSurface({
     let bestWeight = 0;
     let bestVolume = 0;
     for (const workout of state.history) {
-      const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId);
-      if (!exercise) continue;
-      for (const set of exercise.sets) {
+      // An exercise can appear more than once in a session.
+      for (const set of workout.exercises.flatMap((item) => item.exerciseId === exerciseId ? item.sets : [])) {
         if (!set.completed || setType(set) === "warmup") continue;
         const oldWeight = set.weight ?? 0;
         const oldReps = set.reps ?? 0;
@@ -899,7 +887,7 @@ export function GymSurface({
 
   const removeHistoryEntry = (entry: GymWorkoutLog) => {
     const { id } = entry;
-    postGymXp(entry, state.history.filter((workout) => workout.id !== id), "reversal");
+    postGymXp(entry, state.history, "reversal");
     setXpToast(null);
     setDeletedWorkout({ ...entry, snapshotUnit: state.unit });
     setState((current) => ({ ...current, history: current.history.filter((workout) => workout.id !== id) }));
@@ -1122,7 +1110,7 @@ export function GymSurface({
         />
       </div>
 
-      {xpToast && (
+      {xpToast && !simple && (
         <div className="lifeos-toast" role="status"><strong>+{xpToast.xp} XP</strong>{xpToast.pr && <span>New PR bonus</span>}</div>
       )}
 

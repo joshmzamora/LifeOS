@@ -6,9 +6,9 @@
  * Same for every profile. Opening a screen dispatches lifeos:open-screen,
  * which the app shell routes (components/lifeos-app.tsx).
  */
-import { BookOpen, Check, ChevronRight, Clock3, CreditCard, ExternalLink, GraduationCap, LayoutGrid, Library, Settings, X } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Clock3, CreditCard, ExternalLink, Fish, GraduationCap, LayoutGrid, Library, NotebookPen, Settings, X } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import type { AppView, UtdSection } from "@/components/navigation";
+import { openDestination, type AppView, type UtdSection } from "@/components/navigation";
 import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profiles-surface";
 import { mobileProfilesSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { APPEARANCE_CHANGE_EVENT, loadAppearance, saveAppearance, type LifeOSAppearance } from "@/lib/preferences/appearance";
@@ -34,9 +34,11 @@ const APPEARANCE_OPTIONS: Array<{ id: LifeOSAppearance; label: string }> = [
   { id: "system", label: "System" },
 ];
 
-const MORE_SCREENS: Array<{ label: string; detail: string; icon: typeof Clock3; view: AppView; section?: UtdSection }> = [
+const MORE_SCREENS: Array<{ label: string; detail: string; icon: typeof Clock3; view?: AppView; section?: UtdSection }> = [
+  { label: "Tide", detail: "The suite's orca, XP and standings", icon: Fish },
+  { label: "To Do", detail: "The same list on every device", icon: NotebookPen, view: "todo" },
   { label: "Campus hours", detail: "What's open at UT Dallas", icon: Clock3, view: "utd", section: "hours" },
-  { label: "Settings", detail: "Routines, calendar feeds, linked devices", icon: Settings, view: "settings" },
+  { label: "Settings", detail: "Tabs, layouts, colors, calendar, devices", icon: Settings, view: "settings" },
 ];
 
 /** Official UT Dallas sites. Orion opens through Galaxy, as UTD asks. */
@@ -77,8 +79,10 @@ export function MobileProfilesSurface() {
       if (!items.length) { event.preventDefault(); return; }
       const first = items[0];
       const last = items[items.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus({ preventScroll: true }); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus({ preventScroll: true }); }
+      const active = document.activeElement;
+      const outside = active === dialogSurface || !dialogSurface.contains(active);
+      if (event.shiftKey && (active === first || outside)) { event.preventDefault(); last.focus({ preventScroll: true }); }
+      else if (!event.shiftKey && (active === last || outside)) { event.preventDefault(); first.focus({ preventScroll: true }); }
     }
 
     document.addEventListener("keydown", onKeyDown);
@@ -121,7 +125,10 @@ export function MobileProfilesSurface() {
           <h3 id="lifeos-profile-more">More</h3>
           <nav className="lifeos-profile-links" aria-label="More screens">
             {MORE_SCREENS.map(({ label, detail, icon: Icon, view, section }) => (
-              <button key={label} type="button" onClick={() => window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view, section } }))}>
+              <button key={label} type="button" onClick={() => {
+                if (view) window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view, section } }));
+                else { close(); openDestination("tide"); }
+              }}>
                 <span className="lifeos-profile-link-icon" aria-hidden="true"><Icon size={18} /></span>
                 <span className="lifeos-profile-link-copy"><strong>{label}</strong><small>{detail}</small></span>
                 <ChevronRight size={17} aria-hidden="true" />

@@ -113,7 +113,7 @@ export interface GymCardioSummary {
   calories: number;
 }
 
-const STORAGE_KEY = "lifeos.gym.v1";
+export const GYM_STORAGE_KEY = "lifeos.gym.v1";
 
 export const EXERCISE_LIBRARY: GymExerciseDefinition[] = [
   { id: "smith-bench", name: "Smith Bench Press", muscle: "Chest", equipment: "Smith machine" },
@@ -338,7 +338,7 @@ export function isGymState(value: unknown): value is GymState {
 export function loadGymState(): GymState {
   if (typeof window === "undefined") return defaultState();
   try {
-    const parsed = JSON.parse(profileLocalStorage().getItem(STORAGE_KEY) ?? "null") as unknown;
+    const parsed = JSON.parse(profileLocalStorage().getItem(GYM_STORAGE_KEY) ?? "null") as unknown;
     if (!isGymState(parsed)) return defaultState();
     const defaults = defaultState();
     // Upgrade untouched legacy Joel defaults only. Never discard edited routines,
@@ -365,7 +365,7 @@ export function saveGymState(state: GymState): boolean {
   if (typeof window === "undefined") return false;
   try {
     const storage = profileLocalStorage();
-    const previous = storage.getItem(STORAGE_KEY);
+    const previous = storage.getItem(GYM_STORAGE_KEY);
     if (previous !== null) {
       let valid = false;
       try { valid = isGymState(JSON.parse(previous)); } catch { /* Keep unreadable bytes. */ }
@@ -376,21 +376,32 @@ export function saveGymState(state: GymState): boolean {
         if (storage.getItem(backupKey) === null) return false;
       }
     }
-    storage.setItem(STORAGE_KEY, JSON.stringify(state));
+    storage.setItem(GYM_STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch {
     return false;
   }
 }
 
+/** Convert one weight, rounded to 0.1. Kilograms are too coarse to tell
+ * neighboring tenths of a pound apart, so prefer the half unit that shows the
+ * same source weight: 135 lb -> 61.2 kg -> 135 lb, never 134.9.
+ */
+export function convertGymWeight(value: number, source: GymUnit, target: GymUnit): number {
+  if (source === target) return value;
+  const factor = source === "lb" ? 0.45359237 : 2.2046226218;
+  const tenth = (weight: number) => Math.round(weight * 10) / 10;
+  const half = Math.round(value * factor * 2) / 2;
+  return tenth(half / factor) === tenth(value) ? half : tenth(value * factor);
+}
+
 /** Convert device weights to the cloud snapshot's unit before merging.
  * Exercise cardio metrics and rep counts remain unchanged.
  */
-function gymStateInUnit(state: GymState, unit: GymUnit): GymState {
+export function gymStateInUnit(state: GymState, unit: GymUnit): GymState {
   if (state.unit === unit) return state;
-  const factor = state.unit === "lb" ? 0.45359237 : 2.2046226218;
   const convertWeight = (value: number | null): number | null =>
-    value === null ? null : Math.round(value * factor * 10) / 10;
+    value === null ? null : convertGymWeight(value, state.unit, unit);
   const convertExercises = (exercises: GymWorkoutExercise[]): GymWorkoutExercise[] =>
     exercises.map((exercise) => ({
       ...exercise,
@@ -417,6 +428,17 @@ function recoveryId(prefix: string, originalId: string, snapshot: unknown): stri
   let hash = 2166136261;
   for (let i = 0; i < raw.length; i++) hash = Math.imul(hash ^ raw.charCodeAt(i), 16777619);
   return `${prefix}-${originalId}-${(hash >>> 0).toString(36)}`;
+}
+
+/** True when `saved` already holds every logged set and note of `draft`. */
+function holdsLoggedWork(saved: Pick<ActiveGymWorkout, "notes" | "exercises">, draft: ActiveGymWorkout): boolean {
+  const sets = new Map(saved.exercises.flatMap((exercise) => exercise.sets.map((set) => [set.id, JSON.stringify(set)] as const)));
+  const notes = new Map(saved.exercises.map((exercise) => [exercise.id, exercise.notes]));
+  return (!draft.notes || draft.notes === saved.notes) && draft.exercises.every((exercise) => {
+    const logged = exercise.sets.filter((set) => set.completed);
+    return !logged.length || ((!exercise.notes || exercise.notes === notes.get(exercise.id))
+      && logged.every((set) => sets.get(set.id) === JSON.stringify(set)));
+  });
 }
 
 /** Preserve divergent workouts, routine edits and unfinished sessions.
@@ -464,30 +486,39 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
     }
   }
 
+  // A session finished on one device can still be open on the other. Reopening
+  // it under its saved ID would leave a workout that can never be finished.
+  const finished = new Map(history.map((workout) => [workout.id, workout]));
+  const activeWorkout = [remote.activeWorkout, local.activeWorkout]
+    .find((workout) => workout && !finished.has(workout.id)) ?? null;
   // The ordinary Gym UI can show only one active session. Preserve conflicts
   // as uncompleted, resumable drafts rather than falsely logging them finished.
-  const activeWorkout = remote.activeWorkout ?? local.activeWorkout;
-  const recoveredActiveWorkouts = [...(remote.recoveredActiveWorkouts ?? [])];
-  const draftsById = new Map(recoveredActiveWorkouts.map((workout) => [workout.id, workout]));
+  const recoveredActiveWorkouts: ActiveGymWorkout[] = [];
+  const draftsById = new Map<string, ActiveGymWorkout>();
   const addDraft = (workout: ActiveGymWorkout) => {
-    const existing = draftsById.get(workout.id);
-    if (!existing && activeWorkout?.id !== workout.id) {
+    const existing = finished.get(workout.id) ?? draftsById.get(workout.id)
+      ?? (activeWorkout?.id === workout.id ? activeWorkout : undefined);
+    if (!existing) {
       recoveredActiveWorkouts.push(workout);
       draftsById.set(workout.id, workout);
-    } else if ((existing && JSON.stringify(existing) !== JSON.stringify(workout))
-      || (activeWorkout?.id === workout.id && JSON.stringify(activeWorkout) !== JSON.stringify(workout))) {
+    } else if (JSON.stringify(existing) !== JSON.stringify(workout)) {
       const id = recoveryId("recovered-active", workout.id, workout);
-      if (!draftsById.has(id)) {
+      if (!draftsById.has(id) && !finished.has(id)) {
         const recovered = { ...workout, id, name: `${workout.name} (device recovery)` };
         recoveredActiveWorkouts.push(recovered);
         draftsById.set(id, recovered);
       }
     }
   };
-  for (const workout of local.recoveredActiveWorkouts ?? []) addDraft(workout);
-  if (remote.activeWorkout && local.activeWorkout
-    && JSON.stringify(remote.activeWorkout) !== JSON.stringify(local.activeWorkout)) {
-    addDraft(local.activeWorkout);
+  // A saved draft that was since resumed or finished elsewhere is only stale.
+  for (const workout of [...(remote.recoveredActiveWorkouts ?? []), ...(local.recoveredActiveWorkouts ?? [])]) {
+    const newer = finished.get(workout.id) ?? (activeWorkout?.id === workout.id ? activeWorkout : undefined);
+    if (!newer || !holdsLoggedWork(newer, workout)) addDraft(workout);
+  }
+  for (const workout of [remote.activeWorkout, local.activeWorkout]) {
+    if (!workout || workout === activeWorkout) continue;
+    const log = finished.get(workout.id);
+    if (!log || !holdsLoggedWork(log, workout)) addDraft(workout);
   }
 
   const byId = <T extends { id: string }>(server: T[], deviceItems: T[]) => {
@@ -506,8 +537,20 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
     bodyweight: byId(remote.bodyweight, local.bodyweight).sort((a, b) => b.date.localeCompare(a.date)),
     history: history.sort((a, b) => b.endedAt.localeCompare(a.endedAt)),
     activeWorkout,
-    ...(recoveredActiveWorkouts.length ? { recoveredActiveWorkouts } : {}),
+    ...(recoveredActiveWorkouts.length || remote.recoveredActiveWorkouts ? { recoveredActiveWorkouts } : {}),
   };
+}
+
+/** Reapply edits made on this device while a conflict merge was on its way.
+ * The merge was built from `before`, so its copy of this device's open session
+ * is only out of date, not a competing workout that needs a recovery draft.
+ */
+export function mergeLateGymEdits(merged: GymState, before: GymState, current: GymState): GymState {
+  const sent = gymStateInUnit(before, merged.unit).activeWorkout;
+  const ownSession = JSON.stringify(merged.activeWorkout) === JSON.stringify(sent);
+  return mergeGymStates(ownSession
+    ? { ...merged, activeWorkout: gymStateInUnit(current, merged.unit).activeWorkout }
+    : merged, current);
 }
 
 export function allGymExercises(state: Pick<GymState, "customExercises">): GymExerciseDefinition[] {

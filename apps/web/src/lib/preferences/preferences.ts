@@ -1,11 +1,34 @@
 export type WeekStartsOn = 0 | 1;
 export type TimeFormat = "12-hour" | "24-hour";
 
+/** Everything that can sit in the tab bar. The profile button is always last and can't be removed. */
+export const TAB_KEYS = ["calendar", "gym", "chores", "dining", "tide", "hours", "todo", "settings"] as const;
+export type TabKey = typeof TAB_KEYS[number];
+/** Six buttons with the profile button, the most a 320px phone fits at full tap size. */
+export const MAX_TABS = 5;
+
+/** Simple shows only what to do next. Detailed adds XP, quests, programs and filters. */
+export type ScreenLayout = "simple" | "detailed";
+export const ACCENTS = ["tab", "blue", "green", "purple", "orange", "pink", "teal"] as const;
+export type Accent = typeof ACCENTS[number];
+export const TEXT_SIZES = ["small", "standard", "large"] as const;
+export type TextSize = typeof TEXT_SIZES[number];
+
 export interface LifeOSPreferences {
   weekStartsOn: WeekStartsOn;
   planningDayStart: string;
   planningDayEnd: string;
   timeFormat: TimeFormat;
+  /** Tab bar and sidebar, in order. */
+  tabs: TabKey[];
+  /** The screen a fresh launch opens. */
+  startTab: TabKey;
+  gymLayout: ScreenLayout;
+  choresLayout: ScreenLayout;
+  /** Tide's strip above Calendar and Dining, and above Gym and Chores in Detailed. */
+  tideBar: boolean;
+  accent: Accent;
+  textSize: TextSize;
 }
 
 export interface PreferenceStorage {
@@ -21,6 +44,13 @@ export const DEFAULT_PREFERENCES: LifeOSPreferences = {
   planningDayStart: "07:00",
   planningDayEnd: "22:00",
   timeFormat: "12-hour",
+  tabs: ["calendar", "gym", "chores", "dining"],
+  startTab: "calendar",
+  gymLayout: "simple",
+  choresLayout: "simple",
+  tideBar: true,
+  accent: "tab",
+  textSize: "standard",
 };
 
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/;
@@ -30,6 +60,16 @@ function isClockTime(value: unknown): value is string {
   const match = TIME_PATTERN.exec(value);
   if (!match) return false;
   return Number(match[1]) <= 23 && Number(match[2]) <= 59;
+}
+
+function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
+  return options.includes(value as T) ? value as T : fallback;
+}
+
+export function normalizeTabs(value: unknown): TabKey[] {
+  if (!Array.isArray(value)) return [...DEFAULT_PREFERENCES.tabs];
+  const tabs = [...new Set(value)].filter((tab): tab is TabKey => TAB_KEYS.includes(tab as TabKey)).slice(0, MAX_TABS);
+  return tabs.length ? tabs : [...DEFAULT_PREFERENCES.tabs];
 }
 
 export function normalizePreferences(value: unknown): LifeOSPreferences {
@@ -50,6 +90,13 @@ export function normalizePreferences(value: unknown): LifeOSPreferences {
     timeFormat: record.timeFormat === "12-hour" || record.timeFormat === "24-hour"
       ? record.timeFormat
       : DEFAULT_PREFERENCES.timeFormat,
+    tabs: normalizeTabs(record.tabs),
+    startTab: oneOf(TAB_KEYS.filter((tab) => tab !== "tide"), record.startTab, "calendar"),
+    gymLayout: oneOf(["simple", "detailed"], record.gymLayout, DEFAULT_PREFERENCES.gymLayout),
+    choresLayout: oneOf(["simple", "detailed"], record.choresLayout, DEFAULT_PREFERENCES.choresLayout),
+    tideBar: record.tideBar !== false,
+    accent: oneOf(ACCENTS, record.accent, DEFAULT_PREFERENCES.accent),
+    textSize: oneOf(TEXT_SIZES, record.textSize, DEFAULT_PREFERENCES.textSize),
   };
 }
 

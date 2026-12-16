@@ -1,0 +1,45 @@
+/** @vitest-environment jsdom */
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { ModalSheet } from "./modal-sheet";
+
+let host: HTMLDivElement;
+let root: Root;
+const onClose = vi.fn();
+
+beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
+  onClose.mockReset();
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => root.render(<ModalSheet label="Event" onClose={onClose}><p>Description</p></ModalSheet>));
+  vi.spyOn(host.querySelector("dialog")!, "getBoundingClientRect").mockReturnValue({ left: 100, right: 500, top: 100, bottom: 500 } as DOMRect);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const fire = (target: Element, type: string, clientX: number) =>
+  act(async () => { target.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, clientY: 200 })); });
+
+it("closes when the backdrop is tapped", async () => {
+  const dialog = host.querySelector("dialog")!;
+  await fire(dialog, "pointerdown", 20);
+  await fire(dialog, "click", 20);
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("stays open when a text selection ends outside the sheet", async () => {
+  // Browsers send that click to the closest shared ancestor, which is the dialog.
+  await fire(host.querySelector("p")!, "pointerdown", 300);
+  await fire(host.querySelector("dialog")!, "click", 20);
+  expect(onClose).not.toHaveBeenCalled();
+});

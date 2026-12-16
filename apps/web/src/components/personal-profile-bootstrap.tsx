@@ -89,10 +89,19 @@ export function PersonalProfileBootstrap() {
       const existingEventTitles = new Set(existingEventsByTitle.keys());
       const existingRoutineTitles = new Set(snapshot.routines.map((routine) => routine.title));
 
+      const retired = [
+        ...snapshot.events.filter((event) => profile.retired?.events.includes(event.title)).map(({ id, title }) => ({ entityType: "event" as const, id, title })),
+        ...snapshot.routines.filter((routine) => profile.retired?.routines.includes(routine.title)).map(({ id, title }) => ({ entityType: "routine" as const, id, title })),
+      ];
+      for (const { entityType, id, title } of retired) {
+        const proposal = await requestManualProposal({ kind: "delete_entity", entityType, entityId: id }, `Remove “${title}”.`, { workspaceId });
+        await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+      }
+
       for (const event of profile.events) {
         const existing = existingEventsByTitle.get(event.title);
         if (existing) {
-          if (profile.id === "josh" && event.category === "UT Dallas" && !matchesProfileEvent(existing, event)) {
+          if (event.category === "UT Dallas" && !matchesProfileEvent(existing, event)) {
             const proposal = await requestManualProposal(
               { kind: "update_event", eventId: existing.id, patch: event },
               `Sync “${event.title}” to the current ${profile.label} class schedule.`,

@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi, type Mock } from "vitest";
 import { NativeSheetGestures } from "./native-sheet-gestures";
+import { useManagedModalKeyboard } from "./use-managed-modal-keyboard";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -103,6 +104,21 @@ it("still dismisses a connected sheet after a deliberate downward swipe", () => 
   expect(escape).toHaveBeenCalledTimes(1);
   expect(escape.mock.calls[0][0].key).toBe("Escape");
   expect(sheet.style.transform).toBe("");
+});
+
+it("closes the event and task editor, whose keyboard handling lives on the document", async () => {
+  const close = vi.fn();
+  function Editor() {
+    useManagedModalKeyboard({ open: true, selector: ".add-sheet", stage: "details", onEscape: close });
+    return null;
+  }
+  await act(async () => {
+    root.render(<><NativeSheetGestures /><div className="sheet-backdrop"><section className="add-sheet"><header className="sheet-header">Editor</header></section></div><Editor /></>);
+  });
+  dragTo(220);
+  pointer(sheet, "pointerup", 1, 220);
+  vi.runAllTimers();
+  expect(close).toHaveBeenCalledTimes(1);
 });
 
 it("uses the current reduced-motion preference without remounting", () => {

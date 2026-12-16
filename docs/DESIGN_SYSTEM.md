@@ -25,7 +25,7 @@ Owner: `apps/web/src/app/lifeos.css`, the only stylesheet. It styles phone and d
 
 ## Color
 
-Each tab has one accent, `--accent`, built from one formula. Only `--hue` changes: Calendar 252, Gym 155, Chores 295, Dining 75. `navigation.tsx` sets `data-lifeos-tab` on `<html>`, so sheets and toasts match too. Use `--accent` for the primary action, the selected tab and progress; `--accent-soft` for tinted surfaces. `--good`, `--warn` and `--bad` are for status only.
+Each tab has one accent, `--accent`, built from one formula. Only `--hue` changes: Calendar 252, Gym 155, Chores 295, Dining 75. `navigation.tsx` sets `data-lifeos-tab` on `<html>`, and `lifeos-app.tsx` sets `data-lifeos-accent` (supporting `tab` or solid overrides using `--swatch-*` hues) and `data-lifeos-text` (`small`, `standard`, `large`), so sheets and toasts match too. Use `--accent` for the primary action, the selected tab and progress; `--accent-soft` for tinted surfaces. `--good`, `--warn` and `--bad` are for status only.
 
 ## Motion
 
@@ -45,4 +45,4 @@ The orca strip and sheet are a screen in section 5 like any other, with their ow
 
 ## More screens
 
-To Do (document, task lists, Track), Settings, Campus hours and the item, routine and task sheets are built from the same parts as the tabs: cards, rows, chips, fields, pills, switches (`input[role="switch"]`) and the shared sheet. They open full screen from Profiles with a `lifeos-back-link`. Keep new controls inside those parts rather than restyling a screen on its own.
+To Do (document, task lists, Track), Settings, Campus hours, hold menus (`hold-menu.tsx`) and the item, routine and task sheets are built from the same parts as the tabs: cards, rows, chips, fields, pills, switches (`input[role="switch"]`) and the shared sheet. Screens opened outside the tab bar show a `lifeos-back-link`. Keep new controls inside those parts rather than restyling a screen on its own.

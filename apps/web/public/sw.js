@@ -12,8 +12,24 @@ const APP_SHELL = [
   "/apple-touch-icon.png",
 ];
 
+// The shell names its scripts and styles by release. Saved alone, a new shell
+// cannot start offline because its files were never downloaded.
+async function saveShellAssets(cache, shell) {
+  const html = await shell.text();
+  const assets = new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((match) => match[1].replaceAll("&amp;", "&")));
+  await Promise.all([...assets].map(async (asset) => {
+    if (await caches.match(asset)) return;
+    const response = await fetch(asset);
+    if (response.ok) await cache.put(asset, response);
+  }));
+}
+
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
+  event.waitUntil(caches.open(CACHE_NAME).then(async (cache) => {
+    await cache.addAll(APP_SHELL);
+    const shell = await cache.match("/");
+    if (shell) await saveShellAssets(cache, shell).catch(() => undefined);
+  }));
   self.skipWaiting();
 });
 
@@ -59,10 +75,12 @@ self.addEventListener("fetch", (event) => {
           try {
             const latest = await fetch(event.request);
             if (latest.ok) {
-              await caches.open(CACHE_NAME).then((cache) => cache.put("/", latest.clone()));
+              const cache = await caches.open(CACHE_NAME);
+              await saveShellAssets(cache, latest.clone());
+              await cache.put("/", latest);
             }
           } catch {
-            // Offline launches keep the saved shell; retry on the next navigation.
+            // Keep the saved shell when offline or only partly updated; retry on the next navigation.
           }
         })());
         return cachedShell;

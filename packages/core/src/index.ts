@@ -62,6 +62,11 @@ export interface Event extends BaseEntity {
   notes?: string;
 }
 
+/** Events saved as free time, such as Canvas deadline markers, never make the user busy. */
+export function eventBlocksTime(event: Pick<Event, "category">): boolean {
+  return !/^(free|available|availability|open)$/i.test(event.category?.trim() ?? "");
+}
+
 export type TaskPriority = "low" | "normal" | "high";
 
 export interface Task extends BaseEntity {

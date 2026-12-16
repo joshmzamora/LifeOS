@@ -1,7 +1,8 @@
 /** Retain a first-open tap while the Gym bundle and its event listener load. */
 export const OPEN_GYM_EVENT = "lifeos:open-gym";
 
-export type GymOpenRequest = { routineId?: string };
+/** Start a routine, or open the log on one of its screens. `quick` starts an empty workout. */
+export type GymOpenRequest = { routineId?: string; view?: "routines" | "history" | "progress"; editRoutineId?: string; quick?: boolean };
 let pending: GymOpenRequest | null = null;
 
 function discardWhenLeavingGym(event: Event): void {
@@ -25,8 +26,8 @@ export function clearPendingGymOpen(): void {
   window.removeEventListener("popstate", discardWhenLeavingGym);
 }
 
-export function requestGymOpen(routineId?: string): void {
-  pending = routineId ? { routineId } : {};
+export function requestGymOpen(request: string | GymOpenRequest = {}): void {
+  pending = typeof request === "string" ? { routineId: request } : request;
   watchGymNavigation();
   window.dispatchEvent(new CustomEvent<GymOpenRequest>(OPEN_GYM_EVENT, { detail: pending }));
 }

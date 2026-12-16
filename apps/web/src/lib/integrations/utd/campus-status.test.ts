@@ -74,6 +74,26 @@ const UREC_MULTI_SEASON_HTML = `${UREC_HTML}
 <p>Sat – Sun | Noon – 6 p.m.</p>
 `;
 
+/** The UREC homepage in December 2026. */
+const UREC_DECEMBER_HTML = `
+<h2>Upcoming Adjusted Hours</h2>
+<h3>Activity Center</h3>
+<p>Dec. 12 &#8211; Jan. 10th | Closed<br>Mon, Jan 11 | 7 a.m. &#8211; 10 p.m.<br>Sun, Jan 17 | Noon &#8211; 8 p.m.</p>
+<h3>Rec Center West</h3>
+<p>Dec. 12 | 10 a.m. &#8211; 8 p.m.<br>Dec. 13 | Noon &#8211; 8 p.m.<br>Dec. 14 &#8211; 16 | 10 a.m. &#8211; 8 p.m.<br>Dec. 17 &#8211; Jan. 10th | Closed</p>
+<h3>Natatorium</h3>
+<p>Dec. 12 &#8211; Jan. 19th | Closed</p>
+<h2>Facility Hours Fall 2026</h2>
+<h3>Activity Center</h3>
+<p>Mon – Thu | 7 a.m. – 12 a.m.</p>
+<p>Fri | 7 a.m. – 11 p.m.</p>
+<h3>Rec Center West</h3>
+<p>Mon – Thu | 7 a.m. – 11 p.m.</p>
+<p>Fri | 7 a.m. – 10 p.m.</p>
+<h3>Natatorium</h3>
+<p>Mon – Fri | 10 a.m. – 8 p.m.</p>
+`;
+
 describe("UTD campus status parsers", () => {
   it("normalizes PS1, PS3 and PS4 live space totals and permit groups", () => {
     const garages = parseUtdParkingGarages(PARKING_HTML);
@@ -131,6 +151,26 @@ describe("UTD campus status parsers", () => {
       id: "rec-center-west",
       hoursToday: "10:00 AM – 10:00 PM",
     });
+  });
+
+  it.each([
+    // Regular fall hours still apply in early December.
+    ["2026-12-03T18:00:00Z", "7:00 AM – 12:00 AM", true, "7:00 AM – 11:00 PM", true],
+    ["2026-12-15T18:00:00Z", "Closed", false, "10:00 AM – 8:00 PM", true],
+    ["2026-12-22T18:00:00Z", "Closed", false, "Closed", false],
+    ["2027-01-05T18:00:00Z", "Closed", false, "Closed", false],
+  ])("follows dated UREC adjustments at %s", (now, activityHours, activityOpen, westHours, westOpen) => {
+    const statuses = parseUtdRecreationStatuses(UREC_DECEMBER_HTML, new Date(now));
+    expect(statuses.find((status) => status.id === "activity-center")).toMatchObject({ hoursToday: activityHours, open: activityOpen });
+    expect(statuses.find((status) => status.id === "rec-center-west")).toMatchObject({ hoursToday: westHours, open: westOpen });
+  });
+
+  it("reads single-day UREC adjustments and drops a facility with no hours for today", () => {
+    const statuses = parseUtdRecreationStatuses(UREC_DECEMBER_HTML, new Date("2027-01-17T17:00:00Z"));
+    expect(statuses.map((status) => [status.id, status.hoursToday, status.opensAt])).toEqual([
+      ["activity-center", "12:00 PM – 8:00 PM", "12:00 PM"],
+      ["natatorium", "Closed", undefined],
+    ]);
   });
 
   it("does not present a stale seasonal UREC schedule as current hours", () => {

@@ -299,3 +299,60 @@ it("shows loading, a real empty response, then recovers through Check again", as
   expect(host.textContent).toContain("Breakfast eggs");
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
+
+it("moves a browsed day that has since passed to today", async () => {
+  vi.setSystemTime(new Date("2026-11-14T02:00:00Z")); // Friday evening in Dallas
+  snapshots.set("2026-11-13", menuFor("2026-11-13"));
+  snapshots.set("2026-11-14", menuFor("2026-11-14", "Saturday eggs", "Saturday pasta"));
+  snapshots.set("2026-11-15", menuFor("2026-11-15", "Sunday waffles"));
+  await mount();
+  await click(host.querySelector<HTMLButtonElement>('button[aria-label="Next day"]'));
+  expect(host.textContent).toContain("Saturday eggs");
+
+  vi.setSystemTime(new Date("2026-11-15T15:00:00Z")); // Not opened again until Sunday
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+  expect(host.textContent).toContain("Sunday waffles");
+  expect(host.textContent).not.toContain("Saturday eggs");
+});
+
+it.each(["saved", "first"])("keeps the chosen meal and opened stations when returning to a %s menu during the same meal", async (kind) => {
+  if (kind === "saved") snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  else fetchMock.mockImplementationOnce(async (key) => { snapshots.set(key, menuFor("2026-11-14")); return menuFor("2026-11-14") as never; });
+  const show = (mode: "visible" | "hidden") => act(async () => { root.render(<Activity mode={mode}><DhwMenuPanel loadingLocations={false} /></Activity>); });
+  await show("visible");
+  await click(buttonNamed("Lunch2"));
+  await click(buttonNamed("Pizza1"));
+  expect(host.textContent).toContain("Cheese slice");
+
+  await show("hidden");
+  await show("visible");
+  expect(host.querySelector('.dhw-period-tabs button[aria-pressed="true"]')?.textContent).toContain("Lunch");
+  expect(host.textContent).toContain("Cheese slice");
+
+  // Once the next meal starts, a return selects what is being served.
+  await click(buttonNamed("Breakfast3"));
+  await show("hidden");
+  vi.setSystemTime(new Date("2026-11-14T16:31:00Z"));
+  await show("visible");
+  expect(host.querySelector('.dhw-period-tabs button[aria-pressed="true"]')?.textContent).toContain("Lunch");
+});
+
+it("keeps the full saved menu when a refresh is missing a meal", async () => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  const partial = { ...menuFor("2026-11-14"), periods: menuFor("2026-11-14").periods.slice(0, 1), incomplete: true };
+  fetchMock.mockResolvedValueOnce(partial as never);
+  await mount();
+  expect(buttonNamed("Lunch2")).not.toBeNull();
+  expect(host.textContent).toContain("Showing saved dishes");
+});
+
+it("shows the meals it has and offers a retry when the first load is missing a meal", async () => {
+  const partial = { ...menuFor("2026-11-14"), periods: menuFor("2026-11-14").periods.slice(0, 1), incomplete: true };
+  fetchMock.mockResolvedValueOnce(partial as never).mockResolvedValueOnce(menuFor("2026-11-14") as never);
+  await mount();
+  expect(host.textContent).toContain("Breakfast eggs");
+  expect(host.textContent).toContain("Some meals could not be loaded.");
+  await click(buttonNamed("Try again"));
+  expect(buttonNamed("Lunch2")).not.toBeNull();
+  expect(host.textContent).not.toContain("Some meals could not be loaded.");
+});

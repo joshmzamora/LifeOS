@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { GymSplitPicker } from "./gym-split-picker";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import { ActivityQuest } from "./orca-bar";
+import { SimpleGym } from "./simple-gym";
+import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import { allGymExercises, completedSetCount, currentGymSplit, gymRotation, latestExercisePerformance, loadGymState, saveGymState, selectGymSplit, workoutDurationMinutes, type GymSplit, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
@@ -39,6 +41,7 @@ function markGymTrackerComplete(): void {
 export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boolean }) {
   const [gymState, setGymState] = useState<GymState>(loadGymState);
   const [splitError, setSplitError] = useState(false);
+  const { gymLayout } = usePreferences();
 
   function chooseSplit(split: GymSplit) {
     const current = loadGymState();
@@ -80,6 +83,17 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
   // Promote the next session without renumbering the saved rotation.
   const rotation = gymRotation(gymState).map((routine, index) => ({ routine, index }))
     .sort((a, b) => Number(b.routine.id === nextRoutineId) - Number(a.routine.id === nextRoutineId));
+
+  const hours = loading ? "Checking hours" : rcw ? statusText(rcw) : "Hours unavailable";
+
+  if (gymLayout === "simple") {
+    return (
+      <div className="rcw-panel">
+        <header className="lifeos-page-header"><h1 className="lifeos-page-title">Gym</h1></header>
+        <SimpleGym state={gymState} library={library} rotation={gymRotation(gymState)} nextRoutineId={nextRoutineId} hours={hours} />
+      </div>
+    );
+  }
 
   return (
     <div className="rcw-panel">
@@ -152,7 +166,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
           <span><MapPin size={13} aria-hidden /> Next to Andromeda Hall and Dining Hall West</span>
         </div>
         <div className="rcw-summary-hours" data-open={rcw?.open === true}>
-          <strong>{loading ? "Checking hours" : rcw ? statusText(rcw) : "Hours unavailable"}</strong>
+          <strong>{hours}</strong>
           {rcw?.hoursToday && <span>{rcw.hoursToday}</span>}
         </div>
         <div className="rcw-summary-actions" data-workout-active={activeWorkout ? "true" : undefined}>

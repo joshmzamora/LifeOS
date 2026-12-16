@@ -17,57 +17,12 @@ export type Tracker = {
 };
 
 export type TrackerState = { trackers: Tracker[]; setupComplete: boolean; version: 2 };
-export type StudyState = Record<string, Record<string, number>>;
 
 export type DueState = {
   kind: "not-due" | "due-today" | "overdue";
   label: string;
   urgency: number;
 };
-
-export type Course = {
-  id: string;
-  code: string;
-  name: string;
-};
-
-export type ClassMeeting = {
-  courseId: string;
-  day: number;
-  start: string;
-  end: string;
-  location: string;
-  label?: string;
-};
-
-export const COURSES: Course[] = [
-  { id: "ecs1210", code: "ECS 1210", name: "Foundations of Engineering and CS I" },
-  { id: "lit1311", code: "LIT 1311", name: "Introduction to Literary Studies" },
-  { id: "entp4v00", code: "ENTP 4V00", name: "Innovation & Entrepreneurship Scholars I" },
-  { id: "engr2300", code: "ENGR 2300", name: "Linear Algebra for Engineers" },
-  { id: "phys2325", code: "PHYS 2325", name: "Mechanics" },
-  { id: "ecs1100", code: "ECS 1100", name: "Introduction to Engineering and CS" },
-  { id: "phys2125", code: "PHYS 2125", name: "Physics Laboratory I" },
-  { id: "hons3199", code: "HONS 3199", name: "Honors College" },
-  { id: "math2415", code: "MATH 2415", name: "Calculus III" },
-];
-
-export const CLASS_MEETINGS: ClassMeeting[] = [
-  { courseId: "ecs1210", day: 1, start: "10:00 AM", end: "11:15 AM", location: "ECSS 2.303" },
-  { courseId: "ecs1210", day: 3, start: "10:00 AM", end: "11:15 AM", location: "ECSS 2.303" },
-  { courseId: "lit1311", day: 1, start: "2:30 PM", end: "3:45 PM", location: "Online" },
-  { courseId: "lit1311", day: 3, start: "2:30 PM", end: "3:45 PM", location: "Online" },
-  { courseId: "entp4v00", day: 1, start: "5:00 PM", end: "5:50 PM", location: "JSOM 2.804" },
-  { courseId: "engr2300", day: 2, start: "8:30 AM", end: "9:45 AM", location: "ECSN 2.126" },
-  { courseId: "engr2300", day: 4, start: "8:30 AM", end: "9:45 AM", location: "ECSN 2.126" },
-  { courseId: "phys2325", day: 2, start: "2:30 PM", end: "3:45 PM", location: "SCI 1.220" },
-  { courseId: "phys2325", day: 4, start: "2:30 PM", end: "3:45 PM", location: "SCI 1.220" },
-  { courseId: "engr2300", day: 2, start: "7:00 PM", end: "7:50 PM", location: "ECSN 2.126", label: "Evening meeting" },
-  { courseId: "ecs1100", day: 3, start: "5:30 PM", end: "6:45 PM", location: "ECSW 3.315" },
-  { courseId: "phys2125", day: 4, start: "7:00 PM", end: "9:45 PM", location: "SCI 1.119" },
-  { courseId: "hons3199", day: 5, start: "11:00 AM", end: "11:50 AM", location: "JO 3.536" },
-  { courseId: "phys2325", day: 5, start: "3:30 PM", end: "4:20 PM", location: "SCI 1.210", label: "Friday meeting" },
-];
 
 export const DEFAULT_TRACKERS: Tracker[] = [
   { id: "gym", name: "Gym", category: "Health", type: "done", logs: {} },
@@ -120,7 +75,7 @@ function daysSince(value?: string): number | null {
   const then = new Date(`${value}T12:00:00`);
   const today = new Date(`${trackerDayKey()}T12:00:00`);
   if (!Number.isFinite(then.getTime())) return null;
-  return Math.max(0, Math.floor((today.getTime() - then.getTime()) / 86_400_000));
+  return Math.max(0, dayDifference(today, then));
 }
 
 export function hasTrackerLog(tracker: Tracker, date: string): boolean {
@@ -241,13 +196,10 @@ export function isDailyTarget(tracker: Tracker): boolean {
 
 export function targetProgress(tracker: Tracker, date: string): number {
   const value = trackerValue(tracker, date);
-  if (tracker.type === "done") return value >= 1 ? 1 : 0;
+  if (tracker.type === "done" || tracker.type === "lastDone") return value >= 1 ? 1 : 0;
   if ((tracker.type === "number" || tracker.type === "time") && tracker.goal && tracker.goal > 0) {
     return Math.min(1, value / tracker.goal);
   }
   return 0;
 }
 
-export function courseById(id: string): Course | undefined {
-  return COURSES.find((course) => course.id === id);
-}

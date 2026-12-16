@@ -7,6 +7,7 @@ import type {
   LifeOSCommand,
   UndoChangeSetResponse,
 } from "@lifeos/commands";
+import { currentOrLaterDay } from "@/lib/items/item-form-defaults";
 import type { TaskInput } from "@/lib/items/item-operations";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -107,6 +108,13 @@ export function reviewSummaryForIntent(intent: AtomicLifeOSIntent, fallback: str
   return `Add ${intent.event.title} · ${startLabel}–${endLabel}.`;
 }
 
+/** Forms leave an emptied field undefined, which JSON drops. Send null so it is cleared. */
+function withClearedFields(intent: AtomicLifeOSIntent): AtomicLifeOSIntent {
+  if (intent.kind !== "update_task" && intent.kind !== "update_event" && intent.kind !== "update_routine") return intent;
+  const patch = Object.fromEntries(Object.entries(intent.patch).map(([field, value]) => [field, value ?? null]));
+  return { ...intent, patch } as AtomicLifeOSIntent;
+}
+
 export function createManualCommand(
   intent: AtomicLifeOSIntent,
   summary: string,
@@ -122,7 +130,7 @@ export function createManualCommand(
       clientKind: "lifeos_ui",
       implementation: "lifeos-web",
     },
-    intent,
+    intent: withClearedFields(intent),
     interpretation: {
       summary: reviewSummaryForIntent(intent, summary),
       extracted: extractedValues(intent),
@@ -161,7 +169,7 @@ export function requestTaskProposal(
     ...(requestedOutcome === "capture_and_schedule"
       ? {
           schedule: {
-            window: planningWindowForDate(selectedDate),
+            window: planningWindowForDate(currentOrLaterDay(selectedDate)),
             rules: {
               dayStartsAt: preferences.planningDayStart,
               dayEndsAt: preferences.planningDayEnd,

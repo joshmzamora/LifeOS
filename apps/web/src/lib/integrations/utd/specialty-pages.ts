@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE, zonedDate, zonedParts } from "@/lib/planning/calendar-availability";
 import type { UtdEventCandidate } from "./localist";
 
 export interface SpecialtyPageSource {
@@ -61,21 +62,27 @@ function absoluteUrl(href: string, base: string): string {
 
 function inferredYear(month: number, day: number, now: number, explicitYear?: number): number {
   if (explicitYear) return explicitYear;
-  const current = new Date(now);
-  let year = current.getFullYear();
-  const candidate = new Date(year, month, day, 12, 0, 0, 0).getTime();
+  let { year } = zonedParts(new Date(now), DEFAULT_TIME_ZONE);
+  const candidate = Date.UTC(year, month, day, 12);
   if (candidate < now - 45 * 24 * 60 * 60 * 1_000) year += 1;
   return year;
 }
 
-function parseDate(value: string, now: number): number | null {
+/** A published calendar day. Pages list Dallas dates, but this code runs on a UTC Worker. */
+interface CampusDay {
+  year: number;
+  month: number;
+  day: number;
+}
+
+function parseDate(value: string, now: number): CampusDay | null {
   const normalized = value.replace(/\./g, "").replace(/\s+/g, " ");
   const monthFirst = normalized.match(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2})(?:,?\s+(20\d{2}))?\b/i);
   if (monthFirst) {
     const month = MONTHS[monthFirst[1].toLowerCase()];
     const day = Number(monthFirst[2]);
     const year = inferredYear(month, day, now, monthFirst[3] ? Number(monthFirst[3]) : undefined);
-    return new Date(year, month, day, 12, 0, 0, 0).getTime();
+    return { year, month: month + 1, day };
   }
 
   const dayFirst = normalized.match(/\b(\d{1,2})\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)(?:\s+(20\d{2}))?\b/i);
@@ -83,36 +90,60 @@ function parseDate(value: string, now: number): number | null {
     const month = MONTHS[dayFirst[2].toLowerCase()];
     const day = Number(dayFirst[1]);
     const year = inferredYear(month, day, now, dayFirst[3] ? Number(dayFirst[3]) : undefined);
-    return new Date(year, month, day, 12, 0, 0, 0).getTime();
+    return { year, month: month + 1, day };
   }
 
   const numeric = normalized.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{2}|20\d{2})\b/);
   if (numeric) {
     const yearRaw = Number(numeric[3]);
     const year = yearRaw < 100 ? 2000 + yearRaw : yearRaw;
-    return new Date(year, Number(numeric[1]) - 1, Number(numeric[2]), 12, 0, 0, 0).getTime();
+    return { year, month: Number(numeric[1]), day: Number(numeric[2]) };
   }
 
   return null;
 }
 
-function parseTime(value: string): { hour: number; minute: number } | null {
-  const match = value.match(/\b(\d{1,2})(?::(\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b/i);
+const DATE_TEXT = /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\.?\s+\d{1,2}(?:,?\s+20\d{2})?\b|\b\d{1,2}\/\d{1,2}\/(?:20)?\d{2}\b/gi;
+// "4 PM", "2 – 5 p.m." or "4:00 PM - 6:00 PM". A range wins over its own closing time.
+const TIME_TEXT = /\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(?:([ap])\.?m\b\.?)?\s*(?:-|–|—|\bto\b)\s*(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])\.?m\b|\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*([ap])\.?m\b/i;
+
+/** Minutes after midnight; an end past midnight is over 1440. */
+function parseTime(value: string): { start: number; end: number } | null {
+  // Remove dates first, so "September 11 - 4:00 PM" is not read as 11 to 4.
+  const match = value.replace(DATE_TEXT, "|").match(TIME_TEXT);
   if (!match) return null;
-  let hour = Number(match[1]) % 12;
-  if (/p/i.test(match[3])) hour += 12;
-  return { hour, minute: Number(match[2] ?? 0) };
+  const minutes = (hour: string, minute: string | undefined, half: string) => (
+    (Number(hour) % 12 + (half.toLowerCase() === "p" ? 12 : 0)) * 60 + Number(minute ?? 0)
+  );
+  if (match[9]) {
+    const start = minutes(match[7], match[8], match[9]);
+    return { start, end: start + 60 };
+  }
+  const end = minutes(match[4], match[5], match[6]);
+  let start = minutes(match[1], match[2], match[3] ?? match[6]);
+  // "11 - 1 p.m." starts in the other half of the day.
+  if (!match[3] && start > end) start = (start + 12 * 60) % (24 * 60);
+  if (start === end) return { start, end: start + 60 };
+  return { start, end: end > start ? end : end + 24 * 60 };
 }
 
-function eventStart(dateMs: number, context: string): number {
-  const date = new Date(dateMs);
+function eventTiming(date: CampusDay, context: string): { start: number; end: number; allDay: boolean } {
   const time = parseTime(context);
-  if (!time) {
-    date.setHours(12, 0, 0, 0);
-    return date.getTime();
-  }
-  date.setHours(time.hour, time.minute, 0, 0);
-  return date.getTime();
+  const at = (minutes: number) => zonedDate({
+    ...date,
+    day: date.day + Math.floor(minutes / (24 * 60)),
+    hour: Math.floor(minutes / 60) % 24,
+    minute: minutes % 60,
+  }, DEFAULT_TIME_ZONE).getTime();
+  // The next local midnight, so 23- and 25-hour days still cover one date.
+  return time
+    ? { start: at(time.start), end: at(time.end), allDay: false }
+    : { start: at(0), end: at(24 * 60), allDay: true };
+}
+
+/** Keep a listing for three hours after it starts, and an all-day one until its day ends. */
+function outsideWindow({ start, end }: { start: number; end: number }, now: number, cutoff: number): boolean {
+  return Math.max(end, start + 3 * 60 * 60 * 1_000) < now || start > cutoff;
 }
 
 function nearbyContexts(html: string, start: number, end: number): { before: string; after: string } {
@@ -127,9 +158,9 @@ function eventLocation(context: string): string | undefined {
   return match?.[1]?.trim();
 }
 
-function externalId(sourceId: string, title: string, start: number): string {
+function externalId(sourceId: string, title: string, date: CampusDay): string {
   const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70);
-  return `${sourceId}:${slug}:${new Date(start).toISOString().slice(0, 10)}`;
+  return `${sourceId}:${slug}:${new Date(Date.UTC(date.year, date.month - 1, date.day)).toISOString().slice(0, 10)}`;
 }
 
 function studentEmailSourceIds(title: string): string[] {
@@ -160,20 +191,18 @@ export function normalizeSpecialtyPage(
     const parsedDate = afterDate ?? parseDate(`${title} ${before}`, now);
     if (parsedDate === null) continue;
     const timingContext = afterDate !== null ? `${title} ${after}` : `${title} ${before} ${after}`;
-    const start = eventStart(parsedDate, timingContext);
-    if (start < now - 3 * 60 * 60 * 1_000 || start > cutoff) continue;
-    const time = parseTime(timingContext);
-    const end = start + (time ? 60 : 24 * 60) * 60 * 1_000;
+    const timing = eventTiming(parsedDate, timingContext);
+    if (outsideWindow(timing, now, cutoff)) continue;
     const href = absoluteUrl(match[1], source.url);
     const location = eventLocation(after);
     const context = `${before} ${title} ${after}`.replace(/\s+/g, " ").trim();
 
     candidates.push({
-      externalId: externalId(source.id, title, start),
+      externalId: externalId(source.id, title, parsedDate),
       title,
-      start: new Date(start).toISOString(),
-      end: new Date(end).toISOString(),
-      allDay: !time,
+      start: new Date(timing.start).toISOString(),
+      end: new Date(timing.end).toISOString(),
+      allDay: timing.allDay,
       ...(location ? { location } : {}),
       description: `${source.organizer} · ${context}`.slice(0, 600),
       organizer: source.organizer,
@@ -210,21 +239,24 @@ export function normalizeStudentEmailArchive(
   for (const match of html.matchAll(anchorPattern)) {
     const title = cleanTitle(match[2]);
     if (title.length < 8 || title.length > 180 || GENERIC_TITLES.test(title)) continue;
-    const parsedDate = parseDate(title, now);
+    // The archive keeps more than a year of emails, so a headline's year follows its posting date.
+    const listingEnd = (match.index ?? 0) + match[0].length;
+    const posted = parseDate(stripHtml(html.slice(listingEnd, listingEnd + 300).split(/<a\b/i, 1)[0]), now);
+    const reference = posted ? Date.UTC(posted.year, posted.month - 1, posted.day, 12) : now;
+    const parsedDate = parseDate(title, reference);
     if (parsedDate === null) continue;
-    const start = eventStart(parsedDate, title);
-    if (start < now - 3 * 60 * 60 * 1_000 || start > cutoff) continue;
+    const timing = eventTiming(parsedDate, title);
+    if (outsideWindow(timing, now, cutoff)) continue;
     const looksActionable = /rsvp|register|deadline|apply|applications?|conference|workshop|fair|game|event|lecture|panel|competition|audition|concert|night|summit|class|training|open house|pop-?up/i.test(title);
     if (!looksActionable) continue;
-    const time = parseTime(title);
     const href = absoluteUrl(match[1], source.url);
 
     candidates.push({
-      externalId: externalId(source.id, title, start),
+      externalId: externalId(source.id, title, parsedDate),
       title,
-      start: new Date(start).toISOString(),
-      end: new Date(start + (time ? 60 : 24 * 60) * 60 * 1_000).toISOString(),
-      allDay: !time,
+      start: new Date(timing.start).toISOString(),
+      end: new Date(timing.end).toISOString(),
+      allDay: timing.allDay,
       description: "Public UT Dallas student announcement with an explicit upcoming date.",
       organizer: source.organizer,
       url: href,

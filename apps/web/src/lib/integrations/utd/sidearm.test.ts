@@ -52,4 +52,45 @@ describe("UTD Athletics normalization", () => {
       sourceIds: ["comet-calendar", "athletics-events"],
     })]);
   });
+
+  it("keeps an all-day tournament on its own day when daylight saving time starts", () => {
+    const [event] = normalizeUtdAthleticsPage(
+      '<script>var obj = {"type":"events","data":[{"id":1,"date_utc":"2027-03-14T06:00:00Z","allday":true,"sport":{"title":"Golf"}}]};</script>',
+      NOW,
+    );
+    expect(event.end).toBe("2027-03-15T05:00:00.000Z");
+  });
+
+  describe("events that share a start time", () => {
+    const start = "2026-10-03T14:00:00Z";
+    const event = (externalId: string, title: string, organizer?: string): UtdEventCandidate => ({
+      externalId, title, start, end: "2026-10-03T16:00:00Z", allDay: false, url: "https://example.com", sourceIds: [], ...(organizer ? { organizer } : {}),
+    });
+    const ids = (events: UtdEventCandidate[]) => events.map((item) => item.externalId).sort();
+
+    it("keeps the men's and women's meets apart", () => {
+      const meets = [
+        event("sidearm:1", "Men's Cross Country at UTD Invitational"),
+        event("sidearm:2", "Women's Cross Country at UTD Invitational"),
+      ];
+      expect(ids(mergeUtdEventSources([], meets))).toEqual(["sidearm:1", "sidearm:2"]);
+      // Comet Calendar carries only one of them.
+      expect(ids(mergeUtdEventSources([event("localist:1:1", "Men's Cross Country at UTD Invitational")], meets)))
+        .toEqual(["localist:1:1", "sidearm:2"]);
+    });
+
+    it("keeps different clubs' general meetings apart", () => {
+      const clubs = [
+        event("utd-clubs:a", "IEEE General Meeting", "IEEE"),
+        event("utd-clubs:b", "ACM General Meeting", "ACM"),
+        event("utd-clubs:c", "General Meeting", "Chess Club"),
+        event("utd-clubs:d", "General Meeting", "Robotics Club"),
+      ];
+      expect(ids(mergeUtdEventSources([], clubs))).toHaveLength(4);
+      // A second feed's copy joins the matching club, not the first similar title.
+      const merged = mergeUtdEventSources(clubs, [{ ...event("acm-utd:1", "ACM General Meeting", "ACM UTD"), sourceIds: ["acm-utd"] }]);
+      expect(merged.filter((item) => item.sourceIds.includes("acm-utd")).map((item) => item.externalId)).toEqual(["utd-clubs:b"]);
+      expect(merged).toHaveLength(4);
+    });
+  });
 });

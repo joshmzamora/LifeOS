@@ -1,5 +1,5 @@
 import { devices } from "@playwright/test";
-import { expect, test, uniqueTitle } from "./fixtures";
+import { expect, openDocument, test, uniqueTitle } from "./fixtures";
 
 test.beforeEach(async ({ context }) => {
   await context.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "none"));
@@ -7,6 +7,7 @@ test.beforeEach(async ({ context }) => {
 
 test("opens a writing page, formats text, and keeps the document after reload", async ({ page }) => {
   await page.goto("/?view=todo");
+  await openDocument(page);
   const body = page.getByRole("textbox", { name: "Document body" });
   const title = uniqueTitle("Semester notes");
   await page.getByLabel("Document title").fill(title);
@@ -20,6 +21,7 @@ test("opens a writing page, formats text, and keeps the document after reload", 
   await body.getByRole("checkbox").check();
   await expect(page.getByRole("button", { name: "Document sync: Saved", exact: true })).toBeVisible();
   await page.reload();
+  await openDocument(page);
   await expect(page.getByLabel("Document title")).toHaveValue(title);
   await expect(body.locator("h1")).toHaveText("Physics review");
   await expect(body.getByRole("checkbox")).toBeChecked();
@@ -28,6 +30,7 @@ test("opens a writing page, formats text, and keeps the document after reload", 
 
 test("merges an offline edit with a linked device and isolates a fresh workspace", async ({ page, context, browser, baseURL }) => {
   await page.goto("/?view=todo");
+  await openDocument(page);
   const body = page.getByRole("textbox", { name: "Document body" });
   const saved = page.getByRole("button", { name: "Document sync: Saved", exact: true });
   await body.fill("Shared draft");
@@ -36,6 +39,7 @@ test("merges an offline edit with a linked device and isolates a fresh workspace
   const second = await linked.newPage();
   try {
     await second.goto("/?view=todo");
+    await openDocument(second);
     const other = second.getByRole("textbox", { name: "Document body" });
     await expect(other).toHaveText("Shared draft");
     await context.setOffline(true);
@@ -54,6 +58,7 @@ test("merges an offline edit with a linked device and isolates a fresh workspace
     const fresh = await separate.newPage();
     await fresh.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "none"));
     await fresh.goto("/?view=todo");
+    await openDocument(fresh);
     await expect(fresh.getByRole("button", { name: "Document sync: Saved", exact: true })).toBeVisible();
     await expect(fresh.getByRole("textbox", { name: "Document body" })).toHaveText("");
   } finally { await separate.close(); }
@@ -61,6 +66,7 @@ test("merges an offline edit with a linked device and isolates a fresh workspace
 
 test("restores saved task text and completion once into an existing draft", async ({ page }) => {
   await page.goto("/?view=todo");
+  await openDocument(page);
   const body = page.getByRole("textbox", { name: "Document body" });
   await body.fill("My existing draft");
   const saved = page.getByRole("button", { name: "Document sync: Saved", exact: true });
@@ -78,6 +84,7 @@ test("restores saved task text and completion once into an existing draft", asyn
     expect(result.ok()).toBe(true);
   }
   await page.goto("/?view=todo");
+  await openDocument(page);
   await expect(body.getByText("Lab report", { exact: true })).toHaveCount(1);
   await expect(body.getByText("Coursework", { exact: true })).toBeVisible();
   await expect(body.getByText("Completed", { exact: true })).toBeVisible();
@@ -89,6 +96,7 @@ test("restores saved task text and completion once into an existing draft", asyn
   await body.fill("I replaced the imported text");
   await expect(saved).toBeVisible();
   await page.reload();
+  await openDocument(page);
   await expect(saved).toBeVisible();
   await expect(body).toHaveText("I replaced the imported text");
 });

@@ -13,7 +13,7 @@ import { UpcomingView as UpcomingViewComponent } from "@/components/upcoming-vie
 import type { AppView } from "@/components/navigation";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
-import type { LifeOSPreferences } from "@/lib/preferences/preferences";
+import type { LifeOSPreferences, TabKey } from "@/lib/preferences/preferences";
 
 const RoommatesView = memo(dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView)));
 const UtdHub = memo(dynamic(() => import("@/components/utd-hub").then((module) => module.UtdHub)));
@@ -41,11 +41,11 @@ interface LifeOSWorkspaceViewsProps {
   onRunTrackedMutation(action: () => Promise<ApplyLifeChangeProposalResponse>, fallback: string): void;
 }
 
-/** A More screen opened from the profile button: one Back control, then the screen. */
-function MoreScreen({ onBack, children }: { onBack(): void; children: ReactNode }) {
+/** A More screen (no Back once it is in the tab bar) opened from the profile button: one Back control, then the screen. */
+function MoreScreen({ onBack, children }: { onBack?: () => void; children: ReactNode }) {
   return (
     <div className="lifeos-more-screen">
-      <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>
+      {onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>}
       {children}
     </div>
   );
@@ -56,6 +56,7 @@ export function LifeOSWorkspaceViews({
   onChangeWeekAnchor, onBack, onAddTask, onEditTask, onChangePreferences, onAddRoutine, onEditRoutine, onRunTrackedMutation,
 }: LifeOSWorkspaceViewsProps) {
   const shown = (view: AppView) => navigationReady && (activeView === view || visited.has(view));
+  const back = (tab: TabKey) => preferences.tabs.includes(tab) ? undefined : onBack;
   const mode = (view: AppView) => activeView === view ? "visible" : "hidden";
 
   return (
@@ -82,13 +83,13 @@ export function LifeOSWorkspaceViews({
 
       {shown("utd") && (
         <Activity mode={mode("utd")}>
-          <div className="view unified-campus-view"><UtdHub onBack={onBack} /></div>
+          <div className="view unified-campus-view"><UtdHub onBack={back("hours")} /></div>
         </Activity>
       )}
 
       {shown("todo") && (
         <Activity mode={mode("todo")}>
-          <MoreScreen onBack={onBack}>
+          <MoreScreen onBack={back("todo")}>
             <TodoWorkspace shared={sharedTodos} workSessions={store.data.workSessions} onAddDetailed={onAddTask} onOpenTask={onEditTask} />
           </MoreScreen>
         </Activity>
@@ -96,7 +97,7 @@ export function LifeOSWorkspaceViews({
 
       {shown("settings") && (
         <Activity mode={mode("settings")}>
-          <MoreScreen onBack={onBack}>
+          <MoreScreen onBack={back("settings")}>
             <SettingsView
               routines={store.data.routines}
               preferences={preferences}

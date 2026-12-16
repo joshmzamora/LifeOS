@@ -55,7 +55,7 @@ This file is the persistent working contract for Codex and other coding agents i
 
 ## Live product surface
 
-Every profile has the same four tabs: Calendar (`upcoming`), Gym (`utd#gym`), Chores (`roommates`) and Dining (`utd#dining`), with **Tide**, the shared suite orca, in a strip above them (`docs/ORCA.md`). The last dock button is the current profile; it opens Profiles, which also links to the **More screens**: To Do (`todo`), Campus hours (`utd#hours`) and Settings (`settings`). They open full screen with a Back link. `docs/UI_ARCHITECTURE.md` maps every part of the screen to its files.
+Every profile starts with the same four tabs — Calendar (`upcoming`), Gym (`utd#gym`), Chores (`roommates`) and Dining (`utd#dining`) — and can customize up to five tabs (including `tide`, `hours`, `todo`, `settings`), accent color, text size and Simple vs Detailed Gym/Chores layouts. **Tide**, the shared suite orca, sits in a strip above Calendar and Dining (and Detailed Gym/Chores) when enabled (`docs/ORCA.md`). The last dock button is the current profile; it opens Profiles, which also links to the **More screens**: Tide, Campus hours (`utd#hours`) and Settings (`settings`), plus hidden-from-menu `?view=todo`. Screens not in the tab bar open full screen with a Back link. `docs/UI_ARCHITECTURE.md` maps every part of the screen to its files.
 
 Retired, with code removed: My Calendar (week view) and the More page. Their view IDs (`week`, `more`) redirect to Calendar; saved events stay in storage. Do not recreate the retired Today, Inbox, Coordinator, Notes, Plan Day, browser-bridge, alternate mobile-navigation, My Calendar, More page or backup UI generations unless the product explicitly chooses to restore one. If a new feature replaces an existing surface, remove the old owner and its contract tests/styles in the same change instead of leaving parallel implementations.
 
@@ -70,7 +70,7 @@ To Do (a More screen, `todo-workspace.tsx`) opens a private rich-text document. 
 - `apps/web/src/lib/todos/simple-todo-persistence.ts`: local UI preferences, custom classes, and the pre-shared-To-Do browser migration format.
 - `apps/web/src/lib/todos/todo-local-store.ts`: profile-scoped offline queue, snapshot cache, and import markers. Physical legacy key names stay stable here.
 - `apps/web/src/lib/todos/use-simple-todo-task-creation.ts`: task creation plus migration from the old simple-To-Do browser state.
-- `apps/web/src/lib/hooks/use-shared-todos.ts`: synchronization orchestration and live updates. Josh uses the original known shared task workspace on all devices (intentionally without login); other profiles remain isolated. The server restores newer per-device Josh lists before accepting a shared read/write. Browser storage must be resolved lazily, never during React render.
+- `apps/web/src/lib/hooks/use-shared-todos.ts`: synchronization orchestration and live updates. Josh, Joel and Arav each use one known shared task workspace on all devices (intentionally without login). The server restores newer per-device Josh lists before accepting a shared read/write. Browser storage must be resolved lazily, never during React render.
 - `apps/web/src/lib/storage/shared-todos.ts`: validated shared-operation format and deterministic projection of operations onto task snapshots.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts`: authoritative Durable Object persistence, tombstones, WebSocket fan-out, and one-time legacy Josh-list recovery.
 

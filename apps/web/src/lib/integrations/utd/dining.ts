@@ -393,7 +393,11 @@ export function parseUtdDiningSchedule(html: string): UtdDiningDaySchedule[] {
         : [startCell, endCell].filter(Boolean).join(" – ");
 
       if (!venueCell) {
-        if (lastItem && timeWindow) lastItem.windows.push(timeWindow);
+        if (lastItem && timeWindow) {
+          lastItem.windows.push(timeWindow);
+          // A venue's first row can close only its after-midnight window.
+          lastItem.closed = false;
+        }
         continue;
       }
 
@@ -434,7 +438,8 @@ export function normalizeDineOnCampusLocations(
 
     const statusLabel = text(location.status?.label);
     const statusMessage = text(location.status?.message);
-    const open = location.open === true;
+    // The provider currently sends open: false everywhere; its status label is right.
+    const open = location.open === true || statusLabel.toLowerCase() === "open";
     const area = text(location.address?.metadata)
       || text(location.address?.abbreviation)
       || text(location.address?.street)
@@ -521,15 +526,20 @@ function normalizeMenuItem(value: unknown): UtdDiningMenuItem | null {
   const id = text(item.id);
   const name = text(item.name);
   if (!id || !name) return null;
-  const labels = Array.isArray(item.filters)
+  const filters = Array.isArray(item.filters)
     ? item.filters.flatMap((filter) => {
       if (!filter || typeof filter !== "object" || Array.isArray(filter)) return [];
-      const label = text((filter as { name?: unknown }).name);
-      return label ? [label] : [];
+      const { name: label, type } = filter as { name?: unknown; type?: unknown };
+      return text(label) ? [{ label: text(label), allergen: type === "allergen" }] : [];
     })
     : [];
+  // The provider lists allergens first, but dish rows show only the first few tags.
+  const labels = [...filters.filter((filter) => !filter.allergen), ...filters.filter((filter) => filter.allergen)]
+    .map((filter) => filter.label);
   const description = text(item.desc);
-  const calories = text(item.calories);
+  const calories = typeof item.calories === "number" && Number.isFinite(item.calories)
+    ? String(item.calories)
+    : text(item.calories);
   return {
     id,
     name,

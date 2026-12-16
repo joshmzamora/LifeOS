@@ -17,6 +17,7 @@ import {
   previousSetsForExercise,
   previousSetLabel,
   recordFinishedWorkout,
+  roundWeight,
   setCompletionAction,
   setBadge,
   setTypeName,
@@ -68,6 +69,19 @@ describe("Gym surface helpers", () => {
     expect(incrementWorkoutSetWeight(plusTen, "exercise-1", "set-1", -5).exercises[0].sets[0].weight).toBe(105);
     expect(incrementWorkoutSetWeight(active, "unknown", "set-1", 5)).toBe(active);
     expect(active.exercises[0].sets[0].weight).toBe(100);
+  });
+
+  it("adds the 1.25 kg small step without drifting", () => {
+    let workout = {
+      id: "session-kg", name: "Upper", startedAt: "2026-11-02T15:00:00.000Z", restSeconds: 90, notes: "",
+      exercises: [{ id: "exercise-1", exerciseId: "bench-press", name: "Bench Press", notes: "", sets: [set({ weight: 60 })] }],
+    };
+    const weights = [1, 2, 3, 4].map(() => {
+      workout = incrementWorkoutSetWeight(workout, "exercise-1", "set-1", 1.25);
+      return workout.exercises[0].sets[0].weight;
+    });
+    expect(weights).toEqual([61.25, 62.5, 63.75, 65]);
+    expect(roundWeight(61.25)).toBe(61.25);
   });
 
   it("schedules the workout clock at the next rounded-minute boundary instead of every second", () => {

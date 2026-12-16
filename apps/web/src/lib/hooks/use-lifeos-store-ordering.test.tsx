@@ -1,0 +1,131 @@
+// @vitest-environment jsdom
+import { act, createElement, useEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { EMPTY_SNAPSHOT, type LifeOSSnapshot, type Routine } from "@lifeos/core";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { LifeOSCommand } from "@lifeos/commands";
+import type { OfflineMutationRecord } from "@/lib/offline/offline-mutation-queue";
+
+const io = vi.hoisted(() => ({ queue: new Map<string, unknown>(), remote: vi.fn(), propose: vi.fn(), apply: vi.fn() }));
+vi.mock("@/lib/storage/indexed-db-snapshot-cache", () => ({
+  pruneSyncedOfflineMutations: async () => undefined,
+  readOfflineMutations: async () => [...io.queue.values()],
+  readCachedSnapshot: async () => null,
+  writeOfflineMutation: async (record: { id: string }) => { io.queue.set(record.id, record); },
+  writeCachedSnapshot: async () => undefined,
+}));
+vi.mock("@/lib/storage/worker-repository", () => ({
+  WorkerLifeOSRepository: class {
+    lastReadSource = "worker";
+    getSnapshot() { return io.remote(); }
+  },
+}));
+vi.mock("@/lib/storage/workspace", () => ({ getWorkspaceId: () => "test-workspace", WORKSPACE_HEADER: "x" }));
+vi.mock("@/lib/commands/life-change-client", async (original) => ({
+  ...await original<typeof import("@/lib/commands/life-change-client")>(),
+  requestLifeChangeProposal: io.propose,
+  requestApplyLifeChangeProposal: io.apply,
+}));
+import { useLifeOSStore } from "./use-lifeos-store";
+
+const routine: Routine = {
+  id: "gym", title: "Gym", active: true, daysOfWeek: [1], estimatedMinutes: 60,
+  preferredWindow: { start: "17:00", end: "19:00" }, schedulingType: "flexible",
+  createdAt: "2026-12-01T12:00:00.000Z", updatedAt: "2026-12-01T12:00:00.000Z",
+};
+/** The server's routine, changed by applying the commands it receives in order. */
+let server: LifeOSSnapshot;
+const commands = new Map<string, LifeOSCommand>();
+let store: ReturnType<typeof useLifeOSStore>;
+let root: Root;
+let host: HTMLDivElement;
+
+function Probe() {
+  const current = useLifeOSStore({ refreshVisibleCalendar: true });
+  useEffect(() => { store = current; });
+  return createElement("span", null, `${current.data.routines[0]?.active} ${current.pendingMutationCount}`);
+}
+const setOnline = (value: boolean) => Object.defineProperty(navigator, "onLine", { configurable: true, value });
+
+beforeEach(async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => { queueMicrotask(() => run(0)); return 1; });
+  io.queue.clear();
+  commands.clear();
+  server = { ...EMPTY_SNAPSHOT, routines: [routine] };
+  io.remote.mockReset().mockImplementation(async () => structuredClone(server));
+  io.propose.mockReset().mockImplementation(async (command: LifeOSCommand) => { commands.set(command.id, command); return { id: command.id }; });
+  io.apply.mockReset().mockImplementation(async (id: string) => {
+    const { intent } = commands.get(id)!;
+    if (intent.kind === "set_routine_active") server = { ...server, routines: [{ ...routine, active: intent.active }] };
+    return { status: "applied", changeSetId: `set-${id}` };
+  });
+  setOnline(true);
+  host = document.createElement("div");
+  document.body.append(host);
+  root = createRoot(host);
+  await act(async () => { root.render(createElement(Probe)); });
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  Reflect.deleteProperty(navigator, "onLine");
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it("shows a change even when an older refresh was still in flight", async () => {
+  let release!: () => void;
+  const before = structuredClone(server);
+  io.remote.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(before); }));
+  let background!: Promise<unknown>;
+  await act(async () => { background = store.refresh(); });
+
+  let change!: Promise<unknown>;
+  await act(async () => { change = store.setRoutineActive("gym", false); });
+  await act(async () => { release(); await Promise.all([background, change]); });
+  expect(host.textContent).toBe("false 0");
+});
+
+it("applies a later change after the ones still waiting to sync", async () => {
+  // The connection drops for one request, so pausing is saved on the device.
+  io.propose.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  await act(async () => { await store.setRoutineActive("gym", false); });
+  expect(host.textContent).toBe("false 1");
+
+  await act(async () => { await store.setRoutineActive("gym", true); });
+  await act(async () => { await store.syncOfflineMutations(); });
+  expect(server.routines[0].active).toBe(true);
+  expect(host.textContent).toBe("true 0");
+  expect([...io.queue.values()].every((item) => (item as OfflineMutationRecord).status === "synced")).toBe(true);
+});
+
+it("does not replace a change shared by another screen with an older read", async () => {
+  let release!: () => void;
+  const before = structuredClone(server);
+  io.remote.mockImplementationOnce(() => new Promise((resolve) => { release = () => resolve(before); }));
+  let background!: Promise<unknown>;
+  await act(async () => { background = store.refresh(); });
+  server = { ...server, routines: [{ ...routine, active: false }] };
+  await act(async () => {
+    window.dispatchEvent(new CustomEvent("lifeos:workspace-snapshot-change", {
+      detail: { source: {}, snapshot: structuredClone(server), connection: "online" },
+    }));
+  });
+  await act(async () => { release(); await background; });
+  expect(host.textContent).toBe("false 0");
+});
+
+it("retries a waiting change while the app stays open", async () => {
+  await act(async () => root.unmount());
+  vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+  root = createRoot(host);
+  await act(async () => { root.render(createElement(Probe)); });
+  io.propose.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  await act(async () => { await store.setRoutineActive("gym", false); });
+  expect(server.routines[0].active).toBe(true);
+
+  await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
+  expect(server.routines[0].active).toBe(false);
+  expect(host.textContent).toBe("false 0");
+});

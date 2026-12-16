@@ -32,6 +32,7 @@ import type {
   Task,
   WorkSession,
 } from "@lifeos/core";
+import { taskEffortSummary } from "@lifeos/core";
 import type { ProposedTimeBlock, SchedulerWindow } from "@lifeos/scheduler";
 import {
   editEventEntity,
@@ -122,12 +123,14 @@ function optionalString(value: unknown, field: string, maxLength = 4_000): strin
   return value.trim() || undefined;
 }
 
+/** Omits undefined fields, as JSON does, so a stored value still equals the one that was saved. */
 export function stableStringify(value: unknown): string {
   if (value === undefined) return "undefined";
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record)
+    .filter((key) => record[key] !== undefined)
     .sort()
     .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
     .join(",")}}`;
@@ -152,6 +155,20 @@ function parsePlanning(value: ScheduleRequest): PlanningRequestBody {
     }
     throw error;
   }
+}
+
+const START_STEP_MS = 5 * 60_000;
+
+/** The app requests whole local days; time already gone when the command was made is not available. */
+function planningFromNow(planning: PlanningRequestBody, command: LifeOSCommand): PlanningRequestBody {
+  const earliest = Math.ceil(Date.parse(command.receivedAt) / START_STEP_MS) * START_STEP_MS;
+  if (earliest <= Date.parse(planning.window.start)) return planning;
+  if (earliest < Date.parse(planning.window.end)) {
+    return { ...planning, window: { ...planning.window, start: new Date(earliest).toISOString() } };
+  }
+  // The whole window is over: offer no planning hours, so the task is still saved without a time.
+  const workingWindows = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((weekday) => [weekday, []]));
+  return { ...planning, rules: { ...planning.rules, workingWindows } };
 }
 
 function parseIntent(value: unknown): AtomicLifeOSIntent {
@@ -417,7 +434,46 @@ function canonicalRoutineDraft(
     estimatedMinutes: values.estimatedMinutes ?? 30,
     schedulingType: values.schedulingType ?? "flexible",
     active: values.active ?? true,
+    ...(values.adaptive ? { adaptive: values.adaptive } : {}),
     ...(optionalString(values.notes, "routine.notes") ? { notes: optionalString(values.notes, "routine.notes") } : {}),
+  };
+}
+
+/** Null clears a field; an omitted field keeps its saved value. */
+function withPatch<T extends Event | Task | Routine>(entity: T, patch: { [field: string]: unknown }): T {
+  const changes = Object.entries(patch)
+    .filter(([, value]) => value !== undefined)
+    .map(([field, value]) => [field, value ?? undefined]);
+  return { ...entity, ...Object.fromEntries(changes) };
+}
+
+/** The task to find time for. Details sent with the request win over a copy saved here, which may be old. */
+function taskToSchedule(
+  snapshot: LifeOSSnapshot,
+  intent: Extract<AtomicLifeOSIntent, { kind: "schedule_task" }>,
+  command: LifeOSCommand,
+): Task {
+  const id = requiredString(intent.taskId, "intent.taskId");
+  if (intent.task === undefined) return requireEntity<Task>(snapshot, "task", id);
+  if (!isRecord(intent.task)) throw new ProposalRequestError("invalid_command", "intent.task must be an object.", 400);
+  const { estimatedMinutes, priority } = intent.task;
+  const due = optionalString(intent.task.due, "task.due", 128);
+  if (due && !Number.isFinite(Date.parse(due))) {
+    throw new ProposalRequestError("invalid_entity", "Task due date must be a valid ISO date-time.", 400);
+  }
+  if (estimatedMinutes !== undefined && (!Number.isInteger(estimatedMinutes) || estimatedMinutes < 1)) {
+    throw new ProposalRequestError("invalid_entity", "Task estimate must be a whole number of minutes.", 400);
+  }
+  return {
+    id,
+    title: requiredString(intent.task.title, "task.title", 500),
+    completed: false,
+    priority: priority === "low" || priority === "high" ? priority : "normal",
+    schedulingType: "flexible",
+    ...(due ? { due } : {}),
+    ...(estimatedMinutes !== undefined ? { estimatedMinutes } : {}),
+    createdAt: command.receivedAt,
+    updatedAt: command.receivedAt,
   };
 }
 
@@ -856,7 +912,7 @@ function buildChanges(
       addMissing(missing, clarifications, proposalId, "task.estimatedMinutes", "The scheduler needs a duration estimate.", "How long will this task take?", "duration", "requested_outcome");
     }
     if (intent.schedule && missing.length === 0) {
-      const planning = parsePlanning(intent.schedule);
+      const planning = planningFromNow(parsePlanning(intent.schedule), command);
       const result = boundedReplan(
         snapshot,
         { ...snapshot, tasks: [...snapshot.tasks, task] },
@@ -871,13 +927,27 @@ function buildChanges(
       changes = [{ kind: "entity_change", entityType: "task", entityId: task.id, before: null, after: task, reason: "Creates a task using LifeOS-owned defaults." }];
     }
   } else if (intent.kind === "schedule_task") {
-    const task = requireEntity<Task>(snapshot, "task", requiredString(intent.taskId, "intent.taskId"));
+    const task = taskToSchedule(snapshot, intent, command);
     if (task.completed) throw new ProposalRequestError("invalid_command", "Reopen this task before scheduling it.", 400);
     if (task.estimatedMinutes === undefined) {
       addMissing(missing, clarifications, proposalId, "task.estimatedMinutes", "An estimate is needed to reserve time.", "How many minutes will this task take?", "duration", "requested_outcome");
     } else {
-      const result = boundedReplan(snapshot, snapshot, parsePlanning(intent), command, {
-        taskIds: new Set([task.id]), provenanceKind: "scheduler", paceTasks: false,
+      const planning = parsePlanning(intent);
+      const now = Date.parse(command.receivedAt);
+      // Missed sessions keep counting as committed effort. Once nothing else is left to
+      // schedule they are what the user is asking to place again.
+      const replaceMissed = taskEffortSummary(task, snapshot.workSessions).remainingUnscheduledMinutes === 0;
+      const movableSessionIds = new Set(snapshot.workSessions
+        .filter((session) => session.taskId === task.id && session.status === "planned")
+        .filter((session) => Date.parse(session.plannedEnd) <= now
+          ? replaceMissed
+          : Date.parse(session.plannedStart) >= now
+            && timingOverlaps({ start: session.plannedStart, end: session.plannedEnd }, planning.window))
+        .map((session) => session.id));
+      // On both sides of the comparison, so the task itself is never saved here.
+      const planned = { ...snapshot, tasks: [...snapshot.tasks.filter((item) => item.id !== task.id), task] };
+      const result = boundedReplan(planned, planned, planningFromNow(planning, command), command, {
+        taskIds: new Set([task.id]), movableSessionIds, provenanceKind: "scheduler", paceTasks: false,
       });
       changes = result.changes;
       schedule = result.schedule;
@@ -885,7 +955,7 @@ function buildChanges(
     }
   } else if (intent.kind === "update_task") {
     const existing = requireEntity<Task>(snapshot, "task", requiredString(intent.taskId, "intent.taskId"));
-    const normalized = canonicalTaskDraft({ ...existing, ...intent.patch }, proposalId, missing, clarifications, defaultedFields);
+    const normalized = canonicalTaskDraft(withPatch(existing, intent.patch), proposalId, missing, clarifications, defaultedFields);
     const updated = withAudit(editTaskEntity(existing, normalized, command.receivedAt), command, "update_task", `Updated task “${normalized.title}”.`);
     changes = preparedSaveChanges(snapshot, "task", updated, command, "Updates the requested task fields.");
   } else if (intent.kind === "create_event") {
@@ -896,7 +966,7 @@ function buildChanges(
     }
   } else if (intent.kind === "update_event") {
     const existing = requireEntity<Event>(snapshot, "event", requiredString(intent.eventId, "intent.eventId"));
-    const normalized = canonicalEventDraft({ ...existing, ...intent.patch }, proposalId, missing, clarifications, defaultedFields);
+    const normalized = canonicalEventDraft(withPatch(existing, intent.patch), proposalId, missing, clarifications, defaultedFields);
     const updated = withAudit(editEventEntity(existing, normalized as Parameters<typeof editEventEntity>[1], command.receivedAt), command, "update_event", `Updated event “${normalized.title}”.`);
     changes = preparedSaveChanges(snapshot, "event", updated, command, "Updates the requested event fields.");
   } else if (intent.kind === "create_routine") {
@@ -907,7 +977,7 @@ function buildChanges(
     }
   } else if (intent.kind === "update_routine") {
     const existing = requireEntity<Routine>(snapshot, "routine", requiredString(intent.routineId, "intent.routineId"));
-    const normalized = canonicalRoutineDraft({ ...existing, ...intent.patch }, proposalId, missing, clarifications, defaultedFields);
+    const normalized = canonicalRoutineDraft(withPatch(existing, intent.patch), proposalId, missing, clarifications, defaultedFields);
     const updated = withAudit(editRoutineEntity(existing, normalized, command.receivedAt), command, "update_routine", `Updated routine “${normalized.title}”.`);
     changes = preparedSaveChanges(snapshot, "routine", updated, command, "Updates the requested routine fields.");
   } else if (intent.kind === "delete_entity") {
@@ -1026,7 +1096,7 @@ function buildChanges(
     }
     if (missing.length === 0) {
       const candidate = { ...snapshot, tasks: [...snapshot.tasks, task] };
-      const result = boundedReplan(snapshot, candidate, parsePlanning(intent), command, {
+      const result = boundedReplan(snapshot, candidate, planningFromNow(parsePlanning(intent), command), command, {
         taskIds: new Set([task.id]),
         provenanceKind: "scheduler",
       });
@@ -1062,17 +1132,26 @@ export async function createLifeChangeProposal(
       && command.source.implementation === "pwa-notification-action"
       && stableStringify(comparableNotificationCommand(existing.command))
         === stableStringify(comparableNotificationCommand(command));
-    if (exactMatch || notificationRetry) return existing;
-    throw new ProposalRequestError(
-      "invalid_command",
-      "This command id was already used for a different LifeOS request.",
-      409,
-    );
+    if (!exactMatch && !notificationRetry) {
+      throw new ProposalRequestError(
+        "invalid_command",
+        "This command id was already used for a different LifeOS request.",
+        409,
+      );
+    }
+    // A queued command can be retried after other edits. Its unapplied proposal could then
+    // never be applied, so prepare the same command again from the current workspace.
+    const unapplied = !existing.proposal.appliedChangeSetId
+      && (existing.proposal.status === "ready_for_review" || existing.proposal.status === "needs_clarification");
+    if (!exactMatch || !unapplied) return existing;
   }
   const [workspaceRevision, snapshot] = await Promise.all([
     store.getWorkspaceRevision(),
     store.getSnapshot(),
   ]);
+  if (existing
+    && existing.proposal.baseline.workspaceRevision === workspaceRevision
+    && existing.proposal.baseline.stateFingerprint === fingerprint(snapshot)) return existing;
   const built = buildChanges(snapshot, command, proposalId);
   const proposal: LifeChangeProposal = {
     schemaVersion: 1,

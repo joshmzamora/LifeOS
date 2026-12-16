@@ -12,6 +12,7 @@ import {
   upcomingSourceLabel as sourceLabel,
 } from "@/lib/planning/upcoming-calendar-presentation";
 import type { UpcomingModeSharedProps } from "./upcoming-calendar-mode-types";
+import { useEventHold } from "@/components/upcoming-event-menu";
 import { UpcomingOngoing } from "./upcoming-ongoing";
 import { upcomingCalendarViewStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -46,6 +47,7 @@ export function UpcomingForYou({
   onSelect,
   onOpenAgenda,
 }: UpcomingForYouProps) {
+  const hold = useEventHold();
   const [showAllRecommendations, setShowAllRecommendations] = useState(false);
 
   return (
@@ -75,7 +77,7 @@ export function UpcomingForYou({
             {recommendations.map((event) => {
               const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
               return (
-                <button key={event.externalId} type="button" className={styles.recommendationCard} data-priority={event.priority} data-next={event.externalId === nextTimedId || undefined} onClick={() => onSelect(event)}>
+                <button key={event.externalId} type="button" className={styles.recommendationCard} data-priority={event.priority} data-next={event.externalId === nextTimedId || undefined} {...hold(event)} onClick={() => onSelect(event)}>
                   <time className="upcoming-date-tile" dateTime={event.start} aria-label={eventDay(event)}>
                     <span>{new Date(event.start).toLocaleDateString(undefined, { month: "short" })}</span>
                     <b>{new Date(event.start).getDate()}</b>
@@ -120,7 +122,7 @@ export function UpcomingForYou({
             {nextEvents.map((event) => {
               const status = eventStatus(event, calendarEvents, availabilityById, weekAvailabilityLoading);
               return (
-                <button key={`next-${event.externalId}`} type="button" onClick={() => onSelect(event)}>
+                <button key={`next-${event.externalId}`} type="button" {...hold(event)} onClick={() => onSelect(event)}>
                   <span className={styles.compactDate}>{eventDay(event)}<small>{eventTime(event)}</small></span>
                   <span className={styles.compactMain}>{event.externalId === nextTimedId && <b className="calendar-time-label">Next up</b>}<strong>{event.title}</strong><small>{[categoryLabel(event), event.location, sourceLabel(event)].filter(Boolean).join(" · ")}</small></span>
                   {status && <span className={styles.statusPill} data-state={status.state}>{status.label}</span>}

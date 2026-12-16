@@ -110,7 +110,7 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
         return current;
       }
       const projected = projectSuite(
-        { instances: current.instances, xpEvents: current.xpEvents, pet: current.pet },
+        { instances: current.instances, xpEvents: current.xpEvents, pet: current.pet, chores: current.chores },
         op,
         now,
       );

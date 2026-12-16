@@ -30,4 +30,9 @@ describe("event editor defaults", () => {
 
     expect(defaultEventTimes(start, end, new Date(2026, 8, 23))).toEqual({ start, end });
   });
+
+  it("starts from today when the selected day has already passed", () => {
+    const { start } = defaultEventTimes(new Date(2026, 8, 21, 8, 0), undefined, new Date(2026, 8, 23, 14, 12));
+    expect([start.getDate(), start.getHours(), start.getMinutes()]).toEqual([23, 14, 30]);
+  });
 });

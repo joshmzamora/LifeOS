@@ -1,6 +1,6 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-12-11. This is an orientation document, not a substitute for reading current source code.
+Updated 2026-12-15. This is an orientation document, not a substitute for reading current source code.
 
 ## First five minutes
 
@@ -12,7 +12,7 @@ Updated 2026-12-11. This is an orientation document, not a substitute for readin
 
 ## Product in one paragraph
 
-LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. Josh, Joel and Arav get the same layout on phone and desktop: Calendar (Upcoming discovery), Gym, Chores and Dining tabs; **Tide**, a shared orca, in a strip above them ([`ORCA.md`](./ORCA.md)); and a profile button that opens Profiles plus the More screens (To Do, Campus hours, Settings). Personalized profile data stays isolated by profile/workspace, **except two user-explicit shared modes**: Josh's original shared To Do list, and the shared suite (all three profiles: suite chores, XP and Tide's name) — both use one predictable Cloudflare Durable Object without login. Never carry either exception over to Calendar, Gym details, or other profiles' To Do; do not hardcode personal information into shared UI. [`UI_ARCHITECTURE.md`](./UI_ARCHITECTURE.md) maps the screen to its source files.
+LifeOS is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. Josh, Joel and Arav start with the same customizable shell on phone and desktop: Calendar (Upcoming discovery), Gym, Chores and Dining tabs by default (up to 5 customizable tabs); **Tide**, a shared orca, in a strip above Calendar and Dining and Detailed Gym/Chores ([`ORCA.md`](./ORCA.md)); and a profile button that opens Profiles plus the More screens (Tide, Campus hours, Settings). Gym and Chores default to Simple layouts with Detailed XP/quest/program views available in Settings. Personalized profile data stays isolated by profile/workspace, **except two user-explicit shared modes**: Josh's original shared To Do list, and the shared suite (all three profiles: suite chores, shared added chores, XP and Tide's name) — both use one predictable Cloudflare Durable Object without login. Never carry either exception over to Calendar, Gym details, or other profiles' To Do; do not hardcode personal information into shared UI. [`UI_ARCHITECTURE.md`](./UI_ARCHITECTURE.md) maps the screen to its source files.
 
 ## Guardrails that must survive future edits
 
@@ -25,7 +25,7 @@ Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons 
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
 - **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the launch splash, regenerate the iOS launch images with `apps/web/scripts/generate-launch-images.mjs`.
 - **Notifications** stay removed.
-- **Shared exceptions stay narrow:** Josh's shared To Do and the all-profile shared suite are intentionally unauthenticated (honor system). Never extend either to Calendar, Gym details, or other profiles' To Do.
+- **Shared exceptions stay narrow:** each profile's To Do list and the all-profile shared suite are intentionally unauthenticated (honor system). Never extend either to Calendar or Gym details.
 - **Retired surfaces** (Today, Inbox, Plan Day, Notes, Coordinator, browser bridge, UTD popup, rest timers) stay retired unless Josh explicitly brings one back.
 - **Delivery:** `main` is canonical. Run applicable validation locally; GitHub Actions is not used. Cloudflare Workers Builds deploys `main`. Never manually deploy without a request. Never claim checks you didn't run.
 - **Scope:** edit existing owners, avoid unrelated refactors and chains of micro-commits. Autonomous runs work only from `agent-ready` issues (`docs/AGENT_COORDINATION.md`).
@@ -41,8 +41,8 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 | App shell, dock, sidebar, deep links | `components/lifeos-app.tsx`, `lifeos-navigation-shell.tsx`, `navigation.tsx`, `lib/hooks/use-app-navigation.ts` | `docs/UI_ARCHITECTURE.md` |
 | Profiles sheet and More screens | `components/mobile-profiles-surface.tsx`, `lifeos-workspace-views.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Navigation |
 | Tide, the suite orca | `components/orca-bar.tsx`, `orca-sheet.tsx`, `orca-scene.tsx`, `lib/suite/orca.ts` | `docs/ORCA.md` |
-| Shared suite (rotation chores, XP, gamification) | `components/suite-chores-board.tsx`, `lib/hooks/use-shared-suite.ts`, `lib/suite/`, `lib/storage/shared-suite.ts`, `worker/lifeos-user-with-shared-suite.ts` | `docs/RUNTIME_DATA_FLOW.md` Shared suite |
-| Gym RCW templates, weight stepper, suite XP posting | `lib/gym/rec-center-west-program.ts`, `lib/suite/post-xp.ts`, `components/gym-home-view.tsx`, `gym-active-exercise-card.tsx`, `gym-surface.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Gym |
+| Shared suite (rotation chores, shared chores, XP, gamification) | `components/simple-chores.tsx`, `suite-chores-board.tsx`, `lib/hooks/use-shared-suite.ts`, `lib/suite/`, `lib/storage/shared-suite.ts`, `worker/lifeos-user-with-shared-suite.ts` | `docs/RUNTIME_DATA_FLOW.md` Shared suite |
+| Gym RCW templates, simple home, weight stepper, suite XP posting | `components/simple-gym.tsx`, `lib/gym/rec-center-west-program.ts`, `lib/suite/post-xp.ts`, `components/gym-home-view.tsx`, `gym-active-exercise-card.tsx`, `gym-surface.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Gym |
 | Calendar (Upcoming) | `components/upcoming-view.tsx`, `upcoming-calendar-view.tsx`, `lib/planning/` | `docs/RUNTIME_DATA_FLOW.md` |
 | To Do | `components/todo-workspace.tsx`, `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `lib/todos/`, `lib/hooks/use-shared-todos.ts` | `/AGENTS.md` To Do section |
 | UTD Dining / hours / gym | `components/utd-*.tsx`, `lib/integrations/utd/` | `lib/integrations/utd/README.md` |

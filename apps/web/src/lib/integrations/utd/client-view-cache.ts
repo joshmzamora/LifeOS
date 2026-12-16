@@ -59,6 +59,8 @@ export function isCacheableDiningMenu(value: unknown, expectedDate: string): boo
   if (!isMenuRecord(value)) return false;
   const menu = value;
   return menu.unavailable !== true
+    // A menu with a missing meal must not replace a complete saved one.
+    && menu.incomplete !== true
     && Array.isArray(menu.periods)
     && menu.periods.length > 0
     && (menu.date === undefined || menu.date === expectedDate)

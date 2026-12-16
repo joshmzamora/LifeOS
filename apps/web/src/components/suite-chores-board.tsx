@@ -35,11 +35,7 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
   });
   const [mineOnly, setMineOnly] = useState(false);
   const suite = useSuite();
-  const { snapshot, status, ready } = suite;
-
-  // Snapshot arrival is the refresh trigger for "now" (week boundaries).
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const now = useMemo(() => new Date(), [snapshot]);
+  const { snapshot, status, ready, now } = suite;
   const weekKey = mondayKeyOf(now);
   const monthKey = monthKeyOf(now);
 

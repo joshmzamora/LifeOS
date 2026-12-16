@@ -11,13 +11,45 @@ import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import {
   SUITE_PROFILE_HEADER,
   SUITE_WORKSPACE,
+  emptySuiteSnapshot,
   parseSuiteOperation,
+  parseSuiteSnapshot,
+  projectSuite,
   readSuiteQueue,
   writeSuiteQueue,
   type SuiteOperation,
+  type SuiteSnapshot,
+  type SuiteState,
   type XpEvent,
 } from "@/lib/storage/shared-suite";
+import { gymXpForWorkout, type GymXpResult } from "@/lib/suite/gamification";
 import { isSuitePersonId } from "@/lib/suite/suite-model";
+import type { GymWorkoutLog } from "@/lib/gym/gym-model";
+
+/** The snapshot cache owned by lib/hooks/use-shared-suite.ts. */
+const SNAPSHOT_CACHE_KEY = "lifeos.shared-suite.snapshot.v1";
+
+/** Newest response this device could not store, kept while the app stays open. */
+const unstoredSuites = new WeakMap<Storage, SuiteSnapshot>();
+
+function cachedSuite(storage: Storage): SuiteSnapshot | null {
+  const unstored = unstoredSuites.get(storage) ?? null;
+  try {
+    const stored = parseSuiteSnapshot(JSON.parse(storage.getItem(SNAPSHOT_CACHE_KEY) ?? "null"));
+    return unstored && unstored.revision > (stored?.revision ?? -1) ? unstored : stored;
+  } catch { return unstored; }
+}
+
+/** Cache the ledger before its operation leaves the queue, so an undo tapped
+ * right after a finish always finds the award in one or the other. */
+async function cacheResponse(storage: Storage, response: Response): Promise<void> {
+  const incoming = parseSuiteSnapshot(await response.json().catch(() => null));
+  if (!incoming || incoming.revision < (cachedSuite(storage)?.revision ?? 0)) return;
+  try {
+    storage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify(incoming));
+    unstoredSuites.delete(storage);
+  } catch { unstoredSuites.set(storage, incoming); }
+}
 
 export function suiteXpOperation(
   event: Omit<XpEvent, "at"> & { at?: string },
@@ -51,6 +83,7 @@ export async function flushSuiteQueue(
         body: JSON.stringify(next),
       });
       if (!response.ok) return false;
+      await cacheResponse(storage, response);
     } catch {
       return false;
     }
@@ -86,4 +119,50 @@ export async function postSuiteXpEvent(
     } catch { /* Other tabs reconcile within a minute regardless. */ }
   }
   return flushed;
+}
+
+/**
+ * Post the XP change for one workout. The ledger decides what to take back or
+ * give again: recomputing an old award goes wrong once later sessions, edits
+ * or unit switches changed the history, and workouts logged before suite XP
+ * or recovered from a conflict never earned any. Every ID is single-use on
+ * the server, so a repeated finish, undo, delete or restore gets a numbered one.
+ * Returns the award to show, or null when nothing changes.
+ */
+export function postGymXp(
+  log: GymWorkoutLog,
+  history: GymWorkoutLog[],
+  mode: "forward" | "reversal" | "restore",
+): GymXpResult | null {
+  let storage: Storage;
+  let actor: string | null;
+  try {
+    storage = profileLocalStorage();
+    actor = resolvePersonalProfile(storage)?.id ?? null;
+  } catch { return null; }
+  if (!isSuitePersonId(actor)) return null;
+
+  const cached = cachedSuite(storage);
+  const { xpEvents } = readSuiteQueue(storage).reduce<SuiteState>(
+    (state, op) => projectSuite(state, op, new Date().toISOString()), cached ?? emptySuiteSnapshot());
+  const events = xpEvents.filter((event) => event.refId === log.id && (event.kind === "gym" || event.kind === "gym-reversal"));
+  const paid = events.reduce((sum, event) => sum + event.xp, 0);
+  const award = events.filter((event) => event.kind === "gym").at(-1);
+  if (mode === "reversal" ? events.length > 0 && paid <= 0 : paid > 0) return null;
+  if (mode !== "forward" && cached && !award) return null;
+
+  const computed = gymXpForWorkout(log, history.filter((entry) => entry.id !== log.id && entry.endedAt < log.endedAt));
+  const result = mode === "forward" || !award ? computed
+    : { ...computed, xp: mode === "reversal" ? paid : award.xp, pr: award.pr === true };
+  const id = mode === "forward" ? `xp:gym:${log.id}` : mode === "restore" ? `xp:gym-restore:${log.id}` : `xp:gym-reversal:${log.id}`;
+  void postSuiteXpEvent({
+    id: events.some((event) => event.id === id) ? `${id}:${events.length}` : id,
+    actor,
+    kind: mode === "reversal" ? "gym-reversal" : "gym",
+    refId: log.id,
+    xp: mode === "reversal" ? -result.xp : result.xp,
+    ...((mode !== "forward" && award ? award.rcw : log.name.startsWith("West")) ? { rcw: true } : {}),
+    ...(result.pr ? { pr: true } : {}),
+  });
+  return result;
 }

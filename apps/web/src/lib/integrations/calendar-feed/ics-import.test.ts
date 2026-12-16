@@ -176,3 +176,123 @@ describe("Outlook ICS import", () => {
     ]);
   });
 });
+
+describe("Outlook ICS import of real exports", () => {
+  const weekly = (...extra: string[]) => event([
+    "UID:weekly@example.com",
+    "SUMMARY:Lab",
+    "DTSTART;TZID=Central Standard Time:20260909T100000",
+    "DTEND;TZID=Central Standard Time:20260909T110000",
+    "RRULE:FREQ=WEEKLY;UNTIL=20260930T150000Z;BYDAY=WE",
+    ...extra,
+  ]);
+  const starts = (text: string) => parseOutlookIcs(text).items.map((item) => item.input.start);
+
+  it("leaves out occurrences deleted from a series", () => {
+    const expected = ["2026-09-09T15:00:00.000Z", "2026-09-30T15:00:00.000Z"];
+    expect(starts(calendar(weekly("EXDATE;TZID=Central Standard Time:20260916T100000,20260923T100000")))).toEqual(expected);
+    expect(starts(calendar(weekly("EXDATE:20260916T150000Z", "EXDATE:20260923T150000Z")))).toEqual(expected);
+  });
+
+  it("applies changed, cancelled and deleted days of an all-day series", () => {
+    const allDay = (...lines: string[]) => event(["UID:days@example.com", ...lines]);
+    const result = parseOutlookIcs(calendar(
+      allDay(
+        "SUMMARY:On call",
+        "DTSTART;VALUE=DATE:20260907",
+        "DTEND;VALUE=DATE:20260908",
+        "RRULE:FREQ=WEEKLY;COUNT=4;BYDAY=MO",
+        "EXDATE;VALUE=DATE:20260928",
+      ),
+      allDay("SUMMARY:On call", "RECURRENCE-ID;VALUE=DATE:20260914", "STATUS:CANCELLED", "DTSTART;VALUE=DATE:20260914", "DTEND;VALUE=DATE:20260915"),
+      allDay("SUMMARY:On call (swap)", "RECURRENCE-ID;VALUE=DATE:20260921", "DTSTART;VALUE=DATE:20260922", "DTEND;VALUE=DATE:20260923"),
+    ));
+    expect(result.items.map((item) => [item.input.title, item.input.start])).toEqual([
+      ["On call", "2026-09-07T05:00:00.000Z"],
+      ["On call (swap)", "2026-09-22T05:00:00.000Z"],
+    ]);
+  });
+
+  it("reads time zone names that contain a colon", () => {
+    const zone = 'TZID="(UTC-06:00) Central Time (US & Canada)"';
+    expect(starts(calendar(event([
+      "UID:exchange@example.com",
+      "SUMMARY:Exchange meeting",
+      `DTSTART;${zone}:20260824T100000`,
+      `DTEND;${zone}:20260824T110000`,
+    ])))).toEqual(["2026-08-24T15:00:00.000Z"]);
+  });
+
+  it("skips only the event whose time zone is unknown, and says so", () => {
+    const at = (uid: string, zone: string) => event([
+      `UID:${uid}@example.com`, `SUMMARY:${uid}`, `DTSTART;TZID=${zone}:20260824T100000`, `DTEND;TZID=${zone}:20260824T110000`,
+    ]);
+    const result = parseOutlookIcs(calendar(
+      at("mystery", "Customized Time Zone"), at("arizona", "US Mountain Standard Time"), at("london", "GMT Standard Time"), at("utc", "UTC"),
+    ));
+    expect(result.items.map((item) => [item.input.title, item.input.start])).toEqual([
+      ["london", "2026-08-24T09:00:00.000Z"],
+      ["utc", "2026-08-24T10:00:00.000Z"],
+      ["arizona", "2026-08-24T17:00:00.000Z"],
+    ]);
+    expect(result.warnings).toEqual(["Skipped “mystery” because its time zone, Customized Time Zone, is not recognized."]);
+  });
+
+  it("keeps backslashes in text and ignores the text of an alarm", () => {
+    const [item] = parseOutlookIcs(calendar(event([
+      "UID:notes@example.com",
+      "SUMMARY:Read \\\\nas\\\\notes\\, then call",
+      "DTSTART:20260824T150000Z",
+      "DTEND:20260824T160000Z",
+      "BEGIN:VALARM",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:Reminder",
+      "TRIGGER:-PT15M",
+      "END:VALARM",
+    ]))).items;
+    expect(item?.input.title).toBe("Read \\nas\\notes, then call");
+    expect(item?.input.notes).toBe("Outlook ICS UID: notes@example.com");
+  });
+
+  it("includes the last day when a series ends on a date without a time", () => {
+    const text = calendar(event([
+      "UID:until@example.com",
+      "SUMMARY:Lecture",
+      "DTSTART;TZID=Central Standard Time:20261109T100000",
+      "DTEND;TZID=Central Standard Time:20261109T110000",
+      "RRULE:FREQ=WEEKLY;UNTIL=20261123;BYDAY=MO",
+    ]));
+    const until = parseOutlookIcs(text).items[0]?.input.recurrence?.until;
+    expect(Date.parse(until!)).toBeGreaterThan(Date.parse("2026-11-23T16:00:00Z"));
+    expect(Date.parse(until!)).toBeLessThan(Date.parse("2026-11-24T06:00:00Z"));
+  });
+
+  it("repeats an evening UTC series on its local weekday", () => {
+    const [item] = parseOutlookIcs(calendar(event([
+      "UID:zoom@example.com",
+      "SUMMARY:Evening call",
+      "DTSTART:20260902T003000Z",
+      "DTEND:20260902T013000Z",
+      "RRULE:FREQ=WEEKLY;UNTIL=20261001T003000Z;BYDAY=WE,TH",
+    ]))).items;
+    // Tuesday and Wednesday evening in Dallas.
+    expect(item?.input.recurrence?.daysOfWeek).toEqual([2, 3]);
+  });
+
+  it("still covers the coming year of an old series without an end", () => {
+    const text = calendar(event([
+      "UID:standing@example.com",
+      "SUMMARY:Standing meeting",
+      "DTSTART;TZID=Central Standard Time:20240909T100000",
+      "DTEND;TZID=Central Standard Time:20240909T110000",
+      "RRULE:FREQ=WEEKLY;BYDAY=MO",
+      "EXDATE;TZID=Central Standard Time:20240916T100000",
+    ]));
+    const result = parseOutlookIcs(text, new Date("2026-12-01T12:00:00Z"));
+    const dates = result.items.map((item) => item.input.start.slice(0, 10));
+    expect(dates).not.toContain("2024-09-16");
+    expect(dates).toContain("2026-12-07");
+    expect(dates.at(-1)).toBe("2027-11-29");
+    expect(result.warnings).toEqual(["“Standing meeting” has no recurrence end date, so LifeOS imported occurrences for the next year."]);
+  });
+});

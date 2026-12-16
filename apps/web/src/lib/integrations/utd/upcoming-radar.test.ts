@@ -169,4 +169,23 @@ describe("Upcoming radar", () => {
 
     expect(learnedUpcomingPreferenceScore(target, { feedbackByEventId, learningEvents: samples })).toBeLessThanOrEqual(45);
   });
+
+  it("keeps same-named meetings of different clubs in one feed apart", () => {
+    const meetings = ["Chess Club", "Robotics Club"].map((organizer, index) => candidate({
+      externalId: `utd-clubs:${index}`, title: "General Meeting", organizer, sourceIds: ["utd-clubs"],
+    }));
+    expect(dedupeUpcomingEvents(meetings)).toHaveLength(2);
+    const copy = candidate({ externalId: "localist:1:1", title: "General Meeting", organizer: "Robotics Club" });
+    expect(dedupeUpcomingEvents([...meetings, copy]).map((event) => event.organizer)).toEqual(["Chess Club", "Robotics Club"]);
+  });
+
+  it("keeps the AI priority when the official copy has the longer description", () => {
+    const official = candidate({ externalId: "localist:1:1", title: "Career Expo", description: "Meet fifty employers in the Galaxy Rooms." });
+    const ai = candidate({ externalId: "ai:expo", title: "Career Expo", sourceIds: ["ai-discovery"], priority: "must_attend", priorityReason: "Matches your internship search", ingestionSource: "ai" });
+    for (const order of [[official, ai], [ai, official]]) {
+      expect(dedupeUpcomingEvents(order)).toEqual([expect.objectContaining({
+        externalId: "localist:1:1", priority: "must_attend", priorityReason: "Matches your internship search",
+      })]);
+    }
+  });
 });

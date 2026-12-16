@@ -34,6 +34,8 @@ import { UtdCampusLoadingRows } from "@/components/utd-campus-loading";
 interface MenuResponse {
   periods: UtdDiningMenuPeriod[];
   unavailable: boolean;
+  /** Some meals could not be loaded; the rest are valid. */
+  incomplete?: boolean;
   message?: string;
   date?: string;
   fetchedAt?: string;
@@ -85,6 +87,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const lastGoodMenu = useRef<{ date: string; value: MenuResponse } | null>(
     initialMenu && !initialMenu.unavailable && initialMenu.periods.length > 0 ? { date, value: initialMenu } : null,
   );
+  const preparedMeal = useRef("");
   const [periodId, setPeriodId] = useState("");
   const [followCurrentPeriod, setFollowCurrentPeriod] = useState(true);
   const [clock, setClock] = useState(() => new Date());
@@ -112,11 +115,13 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
         setFollowToday(true);
         return;
       }
-      if (!followToday || date === today) return;
+      // A day browsed in advance can also pass entirely before the app is opened again.
+      if (date === today || (!followToday && date > today)) return;
       // Installed PWAs can stay mounted overnight. A saved yesterday menu must
       // never remain the default after Dallas crosses into a new day.
       const saved = readDiningMenuSnapshot(location?.id ?? DHW_LOCATION_ID, today, DINING_MENU_STALE_MAX_AGE_MS);
       if (saved && !saved.unavailable && saved.periods.length > 0) lastGoodMenu.current = { date: today, value: saved };
+      setFollowToday(true);
       setDate(today);
       setMenu(saved);
       setLoading(!saved);
@@ -159,9 +164,15 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
       setRefreshError("");
       if (cached && retryCount === 0) {
         const nextPeriodId = preferredDiningMenuPeriodId(cached.periods, date) ?? "";
-        setPeriodId(nextPeriodId);
-        setCollapsedCategories(initialCollapsedCategories(cached.periods, nextPeriodId));
-        setFollowCurrentPeriod(true);
+        const meal = `${date}:${nextPeriodId}`;
+        // React Activity reruns this effect when Dining is shown again. Keep the
+        // user's meal and open stations until a different meal is being served.
+        if (preparedMeal.current !== meal) {
+          preparedMeal.current = meal;
+          setPeriodId(nextPeriodId);
+          setCollapsedCategories(initialCollapsedCategories(cached.periods, nextPeriodId));
+          setFollowCurrentPeriod(true);
+        }
       }
       try {
         const body = await fetchClientViewSnapshot<MenuResponse>(
@@ -176,19 +187,21 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
           throw new Error("Dining menu response could not be read. Please try again.");
         }
         if (body.date && body.date !== date) throw new Error("The menu returned for a different day. Please try again.");
-        if (!body.unavailable && body.periods.length > 0 && !isCacheableDiningMenu(body, date)) {
+        if (!body.unavailable && body.periods.length > 0 && !isCacheableDiningMenu({ ...body, incomplete: false }, date)) {
           throw new Error("Dining menu response could not be read. Please try again.");
         }
         // The provider can return a valid HTTP response with unavailable=true.
         // Keep the saved menu for this date rather than replacing it with an error.
-        if (body.unavailable && cached && !cached.unavailable && cached.periods.length > 0) {
+        if ((body.unavailable || body.incomplete) && cached && !cached.unavailable && cached.periods.length > 0) {
           setRefreshError("The latest menu is unavailable. Showing saved dishes.");
           return;
         }
         if (!body.unavailable && body.periods.length > 0) lastGoodMenu.current = { date, value: body };
         setMenu(body);
+        if (body.incomplete) setRefreshError("Some meals could not be loaded.");
         if (!cached) {
           const nextPeriodId = preferredDiningMenuPeriodId(body.periods, date) ?? "";
+          preparedMeal.current = `${date}:${nextPeriodId}`;
           setPeriodId(nextPeriodId);
           setCollapsedCategories(initialCollapsedCategories(body.periods, nextPeriodId));
         }
@@ -222,10 +235,11 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   useLayoutEffect(() => {
     if (previousCollapseScope.current === collapseScope) return;
     previousCollapseScope.current = collapseScope;
+    if (followCurrentPeriod) preparedMeal.current = collapseScope;
     // A clock-driven meal switch must open the first station for that meal,
     // not keep breakfast's station IDs (or expand every new lunch station).
     setCollapsedCategories(initialCollapsedCategories(menu?.periods ?? [], activePeriod?.id ?? ""));
-  }, [collapseScope, menu?.periods, activePeriod?.id]);
+  }, [collapseScope, followCurrentPeriod, menu?.periods, activePeriod?.id]);
   const today = dallasDate();
   const canGoBack = date > today;
   const allPeriodItems = useMemo(() => activePeriod?.categories.flatMap((category) => category.items) ?? [], [activePeriod]);

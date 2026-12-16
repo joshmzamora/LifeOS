@@ -1,4 +1,4 @@
-import { importDocumentTasks } from "./todo-document-import";
+import { documentTaskSections, importDocumentTasks } from "./todo-document-import";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import { documentMatchesRemote, emptyDocumentUpdate, mergeDocumentUpdate, sameUpdate } from "./todo-document";
@@ -69,4 +69,22 @@ it("imports lists once alongside existing writing and respects later deletions",
   body.delete(1, 2);
   const cleared = Y.encodeStateAsUpdate(loaded);
   expect(importDocumentTasks(cleared, groups)).toBe(cleared);
+});
+
+it("imports a due date as the local day the task lists show", () => {
+  const originalTimeZone = process.env.TZ;
+  process.env.TZ = "America/Chicago";
+  try {
+    const at = "2026-12-01T12:00:00.000Z";
+    const sections = documentTaskSections([{
+      id: "lab", title: "Lab report", completed: false, priority: "normal", schedulingType: "flexible",
+      due: "2026-12-16T05:59:59.999Z", createdAt: at, updatedAt: at,
+    }], []);
+    const body = replica(importDocumentTasks(emptyDocumentUpdate(), sections)).getXmlFragment("body").toString();
+    expect(body).toContain("Due Dec 15, 2026");
+    expect(body).not.toContain("2026-12-16");
+  } finally {
+    if (originalTimeZone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimeZone;
+  }
 });

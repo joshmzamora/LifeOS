@@ -1,13 +1,10 @@
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import {
   DEFAULT_TRACKERS,
-  type StudyState,
   type TrackerState,
 } from "@/lib/trackers/tracker-model";
 
 const STORAGE_KEY = "lifeos.trackers.v1";
-const STUDY_STORAGE_KEY = "lifeos.study.v1";
-const OUTLOOK_SELECTED_KEY = "lifeos.outlook.study.calendars.v1";
 
 export function readTrackerState(): TrackerState {
   if (typeof window === "undefined") return { trackers: [], setupComplete: false, version: 2 };
@@ -32,36 +29,6 @@ export function readTrackerState(): TrackerState {
 
 export function saveTrackerState(state: TrackerState): void {
   profileLocalStorage().setItem(STORAGE_KEY, JSON.stringify(state));
-}
-
-export function readStudyState(): StudyState {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = profileLocalStorage().getItem(STUDY_STORAGE_KEY);
-    const parsed = raw ? JSON.parse(raw) as unknown : null;
-    return parsed && typeof parsed === "object" ? parsed as StudyState : {};
-  } catch {
-    return {};
-  }
-}
-
-export function saveStudyState(state: StudyState): void {
-  profileLocalStorage().setItem(STUDY_STORAGE_KEY, JSON.stringify(state));
-}
-
-export function readSelectedCalendars(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = profileLocalStorage().getItem(OUTLOOK_SELECTED_KEY);
-    const parsed = raw ? JSON.parse(raw) as unknown : null;
-    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
-  } catch {
-    return [];
-  }
-}
-
-export function saveSelectedCalendars(calendarIds: string[]): void {
-  profileLocalStorage().setItem(OUTLOOK_SELECTED_KEY, JSON.stringify(calendarIds));
 }
 
 export function markTrackerDoneForDate(trackerId: string, date: string): void {

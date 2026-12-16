@@ -2,13 +2,16 @@
 
 /**
  * The one navigation, used twice: the phone dock and the desktop sidebar.
- * Every profile gets the same four tabs plus the profile button, which opens
- * Profiles (switch profile, More screens, UTD links, appearance).
+ * Tabs come from preferences, so each profile picks and orders its own. The
+ * profile button is always last and opens Profiles, so no screen can be lost.
+ * Press and hold a tab (or right-click it) to move, remove or add tabs.
  * The dock commits taps on touch release so it feels immediate in Safari.
  */
-import { CalendarDays, Dumbbell, ListChecks, UtensilsCrossed } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { CalendarDays, Clock3, Dumbbell, Fish, ListChecks, Minus, NotebookPen, Plus, Settings, UtensilsCrossed } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { DEFAULT_PREFERENCES, MAX_TABS, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
+import { HOLD_MS } from "@/components/hold-menu";
 import { playHaptic } from "@/lib/haptics";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -21,20 +24,40 @@ export type TabId = "calendar" | "gym" | "chores" | "dining" | "more";
 export const LIFEOS_CORE_NAVIGATE_EVENT = "lifeos:navigate-core";
 export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 
-interface NavItem {
-  tab: Exclude<TabId, "more">;
-  view: AppView;
+export const EDIT_TABS_EVENT = "lifeos:edit-tabs";
+export const OPEN_TIDE_EVENT = "lifeos:open-tide";
+
+interface Destination {
   label: string;
   icon: typeof CalendarDays;
+  /** Tide is a sheet over the current screen, so it has no view. */
+  view?: AppView;
   section?: UtdSection;
 }
 
-export const TABS: NavItem[] = [
-  { tab: "calendar", view: "upcoming", label: "Calendar", icon: CalendarDays },
-  { tab: "gym", view: "utd", label: "Gym", icon: Dumbbell, section: "gym" },
-  { tab: "chores", view: "roommates", label: "Chores", icon: ListChecks },
-  { tab: "dining", view: "utd", label: "Dining", icon: UtensilsCrossed, section: "dining" },
-];
+export const DESTINATIONS: Record<TabKey, Destination> = {
+  calendar: { view: "upcoming", label: "Calendar", icon: CalendarDays },
+  gym: { view: "utd", label: "Gym", icon: Dumbbell, section: "gym" },
+  chores: { view: "roommates", label: "Chores", icon: ListChecks },
+  dining: { view: "utd", label: "Dining", icon: UtensilsCrossed, section: "dining" },
+  tide: { label: "Tide", icon: Fish },
+  hours: { view: "utd", label: "Hours", icon: Clock3, section: "hours" },
+  todo: { view: "todo", label: "To Do", icon: NotebookPen },
+  settings: { view: "settings", label: "Settings", icon: Settings },
+};
+
+/** The tab a screen would be, whether or not it is in the bar. */
+export function tabKeyFor(view: AppView, section: UtdSection): TabKey {
+  if (view === "upcoming") return "calendar";
+  if (view === "roommates") return "chores";
+  return view === "utd" ? section : view;
+}
+
+export function openDestination(tab: TabKey): void {
+  const { view, section } = DESTINATIONS[tab];
+  if (view) window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view, section } }));
+  else window.dispatchEvent(new Event(OPEN_TIDE_EVENT));
+}
 
 export function tabFor(view: AppView, section: UtdSection): TabId {
   if (view === "upcoming") return "calendar";
@@ -53,7 +76,11 @@ interface NavigationProps {
   onChange(view: AppView): void;
   onUtdShortcut(section: UtdSection): void;
   profileName: string;
+  tabs?: TabKey[];
+  onTabsChange?(tabs: TabKey[]): void;
 }
+
+interface Drag { tab: TabKey; index: number; x: number; y: number; dx: number; dy: number; centers: Array<{ x: number; y: number }> }
 
 function scrollActiveToTop() {
   const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
@@ -61,12 +88,99 @@ function scrollActiveToTop() {
   document.querySelectorAll(".workspace, .utd-hub_content").forEach((element) => element.scrollTo({ top: 0, behavior }));
 }
 
-export function Navigation({ activeView, onChange, onUtdShortcut, profileName }: NavigationProps) {
+export function Navigation({ activeView, onChange, onUtdShortcut, profileName, tabs = DEFAULT_PREFERENCES.tabs, onTabsChange }: NavigationProps) {
   const start = useRef<{ x: number; y: number; pointerId: number; index: number } | null>(null);
   const suppressClick = useRef(false);
   const earlyTouchButton = useRef<HTMLButtonElement | null>(null);
   const [section, setSection] = useState<UtdSection>("dining");
-  const active = tabFor(activeView, section);
+  const accentTab = tabFor(activeView, section);
+  const current = tabKeyFor(activeView, section);
+  const active: TabKey | "profile" = tabs.includes(current) ? current : "profile";
+  const navRef = useRef<HTMLElement>(null);
+  const [editing, setEditing] = useState(false);
+  const [drag, setDragState] = useState<Drag | null>(null);
+  const dragRef = useRef<Drag | null>(null);
+  const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
+  const [announcement, setAnnouncement] = useState("");
+  const setDrag = (next: Drag | null) => { dragRef.current = next; setDragState(next); };
+  /** The order on screen. The DOM order stays put during a drag, or the finger would lose its button. */
+  const order = drag ? moveTab(tabs, drag.tab, drag.index) : tabs;
+
+  function cancelHold() {
+    if (hold.current) window.clearTimeout(hold.current.timer);
+    hold.current = null;
+  }
+  useEffect(() => cancelHold, []);
+
+  useEffect(() => {
+    const open = () => {
+      // Both copies hear this; only the visible one opens.
+      if (navRef.current?.getClientRects().length) setEditing(true);
+    };
+    window.addEventListener(EDIT_TABS_EVENT, open);
+    return () => window.removeEventListener(EDIT_TABS_EVENT, open);
+  }, []);
+
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setEditing(false); };
+    const onOutside = (event: PointerEvent) => {
+      if (!navRef.current?.contains(event.target as Node)) setEditing(false);
+    };
+    document.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onOutside);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onOutside);
+    };
+  }, [editing]);
+
+  function changeTabs(next: TabKey[], message: string) {
+    onTabsChange?.(next);
+    setAnnouncement(message);
+  }
+
+  function pickUp(tab: TabKey, x: number, y: number, pointerId: number) {
+    // Keep following a finger or mouse that leaves the bar.
+    try { navRef.current!.setPointerCapture(pointerId); } catch { /* The pointer is already up. */ }
+    const slots = [...navRef.current!.querySelectorAll<HTMLElement>("[data-slot]")];
+    const centers = slots.map((slot) => {
+      const box = slot.getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    });
+    setDrag({ tab, index: tabs.indexOf(tab), x, y, dx: 0, dy: 0, centers });
+  }
+
+  function dragTo(x: number, y: number) {
+    const held = dragRef.current;
+    if (!held) return;
+    const distance = (center: { x: number; y: number }) => Math.hypot(center.x - x, center.y - y);
+    const index = held.centers.reduce((best, center, at) => distance(center) < distance(held.centers[best]) ? at : best, held.index);
+    if (index !== held.index) playHaptic("selection");
+    setDrag({ ...held, index, dx: x - held.x, dy: y - held.y });
+  }
+
+  function drop() {
+    const held = dragRef.current;
+    if (!held) return;
+    if (held.index !== tabs.indexOf(held.tab)) {
+      changeTabs(moveTab(tabs, held.tab, held.index), `${DESTINATIONS[held.tab].label} moved to position ${held.index + 1}`);
+    }
+    setDrag(null);
+    window.setTimeout(() => { suppressClick.current = false; }, 350);
+  }
+
+  function slotStyle(tab: TabKey): CSSProperties | undefined {
+    if (!drag) return undefined;
+    const from = drag.centers[tabs.indexOf(tab)];
+    const to = drag.centers[order.indexOf(tab)];
+    const held = tab === drag.tab;
+    // The held tab follows the finger along the bar; the others slide into their new places.
+    const row = new Set(drag.centers.map((center) => Math.round(center.y))).size === 1;
+    const x = held ? (row ? drag.dx : 0) : to.x - from.x;
+    const y = held ? (row ? 0 : drag.dy) : to.y - from.y;
+    return { transform: `translate(${x}px, ${y}px)` };
+  }
 
   useEffect(() => {
     const sync = () => setSection(currentUtdSection());
@@ -81,23 +195,26 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName }:
 
   // lifeos.css picks the accent from this one attribute (see "Accent" there).
   useLayoutEffect(() => {
-    document.documentElement.dataset.lifeosTab = active;
-  }, [active]);
+    document.documentElement.dataset.lifeosTab = accentTab;
+  }, [accentTab]);
 
-  function choose(item: NavItem) {
+  function choose(tab: TabKey) {
+    const item = DESTINATIONS[tab];
     playHaptic("selection");
     // Like an iOS tab bar, tapping the tab you're already on returns to the top.
-    if (item.tab === active) {
+    if (tab === active) {
       scrollActiveToTop();
       return;
     }
     if (item.section) {
       setSection(item.section);
       onUtdShortcut(item.section);
-    } else onChange(item.view);
+    } else if (item.view) onChange(item.view);
+    else openDestination(tab);
   }
 
   function openProfiles() {
+    if (editing) return;
     playHaptic("selection");
     window.dispatchEvent(new Event("lifeos:open-profiles"));
   }
@@ -105,12 +222,36 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName }:
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
     earlyTouchButton.current = null;
     suppressClick.current = false;
-    if (event.pointerType !== "touch" || !event.currentTarget.closest(".mobile-nav-wrap")) return;
     const button = (event.target as Element).closest<HTMLButtonElement>("button[data-index]");
+    const tab = tabs[Number(button?.dataset.index)];
+    if (tab && onTabsChange && event.button === 0) {
+      const { clientX, clientY, pointerId } = event;
+      if (editing) pickUp(tab, clientX, clientY, pointerId);
+      else {
+        cancelHold();
+        hold.current = { x: clientX, y: clientY, timer: window.setTimeout(() => {
+          hold.current = null;
+          start.current = null;
+          suppressClick.current = true;
+          playHaptic("success");
+          setEditing(true);
+          pickUp(tab, clientX, clientY, pointerId);
+        }, HOLD_MS) };
+      }
+    }
+    if (editing || event.pointerType !== "touch" || !event.currentTarget.closest(".mobile-nav-wrap")) return;
     start.current = { x: event.clientX, y: event.clientY, pointerId: event.pointerId, index: Number(button?.dataset.index ?? -1) };
   }
 
+  function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    if (dragRef.current) { dragTo(event.clientX, event.clientY); return; }
+    // A finger that travels is swiping along the dock, not holding a tab.
+    if (hold.current && Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > 10) cancelHold();
+  }
+
   function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
+    cancelHold();
+    if (dragRef.current) { drop(); return; }
     const origin = start.current;
     start.current = null;
     if (!origin || origin.pointerId !== event.pointerId) return;
@@ -118,17 +259,17 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName }:
     const dy = event.clientY - origin.y;
     if (Math.abs(dx) <= 10 && Math.abs(dy) <= 10) {
       const button = (event.target as Element).closest<HTMLButtonElement>("button[data-index]");
-      const item = TABS[Number(button?.dataset.index)];
-      if (item && Number(button?.dataset.index) === origin.index) {
+      const tab = tabs[Number(button?.dataset.index)];
+      if (tab && Number(button?.dataset.index) === origin.index) {
         earlyTouchButton.current = button;
-        choose(item);
+        choose(tab);
       }
       return;
     }
     // Horizontal swipes along the dock move one tab.
     if (Math.abs(dx) < 48 || Math.abs(dy) > 30 || Math.abs(dy) > Math.abs(dx) * .55) return;
-    const from = origin.index >= 0 ? origin.index : TABS.findIndex((item) => item.tab === active);
-    const next = TABS[from + (dx < 0 ? 1 : -1)];
+    const from = origin.index >= 0 ? origin.index : tabs.findIndex((tab) => tab === active);
+    const next = tabs[from + (dx < 0 ? 1 : -1)];
     if (!next) return;
     suppressClick.current = true;
     choose(next);
@@ -146,6 +287,19 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName }:
   }
 
   function onKeyDown(event: ReactKeyboardEvent<HTMLElement>) {
+    const tab = tabs[Number((event.target as HTMLElement).closest<HTMLElement>("button[data-index]")?.dataset.index)];
+    if (editing && tab) {
+      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[event.key];
+      if (step !== undefined) {
+        event.preventDefault();
+        const to = Math.min(tabs.length - 1, Math.max(0, tabs.indexOf(tab) + step));
+        changeTabs(moveTab(tabs, tab, to), `${DESTINATIONS[tab].label} moved to position ${to + 1}`);
+      } else if (event.key === "Delete" || event.key === "Backspace") {
+        event.preventDefault();
+        remove(tab);
+      }
+      return;
+    }
     const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>("button"));
     const index = buttons.findIndex((button) => button === (event.target as HTMLElement).closest("button"));
     if (index < 0) return;
@@ -155,36 +309,88 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName }:
     buttons[(next + buttons.length) % buttons.length].focus();
   }
 
+  function remove(tab: TabKey) {
+    if (tabs.length < 2) return;
+    // The removed button can't keep focus, so hand it to a neighbor.
+    const at = tabs.indexOf(tab);
+    navRef.current?.querySelector<HTMLElement>(`button[data-index="${at === 0 ? 1 : at - 1}"]`)?.focus({ preventScroll: true });
+    changeTabs(tabs.filter((item) => item !== tab), `${DESTINATIONS[tab].label} removed`);
+  }
+
+  const addable = TAB_KEYS.filter((tab) => !tabs.includes(tab));
+
   return (
-    <nav className={styles.nav + " primary-nav"} data-lifeos-haptic="manual"
+    <nav ref={navRef} data-editing={editing || undefined} data-dragging={drag ? "" : undefined} className={styles.nav + " primary-nav"} data-lifeos-haptic="manual"
       aria-label="Primary navigation" data-active-view={activeView} data-active-tab={active}
       data-swipe-navigation="true"
-      onPointerDown={onPointerDown} onPointerUp={onPointerUp}
-      onPointerCancel={() => { start.current = null; }}
+      onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
+      onPointerCancel={() => { start.current = null; cancelHold(); setDrag(null); }}
+      onContextMenu={(event) => {
+        if (!onTabsChange || !(event.target as Element).closest("button[data-index]")) return;
+        event.preventDefault();
+        setEditing(true);
+      }}
       onClickCapture={onClickCapture} onKeyDown={onKeyDown}>
-      {TABS.map((item, index) => {
+      {tabs.map((tab, index) => {
+        const item = DESTINATIONS[tab];
         const Icon = item.icon;
-        const selected = item.tab === active;
+        const selected = tab === active;
+        const preload = () => { if (item.view) preloadLifeOSView(item.view, item.section); };
         return (
-          <button key={item.tab} type="button" className={styles.item + " nav-item"}
-            data-index={index} data-view={item.view} data-section={item.section ?? ""}
-            data-active={selected} aria-current={selected ? "page" : undefined} aria-label={item.label}
-            onPointerEnter={() => preloadLifeOSView(item.view, item.section)}
-            onFocus={() => preloadLifeOSView(item.view, item.section)}
-            onTouchStart={() => preloadLifeOSView(item.view, item.section)}
-            onClick={() => choose(item)}>
-            <span className={styles.glyph} aria-hidden="true">
-              <Icon size={19} strokeWidth={selected ? 2.25 : 1.9} />
-            </span>
-            <span className={styles.label}>{item.label}</span>
-          </button>
+          <span key={tab} className="nav-slot" data-slot="" data-held={drag?.tab === tab || undefined} style={slotStyle(tab)}>
+            <button type="button" className={styles.item + " nav-item"}
+              data-index={index} data-view={item.view ?? ""} data-section={item.section ?? ""}
+              data-active={selected} aria-current={selected ? "page" : undefined}
+              aria-label={editing ? `${item.label}, position ${index + 1} of ${tabs.length}. Arrow keys move it.` : item.label}
+              onPointerEnter={preload} onFocus={preload} onTouchStart={preload}
+              onClick={() => { if (!editing) choose(tab); }}>
+              <span className={styles.glyph} aria-hidden="true">
+                <Icon size={19} strokeWidth={selected ? 2.25 : 1.9} />
+              </span>
+              <span className={styles.label}>{item.label}</span>
+            </button>
+            {editing && tabs.length > 1 && (
+              <button type="button" className="nav-remove" aria-label={`Remove ${item.label}`} onClick={() => remove(tab)}>
+                <Minus size={13} strokeWidth={3} aria-hidden="true" />
+              </button>
+            )}
+          </span>
         );
       })}
-      <button type="button" className={styles.item + " nav-item lifeos-profile-avatar-item"} data-active={active === "more"}
+      <button type="button" className={styles.item + " nav-item lifeos-profile-avatar-item"} data-active={active === "profile"}
         aria-label={`Profile and more, current profile ${profileName}`} onClick={openProfiles}>
         <span className="lifeos-profile-avatar-dot" aria-hidden="true">{profileName.charAt(0)}</span>
         <span className={styles.label}>{profileName}</span>
       </button>
+      {editing && (
+        <section className="nav-editor" aria-label="Edit tabs">
+          <header>
+            <div><strong>Edit tabs</strong><small>{tabs.length >= MAX_TABS ? "The bar is full. Remove one to add another." : "Drag to move. Tap one below to add it."}</small></div>
+            <button type="button" className="lifeos-action" onClick={() => setEditing(false)}>Done</button>
+          </header>
+          {addable.length > 0 && (
+            <div className="nav-editor_choices">
+              {addable.map((tab) => {
+                const Icon = DESTINATIONS[tab].icon;
+                return (
+                  <button type="button" key={tab} aria-label={`Add ${DESTINATIONS[tab].label}`} disabled={tabs.length >= MAX_TABS}
+                    onClick={() => changeTabs([...tabs, tab], `${DESTINATIONS[tab].label} added`)}>
+                    <Icon size={18} aria-hidden="true" /> {DESTINATIONS[tab].label} <Plus size={15} aria-hidden="true" />
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <button type="button" className="nav-editor_reset" onClick={() => changeTabs([...DEFAULT_PREFERENCES.tabs], "Tabs reset")}>Reset to default</button>
+        </section>
+      )}
+      <span className="lifeos-visually-hidden" aria-live="polite">{announcement}</span>
     </nav>
   );
+}
+
+export function moveTab(tabs: TabKey[], tab: TabKey, index: number): TabKey[] {
+  const rest = tabs.filter((item) => item !== tab);
+  rest.splice(index, 0, tab);
+  return rest;
 }

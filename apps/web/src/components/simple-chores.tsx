@@ -1,0 +1,304 @@
+"use client";
+
+/**
+ * Chores, simple: yours as a checklist, one line per roommate, and a way to add
+ * one. Tap a row to check it, hold it to change it. No points and no Tide here;
+ * the Detailed layout (suite-chores-board.tsx) has those.
+ */
+import type { Task } from "@lifeos/core";
+import { ArrowLeftRight, Check, ChevronRight, Pencil, Plus, Trash2, Undo2, Users } from "lucide-react";
+import { useState } from "react";
+import { MoreButton, useHoldMenu, type HoldAction, type HoldMenu } from "@/components/hold-menu";
+import { ModalSheet } from "@/components/modal-sheet";
+import { useSuite } from "@/lib/hooks/use-shared-suite";
+import { playHaptic } from "@/lib/haptics";
+import { browserActiveProfileId } from "@/lib/personalization/profile-access";
+import { SHARED_CHORE_LIMIT, parseChoreTitle, sharedChoreDone, type SharedChore, type SharedChoreRepeat } from "@/lib/storage/shared-suite";
+import { SUITE_PEOPLE, isSuitePersonId, mondayKeyOf, monthKeyOf, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
+import { choreMeta, dueText, isChore } from "@/lib/todos/chore-model";
+
+const REPEATS: Array<{ id: SharedChoreRepeat; label: string }> = [
+  { id: "once", label: "Once" },
+  { id: "daily", label: "Daily" },
+  { id: "weekly", label: "Weekly" },
+  { id: "biweekly", label: "Every 2 weeks" },
+  { id: "monthly", label: "Monthly" },
+];
+
+interface Row {
+  key: string;
+  title: string;
+  note: string;
+  done: boolean;
+  assignee: SuitePersonId | null;
+  toggle(): void;
+  menu(): HoldMenu;
+}
+
+type ChoreDraft = Pick<SharedChore, "title" | "assignee" | "repeat"> & { id: string | null };
+
+interface SimpleChoresProps {
+  /** Chores saved in this profile's private workspace, before adding one shared it. */
+  privateTasks: Task[];
+  onTogglePrivate(task: Task): Promise<void>;
+  onDeletePrivate(id: string): Promise<void>;
+  /** Only the chores roommates added, for the Detailed layout. */
+  addedOnly?: boolean;
+}
+
+export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, addedOnly = false }: SimpleChoresProps) {
+  const [me] = useState<SuitePersonId>(() => {
+    const active = browserActiveProfileId();
+    return isSuitePersonId(active) ? active : "josh";
+  });
+  const { snapshot, ready, now, status, mutate, completeInstance, uncompleteInstance, reassignInstance } = useSuite();
+  const [draft, setDraft] = useState<ChoreDraft | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const { bind, open, sheet } = useHoldMenu();
+  const roommates = SUITE_PEOPLE.filter((person) => person !== me);
+
+  function giveTo(assignee: SuitePersonId | null, move: (person: SuitePersonId) => void): HoldAction[] {
+    return SUITE_PEOPLE.filter((person) => person !== assignee).map((person) => ({
+      label: person === me ? "I'll do it" : `Give to ${personLabel(person)}`, icon: ArrowLeftRight, onSelect: () => move(person),
+    }));
+  }
+  const checkAction = (done: boolean, toggle: () => void): HoldAction =>
+    ({ label: done ? "Mark not done" : "Mark done", icon: done ? Undo2 : Check, onSelect: toggle });
+
+  const weekKey = mondayKeyOf(now);
+  const monthKey = monthKeyOf(now);
+  const rotation: Row[] = snapshot.instances
+    .filter((item) => item.periodKey === (item.cadence === "weekly" ? weekKey : monthKey))
+    .sort((left, right) => right.cadence.localeCompare(left.cadence))
+    .map((item) => {
+      const done = item.completedBy !== null;
+      const toggle = () => done ? uncompleteInstance(item.id, me) : completeInstance(item.id, me);
+      return {
+        key: item.id, title: item.title, done, assignee: item.assignee, toggle,
+        note: done ? doneBy(item.completedBy, item.assignee) : item.cadence === "monthly" ? "Any time this month" : "",
+        menu: () => ({
+          title: item.title,
+          actions: [checkAction(done, toggle), ...(done ? [] : giveTo(item.assignee, (person) => reassignInstance(item.id, person)))],
+        }),
+      };
+    });
+  const added: Row[] = (snapshot.chores ?? [])
+    // A finished one-off stays for the rest of the week, then leaves the list.
+    .filter((chore) => chore.repeat !== "once" || !chore.completedAt || mondayKeyOf(chore.completedAt) === weekKey)
+    .map((chore) => {
+      const done = sharedChoreDone(chore, now);
+      const save = (patch: Partial<SharedChore>) =>
+        mutate({ kind: "save-chore", choreId: chore.id, title: chore.title, assignee: chore.assignee, repeat: chore.repeat, ...patch });
+      const toggle = () => {
+        if (done && chore.completedAt) mutate({ kind: "uncomplete-chore", choreId: chore.id, completedAt: chore.completedAt });
+        else mutate({ kind: "complete-chore", choreId: chore.id, actor: me });
+      };
+      return {
+        key: chore.id, title: chore.title, done, assignee: chore.assignee, toggle,
+        note: done ? doneBy(chore.completedBy, chore.assignee) : chore.repeat === "once" ? "" : REPEATS.find((item) => item.id === chore.repeat)!.label,
+        menu: () => ({
+          title: chore.title,
+          actions: [
+            checkAction(done, toggle),
+            { label: "Edit", icon: Pencil, onSelect: () => setDraft(chore) },
+            ...giveTo(chore.assignee, (assignee) => save({ assignee })),
+            { label: "Remove for everyone", icon: Trash2, destructive: true, onSelect: () => mutate({ kind: "delete-chore", choreId: chore.id }) },
+          ],
+        }),
+      };
+    });
+  const rows = [...rotation, ...added];
+  const mine = rows.filter((row) => row.assignee === me);
+  const anyone = rows.filter((row) => row.assignee === null);
+
+  const older = privateTasks.filter((task) => isChore(task) && !task.completed);
+  const unshared = older.filter((task) => choreMeta(task).scope === "shared");
+  const personal: Row[] = older.filter((task) => choreMeta(task).scope === "personal").map((task) => {
+    const toggle = () => void runPrivate(() => onTogglePrivate(task));
+    return {
+      key: task.id, title: task.title, note: dueText(task), done: false, assignee: me, toggle,
+      menu: () => ({
+        title: task.title, detail: "Only you can see this one.",
+        actions: [
+          checkAction(false, toggle),
+          { label: "Share with roommates", icon: Users, onSelect: () => void share([task]) },
+          { label: "Remove", icon: Trash2, destructive: true, onSelect: () => void runPrivate(() => onDeletePrivate(task.id)) },
+        ],
+      }),
+    };
+  });
+
+  async function runPrivate(action: () => Promise<void>) {
+    if (busy) return;
+    setBusy(true);
+    setMessage(null);
+    try { await action(); } catch (error) { setMessage(error instanceof Error ? error.message : "That chore could not be changed."); }
+    finally { setBusy(false); }
+  }
+
+  function share(tasks: Task[]) {
+    return runPrivate(async () => {
+      for (const task of tasks) {
+        const { assignee, frequency } = choreMeta(task);
+        // The shared copy is queued on this phone first, so nothing is lost if removing the old one fails.
+        mutate({ kind: "save-chore", choreId: `task:${task.id}`, title: task.title.slice(0, 120), assignee: assignee === "unassigned" ? null : assignee, repeat: frequency });
+        await onDeletePrivate(task.id);
+      }
+    });
+  }
+
+  function saveDraft(next: ChoreDraft) {
+    if (!next.id && (snapshot.chores?.length ?? 0) >= SHARED_CHORE_LIMIT) {
+      setMessage("The list is full. Remove a chore you no longer need first.");
+    } else {
+      mutate({ kind: "save-chore", choreId: next.id ?? `chore:${crypto.randomUUID()}`, title: next.title, assignee: next.assignee, repeat: next.repeat });
+    }
+    setDraft(null);
+  }
+
+  const overlays = <>
+    {draft && <ChoreForm key={draft.id ?? "new"} draft={draft} me={me} onSave={saveDraft} onClose={() => setDraft(null)} />}
+    {sheet}
+  </>;
+  const addButton = (
+    <button type="button" className="simple-add" onClick={() => setDraft({ id: null, title: "", assignee: me, repeat: "once" })}>
+      <Plus size={18} aria-hidden="true" /> Add a chore
+    </button>
+  );
+
+  function list(items: Row[], label: string) {
+    return (
+      <ul className="simple-list" aria-label={label}>
+        {items.map((row) => (
+          <li key={row.key} className="simple-row" data-done={row.done || undefined}>
+            <button type="button" className="simple-check" aria-pressed={row.done} onClick={() => { playHaptic("confirm"); row.toggle(); }} {...bind(row.menu)}>
+              <span className="suite-instance-check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
+              <span className="simple-copy"><strong>{row.title}</strong>{row.note && <small>{row.note}</small>}</span>
+            </button>
+            <MoreButton label={row.title} onClick={() => open(row.menu())} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  if (!ready && !snapshot.instances.length) {
+    return <div className="suite-skeleton" role="status" aria-label="Loading chores"><span /><span /><span /></div>;
+  }
+
+  if (addedOnly) {
+    const named = added.map((row) => ({ ...row, note: [row.assignee ? personLabel(row.assignee) : "Anyone", row.note].filter(Boolean).join(" · ") }));
+    return (
+      <section className="simple-group" aria-label="Added chores" data-lifeos-haptic="manual">
+        <header><h2>Added chores</h2><span>{progress(added)}</span></header>
+        {named.length > 0 && list(named, "Added chores")}
+        {addButton}
+        {overlays}
+      </section>
+    );
+  }
+
+  return (
+    <div className="simple-screen" data-lifeos-haptic="manual">
+      {message && <p className="chore-board_message" role="alert">{message}</p>}
+
+      <div className="simple-main">
+      <section className="simple-group" aria-label="Your chores">
+        <header><h2>Yours</h2><span data-done={left(mine) === 0 || undefined}>{progress(mine)}</span></header>
+        {mine.length > 0 && list(mine, "Your chores")}
+        {personal.length > 0 && <><h3>Just you</h3>{list(personal, "Private chores")}</>}
+        {addButton}
+      </section>
+
+      {anyone.length > 0 && (
+        <section className="simple-group" aria-label="Anyone can do">
+          <header><h2>Anyone</h2><span data-done={left(anyone) === 0 || undefined}>{progress(anyone)}</span></header>
+          {list(anyone, "Chores anyone can do")}
+        </section>
+      )}
+
+      </div>
+
+      <div className="simple-side">
+      <section className="simple-group" aria-label="Roommates">
+        <header><h2>Roommates</h2></header>
+        <div className="simple-list">
+          {roommates.map((person) => {
+            const theirs = rows.filter((row) => row.assignee === person);
+            return (
+              <details key={person} className="simple-person">
+                <summary><strong>{personLabel(person)}</strong><span data-done={left(theirs) === 0 || undefined}>{progress(theirs)}</span><ChevronRight size={17} aria-hidden="true" /></summary>
+                {list(theirs, `${personLabel(person)}'s chores`)}
+              </details>
+            );
+          })}
+        </div>
+      </section>
+
+      {unshared.length > 0 && (
+        <section className="simple-notice" aria-label="Chores only you can see">
+          <p><strong>{unshared.length === 1 ? "1 older chore is" : `${unshared.length} older chores are`} only on your side.</strong> Your roommates can&apos;t see {unshared.length === 1 ? "it" : "them"} yet.</p>
+          <button type="button" className="lifeos-action" disabled={busy} onClick={() => void share(unshared)}>Share</button>
+        </section>
+      )}
+
+      <p className="simple-hint">
+        <span className="simple-hint_touch">Press and hold a chore to swap or change it.</span>
+        {status !== "All changes saved" && ready && <span role="status">{status}</span>}
+      </p>
+      </div>
+
+      {overlays}
+    </div>
+  );
+}
+
+/** The check already says it is done; only name someone else. */
+function doneBy(completedBy: SuitePersonId | null, assignee: SuitePersonId | null): string {
+  return !completedBy || completedBy === assignee ? "" : `Done by ${personLabel(completedBy)}`;
+}
+function left(rows: Row[]): number {
+  return rows.filter((row) => !row.done).length;
+}
+function progress(rows: Row[]): string {
+  if (!rows.length) return "Nothing to do";
+  return left(rows) === 0 ? "All done" : `${left(rows)} left`;
+}
+
+function ChoreForm({ draft, me, onSave, onClose }: { draft: ChoreDraft; me: SuitePersonId; onSave(draft: ChoreDraft): void; onClose(): void }) {
+  const [title, setTitle] = useState(draft.title);
+  const [assignee, setAssignee] = useState(draft.assignee);
+  const [repeat, setRepeat] = useState(draft.repeat);
+  const name = parseChoreTitle(title);
+  return (
+    <ModalSheet label={draft.id ? "Edit chore" : "Add a chore"} className="chore-form" onClose={onClose}>
+      <form onSubmit={(event) => { event.preventDefault(); if (name) onSave({ id: draft.id, title: name, assignee, repeat }); }}>
+        <h2>{draft.id ? "Edit chore" : "Add a chore"}</h2>
+        <input className="lifeos-field" autoFocus value={title} maxLength={120} enterKeyHint="done" placeholder="Take out the trash"
+          aria-label="Chore name" onChange={(event) => setTitle(event.target.value)} />
+        <fieldset>
+          <legend>Who</legend>
+          <div className="simple-choices">
+            {[...SUITE_PEOPLE, null].map((person) => (
+              <button type="button" key={person ?? "anyone"} aria-pressed={assignee === person} onClick={() => setAssignee(person)}>
+                {person === null ? "Anyone" : person === me ? "Me" : personLabel(person)}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>How often</legend>
+          <div className="simple-choices">
+            {REPEATS.map((item) => <button type="button" key={item.id} aria-pressed={repeat === item.id} onClick={() => setRepeat(item.id)}>{item.label}</button>)}
+          </div>
+        </fieldset>
+        <p>Everyone in the suite sees this.</p>
+        <div className="chore-form_actions">
+          <button type="button" className="lifeos-action" onClick={onClose}>Cancel</button>
+          <button type="submit" className="lifeos-action button-primary" disabled={!name}>{draft.id ? "Save" : "Add"}</button>
+        </div>
+      </form>
+    </ModalSheet>
+  );
+}

@@ -6,9 +6,11 @@ import { buildUpcomingWeekModel } from "./upcoming-calendar-data";
 import {
   eventIsInCalendar,
   isOngoingUpcomingEvent,
+  mergeDiscoveryEvents,
   studentEventReason,
   upcomingEventDay,
   upcomingEventStatus,
+  upcomingEventTime,
   upcomingFilterMatches,
   upcomingRecommendationScore,
   upcomingRangePosition,
@@ -126,6 +128,14 @@ describe("Upcoming calendar presentation", () => {
     }
   });
 
+  it("follows the official feed when an event an AI pick saved has moved", () => {
+    const moved = candidate({ externalId: "localist:1:1", title: "Career Expo (new time)", start: "2026-10-14T23:00:00.000Z", end: "2026-10-15T01:00:00.000Z", priority: undefined });
+    const saved = candidate({ externalId: "localist:1:1", title: "Career Expo", start: "2026-10-12T18:00:00.000Z", end: "2026-10-12T19:00:00.000Z", priority: "must_attend", priorityReason: "Internships", ingestionSource: "ai" });
+    expect(mergeDiscoveryEvents([moved], [saved])).toEqual([expect.objectContaining({
+      title: moved.title, start: moved.start, end: moved.end, priority: "must_attend", priorityReason: "Internships",
+    })]);
+  });
+
   function weekModel(events: UtdEventCandidate[], options: { now?: number } = {}) {
     return buildUpcomingWeekModel({
       ...options,
@@ -154,6 +164,29 @@ describe("Upcoming calendar presentation", () => {
     expect(model.agendaByDay[0]).toEqual([overnight]);
     expect(upcomingRangePosition(overnight.start, overnight.end, 60, new Date(2026, 9, 26)))
       .toEqual({ top: 0, height: 120 });
+  });
+
+  it.each(["America/Los_Angeles", "America/Chicago", "Asia/Kolkata"])("keeps all-day events on their published date on a phone in %s", (timeZone) => {
+    // Deleting TZ after a foreign zone does not bring the system zone back on Windows.
+    const systemTimezone = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    process.env.TZ = timeZone;
+    try {
+      const deadline = candidate({ externalId: "deadline", title: "Last day to drop", allDay: true, start: "2026-10-27T05:00:00.000Z", end: "2026-10-28T05:00:00.000Z" });
+      // AI picks with a bare date are stored as midnight UTC.
+      const dateOnly = candidate({ externalId: "ai:date", title: "Scholarship due", allDay: true, start: "2026-10-28T00:00:00.000Z", end: "2026-10-29T00:00:00.000Z" });
+      const model = weekModel([deadline, dateOnly]);
+      expect(model.allDayByDay.map((events) => events.map((event) => event.externalId)))
+        .toEqual([[], ["deadline"], ["ai:date"], [], [], [], []]);
+      expect(model.filtered.map(upcomingEventDay)).toEqual(["Tue, Oct 27", "Wed, Oct 28"]);
+    } finally {
+      process.env.TZ = systemTimezone;
+    }
+  });
+
+  it("names the days of a timed event that lasts into another day", () => {
+    const times = (start: Date, end: Date) => upcomingEventTime(candidate({ start: start.toISOString(), end: end.toISOString() }));
+    expect(times(new Date(2026, 9, 23, 18), new Date(2026, 9, 25, 18))).toBe("Fri 6:00 PM – Sun 6:00 PM");
+    expect(times(new Date(2026, 9, 23, 22), new Date(2026, 9, 24, 1))).toBe("10:00 PM–1:00 AM");
   });
 
   it("includes each occupied all-day date but excludes the exclusive end date", () => {
