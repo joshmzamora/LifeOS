@@ -224,7 +224,12 @@ export function mergeDiscoveryEvents(
     merged.set(event.externalId, {
       ...existing,
       ...event,
-      location: event.location || existing.location,
+      // The saved pick keeps the details it was saved with; the feed knows about later changes.
+      title: existing.title,
+      start: existing.start,
+      end: existing.end,
+      allDay: existing.allDay,
+      location: existing.location || event.location,
       description: event.description || existing.description,
       organizer: event.organizer || existing.organizer,
       sourceIds: [...new Set([...existing.sourceIds, ...event.sourceIds])],

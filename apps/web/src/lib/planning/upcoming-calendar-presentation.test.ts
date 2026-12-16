@@ -6,6 +6,7 @@ import { buildUpcomingWeekModel } from "./upcoming-calendar-data";
 import {
   eventIsInCalendar,
   isOngoingUpcomingEvent,
+  mergeDiscoveryEvents,
   studentEventReason,
   upcomingEventDay,
   upcomingEventStatus,
@@ -124,6 +125,14 @@ describe("Upcoming calendar presentation", () => {
       if (previousTimezone === undefined) delete process.env.TZ;
       else process.env.TZ = previousTimezone;
     }
+  });
+
+  it("follows the official feed when an event an AI pick saved has moved", () => {
+    const moved = candidate({ externalId: "localist:1:1", title: "Career Expo (new time)", start: "2026-10-14T23:00:00.000Z", end: "2026-10-15T01:00:00.000Z", priority: undefined });
+    const saved = candidate({ externalId: "localist:1:1", title: "Career Expo", start: "2026-10-12T18:00:00.000Z", end: "2026-10-12T19:00:00.000Z", priority: "must_attend", priorityReason: "Internships", ingestionSource: "ai" });
+    expect(mergeDiscoveryEvents([moved], [saved])).toEqual([expect.objectContaining({
+      title: moved.title, start: moved.start, end: moved.end, priority: "must_attend", priorityReason: "Internships",
+    })]);
   });
 
   function weekModel(events: UtdEventCandidate[], options: { now?: number } = {}) {
