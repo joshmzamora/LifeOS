@@ -86,4 +86,14 @@ describe("Upcoming feed freshness", () => {
     expect(snapshot.response).toBeNull();
     expect(snapshot.loadError).toBe(true);
   });
+
+  it("keeps AI picks when a later AI request answers with an error", async () => {
+    ai = { ok: true, body: listing("ai-pick") };
+    await launch();
+    expect(snapshot.aiEvents.map((event) => event.externalId)).toEqual(["ai-pick"]);
+    ai = { ok: false, body: { error: "unavailable" } };
+    await act(async () => { await snapshot.load(true); });
+    await settle();
+    expect(snapshot.aiEvents.map((event) => event.externalId)).toEqual(["ai-pick"]);
+  });
 });

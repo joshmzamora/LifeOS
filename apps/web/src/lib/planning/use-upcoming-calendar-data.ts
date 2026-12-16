@@ -96,7 +96,8 @@ export function useUpcomingCalendarData({
       headers: { [WORKSPACE_HEADER]: getWorkspaceId() },
       cache: "no-store",
     });
-    if (!result.ok) return [];
+    // Throw, so a failed request keeps the AI events already shown.
+    if (!result.ok) throw new Error("AI discovery unavailable");
     const payload = await result.json() as UpcomingResponse;
     return Array.isArray(payload.events) ? payload.events : [];
   }, []);
