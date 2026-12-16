@@ -1,9 +1,10 @@
 "use client";
 
 /** Desktop sidebar and phone dock, both rendering the same Navigation. */
+import { Search } from "lucide-react";
 import type { MouseEvent } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
-import { Navigation, type AppView, type UtdSection } from "@/components/navigation";
+import { Navigation, OPEN_COMMANDS_EVENT, type AppView, type UtdSection } from "@/components/navigation";
 import type { TabKey } from "@/lib/preferences/preferences";
 
 /** The URL hash names the UTD section, so move focus without following the link. */
@@ -26,7 +27,7 @@ interface LifeOSNavigationShellProps {
 }
 
 export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loading, connection, profileName, tabs, onTabsChange }: LifeOSNavigationShellProps) {
-  const navigation = <Navigation activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} profileName={profileName} tabs={tabs} onTabsChange={onTabsChange} />;
+  const navigation = (sidebar: boolean) => <Navigation sidebar={sidebar} activeView={activeView} onChange={onChange} onUtdShortcut={onUtdShortcut} profileName={profileName} tabs={tabs} onTabsChange={onTabsChange} />;
   return (
     <>
       <a className="lifeos-skip-link" href="#lifeos-main-content" onClick={skipToContent}>Skip to content</a>
@@ -35,7 +36,10 @@ export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loa
           <span className="brand-mark" aria-hidden="true" />
           <strong>LifeOS</strong>
         </div>
-        {navigation}
+        <button type="button" className="sidebar-search" onClick={() => window.dispatchEvent(new Event(OPEN_COMMANDS_EVENT))}>
+          <Search size={15} aria-hidden="true" /><span>Go to or add</span><kbd aria-hidden="true">Ctrl K</kbd>
+        </button>
+        {navigation(true)}
         <AppearanceQuickToggle />
         <p className="local-note" data-connection={connection}>
           <span />
@@ -45,7 +49,7 @@ export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loa
                 : "Workspace unavailable"}
         </p>
       </aside>
-      <div className="mobile-nav-wrap">{navigation}</div>
+      <div className="mobile-nav-wrap">{navigation(false)}</div>
     </>
   );
 }

@@ -248,8 +248,8 @@ export function SettingsView({
         confirmLabel="Reset"
         onCancel={() => setResetting(false)}
         onConfirm={() => {
-          const { tabs, startTab, gymLayout, choresLayout, tideBar, accent, textSize } = DEFAULT_PREFERENCES;
-          onChangePreferences({ tabs: [...tabs], startTab, gymLayout, choresLayout, tideBar, accent, textSize });
+          const { tabs, startTab, desktopStartTab, homeCards, homeWide, gymLayout, choresLayout, tideBar, accent, textSize } = DEFAULT_PREFERENCES;
+          onChangePreferences({ tabs: [...tabs], startTab, desktopStartTab, homeCards: [...homeCards], homeWide: [...homeWide], gymLayout, choresLayout, tideBar, accent, textSize });
           setResetting(false);
         }}
       />

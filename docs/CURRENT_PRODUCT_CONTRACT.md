@@ -68,6 +68,14 @@ Calendar labels the next timed event in For You as Next up. Compact recommendati
 - **One `<main className="workspace">` landmark.** A skip link jumps straight to it.
 - **First-use loading never drops a request:** Gym start/resume taps are kept until the lazily loaded screen mounts, then run once.
 
+## Home and desktop
+
+- **Home** (`home-view.tsx`) is the dashboard a computer opens on: To Do, Your chores, Next workout, Coming up, Dining Hall West and Tide. Cards act on the same lists as the full screens and keep no copy. **Customize** allows dragging, and each card's ⋯ (or hold / right-click on its title) moves, widens or removes it. Cards, order and width are saved per profile. A phone can add Home as a tab; it is not one by default.
+- Settings has separate start screens: On a phone (Calendar) and On a computer (Home).
+- **Sidebar:** Home first, then the chosen tabs, a divider, then every remaining screen, so a computer shows no Back link. Only the chosen tabs can be moved or removed.
+- **Keyboard:** 1–9 open the sidebar screens in order. Ctrl+K (⌘K) opens the command palette: go to a screen, start a workout, switch profile or theme, or add the typed text as a task. Neither works while typing, in a sheet or in a full-screen workout; in the To Do document Ctrl+K still inserts a link.
+- To Do lists and Dining stations flow into columns on a wide screen.
+
 ## Calendar (Upcoming)
 
 Upcoming is **discovery, not commitment**. It never writes to a calendar: there is no floating +, no Add to My Calendar / Add anyway, and the hide-added filter is hidden. Schedule-fit checks still use that profile's own saved events.

@@ -42,11 +42,11 @@ interface SimpleChoresProps {
   privateTasks: Task[];
   onTogglePrivate(task: Task): Promise<void>;
   onDeletePrivate(id: string): Promise<void>;
-  /** Only the chores roommates added, for the Detailed layout. */
-  addedOnly?: boolean;
+  /** Only the chores roommates added (Detailed layout), or only yours (Home). */
+  show?: "added" | "mine";
 }
 
-export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, addedOnly = false }: SimpleChoresProps) {
+export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, show }: SimpleChoresProps) {
   const [me] = useState<SuitePersonId>(() => {
     const active = browserActiveProfileId();
     return isSuitePersonId(active) ? active : "josh";
@@ -187,7 +187,17 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, a
     return <div className="suite-skeleton" role="status" aria-label="Loading chores"><span /><span /><span /></div>;
   }
 
-  if (addedOnly) {
+  if (show === "mine") {
+    return (
+      <div className="home-chores" data-lifeos-haptic="manual">
+        {mine.length > 0 ? list(mine, "Your chores") : <p className="home-note">Nothing to do this week.</p>}
+        {addButton}
+        {overlays}
+      </div>
+    );
+  }
+
+  if (show === "added") {
     const named = added.map((row) => ({ ...row, note: [row.assignee ? personLabel(row.assignee) : "Anyone", row.note].filter(Boolean).join(" · ") }));
     return (
       <section className="simple-group" aria-label="Added chores" data-lifeos-haptic="manual">

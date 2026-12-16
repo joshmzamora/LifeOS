@@ -4,6 +4,10 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-16: a desktop version of its own
+
+Josh asked for a "custom desktop version". At 1440px the app was the phone layout beside a sidebar, with most of Chores, Gym and To Do empty and no view of the whole day. Computers now open on Home, a dashboard each profile arranges, with a full sidebar, number keys and Ctrl+K. It is the same app and data, not a second code base: one breakpoint, one stylesheet. Home reuses the name of no retired screen; it lists what already exists and does not plan the day, so it is not the old Today or Plan Day.
+
 ## 2026-12-16: everyone's To Do is shared, planted routines are gone
 
 - **To Do.** Josh: "anyone should access the website and click profile and see their to do". Joel and Arav got the same per-profile shared workspace Josh had, To Do returned to the menu, and it opens on the shared lists instead of the private document. This replaces the 2026-10 rule that only Josh's list was shared.

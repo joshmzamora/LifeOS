@@ -7,7 +7,7 @@
  * Press and hold a tab (or right-click it) to move, remove or add tabs.
  * The dock commits taps on touch release so it feels immediate in Safari.
  */
-import { CalendarDays, Clock3, Dumbbell, Fish, ListChecks, Minus, NotebookPen, Plus, Settings, UtensilsCrossed } from "lucide-react";
+import { CalendarDays, Clock3, Dumbbell, Fish, House, ListChecks, Minus, NotebookPen, Plus, Settings, UtensilsCrossed } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { DEFAULT_PREFERENCES, MAX_TABS, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
@@ -15,17 +15,18 @@ import { HOLD_MS } from "@/components/hold-menu";
 import { playHaptic } from "@/lib/haptics";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
-/** Tabs: upcoming, utd (gym/dining) and roommates. More screens: todo, settings, utd#hours. */
-export type AppView = "upcoming" | "roommates" | "utd" | "todo" | "settings";
+/** Tabs: home, upcoming, utd (gym/dining) and roommates. More screens: todo, settings, utd#hours. */
+export type AppView = "home" | "upcoming" | "roommates" | "utd" | "todo" | "settings";
 export type UtdSection = "gym" | "hours" | "dining";
 /** Which accent and dock tab a screen belongs to. More screens share the profile button. */
-export type TabId = "calendar" | "gym" | "chores" | "dining" | "more";
+export type TabId = "home" | "calendar" | "gym" | "chores" | "dining" | "more";
 
 export const LIFEOS_CORE_NAVIGATE_EVENT = "lifeos:navigate-core";
 export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 
 export const EDIT_TABS_EVENT = "lifeos:edit-tabs";
 export const OPEN_TIDE_EVENT = "lifeos:open-tide";
+export const OPEN_COMMANDS_EVENT = "lifeos:open-commands";
 
 interface Destination {
   label: string;
@@ -36,6 +37,7 @@ interface Destination {
 }
 
 export const DESTINATIONS: Record<TabKey, Destination> = {
+  home: { view: "home", label: "Home", icon: House },
   calendar: { view: "upcoming", label: "Calendar", icon: CalendarDays },
   gym: { view: "utd", label: "Gym", icon: Dumbbell, section: "gym" },
   chores: { view: "roommates", label: "Chores", icon: ListChecks },
@@ -53,6 +55,12 @@ export function tabKeyFor(view: AppView, section: UtdSection): TabKey {
   return view === "utd" ? section : view;
 }
 
+/** A computer has room for every screen: Home first, the chosen tabs in order, then the rest. */
+export function sidebarOrder(tabs: TabKey[]): { main: TabKey[]; rest: TabKey[] } {
+  const main: TabKey[] = tabs.includes("home") ? tabs : ["home", ...tabs];
+  return { main, rest: TAB_KEYS.filter((tab) => !main.includes(tab)) };
+}
+
 export function openDestination(tab: TabKey): void {
   const { view, section } = DESTINATIONS[tab];
   if (view) window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view, section } }));
@@ -60,6 +68,7 @@ export function openDestination(tab: TabKey): void {
 }
 
 export function tabFor(view: AppView, section: UtdSection): TabId {
+  if (view === "home") return "home";
   if (view === "upcoming") return "calendar";
   if (view === "roommates") return "chores";
   if (view === "utd" && section !== "hours") return section;
@@ -78,6 +87,8 @@ interface NavigationProps {
   profileName: string;
   tabs?: TabKey[];
   onTabsChange?(tabs: TabKey[]): void;
+  /** The sidebar also lists the screens that are not tabs. */
+  sidebar?: boolean;
 }
 
 interface Drag { tab: TabKey; index: number; x: number; y: number; dx: number; dy: number; centers: Array<{ x: number; y: number }> }
@@ -88,14 +99,17 @@ function scrollActiveToTop() {
   document.querySelectorAll(".workspace, .utd-hub_content").forEach((element) => element.scrollTo({ top: 0, behavior }));
 }
 
-export function Navigation({ activeView, onChange, onUtdShortcut, profileName, tabs = DEFAULT_PREFERENCES.tabs, onTabsChange }: NavigationProps) {
+export function Navigation({ activeView, onChange, onUtdShortcut, profileName, tabs = DEFAULT_PREFERENCES.tabs, onTabsChange, sidebar = false }: NavigationProps) {
   const start = useRef<{ x: number; y: number; pointerId: number; index: number } | null>(null);
   const suppressClick = useRef(false);
   const earlyTouchButton = useRef<HTMLButtonElement | null>(null);
   const [section, setSection] = useState<UtdSection>("dining");
   const accentTab = tabFor(activeView, section);
   const current = tabKeyFor(activeView, section);
-  const active: TabKey | "profile" = tabs.includes(current) ? current : "profile";
+  const { main, rest } = sidebarOrder(tabs);
+  const active: TabKey | "profile" = sidebar || tabs.includes(current) ? current : "profile";
+  /** The number key that opens it (command-palette.tsx). */
+  const shortcut = (tab: TabKey) => <kbd aria-hidden="true">{[...main, ...rest].indexOf(tab) + 1}</kbd>;
   const navRef = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState(false);
   const [drag, setDragState] = useState<Drag | null>(null);
@@ -317,6 +331,19 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     changeTabs(tabs.filter((item) => item !== tab), `${DESTINATIONS[tab].label} removed`);
   }
 
+  /** A sidebar screen that is not one of the movable tabs. */
+  function extra(tab: TabKey) {
+    const { label, icon: Icon, view, section: part } = DESTINATIONS[tab];
+    const selected = tab === active;
+    return (
+      <button key={tab} type="button" className={styles.item + " nav-item"} data-active={selected} aria-current={selected ? "page" : undefined} aria-label={label}
+        onPointerEnter={() => { if (view) preloadLifeOSView(view, part); }} onClick={() => choose(tab)}>
+        <span className={styles.glyph} aria-hidden="true"><Icon size={19} strokeWidth={selected ? 2.25 : 1.9} /></span>
+        <span className={styles.label}>{label}</span>{shortcut(tab)}
+      </button>
+    );
+  }
+
   const addable = TAB_KEYS.filter((tab) => !tabs.includes(tab));
 
   return (
@@ -331,6 +358,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
         setEditing(true);
       }}
       onClickCapture={onClickCapture} onKeyDown={onKeyDown}>
+      {sidebar && !editing && !tabs.includes("home") && extra("home")}
       {tabs.map((tab, index) => {
         const item = DESTINATIONS[tab];
         const Icon = item.icon;
@@ -347,7 +375,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
               <span className={styles.glyph} aria-hidden="true">
                 <Icon size={19} strokeWidth={selected ? 2.25 : 1.9} />
               </span>
-              <span className={styles.label}>{item.label}</span>
+              <span className={styles.label}>{item.label}</span>{sidebar && !editing && shortcut(tab)}
             </button>
             {editing && tabs.length > 1 && (
               <button type="button" className="nav-remove" aria-label={`Remove ${item.label}`} onClick={() => remove(tab)}>
@@ -357,6 +385,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
           </span>
         );
       })}
+      {sidebar && !editing && rest.length > 0 && <><hr aria-hidden="true" />{rest.map(extra)}</>}
       <button type="button" className={styles.item + " nav-item lifeos-profile-avatar-item"} data-active={active === "profile"}
         aria-label={`Profile and more, current profile ${profileName}`} onClick={openProfiles}>
         <span className="lifeos-profile-avatar-dot" aria-hidden="true">{profileName.charAt(0)}</span>
