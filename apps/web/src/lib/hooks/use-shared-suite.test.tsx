@@ -15,7 +15,7 @@ let host: HTMLDivElement;
 let suite: SharedSuite;
 let server: SuiteSnapshot;
 let online: boolean;
-let channels: Array<{ onmessage: (() => void) | null; postMessage: ReturnType<typeof vi.fn> }>;
+let channels: Array<{ onmessage: (() => void) | null }>;
 
 function apply(value: unknown) {
   const op = parseSuiteOperation(value)!;
@@ -43,10 +43,12 @@ beforeEach(async () => {
   }));
   channels = [];
   vi.stubGlobal("BroadcastChannel", class {
-    onmessage = null;
-    postMessage = vi.fn();
-    close() {}
+    onmessage: (() => void) | null = null;
     constructor() { channels.push(this); }
+    postMessage() {
+      for (const other of channels) if (other !== this) setTimeout(() => other.onmessage?.(), 10);
+    }
+    close() { channels = channels.filter((channel) => channel !== this); }
   });
   host = document.createElement("div");
   root = createRoot(host);
@@ -74,5 +76,21 @@ describe("shared suite sync", () => {
     expect(suite.status).toBe("All changes saved");
     expect(server.instances.find((item) => item.id === trash.id)!.completedBy).toBe("joel");
     expect(server.xpEvents.map((event) => [event.actor, event.xp])).toEqual([["joel", 10]]);
+  });
+
+  it("does not let two open tabs refresh each other forever", async () => {
+    const second = createRoot(document.createElement("div"));
+    await act(async () => second.render(createElement(Probe)));
+    await settle(1000);
+    const before = vi.mocked(fetch).mock.calls.length;
+    await settle(20_000);
+    expect(vi.mocked(fetch).mock.calls.length - before).toBe(0);
+
+    // A change in one tab still reaches the other.
+    const trash = server.instances.find((item) => item.templateId === "trash-mon")!;
+    await act(async () => suite.completeInstance(trash.id, "josh"));
+    await settle(1000);
+    expect(vi.mocked(fetch).mock.calls.length - before).toBe(3); // save, confirm, other tab
+    await act(async () => second.unmount());
   });
 });

@@ -154,8 +154,9 @@ export function useSharedSuite(): SharedSuite {
           writeCache(storage, base.current);
           if (alive.current) setReady(true);
           redraw();
-          channel.current?.postMessage("changed");
-          if (!op && !readSuiteQueue(storage).length) break;
+          // Announce saves only. Announcing reads makes two open tabs refresh each other forever.
+          if (op) channel.current?.postMessage("changed");
+          else if (!readSuiteQueue(storage).length) break;
         }
         if (alive.current) setStatus(readSuiteQueue(storage).length ? "Saving…" : "All changes saved");
       } catch {
