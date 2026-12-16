@@ -127,24 +127,18 @@ export function useSimpleTodoTaskActions(
     const sourceList = dragged ? todoTaskList(dragged) : null;
     if (!dragged || !sourceList || dragged.completed) return;
 
-    const sourceItems = todoTasksInList(taskModel, sourceList);
-    const targetItems = todoTasksInList(taskModel, targetList);
-    const nextSource = sourceItems.filter((task) => task.id !== draggedId);
-    const nextTarget = sourceList === targetList
-      ? [...nextSource]
-      : targetItems.filter((task) => task.id !== draggedId);
+    const nextTarget = todoTasksInList(taskModel, targetList).filter((task) => task.id !== draggedId);
     const insertAt = beforeId ? nextTarget.findIndex((task) => task.id === beforeId) : nextTarget.length;
     nextTarget.splice(insertAt < 0 ? nextTarget.length : insertAt, 0, dragged);
 
-    const updates = new Map<string, { task: Task; list: TodoList; order: number }>();
-    if (sourceList !== targetList) {
-      nextSource.forEach((task, index) => updates.set(task.id, { task, list: sourceList, order: (index + 1) * 1000 }));
-    }
-    nextTarget.forEach((task, index) => updates.set(task.id, { task, list: targetList, order: (index + 1) * 1000 }));
+    // Order lives in notes, so rewriting a task that kept its place would replace
+    // notes just edited on another device. Removing a task never reorders the rest.
+    const updates = nextTarget
+      .map((task, index) => ({ task, notes: todoPlacedNotes(task, targetList, (index + 1) * 1000) }))
+      .filter(({ task, notes }) => notes !== task.notes);
 
     try {
-      await Promise.all([...updates.values()].map(({ task, list, order }) =>
-        mutate("update", task.id, { notes: todoPlacedNotes(task, list, order) })));
+      await Promise.all(updates.map(({ task, notes }) => mutate("update", task.id, { notes })));
     } catch (error) {
       clearUndo();
       setMessage(error instanceof Error ? error.message : "Could not move task.");
