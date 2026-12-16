@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
+import { hasTodoImportMarker, markTodoImported } from "@/lib/todos/todo-local-store";
 import {
   TODO_LEGACY_ID_PREFIX,
   todoListMarker,
@@ -33,11 +34,14 @@ export function useSimpleTodoTaskCreation(tasks: Task[], mutate: TodoMutation) {
   }, [mutate]);
 
   useEffect(() => {
-    const legacy = readLegacyTodoState(profileLocalStorage());
+    const storage = profileLocalStorage();
+    const legacy = readLegacyTodoState(storage);
     if (!legacy) return;
 
     const pending = legacyTodoCandidates(legacy).filter(({ item }) =>
       !migrated.current.has(item.id)
+      // Once queued, an item missing from the list was deleted; don't offer it again.
+      && !hasTodoImportMarker(storage, `legacy:${item.id}`)
       && !tasks.some(task => task.notes?.includes(`${TODO_LEGACY_ID_PREFIX}${item.id}`)));
 
     if (pending.length === 0) return;
@@ -55,9 +59,10 @@ export function useSimpleTodoTaskCreation(tasks: Task[], mutate: TodoMutation) {
             schedulingType: "flexible",
             notes: `${todoListMarker(list)}\n${TODO_LEGACY_ID_PREFIX}${item.id}`,
           }, item.done);
+          markTodoImported(storage, `legacy:${item.id}`);
         } catch {
+          // One unsaveable item must not hold back the others; it stays in the old list to retry.
           migrated.current.delete(item.id);
-          return;
         }
       }
     };
