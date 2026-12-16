@@ -190,11 +190,34 @@ function extractHoursRules(value: string): HoursRule[] {
   });
 }
 
-function dallasParts(now: Date): { day: number; minutes: number; month: number } {
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?";
+const DATE_NUMBER = "(\\d{1,2})(?:st|nd|rd|th)?";
+
+/** Published hours for one date, such as "Dec. 17 – Jan. 10 | Closed"; undefined when that date is not listed. */
+function datedHours(value: string, date: { month: number; date: number }): Pick<HoursRule, "startMinutes" | "endMinutes"> | "closed" | undefined {
+  const pattern = new RegExp(`^\\s*(?:${DAY}\\.?,?\\s+)?(${MONTH})\\s*${DATE_NUMBER}(?:\\s*[–—-]\\s*(${MONTH})?\\s*${DATE_NUMBER})?\\s*\\|\\s*(?:(closed)|(${TIME})\\s*[–—-]\\s*(${TIME}))`, "gim");
+  const ordinal = (month: string, day: string) => (MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1) * 100 + Number(day);
+  const target = date.month * 100 + date.date;
+  for (const [, firstMonth, firstDay, lastMonth, lastDay, closed, opens, closes] of blockText(value).matchAll(pattern)) {
+    const first = ordinal(firstMonth, firstDay);
+    const last = lastDay ? ordinal(lastMonth ?? firstMonth, lastDay) : first;
+    // A range such as Dec. 17 – Jan. 10 crosses the new year.
+    if (first <= last ? target < first || target > last : target < first && target > last) continue;
+    if (closed) return "closed";
+    const start = parseClock(opens);
+    const end = parseClock(closes);
+    if (start !== null && end !== null) return { startMinutes: start, endMinutes: end <= start ? end + 1440 : end };
+  }
+  return undefined;
+}
+
+function dallasParts(now: Date): { day: number; minutes: number; month: number; date: number } {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "America/Chicago",
     weekday: "short",
     month: "numeric",
+    day: "numeric",
     hour: "2-digit",
     minute: "2-digit",
     hourCycle: "h23",
@@ -202,14 +225,18 @@ function dallasParts(now: Date): { day: number; minutes: number; month: number }
   const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
   const day = DAY_INDEX[(values.weekday ?? "").toLowerCase()] ?? 0;
   const minutes = Number(values.hour ?? 0) * 60 + Number(values.minute ?? 0);
-  return { day, minutes, month: Number(values.month ?? 1) };
+  return { day, minutes, month: Number(values.month ?? 1), date: Number(values.day ?? 1) };
 }
 
-function facilityStatus(id: string, name: string, rules: HoursRule[], now: Date): UtdFacilityStatus {
+function facilityStatus(id: string, name: string, rules: HoursRule[], now: Date, adjustments = ""): UtdFacilityStatus {
   const { day, minutes } = dallasParts(now);
-  const today = rules.find((rule) => rule.days.includes(day));
-  const previousDay = (day + 6) % 7;
-  const previous = rules.find((rule) => rule.days.includes(previousDay) && rule.endMinutes > 1440);
+  const hoursOn = (weekday: number, at: Date) => datedHours(adjustments, dallasParts(at))
+    ?? rules.find((rule) => rule.days.includes(weekday));
+  const hours = hoursOn(day, now);
+  const today = hours === "closed" ? undefined : hours;
+  // Two hours before midnight is the previous Dallas date, even on DST days.
+  const earlier = hoursOn((day + 6) % 7, new Date(now.getTime() - (minutes + 121) * 60_000));
+  const previous = earlier && earlier !== "closed" && earlier.endMinutes > 1440 ? earlier : undefined;
 
   let open = false;
   let closesAt: string | undefined;
@@ -223,14 +250,14 @@ function facilityStatus(id: string, name: string, rules: HoursRule[], now: Date)
 
   const hoursToday = today
     ? `${formatClock(today.startMinutes)} – ${formatClock(today.endMinutes)}`
-    : null;
+    : hours === "closed" ? "Closed" : null;
   const opensAt = !open && today && minutes < today.startMinutes ? formatClock(today.startMinutes) : undefined;
 
   return {
     id,
     name,
     hoursToday,
-    open: rules.length > 0 ? open : null,
+    open: rules.length > 0 || hours ? open : null,
     ...(closesAt ? { closesAt } : {}),
     ...(opensAt ? { opensAt } : {}),
   };
@@ -290,23 +317,26 @@ function currentFacilityHoursBlock(html: string, now: Date): string | null {
   if (matching) return matching.body;
 
   const generic = blocks.find((section) => namedSeason(section.name) === null);
-  return generic?.body ?? null;
+  // The fall term runs into December. Winter break closures arrive as dated adjustments.
+  const fall = month === 12 ? blocks.find((section) => namedSeason(section.name) === "fall") : undefined;
+  return (generic ?? fall)?.body ?? null;
 }
 
 export function parseUtdRecreationStatuses(html: string, now = new Date()): UtdFacilityStatus[] {
-  const source = currentFacilityHoursBlock(html, now);
-  if (!source) return [];
-  const sections = h3Sections(source);
+  const sections = h3Sections(currentFacilityHoursBlock(html, now) ?? "");
+  const adjustedSections = headingSections(html, 2)
+    .filter((section) => /\badjusted hours\b/i.test(section.name))
+    .flatMap((section) => h3Sections(section.body));
   const targets = [
     { id: "activity-center", name: "Activity Center", pattern: /^activity center$/i },
     { id: "rec-center-west", name: "Rec Center West", pattern: /^rec center\s*west$/i },
     { id: "natatorium", name: "Natatorium", pattern: /^natatorium$/i },
   ];
   return targets.flatMap((target) => {
-    const section = sections.find((candidate) => target.pattern.test(candidate.name));
-    if (!section) return [];
-    const rules = extractHoursRules(section.body);
-    if (rules.length === 0) return [];
-    return [facilityStatus(target.id, target.name, rules, now)];
+    const matches = (section: HeadingSection) => target.pattern.test(section.name);
+    const rules = extractHoursRules(sections.find(matches)?.body ?? "");
+    const adjustments = adjustedSections.find(matches)?.body ?? "";
+    if (rules.length === 0 && !datedHours(adjustments, dallasParts(now))) return [];
+    return [facilityStatus(target.id, target.name, rules, now, adjustments)];
   });
 }
