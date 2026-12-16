@@ -175,6 +175,15 @@ describe("UTD dining parser", () => {
     expect(locations[1].open).toBe(false);
   });
 
+  it("trusts an open status label when the provider's open flag is false", () => {
+    // Every location reports open: false, even while its own status says open.
+    const locations = normalizeDineOnCampusLocations({ status: "success", locations: [
+      { id: "taco", name: "Taco Bell Cantina", open: false, status: { label: "open", message: "Open. Closes at 12:00am." } },
+      { id: "crave", name: "Crave", open: false, status: { label: "closed", message: "Closed. Opens tomorrow at 11:00am." } },
+    ] });
+    expect(locations.map((location) => location.open)).toEqual([true, false]);
+  });
+
   it("builds the exact Dine On Campus route shape for a location and date", () => {
     expect(dineOnCampusMenuUrl("Comet Pi - The Market DHW", "2026-08-11"))
       .toBe("https://dineoncampus.com/utdallasdining/whats-on-the-menu/comet-pi-the-market-dhw/2026-08-11/every-day");

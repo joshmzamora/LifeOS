@@ -438,7 +438,8 @@ export function normalizeDineOnCampusLocations(
 
     const statusLabel = text(location.status?.label);
     const statusMessage = text(location.status?.message);
-    const open = location.open === true;
+    // The provider currently sends open: false everywhere; its status label is right.
+    const open = location.open === true || statusLabel.toLowerCase() === "open";
     const area = text(location.address?.metadata)
       || text(location.address?.abbreviation)
       || text(location.address?.street)
