@@ -513,7 +513,7 @@ function taskCandidates(
       .map((window) => clampInterval(window, { start: bounds.start, end: due }))
       .filter((window): window is Interval => Boolean(window));
     if (eligibleWindows.length === 0) {
-      addUnscheduled(unscheduled, task.id, "task", "no_planning_window", "No configured planning window exists before the task deadline.");
+      addUnscheduled(unscheduled, task.id, "task", "no_planning_window", "No planning hours are left in this window before the task deadline.");
       continue;
     }
 

@@ -32,6 +32,7 @@ import type {
   Task,
   WorkSession,
 } from "@lifeos/core";
+import { taskEffortSummary } from "@lifeos/core";
 import type { ProposedTimeBlock, SchedulerWindow } from "@lifeos/scheduler";
 import {
   editEventEntity,
@@ -154,6 +155,20 @@ function parsePlanning(value: ScheduleRequest): PlanningRequestBody {
     }
     throw error;
   }
+}
+
+const START_STEP_MS = 5 * 60_000;
+
+/** The app requests whole local days; time already gone when the command was made is not available. */
+function planningFromNow(planning: PlanningRequestBody, command: LifeOSCommand): PlanningRequestBody {
+  const earliest = Math.ceil(Date.parse(command.receivedAt) / START_STEP_MS) * START_STEP_MS;
+  if (earliest <= Date.parse(planning.window.start)) return planning;
+  if (earliest < Date.parse(planning.window.end)) {
+    return { ...planning, window: { ...planning.window, start: new Date(earliest).toISOString() } };
+  }
+  // The whole window is over: offer no planning hours, so the task is still saved without a time.
+  const workingWindows = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((weekday) => [weekday, []]));
+  return { ...planning, rules: { ...planning.rules, workingWindows } };
 }
 
 function parseIntent(value: unknown): AtomicLifeOSIntent {
@@ -867,7 +882,7 @@ function buildChanges(
       addMissing(missing, clarifications, proposalId, "task.estimatedMinutes", "The scheduler needs a duration estimate.", "How long will this task take?", "duration", "requested_outcome");
     }
     if (intent.schedule && missing.length === 0) {
-      const planning = parsePlanning(intent.schedule);
+      const planning = planningFromNow(parsePlanning(intent.schedule), command);
       const result = boundedReplan(
         snapshot,
         { ...snapshot, tasks: [...snapshot.tasks, task] },
@@ -887,8 +902,20 @@ function buildChanges(
     if (task.estimatedMinutes === undefined) {
       addMissing(missing, clarifications, proposalId, "task.estimatedMinutes", "An estimate is needed to reserve time.", "How many minutes will this task take?", "duration", "requested_outcome");
     } else {
-      const result = boundedReplan(snapshot, snapshot, parsePlanning(intent), command, {
-        taskIds: new Set([task.id]), provenanceKind: "scheduler", paceTasks: false,
+      const planning = parsePlanning(intent);
+      const now = Date.parse(command.receivedAt);
+      // Missed sessions keep counting as committed effort. Once nothing else is left to
+      // schedule they are what the user is asking to place again.
+      const replaceMissed = taskEffortSummary(task, snapshot.workSessions).remainingUnscheduledMinutes === 0;
+      const movableSessionIds = new Set(snapshot.workSessions
+        .filter((session) => session.taskId === task.id && session.status === "planned")
+        .filter((session) => Date.parse(session.plannedEnd) <= now
+          ? replaceMissed
+          : Date.parse(session.plannedStart) >= now
+            && timingOverlaps({ start: session.plannedStart, end: session.plannedEnd }, planning.window))
+        .map((session) => session.id));
+      const result = boundedReplan(snapshot, snapshot, planningFromNow(planning, command), command, {
+        taskIds: new Set([task.id]), movableSessionIds, provenanceKind: "scheduler", paceTasks: false,
       });
       changes = result.changes;
       schedule = result.schedule;
@@ -1037,7 +1064,7 @@ function buildChanges(
     }
     if (missing.length === 0) {
       const candidate = { ...snapshot, tasks: [...snapshot.tasks, task] };
-      const result = boundedReplan(snapshot, candidate, parsePlanning(intent), command, {
+      const result = boundedReplan(snapshot, candidate, planningFromNow(parsePlanning(intent), command), command, {
         taskIds: new Set([task.id]),
         provenanceKind: "scheduler",
       });

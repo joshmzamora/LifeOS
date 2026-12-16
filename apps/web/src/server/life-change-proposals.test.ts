@@ -792,3 +792,44 @@ describe("queued command retries", () => {
     expect(store.getSnapshot().routines[0].active).toBe(false);
   });
 });
+
+describe("finding time from now on", () => {
+  const CHICAGO = { dayStartsAt: "07:00", dayEndsAt: "22:00", timeZone: "America/Chicago" };
+  // Local midnight to midnight, as the app sends it; the request is made at 3:02:11 PM.
+  const TODAY = { start: "2026-08-10T05:00:00.000Z", end: "2026-08-11T05:00:00.000Z" };
+  const NOW = "2026-08-10T20:02:11.000Z";
+
+  it.each([
+    ["an existing task", { kind: "schedule_task", taskId: "essay", window: TODAY, rules: CHICAGO }],
+    ["a new task", { kind: "create_task", task: { title: "Essay", estimatedMinutes: 60 }, schedule: { window: TODAY, rules: CHICAGO } }],
+  ] as [string, AtomicLifeOSIntent][])("never reserves time that has already passed today for %s", async (_label, intent) => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("essay")] });
+    const { proposal } = await createLifeChangeProposal({ command: { ...command("today", intent), receivedAt: NOW } }, store);
+    expect(proposal.preview?.schedule.blocks.map((block) => block.start)).toEqual(["2026-08-10T20:05:00.000Z"]);
+  });
+
+  it("reserves new time for a task whose planned session was missed", async () => {
+    const missed = session("missed", "essay", { plannedStart: "2026-08-09T15:00:00.000Z", plannedEnd: "2026-08-09T16:00:00.000Z" });
+    const store = new MemoryProposalStore({ ...emptySnapshot(), tasks: [task("essay")], workSessions: [missed] });
+    const { proposal } = await createLifeChangeProposal({
+      command: { ...command("missed", { kind: "schedule_task", taskId: "essay", window: TODAY, rules: CHICAGO }), receivedAt: NOW },
+    }, store);
+    expect(proposal.preview?.schedule.blocks).toHaveLength(1);
+    await applyLifeChangeProposal(proposal.id, store);
+    expect(store.getSnapshot().workSessions).toMatchObject([{ id: "missed", status: "planned", plannedStart: "2026-08-10T20:05:00.000Z" }]);
+  });
+
+  it("still lets a task be added when the chosen day is already over", async () => {
+    const store = new MemoryProposalStore();
+    const { proposal } = await createLifeChangeProposal({
+      command: {
+        ...command("late", { kind: "create_task", task: { title: "Essay", estimatedMinutes: 60 }, schedule: { window: TODAY, rules: CHICAGO } }),
+        receivedAt: "2026-08-12T20:00:00.000Z",
+      },
+    }, store);
+    expect(proposal.status).toBe("ready_for_review");
+    expect(proposal.preview?.schedule).toMatchObject({ blocks: [], unscheduled: [{ reason: "no_planning_window" }] });
+    await applyLifeChangeProposal(proposal.id, store);
+    expect(store.getSnapshot()).toMatchObject({ tasks: [{ title: "Essay" }], workSessions: [] });
+  });
+});
