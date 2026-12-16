@@ -209,7 +209,7 @@ export function LifeOSApp() {
               try { await sharedTodos.mutate("delete", detailTask.id, {}); }
               catch (error) { setDeletedDetailTask(null); throw error; }
             }}
-            onPreview={async date => { await sharedTodos.flush(); return requestManualProposal({ kind: "schedule_task", taskId: detailTask.id, window: planningWindowForDate(date), rules: planningRulesForPreferences(preferences) }, "Reserve time for “" + detailTask.title + "”."); }}
+            onPreview={async (date, details) => { await sharedTodos.flush(); return requestManualProposal({ kind: "schedule_task", taskId: detailTask.id, task: details, window: planningWindowForDate(date), rules: planningRulesForPreferences(preferences) }, "Reserve time for “" + detailTask.title + "”."); }}
             onApply={async id => { const result = await store.applyLifeChangeProposal(id); await sharedTodos.retry(); return result; }}
             onClose={() => { setDetailTaskId(null); setDeletedDetailTask(null); }} />}
 

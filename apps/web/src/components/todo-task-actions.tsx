@@ -17,7 +17,7 @@ interface TodoTaskActionsProps {
   sessions: WorkSession[];
   timeFormat: "12-hour" | "24-hour";
   onSave(patch: TodoTaskPatch): Promise<void>;
-  onPreview(date: Date): Promise<LifeChangeProposal>;
+  onPreview(date: Date, details: Pick<Task, "title" | "due" | "estimatedMinutes" | "priority">): Promise<LifeChangeProposal>;
   onApply(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
   onToggle(): Promise<void>;
   onDelete(): Promise<void>;
@@ -108,7 +108,13 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
     if (!minutes) throw new Error("Add an estimated duration to find calendar time.");
     if (!date) throw new Error("Choose a day to schedule this task.");
     await save();
-    const result = await onPreview(new Date(date + "T12:00:00"));
+    // `task` is still the copy from before this save, so pass what the fields hold now.
+    const result = await onPreview(new Date(date + "T12:00:00"), {
+      title: title.trim(),
+      estimatedMinutes: Number(minutes),
+      priority,
+      ...(due ? { due: due === savedDetails(task).due ? task.due : taskDueFromDateInput(due) } : {}),
+    });
     if (result.status !== "ready_for_review") throw new Error(result.clarifications[0]?.question ?? "Check the task details and try again.");
     setProposal(result);
   }

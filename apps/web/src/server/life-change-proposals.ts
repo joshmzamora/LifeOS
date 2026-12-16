@@ -447,6 +447,36 @@ function withPatch<T extends Event | Task | Routine>(entity: T, patch: { [field:
   return { ...entity, ...Object.fromEntries(changes) };
 }
 
+/** The task to find time for. Details sent with the request win over a copy saved here, which may be old. */
+function taskToSchedule(
+  snapshot: LifeOSSnapshot,
+  intent: Extract<AtomicLifeOSIntent, { kind: "schedule_task" }>,
+  command: LifeOSCommand,
+): Task {
+  const id = requiredString(intent.taskId, "intent.taskId");
+  if (intent.task === undefined) return requireEntity<Task>(snapshot, "task", id);
+  if (!isRecord(intent.task)) throw new ProposalRequestError("invalid_command", "intent.task must be an object.", 400);
+  const { estimatedMinutes, priority } = intent.task;
+  const due = optionalString(intent.task.due, "task.due", 128);
+  if (due && !Number.isFinite(Date.parse(due))) {
+    throw new ProposalRequestError("invalid_entity", "Task due date must be a valid ISO date-time.", 400);
+  }
+  if (estimatedMinutes !== undefined && (!Number.isInteger(estimatedMinutes) || estimatedMinutes < 1)) {
+    throw new ProposalRequestError("invalid_entity", "Task estimate must be a whole number of minutes.", 400);
+  }
+  return {
+    id,
+    title: requiredString(intent.task.title, "task.title", 500),
+    completed: false,
+    priority: priority === "low" || priority === "high" ? priority : "normal",
+    schedulingType: "flexible",
+    ...(due ? { due } : {}),
+    ...(estimatedMinutes !== undefined ? { estimatedMinutes } : {}),
+    createdAt: command.receivedAt,
+    updatedAt: command.receivedAt,
+  };
+}
+
 function entityFromSnapshot(
   snapshot: LifeOSSnapshot,
   entityType: EntityType,
@@ -897,7 +927,7 @@ function buildChanges(
       changes = [{ kind: "entity_change", entityType: "task", entityId: task.id, before: null, after: task, reason: "Creates a task using LifeOS-owned defaults." }];
     }
   } else if (intent.kind === "schedule_task") {
-    const task = requireEntity<Task>(snapshot, "task", requiredString(intent.taskId, "intent.taskId"));
+    const task = taskToSchedule(snapshot, intent, command);
     if (task.completed) throw new ProposalRequestError("invalid_command", "Reopen this task before scheduling it.", 400);
     if (task.estimatedMinutes === undefined) {
       addMissing(missing, clarifications, proposalId, "task.estimatedMinutes", "An estimate is needed to reserve time.", "How many minutes will this task take?", "duration", "requested_outcome");
@@ -914,7 +944,9 @@ function buildChanges(
           : Date.parse(session.plannedStart) >= now
             && timingOverlaps({ start: session.plannedStart, end: session.plannedEnd }, planning.window))
         .map((session) => session.id));
-      const result = boundedReplan(snapshot, snapshot, planningFromNow(planning, command), command, {
+      // On both sides of the comparison, so the task itself is never saved here.
+      const planned = { ...snapshot, tasks: [...snapshot.tasks.filter((item) => item.id !== task.id), task] };
+      const result = boundedReplan(planned, planned, planningFromNow(planning, command), command, {
         taskIds: new Set([task.id]), movableSessionIds, provenanceKind: "scheduler", paceTasks: false,
       });
       changes = result.changes;

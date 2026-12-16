@@ -684,6 +684,23 @@ describe("schedule one existing task", () => {
     const retry = await createLifeChangeProposal({ command: command("reserve-again", { kind: "schedule_task", taskId: "target", window: WINDOW, rules: RULES }) }, store);
     expect(retry.proposal.preview?.schedule.blocks).toHaveLength(0);
   });
+  it("reserves time for a task kept on another list, without copying that task here", async () => {
+    const stale = task("shared", { estimatedMinutes: 30 });
+    for (const tasks of [[], [stale]]) {
+      const store = new MemoryProposalStore({ ...emptySnapshot(), tasks });
+      const { proposal } = await createLifeChangeProposal({
+        command: command("shared-list", {
+          kind: "schedule_task", taskId: "shared", window: WINDOW, rules: RULES,
+          task: { title: "Shared essay ".repeat(30), estimatedMinutes: 90, priority: "high" },
+        }),
+      }, store);
+      const blocks = proposal.preview!.schedule.blocks;
+      expect(blocks.reduce((sum, block) => sum + (Date.parse(block.end) - Date.parse(block.start)) / 60_000, 0)).toBe(90);
+      await applyLifeChangeProposal(proposal.id, store);
+      expect(store.getSnapshot().tasks).toEqual(tasks);
+      expect(store.getSnapshot().workSessions.every((item) => item.taskId === "shared")).toBe(true);
+    }
+  });
   it("asks for an estimate and rejects completed tasks", async () => {
     const snapshot = emptySnapshot(); snapshot.tasks = [task("no-estimate", { estimatedMinutes: undefined }), task("done", { completed: true })];
     const store = new MemoryProposalStore(snapshot);

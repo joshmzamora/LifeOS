@@ -29,7 +29,7 @@ vi.mock("@/components/lifeos-workspace-views", () => ({
 vi.mock("@/lib/hooks/use-shared-todos", () => ({
   useSharedTodos: function useTestTodos() {
     const [tasks, setTasks] = useState([task]);
-    return { tasks, mutate: async (kind: string, id: string, patch: Partial<Task>) => {
+    return { tasks, flush: async () => undefined, mutate: async (kind: string, id: string, patch: Partial<Task>) => {
       mutations(kind, id, patch);
       // The real offline queue redraws before its async acknowledgement resolves.
       flushSync(() => setTasks(kind === "delete" ? [] : [{ ...task, ...patch }]));
@@ -37,6 +37,38 @@ vi.mock("@/lib/hooks/use-shared-todos", () => ({
     } };
   },
 }));
+
+it("finds time using the saved task details, because Josh's shared list is not in the calendar workspace", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const fetcher = vi.fn<typeof fetch>(async () => Response.json({ id: "review", status: "ready_for_review", clarifications: [], preview: { schedule: { blocks: [], unscheduled: [] } } }));
+  vi.stubGlobal("fetch", fetcher);
+  HTMLDialogElement.prototype.showModal = vi.fn(function(this: HTMLDialogElement) { this.open = true; });
+  HTMLDialogElement.prototype.close = vi.fn(function(this: HTMLDialogElement) { this.open = false; });
+  const host = document.createElement("div"); document.body.append(host);
+  const root = createRoot(host);
+  const click = async (text: string) => act(async () => [...host.querySelectorAll("button")].find(item => item.textContent?.trim() === text)!.click());
+  const proposals = () => fetcher.mock.calls.filter(([url]) => url === "/api/commands/proposals");
+  try {
+    await act(async () => root.render(createElement(LifeOSApp)));
+    await click("Open task");
+    await vi.waitFor(async () => {
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 20)); });
+      expect(host.querySelector("dialog")).not.toBeNull();
+    });
+    const minutes = host.querySelector<HTMLInputElement>('[aria-label="Estimated minutes"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(minutes, "45");
+      minutes.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await click("Find available time");
+    await vi.waitFor(() => expect(proposals()).toHaveLength(1));
+    expect(JSON.parse(String(proposals()[0][1]?.body)).command.intent).toMatchObject({
+      kind: "schedule_task", taskId: task.id, task: { title: task.title, estimatedMinutes: 45, priority: "normal" },
+    });
+  } finally {
+    await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals();
+  }
+});
 
 it("keeps the app detail sheet mounted through an immediate queued deletion and restores its original identity", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

@@ -103,7 +103,8 @@ export interface ScheduleRequest {
 export type AtomicLifeOSIntent =
   | { kind: "create_task"; task: TaskDraft; schedule?: ScheduleRequest }
   | { kind: "update_task"; taskId: string; patch: TaskPatch }
-  | ({ kind: "schedule_task"; taskId: string } & ScheduleRequest)
+  /** `task` carries the current details of a task kept outside this workspace, such as on Josh's shared list. */
+  | ({ kind: "schedule_task"; taskId: string; task?: Pick<TaskDraft, "title" | "due" | "estimatedMinutes" | "priority"> } & ScheduleRequest)
   | { kind: "create_event"; event: EventDraft }
   | { kind: "update_event"; eventId: string; patch: EventPatch }
   | { kind: "create_routine"; routine: RoutineDraft }
