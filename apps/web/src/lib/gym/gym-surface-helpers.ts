@@ -194,8 +194,9 @@ export function setTypeName(type: GymSetType): string {
   return "Working set";
 }
 
+/** Hundredths keep the 1.25 kg step exact; rounding still removes float noise. */
 export function roundWeight(value: number): number {
-  return Math.max(0, Math.round(value * 10) / 10);
+  return Math.max(0, Math.round(value * 100) / 100);
 }
 
 export function plateBreakdown(
