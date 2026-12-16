@@ -60,3 +60,13 @@ it("selects the tab that browser Back returns to", async () => {
   expect(selectedTab()).toBe("Gym");
   expect(document.documentElement.dataset.lifeosTab).toBe("gym");
 });
+
+it("selects Dining after View menu in Campus hours", async () => {
+  window.history.replaceState({}, "", "/?view=utd#hours");
+  await act(async () => root.render(<Shell />));
+  expect(selectedTab()).toContain("Profile and more");
+
+  await act(async () => host.querySelector<HTMLButtonElement>("[data-panel='hours']")!.click());
+  expect(window.location.hash).toBe("#dining");
+  expect(selectedTab()).toBe("Dining");
+});

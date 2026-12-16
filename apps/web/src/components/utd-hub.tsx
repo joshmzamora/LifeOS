@@ -108,6 +108,8 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
     if (tab === activeTab) return;
     rememberCurrentScroll(activeTab);
     window.history.pushState({ ...window.history.state }, "", `#${tab}`);
+    // pushState is silent: tell the dock and shell which section is open now.
+    window.dispatchEvent(new Event("lifeos:utd-route"));
     setActiveTab(tab);
     setVisited((current) => current.has(tab) ? current : new Set([...current, tab]));
   }
