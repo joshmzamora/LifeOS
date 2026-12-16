@@ -145,3 +145,81 @@ describe("a newer cloud copy that this device has not applied", () => {
     expect(server.state.puts).toEqual([]);
   });
 });
+
+describe("Gym conflicts", () => {
+  it("does not report this device's own upload as another device's when the reply was lost", async () => {
+    cache("gym", gym("monday"), 1);
+    const server = cloud(gym("monday"), 1);
+    await queuePersonalStateSync("gym", gym("monday", "tonight"));
+    server.respond.mockImplementationOnce(async (_url, options) => {
+      server.commit(options?.body as string);
+      throw new TypeError("Connection lost");
+    });
+    expect(await flushPersonalState("gym")).toBe("offline");
+
+    const conflict = vi.fn();
+    window.addEventListener("lifeos:gym-sync-conflict", conflict);
+    try {
+      expect(await flushPersonalState("gym")).toBe("cloud");
+      expect(record()).toMatchObject({ dirty: false, revision: 2 });
+
+      // The same loss, followed by another set before the retry.
+      await queuePersonalStateSync("gym", gym("monday", "tonight", "second"));
+      server.respond.mockImplementationOnce(async (_url, options) => {
+        server.commit(options?.body as string);
+        throw new TypeError("Connection lost");
+      });
+      expect(await flushPersonalState("gym")).toBe("offline");
+      await queuePersonalStateSync("gym", gym("monday", "tonight", "second", "third"));
+      expect(await flushPersonalState("gym")).toBe("cloud");
+      expect(ids(server.state.payload)).toEqual(["monday", "second", "third", "tonight"]);
+      expect(conflict).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener("lifeos:gym-sync-conflict", conflict);
+    }
+  });
+
+  it("stops reporting a conflict that was already merged", async () => {
+    cache("gym", gym("monday"), 1);
+    const server = cloud(gym("monday", "other-device"), 2);
+    await queuePersonalStateSync("gym", gym("monday", "tonight"));
+    expect(await flushPersonalState("gym")).toBe("offline");
+    expect(await gymPendingSync()).toBe(true);
+
+    const merged = await resolveGymSyncConflict();
+    expect(merged.applied).toBe(true);
+    expect(ids(server.state.payload)).toEqual(["monday", "other-device", "tonight"]);
+    // A later set logged without a connection is only waiting to upload.
+    await queuePersonalStateSync("gym", gym("monday", "other-device", "tonight", "later"));
+    expect(await gymPendingSync()).toBe(false);
+  });
+
+  it("keeps the merge and the newest set when one is logged while merging", async () => {
+    cache("gym", gym("monday"), 1);
+    const server = cloud(gym("monday", "other-device"), 2);
+    await queuePersonalStateSync("gym", gym("monday", "tonight"));
+    expect(await flushPersonalState("gym")).toBe("offline");
+
+    server.respond.mockImplementationOnce(async () => {
+      await queuePersonalStateSync("gym", gym("monday", "tonight", "latest"));
+      return Response.json({ namespace: "gym", payload: server.state.payload, revision: 2, updatedAt: "2026-12-01T00:00:00Z" });
+    });
+    expect((await resolveGymSyncConflict()).applied).toBe(false);
+    await flushPersonalState("gym");
+    expect(ids(server.state.payload)).toContain("other-device");
+
+    expect((await resolveGymSyncConflict()).applied).toBe(true);
+    expect(ids(server.state.payload)).toEqual(["latest", "monday", "other-device", "tonight"]);
+  });
+
+  it("merges a set that was saved after the last queued copy", async () => {
+    cache("gym", gym("monday"), 1);
+    const server = cloud(gym("monday", "other-device"), 2);
+    await queuePersonalStateSync("gym", gym("monday", "tonight"));
+    await flushPersonalState("gym");
+    localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.gym.v1", JSON.stringify(gym("monday", "tonight", "just-now")));
+
+    expect((await resolveGymSyncConflict()).applied).toBe(true);
+    expect(ids(server.state.payload)).toEqual(["just-now", "monday", "other-device", "tonight"]);
+  });
+});

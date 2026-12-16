@@ -1,7 +1,7 @@
-import { mountedDeviceLink } from "./profile-storage";
+import { mountedDeviceLink, profileLocalStorage } from "./profile-storage";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { getWorkspaceId, WORKSPACE_HEADER } from "./workspace";
-import { isGymState, mergeGymStates, type GymState } from "@/lib/gym/gym-model";
+import { isGymState, loadGymState, mergeGymStates, type GymState } from "@/lib/gym/gym-model";
 
 export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos", "trackers", "upcoming"] as const;
 export type PersonalStateNamespace = typeof PERSONAL_STATE_NAMESPACES[number];
@@ -65,6 +65,8 @@ interface PersonalStateDB extends DBSchema {
 let databasePromise: Promise<IDBPDatabase<PersonalStateDB>> | null = null;
 const pendingFlushes = new Map<string, number>();
 const inFlightFlushes = new Map<string, Promise<"cloud" | "offline">>();
+/** Recent unconfirmed payloads per state. The server may have saved one even if its reply was lost. */
+const unconfirmedUploads = new Map<string, string[]>();
 
 function stateId(workspaceId: string, namespace: PersonalStateNamespace): string {
   return `${workspaceId}:${namespace}`;
@@ -188,6 +190,7 @@ async function saveAcknowledged(
   const transaction = db.transaction("workspaceStates", "readwrite");
   const id = stateId(workspaceId, envelope.namespace);
   const latest = await transaction.store.get(id);
+  unconfirmedUploads.delete(id);
   const changedDuringUpload = Boolean(latest?.dirty && latest.fingerprint !== uploaded.fingerprint);
   if (changedDuringUpload && latest) {
     await transaction.store.put({ ...latest, revision: envelope.revision });
@@ -235,6 +238,8 @@ async function flushPersonalStateForWorkspaceOnce(
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
   const record = await readState(workspaceId, namespace);
   if (!record?.dirty) return "cloud";
+  const sent = [...(unconfirmedUploads.get(record.id) ?? []), record.fingerprint].slice(-8);
+  unconfirmedUploads.set(record.id, sent);
 
   try {
     const saved = await putRemote(workspaceId, namespace, record.payload, record.revision);
@@ -243,6 +248,20 @@ async function flushPersonalStateForWorkspaceOnce(
   } catch (error) {
     const conflict = error as Error & { current?: PersonalStateEnvelope | null };
     if (!conflict.current) return "offline";
+
+    // Our own earlier upload is not another device's change.
+    const currentFingerprint = fingerprint(conflict.current.payload);
+    if (sent.includes(currentFingerprint)) {
+      try {
+        const saved = currentFingerprint === record.fingerprint
+          ? conflict.current
+          : await putRemote(workspaceId, namespace, record.payload, conflict.current.revision);
+        await saveAcknowledged(workspaceId, record, saved);
+        return "cloud";
+      } catch {
+        return "offline";
+      }
+    }
 
     // Gym edits can include deletions and changes to the SAME set. A blind
     // last-writer-wins retry would destroy another device's newer workout.
@@ -263,6 +282,19 @@ async function flushPersonalStateForWorkspaceOnce(
   }
 }
 
+/** The Gym state saved in this browser, which can be newer than the last queued copy. */
+async function queueSavedGymEdits(workspaceId: string, queued: string): Promise<void> {
+  if (typeof window === "undefined") return;
+  let saved: GymState;
+  try {
+    if (!isGymState(JSON.parse(profileLocalStorage().getItem("lifeos.gym.v1") ?? "null"))) return;
+    saved = loadGymState();
+  } catch {
+    return;
+  }
+  if (fingerprint(saved) !== queued) await queuePersonalStateSyncForWorkspace(workspaceId, "gym", saved);
+}
+
 /**
  * Explicit Gym-only recovery. The server copy remains the base: add missing
  * sessions, and preserve different same-ID local sessions under recovery IDs.
@@ -271,7 +303,11 @@ async function flushPersonalStateForWorkspaceOnce(
  */
 export async function resolveGymSyncConflict(): Promise<{ state: GymState; applied: boolean }> {
   const workspaceId = getWorkspaceId();
-  const pending = await readState(workspaceId, "gym");
+  let pending = await readState(workspaceId, "gym");
+  if (pending?.dirty) {
+    await queueSavedGymEdits(workspaceId, pending.fingerprint);
+    pending = await readState(workspaceId, "gym");
+  }
   if (!pending?.dirty || !isGymState(pending.payload)) throw new Error("No recoverable Gym edits found on this device.");
   for (let attempt = 0; attempt < 3; attempt++) {
     const remote = await getRemote(workspaceId, "gym");
@@ -285,9 +321,14 @@ export async function resolveGymSyncConflict(): Promise<{ state: GymState; appli
     }, "device");
     try {
       const saved = await putRemote(workspaceId, "gym", merged, remote.revision);
-      await saveAcknowledged(workspaceId, pending, saved);
+      // Sets logged during the merge are not part of it. Leave them on their old
+      // revision, so uploading them asks to merge again instead of replacing it.
+      await queueSavedGymEdits(workspaceId, pending.fingerprint);
       const latest = await readState(workspaceId, "gym");
-      if (latest?.dirty) return { state: latest.payload as GymState, applied: false };
+      if (latest?.dirty && latest.fingerprint !== pending.fingerprint) {
+        return { state: latest.payload as GymState, applied: false };
+      }
+      await saveClean(workspaceId, saved);
       return { state: merged, applied: true };
     } catch (error) {
       const conflict = error as Error & { current?: PersonalStateEnvelope | null };
@@ -304,7 +345,8 @@ export async function gymPendingSync(): Promise<boolean> {
   if (!cached?.dirty) return false;
   const db = await database();
   const archived = await db.getAllFromIndex("workspaceConflicts", "by-workspace", workspaceId);
-  return archived.some((entry) => entry.namespace === "gym");
+  // Archives are kept after a merge. Only a cloud copy newer than our base is unresolved.
+  return archived.some((entry) => entry.namespace === "gym" && entry.revision > cached.revision);
 }
 
 export async function flushPersonalState(namespace: PersonalStateNamespace): Promise<"cloud" | "offline"> {
