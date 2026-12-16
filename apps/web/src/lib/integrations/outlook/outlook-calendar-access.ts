@@ -1,4 +1,5 @@
 "use client";
+import { resolveIcsTimeZone, splitIcsLine, unescapeIcsText } from "@/lib/integrations/calendar-feed/ics-import";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 const OUTLOOK_LINK_KEY = "lifeos.outlook.calendar.private-link.v1";
@@ -57,15 +58,6 @@ interface IcsEvent {
   rule?: Record<string, string>;
   exdates: Date[];
 }
-
-const WINDOWS_TIME_ZONES: Record<string, string> = {
-  "Central Standard Time": "America/Chicago",
-  "Eastern Standard Time": "America/New_York",
-  "Mountain Standard Time": "America/Denver",
-  "Pacific Standard Time": "America/Los_Angeles",
-  "US Eastern Standard Time": "America/Indiana/Indianapolis",
-  "UTC": "UTC",
-};
 
 function storageAvailable(): boolean {
   return typeof window !== "undefined" && typeof profileLocalStorage() !== "undefined";
@@ -141,11 +133,9 @@ function unfoldIcs(input: string): string[] {
 }
 
 function parseProperty(line: string): { name: string; property: IcsProperty } | null {
-  const colon = line.indexOf(":");
-  if (colon <= 0) return null;
-  const head = line.slice(0, colon);
-  const value = line.slice(colon + 1);
-  const pieces = head.split(";");
+  const split = splitIcsLine(line);
+  if (!split) return null;
+  const { head: pieces, value } = split;
   const name = (pieces.shift() ?? "").toUpperCase();
   if (!name) return null;
   const params: Record<string, string> = {};
@@ -157,25 +147,8 @@ function parseProperty(line: string): { name: string; property: IcsProperty } | 
   return { name, property: { value, params } };
 }
 
-function text(value: string): string {
-  return value
-    .replace(/\\n/gi, "\n")
-    .replace(/\\,/g, ",")
-    .replace(/\\;/g, ";")
-    .replace(/\\\\/g, "\\")
-    .trim();
-}
-
 function normalizedTimeZone(raw?: string): string {
-  if (!raw) return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIME_ZONE;
-  const decoded = raw.replace(/^"|"$/g, "");
-  if (WINDOWS_TIME_ZONES[decoded]) return WINDOWS_TIME_ZONES[decoded];
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: decoded }).format(new Date());
-    return decoded;
-  } catch {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIME_ZONE;
-  }
+  return (raw && resolveIcsTimeZone(raw)) || Intl.DateTimeFormat().resolvedOptions().timeZone || DEFAULT_TIME_ZONE;
 }
 
 function partsInZone(date: Date, timeZone: string) {
@@ -231,7 +204,8 @@ function parseIcsDate(property: IcsProperty): IcsDate | null {
   const parts = rawParts(value);
   if (!parts) return null;
   const allDay = property.params.VALUE?.toUpperCase() === "DATE" || !value.includes("T");
-  const timeZone = normalizedTimeZone(property.params.TZID);
+  // A UTC series repeats on its UTC weekday and hour.
+  const timeZone = /Z$/i.test(value) ? "UTC" : normalizedTimeZone(property.params.TZID);
   let date: Date;
   if (/Z$/i.test(value)) {
     date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute, parts.second));
@@ -280,7 +254,15 @@ function first(block: Map<string, IcsProperty[]>, name: string): IcsProperty | u
 
 function parseEvents(input: string): IcsEvent[] {
   const events: IcsEvent[] = [];
+  // A changed or cancelled occurrence replaces the one its series would show.
+  const replaced = new Map<string, Date[]>();
   for (const block of eventBlocks(input)) {
+    const recurrenceId = first(block, "RECURRENCE-ID");
+    const original = recurrenceId ? parseIcsDate(recurrenceId) : null;
+    if (original) {
+      const series = unescapeIcsText(first(block, "UID")?.value ?? "");
+      replaced.set(series, [...(replaced.get(series) ?? []), original.date]);
+    }
     if (first(block, "STATUS")?.value.toUpperCase() === "CANCELLED") continue;
     const startProperty = first(block, "DTSTART");
     if (!startProperty) continue;
@@ -298,17 +280,18 @@ function parseEvents(input: string): IcsEvent[] {
       const parsed = parseIcsDate({ ...property, value });
       return parsed ? [parsed.date] : [];
     }));
-    const uid = text(first(block, "UID")?.value ?? crypto.randomUUID());
+    const uid = unescapeIcsText(first(block, "UID")?.value ?? crypto.randomUUID());
     events.push({
       uid,
-      title: text(first(block, "SUMMARY")?.value ?? "Untitled event") || "Untitled event",
-      location: text(first(block, "LOCATION")?.value ?? ""),
+      title: unescapeIcsText(first(block, "SUMMARY")?.value ?? "Untitled event") || "Untitled event",
+      location: unescapeIcsText(first(block, "LOCATION")?.value ?? ""),
       start,
       end,
       ...(first(block, "RRULE") ? { rule: parseRule(first(block, "RRULE")!.value) } : {}),
       exdates,
     });
   }
+  for (const event of events) if (event.rule) event.exdates.push(...(replaced.get(event.uid) ?? []));
   return events;
 }
 
@@ -318,7 +301,9 @@ function weekdayCode(date: Date): string {
 
 function untilDate(value: string | undefined, timeZone: string): Date | null {
   if (!value) return null;
-  return parseIcsDate({ value, params: { TZID: timeZone } })?.date ?? null;
+  // A bare date includes that whole day.
+  const through = /^\d{8}$/.test(value.trim()) ? `${value.trim()}T235959` : value;
+  return parseIcsDate({ value: through, params: { TZID: timeZone } })?.date ?? null;
 }
 
 function occurrenceEvent(event: IcsEvent, start: Date, duration: number): OutlookCalendarEvent {
@@ -362,7 +347,12 @@ function expandEvent(event: IcsEvent, rangeStart: Date, rangeEnd: Date): Outlook
   const startLocalDay = Date.UTC(event.start.parts.year, event.start.parts.month - 1, event.start.parts.day);
   const rangeParts = partsInZone(new Date(rangeStart.getTime() - DAY_MS), event.start.timeZone);
   const endParts = partsInZone(new Date(rangeEnd.getTime() + DAY_MS), event.start.timeZone);
-  const firstDay = Math.max(startLocalDay, Date.UTC(rangeParts.year, rangeParts.month - 1, rangeParts.day));
+  const count = Number.parseInt(event.rule.COUNT ?? "", 10);
+  // A limited series has to be counted from its first day.
+  const firstDay = count > 0 ? startLocalDay : Math.max(startLocalDay, Date.UTC(rangeParts.year, rangeParts.month - 1, rangeParts.day));
+  const weekStart = event.rule.WKST?.toUpperCase() === "SU" ? 0 : 1;
+  const firstWeek = startLocalDay - ((new Date(startLocalDay).getUTCDay() - weekStart + 7) % 7) * DAY_MS;
+  let counted = 0;
   const lastDay = Date.UTC(endParts.year, endParts.month - 1, endParts.day);
   const result: OutlookCalendarEvent[] = [];
 
@@ -372,9 +362,11 @@ function expandEvent(event: IcsEvent, rangeStart: Date, rangeEnd: Date): Outlook
     const dayDate = new Date(day);
     const matches = frequency === "DAILY"
       ? diffDays % interval === 0
-      : Math.floor(diffDays / 7) % interval === 0
+      : Math.floor((day - firstWeek) / (7 * DAY_MS)) % interval === 0
         && (byDay.length ? byDay.includes(weekdayCode(dayDate)) : weekdayCode(dayDate) === weekdayCode(new Date(startLocalDay)));
     if (!matches) continue;
+    counted += 1;
+    if (count > 0 && counted > count) break;
 
     const occurrence = zonedDate({
       year: dayDate.getUTCFullYear(),
