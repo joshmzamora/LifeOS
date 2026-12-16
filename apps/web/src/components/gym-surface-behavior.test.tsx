@@ -104,6 +104,22 @@ describe("typing and stepping a weight", () => {
   });
 });
 
+describe("the workout clock", () => {
+  it("shows the real duration as soon as a closed workout is reopened", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(new Date("2026-11-02T15:00:00.000Z"));
+    saveGymState(gymState({ activeWorkout: active([set("s1")]) }));
+    await mount();
+    await openGym();
+    expect(host.textContent).toContain("Active · 0 min");
+    act(() => button("Close Gym").click());
+    vi.setSystemTime(new Date("2026-11-02T15:20:00.000Z"));
+    await openGym();
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(host.textContent).toContain("Active · 20 min");
+  });
+});
+
 describe("returning to a retained Gym screen", () => {
   it("adopts a workout synced while another tab was on screen instead of overwriting it", async () => {
     saveGymState(gymState({ activeWorkout: active([set("s1")]) }));

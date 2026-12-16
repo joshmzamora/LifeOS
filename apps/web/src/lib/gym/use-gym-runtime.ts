@@ -164,9 +164,12 @@ export function useGymRuntime({
     const onVisibility = () => {
       if (document.visibilityState === "visible") setClock(Date.now());
     };
+    // No timer ran while Gym was closed, so the last reading can be hours old.
+    const reopened = window.setTimeout(onVisibility, 0);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(reopened);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [open, activeWorkoutId, activeStartedAt]);
