@@ -38,6 +38,8 @@
   --chrome: rgb(27 27 32 / .82);
   --scrim: rgb(0 0 0 / .56);
   --shadow: 0 16px 44px rgb(0 0 0 / .42);
+  /* The installed app's status bar icons are always white, so the band behind them stays dark. */
+  --status-tint: var(--bg);
   --glow: 24%;
 
   /* Status */
@@ -81,6 +83,7 @@
   --app-h: var(--lifeos-visual-viewport-height, 100dvh);
   --blur: blur(26px) saturate(180%);
   --bar-h: 62px;
+  --bar-h-compact: 46px;
 
   /* Orca */
   --orca-belly: #f6f8fc;
@@ -115,6 +118,7 @@ html[data-lifeos-theme="light"] {
   --chrome: rgb(252 252 254 / .84);
   --scrim: rgb(20 22 30 / .34);
   --shadow: 0 14px 38px rgb(30 34 46 / .16);
+  --status-tint: rgb(20 22 30 / .6);
   --glow: 15%;
   --tide-sky: #e2fffc;
   --tide-shallows: #85e6eb;
@@ -133,6 +137,14 @@ html[data-lifeos-theme="light"] {
 html[data-lifeos-tab="gym"] { --hue: 155; }
 html[data-lifeos-tab="chores"] { --hue: 295; }
 html[data-lifeos-tab="dining"] { --hue: 75; }
+
+/* The splash follows the phone's Light/Dark setting, like the iOS launch image shown before it. */
+@media (prefers-color-scheme: dark) {
+  .lifeos-launch-screen { --accent: oklch(.8 .115 var(--hue)); --on-accent: oklch(.21 .045 var(--hue)); --bg: #0b0b0d; --text: #f5f5f7; --text-2: #a6a6b0; --fill-2: rgb(255 255 255 / .1); color-scheme: dark; }
+}
+@media (prefers-color-scheme: light) {
+  .lifeos-launch-screen { --accent: oklch(.5 .135 var(--hue)); --on-accent: #fff; --bg: #f2f3f6; --text: #17181c; --text-2: #62646d; --fill-2: rgb(112 116 130 / .12); color-scheme: light; }
+}
 
 /* ========== 2 Base ========== */
 *, ::before, ::after { box-sizing: border-box; }
@@ -307,7 +319,8 @@ summary::-webkit-details-marker { display: none; }
   .gym-rcw-routine > span, .gym-surface_rowCopy, .gym-home-program-link > span, .gym-home-recent > span:first-child,
   .gym-programs-routine-top > div, .gym-program-card-heading > div, .gym-routine-exercise-name,
   .gym-surface_prList span, .gym-surface_exerciseLibrary span, .gym-surface_exerciseHeader > div > div, .gym-session-overview-copy,
-  .suite-instance-copy, .suite-row-copy, .chore-board_choreBody, .dhw-location-summary > div > span:last-child, .mobile-profiles-surface_copy
+  .suite-instance-copy, .suite-row-copy, .chore-board_choreBody, .dhw-location-summary > div > span:last-child, .mobile-profiles-surface_copy,
+  .item-management_proposalTask > div, .item-management_proposalSchedule > div, .item-management_quickTaskPreview > div
 ) { display: grid; flex: 1; gap: 2px; min-width: 0; }
 :where(
   .upcoming-calendar-view_compactMain, .upcoming-calendar-view_agendaMain, .rcw-summary-copy, .rcw-active-session > div, .gym-rcw-routine > span, .gym-surface_rowCopy,
@@ -422,12 +435,13 @@ summary::-webkit-details-marker { display: none; }
   .gym-surface_picker > header > button, .gym-surface_actionTitle > button, .gym-surface_exerciseHeader > button,
   .mobile-profiles-surface_header > button, .roommates-view_editor > header > button,
   .gym-routine-exercise-buttons > button, .gym-home-edit-routine, .chore-board_delete, .gym-history-quick-edit,
-  .simple-todo-view_rowOptions, .simple-todo-view_moreActions > summary, .simple-todo-view_taskActions > header > button, .tracker-remove
+  .simple-todo-view_rowOptions, .simple-todo-view_moreActions > summary, .simple-todo-view_taskActions > header > button, .tracker-remove,
+  .sheet-header > button
 ) { display: grid; flex: none; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; color: var(--text-2); }
 :where(
   .upcoming-calendar-view_sheetHeader > button, .upcoming-calendar-view_detailHeader > button, .gym-surface_iconButton,
   .gym-surface_picker > header > button, .gym-surface_actionTitle > button,
-  .mobile-profiles-surface_header > button, .roommates-view_editor > header > button
+  .mobile-profiles-surface_header > button, .roommates-view_editor > header > button, .sheet-header > button
 ) { background: var(--fill-2); color: var(--text); }
 
 /* Segmented control */
@@ -549,7 +563,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 :where([data-state="conflict"]):where(small, span) { color: var(--warn); }
 
 /* Icon tile at the start of a row */
-:where(.calendar-feed-settings_icon, .appearance-preference_icon, .gym-surface_rowIcon, .gym-programs-routine-icon, .gym-home-hero-symbol, .gym-program-order, .suite-avatar, .mobile-profiles-surface_avatar) {
+:where(.calendar-feed-settings_icon, .appearance-preference_icon, .gym-surface_rowIcon, .gym-programs-routine-icon, .gym-home-hero-symbol, .gym-program-order, .suite-avatar, .mobile-profiles-surface_avatar, .item-management_proposalIcon) {
   display: grid;
   flex: none;
   place-items: center;
@@ -686,13 +700,13 @@ progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--ac
   content: "";
   pointer-events: none;
 }
-/* Content fades out under the translucent iOS status bar. */
+/* Content fades out under the translucent iOS status bar; on light screens the band stays dark so its white icons read. */
 html[data-lifeos-standalone="true"] .app-shell::after {
   position: fixed;
   inset: 0 0 auto;
   z-index: 60;
   height: calc(var(--safe-t) + 8px);
-  background: linear-gradient(var(--bg), color-mix(in srgb, var(--bg) 70%, transparent) 60%, transparent);
+  background: linear-gradient(var(--status-tint), color-mix(in srgb, var(--status-tint) 70%, transparent) 60%, transparent);
   content: "";
   pointer-events: none;
 }
@@ -778,7 +792,8 @@ html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator { position: fixe
 
 /* Splash. Regenerate public/launch with scripts/generate-launch-images.mjs after changing it. */
 .lifeos-launch-screen { display: none; }
-html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--bg); }
+html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; background: var(--bg); color: var(--text); transition: opacity var(--t-state) var(--ease); }
+.lifeos-launch-screen[data-leaving] { opacity: 0; pointer-events: none; }
 .lifeos-launch-identity { display: grid; justify-items: center; gap: 18px; transform: translateY(-25px); }
 .lifeos-launch-identity strong { font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -.05em; }
 .lifeos-launch-mark { display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-weight: 800; line-height: 1; }
@@ -807,6 +822,9 @@ html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; ins
 .orca-bar_meters .orca-steps [data-filled] { background: var(--accent); }
 .orca-bar_meters > [data-full] { --accent: var(--good); }
 .orca-bar_meters > [data-full] b { color: var(--good); }
+/* Scrolling a phone tab shrinks the bar; the name, note and both meters stay (runtime sets the flag). */
+.orca-bar_open { transition: height var(--t-state) var(--ease), background-color var(--t-state) var(--ease), opacity var(--t-state) var(--ease), transform var(--t-press) var(--ease); }
+html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact); }
 
 .orca-scene { position: relative; display: block; overflow: hidden; width: 100%; pointer-events: none; }
 .orca-scene > :is(svg, canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -1124,8 +1142,13 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .item-management_spacer { flex: 1; }
 .item-management_formError { color: var(--bad); font-size: var(--fs-note); }
 .item-management_proposalReview, .item-management_quickTaskBody { display: grid; gap: 12px; }
-:is(.item-management_proposalSafety, .item-management_proposalWarning, .item-management_proposalTask, .item-management_quickTaskPreview) { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-sub); }
+:is(.item-management_proposalSafety, .item-management_proposalWarning, .item-management_proposalTask, .item-management_proposalSchedule, .item-management_proposalQuestions, .item-management_quickTaskPreview) { display: flex; gap: 10px; padding: 12px 14px; border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-sub); }
 .item-management_proposalWarning { color: var(--warn); }
+.item-management_proposalSchedule > svg { color: var(--accent); }
+.item-management_proposalQuestions { flex-direction: column; gap: 4px; }
+.item-management_quickTaskQuestion { display: grid; gap: 4px; padding-top: 4px; }
+.item-management_quickTaskQuestion > h3 { font-size: var(--fs-h3); }
+.item-management_quickTaskQuestion > .lifeos-segmented { margin-top: 8px; }
 
 /* Campus hours */
 .utd-hours-panel { display: grid; gap: 14px; }

@@ -36,9 +36,14 @@ describe("Mobile PWA launch screen", () => {
     expect(host.textContent).toContain("Opening workspace");
   });
 
-  it("disappears without a minimum delay when saved data is ready", async () => {
+  it("starts fading without a minimum delay when saved data is ready", async () => {
     await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: false })));
     await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: true })));
+    const splash = host.querySelector(".lifeos-launch-screen");
+    expect(splash?.hasAttribute("data-leaving")).toBe(true);
+    expect(splash?.getAttribute("aria-hidden")).toBe("true");
+    expect(host.querySelector('[role="status"]')).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(260); });
     expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });
@@ -46,6 +51,8 @@ describe("Mobile PWA launch screen", () => {
   it("fails open instead of trapping the app behind a stalled loading state", async () => {
     await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: false })));
     await act(async () => { vi.advanceTimersByTime(7_000); });
+    expect(host.querySelector('[role="status"]')).toBeNull();
+    await act(async () => { vi.advanceTimersByTime(260); });
     expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
   });
 });

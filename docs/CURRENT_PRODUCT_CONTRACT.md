@@ -282,11 +282,11 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
   - Auto appearance follows Dallas/UTD sunrise and sunset without location permission. Light, Dark and System are manual choices.
   - Link devices lets a second device join the same profile's private workspace with a single-use code. Returning to the original workspace restores that device's separate data.
   - The section chips (Appearance, Routines, Calendar) jump to each section.
-- **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do.
+- **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do. Browsers without vibration support, including iPhone Safari, hide the setting.
 
 ## Motion
 
-- Content segmented controls, Profiles rows, Settings choices and action buttons ease color and background changes over 100–160ms. Motion never moves layout and never applies to the dock or sidebar.
+- Content segmented controls, Profiles rows, Settings choices and action buttons ease color and background changes over 100–160ms. Motion never moves layout and never applies to the dock or sidebar. The one exception is the Tide bar easing to its compact height while a phone tab scrolls (see `docs/ORCA.md`).
 - `ModalSheet` dialogs fade in over 160ms, opacity only.
 - Reduced motion makes every change immediate.
 - Destructive confirmations consume Escape before the editor beneath them can. While an action is pending, Escape does nothing.
@@ -294,10 +294,12 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
 
 ## PWA startup and offline
 
+- The Home Screen icon is an opaque, full-bleed blue tile with the splash's dark "L" (`public/apple-touch-icon.png`, `icon-*.png`, `icon*.svg`). An installed copy keeps its old icon until it is removed and added to the Home Screen again.
+- The installed app draws under the iOS status bar, whose icons are always white. In the light theme the band behind them stays dark (`--status-tint`) so they stay readable.
 - The service worker serves the cached home shell immediately and refreshes it in the background. An uncached first launch uses the network. Other navigations are network-first.
 - iOS shows a launch image matching the in-app splash for every iPhone size, in light and dark (`public/launch/`, `src/app/apple-startup-images.ts`). Regenerate it with `apps/web/scripts/generate-launch-images.mjs` after changing the splash.
-- A minimal splash appears only in installed mobile and tablet standalone mode.
-  - It clears as soon as navigation is restored, including when cached data is shown.
+- A minimal splash appears only in installed mobile and tablet standalone mode. It follows the phone's Light/Dark setting, like the iOS launch image before it, whatever LifeOS appearance is chosen.
+  - It clears as soon as navigation is restored, including when cached data is shown. It then fades out over the app in about a quarter second and ignores taps while it fades.
   - It has no artificial minimum and fails open after seven seconds.
   - It respects reduced motion.
 - Cached content shows first, then refreshes quietly. Don't add startup waterfalls or forced reloads.

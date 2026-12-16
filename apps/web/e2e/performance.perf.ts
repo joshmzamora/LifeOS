@@ -87,7 +87,7 @@ test("profiles cold launch and first mobile destination interactions", async ({ 
   const start = Date.now();
   await page.goto("/?view=todo");
   await openTaskLists(page);
-  await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
+  await expect(page.locator(".lifeos-launch-screen:not([data-leaving])")).toHaveCount(0);
   const launch = Date.now() - start;
   await expect(page.getByRole("searchbox", { name: "Search tasks" })).toBeVisible();
   const useful = Date.now() - start;
