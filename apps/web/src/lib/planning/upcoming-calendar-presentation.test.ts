@@ -165,6 +165,23 @@ describe("Upcoming calendar presentation", () => {
       .toEqual({ top: 0, height: 120 });
   });
 
+  it.each(["America/Los_Angeles", "America/Chicago", "Asia/Kolkata"])("keeps all-day events on their published date on a phone in %s", (timeZone) => {
+    // Deleting TZ after a foreign zone does not bring the system zone back on Windows.
+    const systemTimezone = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+    process.env.TZ = timeZone;
+    try {
+      const deadline = candidate({ externalId: "deadline", title: "Last day to drop", allDay: true, start: "2026-10-27T05:00:00.000Z", end: "2026-10-28T05:00:00.000Z" });
+      // AI picks with a bare date are stored as midnight UTC.
+      const dateOnly = candidate({ externalId: "ai:date", title: "Scholarship due", allDay: true, start: "2026-10-28T00:00:00.000Z", end: "2026-10-29T00:00:00.000Z" });
+      const model = weekModel([deadline, dateOnly]);
+      expect(model.allDayByDay.map((events) => events.map((event) => event.externalId)))
+        .toEqual([[], ["deadline"], ["ai:date"], [], [], [], []]);
+      expect(model.filtered.map(upcomingEventDay)).toEqual(["Tue, Oct 27", "Wed, Oct 28"]);
+    } finally {
+      process.env.TZ = systemTimezone;
+    }
+  });
+
   it("includes each occupied all-day date but excludes the exclusive end date", () => {
     const allDay = candidate({
       externalId: "multi-day",
