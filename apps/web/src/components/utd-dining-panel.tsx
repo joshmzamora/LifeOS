@@ -34,6 +34,8 @@ import { UtdCampusLoadingRows } from "@/components/utd-campus-loading";
 interface MenuResponse {
   periods: UtdDiningMenuPeriod[];
   unavailable: boolean;
+  /** Some meals could not be loaded; the rest are valid. */
+  incomplete?: boolean;
   message?: string;
   date?: string;
   fetchedAt?: string;
@@ -185,17 +187,18 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
           throw new Error("Dining menu response could not be read. Please try again.");
         }
         if (body.date && body.date !== date) throw new Error("The menu returned for a different day. Please try again.");
-        if (!body.unavailable && body.periods.length > 0 && !isCacheableDiningMenu(body, date)) {
+        if (!body.unavailable && body.periods.length > 0 && !isCacheableDiningMenu({ ...body, incomplete: false }, date)) {
           throw new Error("Dining menu response could not be read. Please try again.");
         }
         // The provider can return a valid HTTP response with unavailable=true.
         // Keep the saved menu for this date rather than replacing it with an error.
-        if (body.unavailable && cached && !cached.unavailable && cached.periods.length > 0) {
+        if ((body.unavailable || body.incomplete) && cached && !cached.unavailable && cached.periods.length > 0) {
           setRefreshError("The latest menu is unavailable. Showing saved dishes.");
           return;
         }
         if (!body.unavailable && body.periods.length > 0) lastGoodMenu.current = { date, value: body };
         setMenu(body);
+        if (body.incomplete) setRefreshError("Some meals could not be loaded.");
         if (!cached) {
           const nextPeriodId = preferredDiningMenuPeriodId(body.periods, date) ?? "";
           preparedMeal.current = `${date}:${nextPeriodId}`;

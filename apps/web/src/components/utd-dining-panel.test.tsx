@@ -336,3 +336,23 @@ it.each(["saved", "first"])("keeps the chosen meal and opened stations when retu
   await show("visible");
   expect(host.querySelector('.dhw-period-tabs button[aria-pressed="true"]')?.textContent).toContain("Lunch");
 });
+
+it("keeps the full saved menu when a refresh is missing a meal", async () => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  const partial = { ...menuFor("2026-11-14"), periods: menuFor("2026-11-14").periods.slice(0, 1), incomplete: true };
+  fetchMock.mockResolvedValueOnce(partial as never);
+  await mount();
+  expect(buttonNamed("Lunch2")).not.toBeNull();
+  expect(host.textContent).toContain("Showing saved dishes");
+});
+
+it("shows the meals it has and offers a retry when the first load is missing a meal", async () => {
+  const partial = { ...menuFor("2026-11-14"), periods: menuFor("2026-11-14").periods.slice(0, 1), incomplete: true };
+  fetchMock.mockResolvedValueOnce(partial as never).mockResolvedValueOnce(menuFor("2026-11-14") as never);
+  await mount();
+  expect(host.textContent).toContain("Breakfast eggs");
+  expect(host.textContent).toContain("Some meals could not be loaded.");
+  await click(buttonNamed("Try again"));
+  expect(buttonNamed("Lunch2")).not.toBeNull();
+  expect(host.textContent).not.toContain("Some meals could not be loaded.");
+});
