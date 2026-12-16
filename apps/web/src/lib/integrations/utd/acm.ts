@@ -23,7 +23,10 @@ export function normalizeAcmUtdEvents(
     const id = text(item.id);
     const title = text(item.title);
     const startMs = Date.parse(text(item.start));
-    if (!id || !title || !Number.isFinite(startMs) || startMs < now || startMs > cutoff) return [];
+    if (!id || !title || !Number.isFinite(startMs) || startMs > cutoff) return [];
+    // ACM publishes no end time, so every meeting counts as one hour.
+    const endMs = startMs + 60 * 60 * 1_000;
+    if (endMs < now) return [];
     const location = text(item.location);
     const description = text(item.description).slice(0, 600);
 
@@ -31,7 +34,7 @@ export function normalizeAcmUtdEvents(
       externalId: `acm-utd:${id}`,
       title,
       start: new Date(startMs).toISOString(),
-      end: new Date(startMs + 60 * 60 * 1_000).toISOString(),
+      end: new Date(endMs).toISOString(),
       allDay: false,
       ...(location ? { location } : {}),
       ...(description ? { description } : {}),

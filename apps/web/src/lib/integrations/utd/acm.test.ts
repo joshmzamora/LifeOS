@@ -26,6 +26,11 @@ describe("ACM UTD public events", () => {
     expect(Date.parse(event.end) - Date.parse(event.start)).toBe(60 * 60 * 1_000);
   });
 
+  it("keeps an event that is under way, like the other feeds", () => {
+    const started = new Date(NOW - 20 * 60_000).toISOString();
+    expect(normalizeAcmUtdEvents({ events: [{ id: "now", title: "Started", start: started }] }, NOW)).toHaveLength(1);
+  });
+
   it("drops past and out-of-window events", () => {
     expect(normalizeAcmUtdEvents({
       events: [
