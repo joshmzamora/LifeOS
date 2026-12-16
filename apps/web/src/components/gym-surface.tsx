@@ -67,6 +67,7 @@ import {
   setType,
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
+import { useLocalDay } from "@/lib/dates/use-local-day";
 import { playHaptic } from "@/lib/haptics";
 import { REC_CENTER_WEST_PROGRAM } from "@/lib/gym/rec-center-west-program";
 import { gymXpForWorkout } from "@/lib/suite/gamification";
@@ -149,11 +150,13 @@ export function GymSurface({
   });
   const customExercises = state.customExercises;
   const library = useMemo(() => allGymExercises({ customExercises }), [customExercises]);
+  // Gym often stays open overnight. A new day moves the windows below.
+  useLocalDay();
   const showProgress = open && !active && view === "progress";
   const showHome = open && !active && view === "workout";
   const records = useMemo(() => showProgress ? exerciseRecords(state.history) : [], [showProgress, state.history]);
-  const recentSeven = useMemo(() => showHome || showProgress ? workoutsInLastDays(state.history, 7) : [], [showHome, showProgress, state.history]);
-  const recentThirty = useMemo(() => showProgress ? workoutsInLastDays(state.history, 30) : [], [showProgress, state.history]);
+  const recentSeven = showHome || showProgress ? workoutsInLastDays(state.history, 7) : [];
+  const recentThirty = showProgress ? workoutsInLastDays(state.history, 30) : [];
   const weightStep = state.unit === "lb" ? 5 : 2.5;
 
   useEffect(() => {

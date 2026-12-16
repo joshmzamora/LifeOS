@@ -150,3 +150,22 @@ describe("returning to a retained Gym screen", () => {
     expect(loadGymState().activeWorkout).toBeNull();
   });
 });
+
+describe("the seven-day rhythm", () => {
+  it("moves to the new day when Gym stays open past midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    vi.setSystemTime(new Date(2026, 10, 10, 22, 0));
+    saveGymState(gymState({ history: [log("old", [bench([set("s", { completed: true })])], new Date(2026, 10, 4, 10, 0).toISOString())] }));
+    await mount();
+    await openGym();
+    expect(host.querySelector(".gym-home-week-copy")!.textContent).toContain("1 of 7");
+    vi.setSystemTime(new Date(2026, 10, 11, 8, 0));
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(host.querySelector(".gym-home-week-copy")!.textContent).toContain("0 of 7");
+    act(() => button("Progress").click());
+    expect(host.textContent).toContain("17 days");
+    vi.setSystemTime(new Date(2026, 10, 12, 8, 0));
+    await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
+    expect(host.textContent).toContain("07 days");
+  });
+});
