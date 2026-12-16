@@ -301,7 +301,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
           <div id="dhw-search-filters" className="dhw-search-filters">
             <section className="dhw-menu-tools">
             <div className="dhw-serving-summary"><span>{allPeriodItems.length} dishes · {activePeriod?.categories.length ?? 0} stations</span>{refreshing && <small role="status">Updating menu…</small>}</div>
-            <label><Search size={17} aria-hidden /><input value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Search dishes or stations" aria-label="Search Dining Hall West menu" /></label>
+            <label><Search size={17} aria-hidden /><input type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Search dishes or stations" aria-label="Search Dining Hall West menu" /></label>
           </section>
           {availableDietFilters.length > 0 && <nav className="lifeos-filters dhw-diet-filters" aria-label="Dietary filters">
             <button type="button" aria-pressed={dietFilter === "all"} data-active={dietFilter === "all"} onClick={() => setDietFilter("all")}>Everything <span>{allPeriodItems.length}</span></button>

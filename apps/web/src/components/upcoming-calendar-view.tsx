@@ -220,7 +220,7 @@ export function UpcomingCalendarView({
       <section className={styles.commandBar} aria-label="Upcoming search and filters">
         <div className={styles.searchBox}>
           <Search size={16} aria-hidden="true" />
-          <input type="search" aria-label="Search upcoming events" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Find an event" />
+          <input type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} aria-label="Search upcoming events" value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Find an event" />
           {query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}><X size={14} /></button>}
         </div>
         <button
