@@ -82,7 +82,12 @@ export function useAppNavigation() {
     history.scrollRestoration = "manual";
     const onNavigate = (event: Event) => navigate((event as CustomEvent<AppView>).detail);
     const onPageHide = () => saveScroll(current.current);
-    const onPop = () => { saveScroll(current.current); restore(); };
+    const onPop = () => {
+      saveScroll(current.current);
+      restore();
+      // Browsers skip hashchange when the query changes too, so announce the UTD section here.
+      if (current.current === "utd") window.dispatchEvent(new Event("lifeos:utd-route"));
+    };
     window.addEventListener("popstate", onPop);
     window.addEventListener(LIFEOS_CORE_NAVIGATE_EVENT, onNavigate);
     window.addEventListener("pagehide", onPageHide);
