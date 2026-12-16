@@ -61,7 +61,8 @@ export interface SuiteState {
 /** Letters, numbers, spaces and . ' - ; 1–24 characters after trimming. */
 export function parsePetName(value: unknown): string | null {
   if (typeof value !== "string") return null;
-  const name = value.trim().replace(/\s+/g, " ");
+  // iPhone keyboards type a curly apostrophe by default.
+  const name = value.trim().replace(/\s+/g, " ").replace(/[\u2018\u2019]/g, "'");
   return /^[\p{L}\p{N} .'-]{1,24}$/u.test(name) ? name : null;
 }
 

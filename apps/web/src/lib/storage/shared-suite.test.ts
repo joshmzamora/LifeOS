@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   SUITE_WORKSPACE,
+  parsePetName,
   parseSuiteOperation,
   parseSuiteSnapshot,
   projectSuite,
@@ -92,6 +93,12 @@ describe("shared-suite operations", () => {
     const twice = projectSuite(once, { ...op, id: "op-gym-1-retry" }, NOW);
     expect(twice.xpEvents).toHaveLength(1);
     expect(twice.xpEvents[0]).toMatchObject({ xp: 55, rcw: true, at: NOW });
+  });
+
+  it("accepts the curly apostrophe an iPhone keyboard types in a name", () => {
+    expect(parsePetName(" Josh\u2019s  orca ")).toBe("Josh's orca");
+    expect(parsePetName("<b>")).toBeNull();
+    expect(parsePetName("a".repeat(25))).toBeNull();
   });
 
   it("parses snapshots defensively", () => {
