@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement } from "react";
+import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseSuiteOperation, projectSuite, type SuiteSnapshot } from "@/lib/storage/shared-suite";
@@ -25,7 +25,8 @@ async function settle(ms = 50) {
   await act(async () => { await vi.advanceTimersByTimeAsync(ms); });
 }
 function Probe() {
-  suite = useSharedSuite();
+  const value = useSharedSuite();
+  useEffect(() => { suite = value; });
   return null;
 }
 
