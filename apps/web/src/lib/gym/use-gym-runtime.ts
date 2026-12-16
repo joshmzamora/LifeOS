@@ -10,11 +10,13 @@ import {
 import {
   createWorkoutFromRoutine,
   distanceMeters,
+  GYM_STORAGE_KEY,
   loadGymState,
   saveGymState,
   type ActiveGymWorkout,
   type GymState,
 } from "@/lib/gym/gym-model";
+import { profileStorageEventKey } from "@/lib/storage/profile-storage";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
   saveNativeGymPrefs,
@@ -60,14 +62,21 @@ export function useGymRuntime({
   const [clock, setClock] = useState(() => Date.now());
   const [atGym, setAtGym] = useState(false);
   const [saveFailed, setSaveFailed] = useState(false);
-  const initialStateRef = useRef(state);
+  // The state object browser storage already holds, and the one on screen.
+  const persistedStateRef = useRef(state);
+  const currentStateRef = useRef(state);
+  const saveFailedRef = useRef(false);
   const active: ActiveGymWorkout | null = state.activeWorkout;
 
   useEffect(() => {
     // A mounted surface may start from a fallback while cloud hydration is
-    // pending. Only persist actual changes, never that startup fallback.
-    if (state === initialStateRef.current) return;
+    // pending. Only persist actual changes, never that startup fallback. React
+    // Activity also reruns this on reveal, when storage may hold newer data.
+    currentStateRef.current = state;
+    if (state === persistedStateRef.current) return;
     const saved = saveGymState(state);
+    if (saved) persistedStateRef.current = state;
+    saveFailedRef.current = !saved;
     setSaveFailed(!saved);
     if (saved) window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
   }, [state]);
@@ -76,14 +85,30 @@ export function useGymRuntime({
   // Durable Object. Keep this mounted workout surface aligned with that
   // hydration instead of writing a stale in-memory snapshot back to storage.
   useEffect(() => {
+    const adoptStored = () => {
+      const hydrated = loadGymState();
+      if (JSON.stringify(currentStateRef.current) === JSON.stringify(hydrated)) return;
+      // Storage already holds this exact data. Writing it back could undo an
+      // edit another tab made in the meantime.
+      persistedStateRef.current = hydrated;
+      setState(hydrated);
+      window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
+    };
     const onApplied = (event: Event) => {
       const detail = (event as CustomEvent<{ namespace?: string }>).detail;
-      if (detail?.namespace !== "gym") return;
-      const hydrated = loadGymState();
-      setState((current) => JSON.stringify(current) === JSON.stringify(hydrated) ? current : hydrated);
+      if (detail?.namespace === "gym") adoptStored();
     };
+    const onStorage = (event: StorageEvent) => {
+      if (profileStorageEventKey(event.key) === GYM_STORAGE_KEY && !saveFailedRef.current) adoptStored();
+    };
+    // A retained Gym screen hears neither event while another tab is showing.
+    if (!saveFailedRef.current) adoptStored();
     window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
-    return () => window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
+      window.removeEventListener("storage", onStorage);
+    };
   }, [setState]);
 
   useEffect(() => {

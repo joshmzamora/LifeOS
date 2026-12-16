@@ -113,7 +113,7 @@ export interface GymCardioSummary {
   calories: number;
 }
 
-const STORAGE_KEY = "lifeos.gym.v1";
+export const GYM_STORAGE_KEY = "lifeos.gym.v1";
 
 export const EXERCISE_LIBRARY: GymExerciseDefinition[] = [
   { id: "smith-bench", name: "Smith Bench Press", muscle: "Chest", equipment: "Smith machine" },
@@ -338,7 +338,7 @@ export function isGymState(value: unknown): value is GymState {
 export function loadGymState(): GymState {
   if (typeof window === "undefined") return defaultState();
   try {
-    const parsed = JSON.parse(profileLocalStorage().getItem(STORAGE_KEY) ?? "null") as unknown;
+    const parsed = JSON.parse(profileLocalStorage().getItem(GYM_STORAGE_KEY) ?? "null") as unknown;
     if (!isGymState(parsed)) return defaultState();
     const defaults = defaultState();
     // Upgrade untouched legacy Joel defaults only. Never discard edited routines,
@@ -365,7 +365,7 @@ export function saveGymState(state: GymState): boolean {
   if (typeof window === "undefined") return false;
   try {
     const storage = profileLocalStorage();
-    const previous = storage.getItem(STORAGE_KEY);
+    const previous = storage.getItem(GYM_STORAGE_KEY);
     if (previous !== null) {
       let valid = false;
       try { valid = isGymState(JSON.parse(previous)); } catch { /* Keep unreadable bytes. */ }
@@ -376,7 +376,7 @@ export function saveGymState(state: GymState): boolean {
         if (storage.getItem(backupKey) === null) return false;
       }
     }
-    storage.setItem(STORAGE_KEY, JSON.stringify(state));
+    storage.setItem(GYM_STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch {
     return false;

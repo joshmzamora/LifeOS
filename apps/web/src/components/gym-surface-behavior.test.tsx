@@ -103,3 +103,34 @@ describe("typing and stepping a weight", () => {
     }
   });
 });
+
+describe("returning to a retained Gym screen", () => {
+  it("adopts a workout synced while another tab was on screen instead of overwriting it", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1")]) }));
+    await mount();
+    await openGym();
+    await mount("hidden");
+    const other = log("phone", [bench([set("p1", { completed: true })])], "2026-11-01T15:00:00.000Z");
+    await applyRemote(gymState({ activeWorkout: active([set("s1")]), history: [other] }));
+    await mount();
+    type(input("Bench Press set 1 reps"), "6");
+    const saved = loadGymState();
+    expect(saved.activeWorkout!.exercises[0].sets[0].reps).toBe(6);
+    expect(saved.history.map((entry) => entry.id)).toEqual(["phone"]);
+  });
+
+  it("adopts a workout finished in another browser tab", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1")]) }));
+    await mount();
+    await openGym();
+    const done = log("w1", [bench([set("s1", { completed: true })])], "2026-11-02T16:00:00.000Z");
+    await act(async () => {
+      saveGymState(gymState({ history: [done] }));
+      const key = [...Array(localStorage.length).keys()].map((index) => localStorage.key(index)!).find((name) => name.endsWith("lifeos.gym.v1"))!;
+      window.dispatchEvent(new StorageEvent("storage", { key }));
+    });
+    act(() => button("PPL").click());
+    expect(loadGymState().history.map((entry) => entry.id)).toEqual(["w1"]);
+    expect(loadGymState().activeWorkout).toBeNull();
+  });
+});
