@@ -1,14 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toDateInputValue } from "@/lib/dates/calendar";
+import { useLocalDay } from "@/lib/dates/use-local-day";
 import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 const SELECTED_DATE_STORAGE_KEY = "lifeos.selected-date.v1";
 const WEEK_ANCHOR_STORAGE_KEY = "lifeos.week-anchor.v1";
 
-function saveSessionValue(key: string, value: string): void {
+/** Today is not saved: a later reload should open on that day, not on the day Today was tapped. */
+function saveSessionDate(key: string, date: Date): void {
   try {
-    profileSessionStorage().setItem(key, value);
+    if (toDateInputValue(date) === toDateInputValue(new Date())) profileSessionStorage().removeItem(key);
+    else profileSessionStorage().setItem(key, date.toISOString());
   } catch {
     // Session restoration is optional.
   }
@@ -32,14 +36,26 @@ export function useLifeOSCalendarSession() {
     return () => cancelAnimationFrame(frame);
   }, []);
 
+  // While the calendar sits on today, follow it into the next day and week. A week the user opened stays.
+  const today = useLocalDay();
+  const followedDay = useRef(today);
+  useEffect(() => {
+    const previous = followedDay.current;
+    if (previous === today) return;
+    followedDay.current = today;
+    const follow = (date: Date) => toDateInputValue(date) === previous ? new Date() : date;
+    setSelectedDate(follow);
+    setWeekAnchor(follow);
+  }, [today]);
+
   const changeSelectedDate = useCallback((date: Date) => {
     setSelectedDate(date);
-    saveSessionValue(SELECTED_DATE_STORAGE_KEY, date.toISOString());
+    saveSessionDate(SELECTED_DATE_STORAGE_KEY, date);
   }, []);
 
   const changeWeekAnchor = useCallback((date: Date) => {
     setWeekAnchor(date);
-    saveSessionValue(WEEK_ANCHOR_STORAGE_KEY, date.toISOString());
+    saveSessionDate(WEEK_ANCHOR_STORAGE_KEY, date);
   }, []);
 
   const selectFromWeek = useCallback((date: Date) => {
