@@ -159,3 +159,64 @@ describe("service worker offline fallback", () => {
     expect(source).not.toContain('return (await caches.match(event.request)) || (await caches.match("/"));');
   });
 });
+
+describe("offline launch after an update", () => {
+  const html = (release: string) => `<link rel="stylesheet" href="/_next/static/${release}.css"/><script src="/_next/static/${release}.js" async=""></script>`;
+  type WorkerEvent = { waitUntil(work: Promise<unknown>): void; request?: Request; respondWith?(response: Promise<Response>): void };
+
+  /** A worker with a real in-memory cache and a network that can drop individual files. */
+  function startWorker(offline: string[] = []) {
+    const saved = new Map<string, Response>();
+    const listeners = new Map<string, (event: WorkerEvent) => void>();
+    const path = (key: Request | string) => new URL(typeof key === "string" ? key : key.url, "https://lifeos.example").pathname;
+    const network = async (key: Request | string) => {
+      if (offline.includes(path(key))) throw new TypeError("Load failed");
+      return new Response(path(key) === "/" ? html("new") : path(key));
+    };
+    const cache = {
+      match: async (key: Request | string) => saved.get(path(key))?.clone(),
+      put: async (key: Request | string, response: Response) => { saved.set(path(key), response); },
+      addAll: async (keys: string[]) => { for (const key of keys) saved.set(path(key), await network(key)); },
+    };
+    runInNewContext(readServiceWorker(), {
+      self: {
+        location: { origin: "https://lifeos.example" },
+        addEventListener: (name: string, callback: (event: WorkerEvent) => void) => listeners.set(name, callback),
+        skipWaiting: () => undefined,
+      },
+      URL,
+      fetch: network,
+      caches: { open: async () => cache, match: cache.match },
+    });
+    const dispatch = async (name: string, event: Partial<WorkerEvent> = {}) => {
+      const work: Promise<unknown>[] = [];
+      let answer: Promise<Response> | undefined;
+      listeners.get(name)!({ ...event, waitUntil: (pending) => { work.push(pending); }, respondWith: (response) => { answer = response; } });
+      await answer;
+      await Promise.all(work);
+    };
+    const open = () => dispatch("fetch", { request: { url: "https://lifeos.example/", method: "GET", mode: "navigate" } as Request });
+    return { saved, dispatch, open };
+  }
+
+  it("saves the new shell together with the files it needs", async () => {
+    const { saved, open } = startWorker();
+    saved.set("/", new Response(html("old")));
+    await open();
+    expect(await saved.get("/")!.text()).toContain("new.js");
+    expect([...saved.keys()]).toEqual(expect.arrayContaining(["/_next/static/new.js", "/_next/static/new.css"]));
+  });
+
+  it("keeps the working shell when the new one cannot be downloaded completely", async () => {
+    const { saved, open } = startWorker(["/_next/static/new.js"]);
+    saved.set("/", new Response(html("old")));
+    await open();
+    expect(await saved.get("/")!.text()).toContain("old.js");
+  });
+
+  it("installs with the files the shell needs", async () => {
+    const { saved, dispatch } = startWorker();
+    await dispatch("install");
+    expect([...saved.keys()]).toEqual(expect.arrayContaining(["/", "/_next/static/new.js", "/_next/static/new.css"]));
+  });
+});
