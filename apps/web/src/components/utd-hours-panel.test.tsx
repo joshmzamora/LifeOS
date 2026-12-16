@@ -1,0 +1,49 @@
+/** @vitest-environment jsdom */
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { DiningResponse } from "./utd-campus-types";
+import { UtdHoursPanel } from "./utd-hours-panel";
+
+let host: HTMLDivElement;
+let root: Root;
+
+function dining(days: Array<["monday" | "tuesday", string]>): DiningResponse {
+  return {
+    schedule: days.map(([id, label]) => ({ id, label, items: [{ area: "Student Union (SU)", venue: "Crave", windows: ["11:00 a.m. – 8:00 p.m."], closed: false }] })),
+    locations: [{ area: "Student Union (SU)", venue: "Crave", hours: "", open: true, closingSoon: false, boost: false, deliveryRobot: false, sourceIds: ["utd-auxiliary"] }],
+    openNow: [], unavailable: false, message: null, fetchedAt: "", sourceUrl: "",
+  };
+}
+
+const render = (response: DiningResponse) =>
+  act(async () => root.render(<UtdHoursPanel campus={null} dining={response} loading={false} onOpenDining={() => {}} />));
+const button = (text: string) => [...host.querySelectorAll("button")].find((item) => item.textContent?.startsWith(text))!;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.useFakeTimers();
+  host = document.createElement("div");
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it.each([
+  ["the Open now shortcut", () => button("Open now")],
+  ["today in the day list", () => button("Mon")],
+])("keeps following today after midnight when %s was used", async (_name, control) => {
+  vi.setSystemTime(new Date("2026-12-14T18:00:00Z")); // Monday noon in Dallas
+  await render(dining([["monday", "Monday, Dec 14"], ["tuesday", "Tuesday, Dec 15"]]));
+  await act(async () => control().click());
+  expect(host.textContent).toContain("Crave");
+
+  vi.setSystemTime(new Date("2026-12-15T18:00:00Z"));
+  await render(dining([["tuesday", "Tuesday, Dec 15"], ["monday", "Monday, Dec 21"]]));
+  expect(host.querySelector("summary strong")?.textContent).toBe("Today");
+  expect(host.textContent).toContain("Crave");
+});
