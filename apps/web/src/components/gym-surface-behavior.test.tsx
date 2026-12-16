@@ -185,3 +185,45 @@ describe("PR detection", () => {
     expect(host.textContent).toContain("Weight PR · 230 lb × 5");
   });
 });
+
+describe("merging a sync conflict", () => {
+  const remoteLog = log("phone", [bench([set("p1", { completed: true })])], "2026-11-01T15:00:00.000Z");
+  const conflict = () => act(async () => {
+    sync.gymPendingSync.mockResolvedValue(true);
+    window.dispatchEvent(new Event("lifeos:gym-sync-conflict"));
+  });
+
+  it("queues the newest edits before merging so the last set is not dropped", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1")]) }));
+    await mount();
+    await openGym();
+    let queued: GymState | null = null;
+    sync.queuePersonalStateSync.mockImplementation((async (_name: string, payload: GymState) => { queued = payload; }) as never);
+    sync.resolveGymSyncConflict.mockImplementation(async () => ({
+      applied: true, state: { ...(queued ?? gymState({ activeWorkout: active([set("s1")]) })), history: [remoteLog] },
+    }));
+    await conflict();
+    act(() => button("Bench Press, set 1: complete set").click());
+    await act(async () => { button("Merge histories").click(); });
+    const saved = loadGymState();
+    expect(saved.history.map((entry) => entry.id)).toEqual(["phone"]);
+    expect(saved.activeWorkout!.exercises[0].sets[0].completed).toBe(true);
+  });
+
+  it("keeps both the merged history and a set logged while the merge was running", async () => {
+    const before = gymState({ activeWorkout: active([set("s1"), set("s2")]) });
+    saveGymState(before);
+    await mount();
+    await openGym();
+    let finish!: (result: { applied: boolean; state: GymState }) => void;
+    sync.resolveGymSyncConflict.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    await conflict();
+    await act(async () => { button("Merge histories").click(); });
+    act(() => button("Bench Press, set 1: complete set").click());
+    await act(async () => { finish({ applied: true, state: { ...before, history: [remoteLog] } }); });
+    const saved = loadGymState();
+    expect(saved.history.map((entry) => entry.id)).toEqual(["phone"]);
+    expect(saved.activeWorkout!.exercises[0].sets[0].completed).toBe(true);
+    expect(saved.recoveredActiveWorkouts ?? []).toEqual([]);
+  });
+});

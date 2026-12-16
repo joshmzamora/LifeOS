@@ -541,6 +541,18 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
   };
 }
 
+/** Reapply edits made on this device while a conflict merge was on its way.
+ * The merge was built from `before`, so its copy of this device's open session
+ * is only out of date, not a competing workout that needs a recovery draft.
+ */
+export function mergeLateGymEdits(merged: GymState, before: GymState, current: GymState): GymState {
+  const sent = gymStateInUnit(before, merged.unit).activeWorkout;
+  const ownSession = JSON.stringify(merged.activeWorkout) === JSON.stringify(sent);
+  return mergeGymStates(ownSession
+    ? { ...merged, activeWorkout: gymStateInUnit(current, merged.unit).activeWorkout }
+    : merged, current);
+}
+
 export function allGymExercises(state: Pick<GymState, "customExercises">): GymExerciseDefinition[] {
   const seen = new Set<string>();
   return [...EXERCISE_LIBRARY, ...state.customExercises].filter((exercise) => {

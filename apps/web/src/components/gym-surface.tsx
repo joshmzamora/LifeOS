@@ -25,6 +25,7 @@ import {
   latestExercisePerformance,
   loadGymState,
   mergeGymStates,
+  mergeLateGymEdits,
   selectGymSplit,
   isGymState,
   workoutsInLastDays,
@@ -42,7 +43,7 @@ import {
 import { loadNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
 import { useGymRuntime } from "@/lib/gym/use-gym-runtime";
-import { gymPendingSync, resolveGymSyncConflict } from "@/lib/storage/personal-state-client";
+import { gymPendingSync, queuePersonalStateSync, resolveGymSyncConflict } from "@/lib/storage/personal-state-client";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
@@ -160,7 +161,8 @@ export function GymSurface({
   const weightStep = state.unit === "lb" ? 5 : 2.5;
 
   useEffect(() => {
-    const onConflict = () => setSyncConflict(true);
+    // A queued upload can still report a conflict that a merge just settled.
+    const onConflict = () => void gymPendingSync().then(setSyncConflict, () => setSyncConflict(true));
     const onApplied = (event: Event) => {
       if ((event as CustomEvent<{ namespace?: string }>).detail?.namespace !== "gym") return;
       void gymPendingSync().then((pending) => { if (!pending) setSyncConflict(false); });
@@ -178,10 +180,13 @@ export function GymSurface({
     setRecovering(true);
     setRecoveryStatus(null);
     try {
-      const before = JSON.stringify(state);
+      const before = state;
+      // The background scan may not have queued the last few seconds yet, and
+      // the merge reads only what is queued.
+      await queuePersonalStateSync("gym", before);
       const result = await resolveGymSyncConflict();
-      if (result.applied && JSON.stringify(loadGymState()) === before) {
-        setState(result.state);
+      if (result.applied) {
+        setState((current) => current === before ? result.state : mergeLateGymEdits(result.state, before, current));
         setSyncConflict(false);
         setRecoveryStatus("Your Gym changes, histories and recovery copies have been safely merged.");
       } else {
