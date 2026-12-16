@@ -430,6 +430,17 @@ function recoveryId(prefix: string, originalId: string, snapshot: unknown): stri
   return `${prefix}-${originalId}-${(hash >>> 0).toString(36)}`;
 }
 
+/** True when `saved` already holds every logged set and note of `draft`. */
+function holdsLoggedWork(saved: Pick<ActiveGymWorkout, "notes" | "exercises">, draft: ActiveGymWorkout): boolean {
+  const sets = new Map(saved.exercises.flatMap((exercise) => exercise.sets.map((set) => [set.id, JSON.stringify(set)] as const)));
+  const notes = new Map(saved.exercises.map((exercise) => [exercise.id, exercise.notes]));
+  return (!draft.notes || draft.notes === saved.notes) && draft.exercises.every((exercise) => {
+    const logged = exercise.sets.filter((set) => set.completed);
+    return !logged.length || ((!exercise.notes || exercise.notes === notes.get(exercise.id))
+      && logged.every((set) => sets.get(set.id) === JSON.stringify(set)));
+  });
+}
+
 /** Preserve divergent workouts, routine edits and unfinished sessions.
  * The cloud version retains the original ID and device conflicts become
  * independently editable recovery copies rather than overwriting either side.
@@ -475,30 +486,39 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
     }
   }
 
+  // A session finished on one device can still be open on the other. Reopening
+  // it under its saved ID would leave a workout that can never be finished.
+  const finished = new Map(history.map((workout) => [workout.id, workout]));
+  const activeWorkout = [remote.activeWorkout, local.activeWorkout]
+    .find((workout) => workout && !finished.has(workout.id)) ?? null;
   // The ordinary Gym UI can show only one active session. Preserve conflicts
   // as uncompleted, resumable drafts rather than falsely logging them finished.
-  const activeWorkout = remote.activeWorkout ?? local.activeWorkout;
-  const recoveredActiveWorkouts = [...(remote.recoveredActiveWorkouts ?? [])];
-  const draftsById = new Map(recoveredActiveWorkouts.map((workout) => [workout.id, workout]));
+  const recoveredActiveWorkouts: ActiveGymWorkout[] = [];
+  const draftsById = new Map<string, ActiveGymWorkout>();
   const addDraft = (workout: ActiveGymWorkout) => {
-    const existing = draftsById.get(workout.id);
-    if (!existing && activeWorkout?.id !== workout.id) {
+    const existing = finished.get(workout.id) ?? draftsById.get(workout.id)
+      ?? (activeWorkout?.id === workout.id ? activeWorkout : undefined);
+    if (!existing) {
       recoveredActiveWorkouts.push(workout);
       draftsById.set(workout.id, workout);
-    } else if ((existing && JSON.stringify(existing) !== JSON.stringify(workout))
-      || (activeWorkout?.id === workout.id && JSON.stringify(activeWorkout) !== JSON.stringify(workout))) {
+    } else if (JSON.stringify(existing) !== JSON.stringify(workout)) {
       const id = recoveryId("recovered-active", workout.id, workout);
-      if (!draftsById.has(id)) {
+      if (!draftsById.has(id) && !finished.has(id)) {
         const recovered = { ...workout, id, name: `${workout.name} (device recovery)` };
         recoveredActiveWorkouts.push(recovered);
         draftsById.set(id, recovered);
       }
     }
   };
-  for (const workout of local.recoveredActiveWorkouts ?? []) addDraft(workout);
-  if (remote.activeWorkout && local.activeWorkout
-    && JSON.stringify(remote.activeWorkout) !== JSON.stringify(local.activeWorkout)) {
-    addDraft(local.activeWorkout);
+  // A saved draft that was since resumed or finished elsewhere is only stale.
+  for (const workout of [...(remote.recoveredActiveWorkouts ?? []), ...(local.recoveredActiveWorkouts ?? [])]) {
+    const newer = finished.get(workout.id) ?? (activeWorkout?.id === workout.id ? activeWorkout : undefined);
+    if (!newer || !holdsLoggedWork(newer, workout)) addDraft(workout);
+  }
+  for (const workout of [remote.activeWorkout, local.activeWorkout]) {
+    if (!workout || workout === activeWorkout) continue;
+    const log = finished.get(workout.id);
+    if (!log || !holdsLoggedWork(log, workout)) addDraft(workout);
   }
 
   const byId = <T extends { id: string }>(server: T[], deviceItems: T[]) => {
@@ -517,7 +537,7 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
     bodyweight: byId(remote.bodyweight, local.bodyweight).sort((a, b) => b.date.localeCompare(a.date)),
     history: history.sort((a, b) => b.endedAt.localeCompare(a.endedAt)),
     activeWorkout,
-    ...(recoveredActiveWorkouts.length ? { recoveredActiveWorkouts } : {}),
+    ...(recoveredActiveWorkouts.length || remote.recoveredActiveWorkouts ? { recoveredActiveWorkouts } : {}),
   };
 }
 
