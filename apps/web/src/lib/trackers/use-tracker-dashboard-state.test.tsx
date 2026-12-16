@@ -1,0 +1,44 @@
+// @vitest-environment jsdom
+import { Activity, act, useEffect } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { trackerDayKey } from "./tracker-model";
+import { markTrackerDoneForDate, readTrackerState, saveTrackerState } from "./tracker-storage";
+import { useTrackerDashboardState } from "./use-tracker-dashboard-state";
+
+let root: Root;
+let dashboard: ReturnType<typeof useTrackerDashboardState>;
+function Probe() {
+  const state = useTrackerDashboardState();
+  useEffect(() => { dashboard = state; });
+  return null;
+}
+const render = (mode: "visible" | "hidden" = "visible") =>
+  act(async () => root.render(<Activity mode={mode}><Probe /></Activity>));
+const saved = (id: string) => readTrackerState().trackers.find(tracker => tracker.id === id);
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  // Frames run after effects settle, as they do in a browser.
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { queueMicrotask(() => callback(0)); return 1; });
+  vi.stubGlobal("cancelAnimationFrame", () => undefined);
+  localStorage.clear();
+  root = createRoot(document.createElement("div"));
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+});
+
+it("keeps a workout logged while the visited Track screen was hidden", async () => {
+  const today = trackerDayKey();
+  saveTrackerState({ trackers: [{ id: "gym", name: "Gym", category: "Health", type: "done", logs: {} }], setupComplete: true, version: 2 });
+  await render();
+  await render("hidden");
+  markTrackerDoneForDate("gym", today);
+  window.dispatchEvent(new Event("lifeos:tracker-updated"));
+  await render("visible");
+  expect(saved("gym")?.logs[today]).toBe(1);
+  expect(dashboard.state.trackers[0].logs[today]).toBe(1);
+});

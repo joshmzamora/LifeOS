@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CLASS_MEETINGS,
   STARTER_TRACKER_IDS,
@@ -34,6 +34,10 @@ export function useTrackerDashboardState() {
   const [undo, setUndo] = useState<UndoState | null>(null);
   const stateRef = useRef(state);
   const studyStateRef = useRef(studyState);
+  // React Activity re-runs every effect when a hidden Track screen returns. Only
+  // write state changed here, or the retained copy would replace newer saved data.
+  const storedState = useRef(state);
+  const storedStudy = useRef(studyState);
   const today = trackerDayKey();
 
   useEffect(() => { stateRef.current = state; }, [state]);
@@ -45,29 +49,38 @@ export function useTrackerDashboardState() {
     return () => window.clearTimeout(timer);
   }, [undo]);
 
+  const loadTrackers = useCallback(() => {
+    storedState.current = readTrackerState();
+    setState(storedState.current);
+  }, []);
+
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      setState(readTrackerState());
-      setStudyState(readStudyState());
+      loadTrackers();
+      storedStudy.current = readStudyState();
+      setStudyState(storedStudy.current);
       const firstTodayCourse = CLASS_MEETINGS.find((meeting) => meeting.day === new Date().getDay())?.courseId;
       if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
       setReady(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [loadTrackers]);
 
   useEffect(() => {
-    const refreshTrackers = () => setState(readTrackerState());
-    window.addEventListener("lifeos:tracker-updated", refreshTrackers);
-    return () => window.removeEventListener("lifeos:tracker-updated", refreshTrackers);
-  }, []);
+    window.addEventListener("lifeos:tracker-updated", loadTrackers);
+    return () => window.removeEventListener("lifeos:tracker-updated", loadTrackers);
+  }, [loadTrackers]);
 
   useEffect(() => {
-    if (ready) saveTrackerState(state);
+    if (!ready || state === storedState.current) return;
+    saveTrackerState(state);
+    storedState.current = state;
   }, [ready, state]);
 
   useEffect(() => {
-    if (ready) saveStudyState(studyState);
+    if (!ready || studyState === storedStudy.current) return;
+    saveStudyState(studyState);
+    storedStudy.current = studyState;
   }, [ready, studyState]);
 
   function commitTrackers(label: string, update: (current: TrackerState) => TrackerState) {
