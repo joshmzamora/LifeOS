@@ -88,6 +88,15 @@ export function CalendarFeedSettings() {
     return () => window.cancelAnimationFrame(frame);
   }, [refresh]);
 
+  // The change may have been saved even though its reply failed.
+  const showSavedLink = useCallback(async () => {
+    try {
+      setFeed(await calendarFeedRequest("GET"));
+    } catch {
+      // Keep the last known link with the error message.
+    }
+  }, []);
+
   const enable = useCallback(async (regenerate = false) => {
     if (busy) return;
     setBusy(true);
@@ -102,10 +111,11 @@ export function CalendarFeedSettings() {
       setMessage(regenerate ? "New private calendar link created. The old link no longer works." : "Calendar link is ready for Outlook.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Calendar link could not be created.");
+      await showSavedLink();
     } finally {
       setBusy(false);
     }
-  }, [busy]);
+  }, [busy, showSavedLink]);
 
   const copy = useCallback(async () => {
     if (!feedUrl) return;
@@ -128,10 +138,11 @@ export function CalendarFeedSettings() {
       setMessage("Calendar link disabled. Existing Outlook copies may remain visible, but this feed will no longer update.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Calendar link could not be disabled.");
+      await showSavedLink();
     } finally {
       setBusy(false);
     }
-  }, [busy]);
+  }, [busy, showSavedLink]);
 
   if (loading) {
     return (
