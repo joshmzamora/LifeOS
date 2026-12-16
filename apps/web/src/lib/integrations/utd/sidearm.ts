@@ -97,14 +97,20 @@ function titleTokens(title: string): Set<string> {
   return new Set(title.toLowerCase().replace(/[^a-z0-9]+/g, " ").split(" ").filter((token) => token.length > 2));
 }
 
-function likelySameEvent(left: UtdEventCandidate, right: UtdEventCandidate): boolean {
-  if (Math.abs(Date.parse(left.start) - Date.parse(right.start)) > 5 * 60 * 1_000) return false;
+/** 0 when the events can't be the same one; otherwise 0–1, where 1 means the same title words. */
+function eventSimilarity(left: UtdEventCandidate, right: UtdEventCandidate): number {
+  if (Math.abs(Date.parse(left.start) - Date.parse(right.start)) > 5 * 60 * 1_000) return 0;
   const leftTokens = titleTokens(left.title);
   const rightTokens = titleTokens(right.title);
-  if (leftTokens.size === 0 || rightTokens.size === 0) return false;
+  if (leftTokens.size === 0 || rightTokens.size === 0) return 0;
   const overlap = [...leftTokens].filter((token) => rightTokens.has(token)).length;
-  return overlap / Math.min(leftTokens.size, rightTokens.size) >= 0.6;
+  if (overlap / Math.min(leftTokens.size, rightTokens.size) < 0.6) return 0;
+  return overlap / (leftTokens.size + rightTokens.size - overlap);
 }
+
+// These feeds give every event its own ID, so two entries in one feed are two events
+// however alike their titles are. Scraped pages can list one event twice.
+const FEED_WITH_EVENT_IDS = /^(?:localist|sidearm|utd-clubs|acm-utd):/;
 
 function richerText(current: string | undefined, incoming: string | undefined): string | undefined {
   const currentValue = clean(current);
@@ -119,8 +125,24 @@ export function mergeUtdEventSources(
   secondary: UtdEventCandidate[],
 ): UtdEventCandidate[] {
   const merged = [...primary];
+  // Pair the closest titles first, and let a primary event stand for only one entry of a feed
+  // with IDs. Otherwise the women's game joins the men's game at the same time and disappears.
+  const pairs = secondary
+    .flatMap((event) => primary.map((candidate) => ({ event, candidate, score: eventSimilarity(candidate, event) })))
+    .filter((pair) => pair.score > 0)
+    .sort((left, right) => right.score - left.score);
+  const duplicates = new Map<UtdEventCandidate, UtdEventCandidate>();
+  const paired = new Set<UtdEventCandidate>();
+  for (const { event, candidate } of pairs) {
+    const hasId = FEED_WITH_EVENT_IDS.test(event.externalId);
+    if (duplicates.has(event) || (hasId && paired.has(candidate))) continue;
+    duplicates.set(event, candidate);
+    if (hasId) paired.add(candidate);
+  }
   for (const event of secondary) {
-    const duplicate = merged.find((candidate) => likelySameEvent(candidate, event));
+    const duplicate = duplicates.get(event) ?? (FEED_WITH_EVENT_IDS.test(event.externalId)
+      ? undefined
+      : merged.slice(primary.length).find((candidate) => eventSimilarity(candidate, event) > 0));
     if (duplicate) {
       duplicate.sourceIds = [...new Set([...duplicate.sourceIds, ...event.sourceIds])];
       duplicate.description = richerText(duplicate.description, event.description);

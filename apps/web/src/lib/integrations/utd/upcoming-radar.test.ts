@@ -169,4 +169,13 @@ describe("Upcoming radar", () => {
 
     expect(learnedUpcomingPreferenceScore(target, { feedbackByEventId, learningEvents: samples })).toBeLessThanOrEqual(45);
   });
+
+  it("keeps same-named meetings of different clubs in one feed apart", () => {
+    const meetings = ["Chess Club", "Robotics Club"].map((organizer, index) => candidate({
+      externalId: `utd-clubs:${index}`, title: "General Meeting", organizer, sourceIds: ["utd-clubs"],
+    }));
+    expect(dedupeUpcomingEvents(meetings)).toHaveLength(2);
+    const copy = candidate({ externalId: "localist:1:1", title: "General Meeting", organizer: "Robotics Club" });
+    expect(dedupeUpcomingEvents([...meetings, copy]).map((event) => event.organizer)).toEqual(["Chess Club", "Robotics Club"]);
+  });
 });
