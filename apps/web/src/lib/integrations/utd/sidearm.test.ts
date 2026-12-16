@@ -52,4 +52,12 @@ describe("UTD Athletics normalization", () => {
       sourceIds: ["comet-calendar", "athletics-events"],
     })]);
   });
+
+  it("keeps an all-day tournament on its own day when daylight saving time starts", () => {
+    const [event] = normalizeUtdAthleticsPage(
+      '<script>var obj = {"type":"events","data":[{"id":1,"date_utc":"2027-03-14T06:00:00Z","allday":true,"sport":{"title":"Golf"}}]};</script>',
+      NOW,
+    );
+    expect(event.end).toBe("2027-03-15T05:00:00.000Z");
+  });
 });

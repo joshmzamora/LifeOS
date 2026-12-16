@@ -104,4 +104,11 @@ describe("UTD Localist normalization", () => {
     };
     expect(normalizeUtdLocalistResponse({ events: [{ event }, { event }] }, NOW)).toHaveLength(1);
   });
+
+  it("ends an all-day event without an end time at the next Dallas midnight on daylight-saving days", () => {
+    const ends = ["2027-03-14T00:00:00-06:00", "2026-11-01T00:00:00-05:00"].map((start, index) => normalizeUtdLocalistResponse({
+      events: [{ event: { id: 100 + index, title: "Registration Day", event_instances: [{ event_instance: { id: index + 1, start, all_day: true } }] } }],
+    }, NOW)[0].end);
+    expect(ends).toEqual(["2027-03-15T05:00:00.000Z", "2026-11-02T06:00:00.000Z"]);
+  });
 });

@@ -1,4 +1,4 @@
-import type { UtdEventCandidate } from "./localist";
+import { nextCampusDay, type UtdEventCandidate } from "./localist";
 
 type SidearmEvent = {
   id?: number | string;
@@ -44,8 +44,8 @@ function normalizeSidearmEvent(event: SidearmEvent, now: number): UtdEventCandid
   if (!Number.isFinite(startMs)) return null;
   const rawEnd = clean(event.end_date_utc) || clean(event.end_date);
   const parsedEnd = Date.parse(rawEnd);
-  const fallbackDuration = event.allday === true ? 24 * 60 * 60 * 1_000 : 2 * 60 * 60 * 1_000;
-  const endMs = Number.isFinite(parsedEnd) && parsedEnd > startMs ? parsedEnd : startMs + fallbackDuration;
+  const fallbackEnd = event.allday === true ? nextCampusDay(startMs) : startMs + 2 * 60 * 60 * 1_000;
+  const endMs = Number.isFinite(parsedEnd) && parsedEnd > startMs ? parsedEnd : fallbackEnd;
   if (endMs < now) return null;
 
   const scheduleUrl = clean(event.schedule?.url);

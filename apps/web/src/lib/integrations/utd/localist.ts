@@ -1,3 +1,4 @@
+import { DEFAULT_TIME_ZONE, zonedDate, zonedParts } from "@/lib/planning/calendar-availability";
 import { UTD_INTEGRATIONS } from "./registry";
 
 export type UpcomingEventPriority = "must_attend" | "high_value" | "optional" | "skip";
@@ -77,13 +78,23 @@ function stripHtml(value: string): string {
     .trim();
 }
 
+/** One Dallas calendar day later. Adding 24 hours would miss midnight on daylight-saving days. */
+export function nextCampusDay(start: number): number {
+  const parts = zonedParts(new Date(start), DEFAULT_TIME_ZONE);
+  return zonedDate({ ...parts, day: parts.day + 1 }, DEFAULT_TIME_ZONE).getTime();
+}
+
+function fallbackEnd(start: number, allDay: boolean): number {
+  return allDay ? nextCampusDay(start) : start + 60 * 60 * 1_000;
+}
+
 function localistInstanceEnd(instance: LocalistEventInstance): number {
   const start = Date.parse(instance.start ?? "");
   if (!Number.isFinite(start)) return Number.NEGATIVE_INFINITY;
   const parsedEnd = instance.end ? Date.parse(instance.end) : Number.NaN;
   return Number.isFinite(parsedEnd) && parsedEnd > start
     ? parsedEnd
-    : start + (instance.all_day === true ? 24 : 1) * 60 * 60 * 1_000;
+    : fallbackEnd(start, instance.all_day === true);
 }
 
 export function classifyUtdLocalistEvent(event: LocalistEvent): string[] {
@@ -110,11 +121,7 @@ export function normalizeUtdLocalistEvent(event: LocalistEvent, now = Date.now()
 
   const start = new Date(instance.start);
   if (!Number.isFinite(start.getTime())) return null;
-  const fallbackDuration = (instance.all_day === true ? 24 : 1) * 60 * 60 * 1_000;
-  const parsedEnd = instance.end ? new Date(instance.end) : new Date(start.getTime() + fallbackDuration);
-  const end = Number.isFinite(parsedEnd.getTime()) && parsedEnd.getTime() > start.getTime()
-    ? parsedEnd
-    : new Date(start.getTime() + fallbackDuration);
+  const end = new Date(localistInstanceEnd(instance));
   const url = text(event.localist_url) || text(event.url) || `https://calendar.utdallas.edu/event/${event.id}`;
   const location = [text(event.location_name), text(event.room_number), text(event.address)].filter(Boolean).join(" · ");
   const description = stripHtml(text(event.description_text) || text(event.description)).slice(0, 600);
