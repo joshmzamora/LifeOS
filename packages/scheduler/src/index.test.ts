@@ -339,6 +339,26 @@ describe("DeterministicTimeBlockScheduler", () => {
     });
   });
 
+  it("still plans when a planning hour or repeating event falls in the skipped spring-forward hour", () => {
+    // Chicago jumps from 2:00 to 3:00 AM on Sunday, March 14, 2027.
+    const lateNight = rules({ dayStartsAt: "22:00", dayEndsAt: "02:30", timeZone: "America/Chicago" });
+    const saturdayNight = createSchedulePlan(input({
+      window: { start: "2027-03-14T04:00:00.000Z", end: "2027-03-14T10:00:00.000Z" },
+      tasks: [task("study", { estimatedMinutes: 90 })],
+      rules: lateNight,
+    }));
+    expect(saturdayNight.blocks).toMatchObject([{ start: "2027-03-14T04:00:00.000Z", end: "2027-03-14T05:30:00.000Z" }]);
+
+    const weekly = event("shift", "2027-03-07T08:30:00.000Z", "2027-03-07T09:30:00.000Z", {
+      recurrence: { frequency: "weekly", interval: 1, daysOfWeek: [0] },
+    });
+    const week = { start: "2027-03-14T06:00:00.000Z", end: "2027-03-22T05:00:00.000Z" };
+    expect(eventOccurrencesInWindow(weekly, week, "America/Chicago")).toEqual([
+      { start: "2027-03-14T08:30:00.000Z", end: "2027-03-14T09:30:00.000Z" },
+      { start: "2027-03-21T07:30:00.000Z", end: "2027-03-21T08:30:00.000Z" },
+    ]);
+  });
+
   it("keeps recurring events at the same local wall-clock time across DST", () => {
     const plan = createSchedulePlan({
       window: {
