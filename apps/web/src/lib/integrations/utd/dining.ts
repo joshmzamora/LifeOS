@@ -525,13 +525,16 @@ function normalizeMenuItem(value: unknown): UtdDiningMenuItem | null {
   const id = text(item.id);
   const name = text(item.name);
   if (!id || !name) return null;
-  const labels = Array.isArray(item.filters)
+  const filters = Array.isArray(item.filters)
     ? item.filters.flatMap((filter) => {
       if (!filter || typeof filter !== "object" || Array.isArray(filter)) return [];
-      const label = text((filter as { name?: unknown }).name);
-      return label ? [label] : [];
+      const { name: label, type } = filter as { name?: unknown; type?: unknown };
+      return text(label) ? [{ label: text(label), allergen: type === "allergen" }] : [];
     })
     : [];
+  // The provider lists allergens first, but dish rows show only the first few tags.
+  const labels = [...filters.filter((filter) => !filter.allergen), ...filters.filter((filter) => filter.allergen)]
+    .map((filter) => filter.label);
   const description = text(item.desc);
   const calories = typeof item.calories === "number" && Number.isFinite(item.calories)
     ? String(item.calories)

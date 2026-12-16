@@ -230,6 +230,17 @@ describe("UTD dining parser", () => {
     expect(item(null).calories).toBeUndefined();
   });
 
+  it("puts diet labels ahead of allergens so the short tag list shows them", () => {
+    // The provider lists allergens first, and a dish row has room for three tags.
+    const [period] = normalizeDineOnCampusMenu({ menu: { periods: { id: "p", name: "Breakfast", categories: [
+      { id: "grill", name: "Grill", items: [{ id: "sausage", name: "Vegan Sausage", filters: [
+        { name: "Celery*", type: "allergen" }, { name: "Garlic", type: "allergen" }, { name: "Soy", type: "allergen" },
+        { name: "Vegan", type: "label" }, { name: "Vegetarian", type: "label" },
+      ] }] },
+    ] } } });
+    expect(period.categories[0].items[0].labels).toEqual(["Vegan", "Vegetarian", "Celery*", "Garlic", "Soy"]);
+  });
+
   it("filters dietary options only from affirmative provider labels", () => {
     const items = [
       { id: "chicken", name: "Chicken", description: "Vegetarian sides, contains gluten", labels: [] },
