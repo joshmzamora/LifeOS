@@ -154,6 +154,23 @@ export function orcaState(snapshot: Pick<SuiteSnapshot, "xpEvents" | "pet">, now
   };
 }
 
+/** How long after it happened a moment from an offline phone can still be celebrated. */
+const LATE_MS = 7 * 86_400_000;
+
+/** Ids of the moments recent enough that a late arrival must be told apart from them. */
+export function recentMomentIds(moments: OrcaMoment[]): string[] {
+  const since = Date.parse(moments[0]?.at ?? "") - LATE_MS;
+  return moments.filter((moment) => Date.parse(moment.at) >= since).map((moment) => moment.id);
+}
+
+/** Moments this device has not celebrated, newest first. `shown` is null on a
+ * device that so far only remembers the time of its newest moment. */
+export function unseenMoments(moments: OrcaMoment[], seenAt: string, shown: string[] | null): OrcaMoment[] {
+  const since = Date.parse(seenAt) - LATE_MS;
+  return moments.filter((moment) => moment.at > seenAt
+    || (shown !== null && Date.parse(moment.at) > since && !shown.includes(moment.id)));
+}
+
 /** The trick a new workout shows off: the newest one learned, rotating through the rest. */
 export function trickForWorkout(lifetimeHoops: number): OrcaTrickId {
   const learned = ORCA_TRICKS.filter((trick) => lifetimeHoops >= trick.hoops);

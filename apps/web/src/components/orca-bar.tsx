@@ -3,7 +3,8 @@
 /**
  * The orca strip at the top of every tab. It reads the shared suite, so a
  * chore or workout by anyone animates the orca on every phone. Each device
- * remembers the newest moment it has shown, so a celebration plays once.
+ * remembers the moments it has shown, so a celebration plays once, even when
+ * a roommate's phone syncs an earlier one late.
  */
 import { ChevronRight, Dumbbell, Fish, Sparkles, Trophy } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -14,7 +15,7 @@ import { playHaptic } from "@/lib/haptics";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { evaluateBadges, levelForXp, questEventId, weeklyQuestProgress, xpTotals } from "@/lib/suite/gamification";
-import { FISH_GOAL, HOOP_GOAL, ORCA_STAGES, momentLine, orcaState, trickForWorkout } from "@/lib/suite/orca";
+import { FISH_GOAL, HOOP_GOAL, ORCA_STAGES, momentLine, orcaState, recentMomentIds, trickForWorkout, unseenMoments } from "@/lib/suite/orca";
 import { isSuitePersonId, mondayKeyOf, type SuitePersonId } from "@/lib/suite/suite-model";
 
 const OrcaSheet = dynamic(() => import("@/components/orca-sheet").then((module) => module.OrcaSheet));
@@ -23,6 +24,7 @@ const OrcaSheet = dynamic(() => import("@/components/orca-sheet").then((module) 
 const ACT_MS = 1700;
 const TOAST_MS = 3200;
 const SEEN_KEY = "lifeos.orca.seen.v1";
+const SHOWN_KEY = "lifeos.orca.shown.v1";
 const MILESTONE_KEY = "lifeos.orca.milestones.v1";
 
 interface Milestones { stage: string; level: number; badges: string[] }
@@ -106,7 +108,7 @@ export function OrcaBar() {
   const readyXp = quests.reduce((sum, q) => sum + (q.complete && !q.claimed ? q.rewardXp : 0), 0);
   const level = levelForXp(viewer ? xpTotals(suite.snapshot.xpEvents)[viewer].total : 0);
   const badges = useMemo(() => viewer ? evaluateBadges(suite.snapshot, viewer, now) : [], [suite.snapshot, viewer, now]);
-  const newest = state.moments[0];
+  const recentIds = useMemo(() => recentMomentIds(state.moments), [state.moments]);
   const lastPlayed = useRef<string | null>(null);
 
   // Fold milestones into the same celebration. A reversal must never
@@ -115,12 +117,20 @@ export function OrcaBar() {
     if (!suite.ready) return;
     const seen = read<string>(SEEN_KEY);
     const previous = read<Milestones>(MILESTONE_KEY);
+    const stored = read<string[]>(SHOWN_KEY);
+    const shown = Array.isArray(stored) ? stored : null;
     const current = { stage: state.stage.id, level: level.level, badges: badges.filter((b) => b.unlocked).map((b) => b.id) };
-    write(MILESTONE_KEY, current);
-    if (!seen) { write(SEEN_KEY, newest?.at ?? new Date(0).toISOString()); return; }
-    if (!newest || newest.at <= seen) return;
+    const latest = state.moments[0]?.at ?? new Date(0).toISOString();
+    const remember = () => {
+      write(MILESTONE_KEY, current);
+      // Never move back: a late moment is older than what was already shown.
+      if (!seen || latest > seen) write(SEEN_KEY, latest);
+      write(SHOWN_KEY, [...new Set([...recentIds, ...shown ?? []])].slice(0, 200));
+    };
+    const fresh = seen ? unseenMoments(state.moments, seen, shown) : [];
+    const newest = fresh[0];
+    if (!newest) { remember(); return; }
 
-    const fresh = state.moments.filter((moment) => moment.at > seen);
     const badge = badges.find((b) => b.unlocked && !previous?.badges?.includes(b.id));
     const grew = previous && ORCA_STAGES.findIndex((s) => s.id === previous.stage) < ORCA_STAGES.indexOf(state.stage);
     const extra = fresh.length > 1 ? `${fresh.length - 1} more while you were away`
@@ -133,7 +143,7 @@ export function OrcaBar() {
     let timer: number;
     function celebrate() {
       if (covered()) { timer = window.setTimeout(celebrate, 600); return; }
-      write(SEEN_KEY, newest.at);
+      remember();
       if (lastPlayed.current === newest.id) return;
       lastPlayed.current = newest.id;
       if (mine && newest.kind === "quest" && sheetOpen) return;
@@ -150,7 +160,10 @@ export function OrcaBar() {
     return () => window.clearTimeout(timer);
     // Only newly arrived or undone moments should restart the wait.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [newest?.id, suite.ready]);
+  }, [recentIds.join(), suite.ready]);
+
+  // An undone moment takes its celebration with it.
+  const celebrating = toast && state.moments.some((moment) => moment.id === toast.key) ? toast : null;
 
   useEffect(() => {
     if (!toast) return;
@@ -165,7 +178,7 @@ export function OrcaBar() {
         <button type="button" className="orca-bar_open"
           aria-label={`${state.name}. This week the suite completed ${state.fish} chores and ${state.hoops} workouts. ${readyXp ? `${readyXp} XP ready to claim. ` : ""}Open details.`}
           onClick={() => { playHaptic("selection"); setSheetOpen(true); }}>
-          <OrcaScene replay={toast?.key} act={toast?.key === newest?.id ? act : null} scale={state.stage.scale} />
+          <OrcaScene replay={toast?.key} act={celebrating ? act : null} scale={state.stage.scale} />
           <span className="orca-bar_copy">
             <strong>{state.name}</strong>
             <small data-ready={readyXp > 0 || undefined}>{readyXp ? `Claim ${readyXp} XP` : "This week"}</small>
@@ -177,9 +190,9 @@ export function OrcaBar() {
           <ChevronRight size={16} aria-hidden="true" />
         </button>
       </section>
-      {toast && toast.key === newest?.id && (
-        <div key={toast.key} className="lifeos-toast" role="status">
-          {toast.xp ? <strong>+{toast.xp} XP</strong> : null}<span>{toast.text}</span>
+      {celebrating && (
+        <div key={celebrating.key} className="lifeos-toast" role="status">
+          {celebrating.xp ? <strong>+{celebrating.xp} XP</strong> : null}<span>{celebrating.text}</span>
         </div>
       )}
       {sheetOpen && <OrcaSheet state={state} viewer={viewer} quests={quests} level={level} badges={badges} now={now} onClose={() => setSheetOpen(false)} />}
