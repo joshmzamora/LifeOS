@@ -122,12 +122,14 @@ function optionalString(value: unknown, field: string, maxLength = 4_000): strin
   return value.trim() || undefined;
 }
 
+/** Omits undefined fields, as JSON does, so a stored value still equals the one that was saved. */
 export function stableStringify(value: unknown): string {
   if (value === undefined) return "undefined";
   if (value === null || typeof value !== "object") return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(stableStringify).join(",")}]`;
   const record = value as Record<string, unknown>;
   return `{${Object.keys(record)
+    .filter((key) => record[key] !== undefined)
     .sort()
     .map((key) => `${JSON.stringify(key)}:${stableStringify(record[key])}`)
     .join(",")}}`;
@@ -1063,17 +1065,26 @@ export async function createLifeChangeProposal(
       && command.source.implementation === "pwa-notification-action"
       && stableStringify(comparableNotificationCommand(existing.command))
         === stableStringify(comparableNotificationCommand(command));
-    if (exactMatch || notificationRetry) return existing;
-    throw new ProposalRequestError(
-      "invalid_command",
-      "This command id was already used for a different LifeOS request.",
-      409,
-    );
+    if (!exactMatch && !notificationRetry) {
+      throw new ProposalRequestError(
+        "invalid_command",
+        "This command id was already used for a different LifeOS request.",
+        409,
+      );
+    }
+    // A queued command can be retried after other edits. Its unapplied proposal could then
+    // never be applied, so prepare the same command again from the current workspace.
+    const unapplied = !existing.proposal.appliedChangeSetId
+      && (existing.proposal.status === "ready_for_review" || existing.proposal.status === "needs_clarification");
+    if (!exactMatch || !unapplied) return existing;
   }
   const [workspaceRevision, snapshot] = await Promise.all([
     store.getWorkspaceRevision(),
     store.getSnapshot(),
   ]);
+  if (existing
+    && existing.proposal.baseline.workspaceRevision === workspaceRevision
+    && existing.proposal.baseline.stateFingerprint === fingerprint(snapshot)) return existing;
   const built = buildChanges(snapshot, command, proposalId);
   const proposal: LifeChangeProposal = {
     schemaVersion: 1,

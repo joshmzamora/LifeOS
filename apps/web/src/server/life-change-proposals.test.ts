@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   applyLifeChangeProposal,
   createLifeChangeProposal,
+  handleCreateLifeChangeProposalRequest,
   stableStringify,
   undoChangeSet,
   type LifeChangeProposalStore,
@@ -714,5 +715,38 @@ describe("routine form fields", () => {
     }, store);
     await applyLifeChangeProposal(edited.proposal.id, store);
     expect(store.getSnapshot().routines[0]).toMatchObject({ title: "Gym session", adaptive: routineInput.adaptive });
+  });
+});
+
+describe("queued command retries", () => {
+  const post = (body: unknown) => new Request("https://lifeos.internal/commands/proposals", { method: "POST", body: JSON.stringify(body) });
+  const gym: Routine = {
+    id: "gym", title: "Gym", active: true, daysOfWeek: [1], estimatedMinutes: 60,
+    preferredWindow: { start: "17:00", end: "19:00" }, schedulingType: "flexible",
+    createdAt: RECEIVED_AT, updatedAt: RECEIVED_AT,
+  };
+  const pause = command("pause-gym", { kind: "set_routine_active", routineId: "gym", active: false });
+
+  it("accepts the same command again after the first response was lost", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), routines: [gym] });
+    const first = await (await handleCreateLifeChangeProposalRequest(post({ command: pause }), store)).json() as { id: string };
+    await applyLifeChangeProposal(first.id, store);
+
+    const retry = await handleCreateLifeChangeProposalRequest(post({ command: pause }), store);
+    expect(retry.status).toBe(201);
+    await expect(applyLifeChangeProposal(first.id, store)).resolves.toMatchObject({ status: "already_applied" });
+    expect(store.commitCalls).toBe(1);
+  });
+
+  it("applies a retried command against the workspace as it is now", async () => {
+    const store = new MemoryProposalStore({ ...emptySnapshot(), routines: [gym] });
+    const unsent = await createLifeChangeProposal({ command: pause }, store);
+    const other = await createLifeChangeProposal({ command: command("other", { kind: "create_task", task: { title: "Other" } }) }, store);
+    await applyLifeChangeProposal(other.proposal.id, store);
+
+    const retry = await createLifeChangeProposal({ command: clone(pause) }, store);
+    expect(retry.proposal.id).toBe(unsent.proposal.id);
+    await expect(applyLifeChangeProposal(retry.proposal.id, store)).resolves.toMatchObject({ status: "applied" });
+    expect(store.getSnapshot().routines[0].active).toBe(false);
   });
 });
