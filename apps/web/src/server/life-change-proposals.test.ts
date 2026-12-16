@@ -6,6 +6,7 @@ import type {
 import type { Event, LifeOSSnapshot, Routine, Task, WorkSession } from "@lifeos/core";
 import { taskEffortSummary } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
+import { createManualCommand } from "../lib/commands/life-change-client";
 import {
   applyLifeChangeProposal,
   createLifeChangeProposal,
@@ -715,6 +716,47 @@ describe("routine form fields", () => {
     }, store);
     await applyLifeChangeProposal(edited.proposal.id, store);
     expect(store.getSnapshot().routines[0]).toMatchObject({ title: "Gym session", adaptive: routineInput.adaptive });
+  });
+
+  async function saveForm(store: MemoryProposalStore, intent: AtomicLifeOSIntent): Promise<void> {
+    const response = await handleCreateLifeChangeProposalRequest(new Request("https://lifeos.internal/commands/proposals", {
+      method: "POST",
+      body: JSON.stringify({ command: createManualCommand(intent, "Save the form.") }),
+    }), store);
+    expect(response.status).toBe(201);
+    await applyLifeChangeProposal((await response.json() as { id: string }).id, store);
+  }
+
+  it("clears routine notes and Smart weekly placement that the form left empty", async () => {
+    const store = new MemoryProposalStore({
+      ...emptySnapshot(),
+      routines: [{ ...routineInput, id: "gym", notes: "Bring a towel", createdAt: RECEIVED_AT, updatedAt: RECEIVED_AT }],
+    });
+    await saveForm(store, {
+      kind: "update_routine",
+      routineId: "gym",
+      patch: { ...routineInput, adaptive: undefined, notes: undefined },
+    });
+    const saved = store.getSnapshot().routines[0];
+    expect(saved.title).toBe("Gym");
+    expect(saved.notes).toBeUndefined();
+    expect(saved.adaptive).toBeUndefined();
+  });
+
+  it("clears an emptied task date and estimate and a removed event repeat, and keeps fields the patch omits", async () => {
+    const store = new MemoryProposalStore({
+      ...emptySnapshot(),
+      tasks: [task("report", { due: WINDOW.end, notes: "Keep me" })],
+      events: [{ ...fixedEvent(), recurrence: { frequency: "weekly", interval: 1 } }],
+    });
+    await saveForm(store, { kind: "update_task", taskId: "report", patch: { title: "Report", due: undefined, estimatedMinutes: undefined } });
+    await saveForm(store, { kind: "update_event", eventId: "fixed-event", patch: { title: "Doctor", recurrence: undefined } });
+    const { tasks: [savedTask], events: [savedEvent] } = store.getSnapshot();
+    expect(savedTask).toMatchObject({ title: "Report", notes: "Keep me" });
+    expect(savedTask.due).toBeUndefined();
+    expect(savedTask.estimatedMinutes).toBeUndefined();
+    expect(savedEvent).toMatchObject({ title: "Doctor", start: fixedEvent().start });
+    expect(savedEvent.recurrence).toBeUndefined();
   });
 });
 

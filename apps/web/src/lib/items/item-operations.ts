@@ -47,6 +47,7 @@ export function editEventEntity(event: Event, input: EventInput, now: string): E
   return {
     ...event,
     ...input,
+    recurrence: input.recurrence,
     title: input.title.trim(),
     notes: normalizeOptionalText(input.notes),
     updatedAt: now,
@@ -57,6 +58,8 @@ export function editTaskEntity(task: Task, input: TaskInput, now: string): Task 
   return {
     ...task,
     ...input,
+    due: input.due,
+    estimatedMinutes: input.estimatedMinutes,
     title: input.title.trim(),
     notes: normalizeOptionalText(input.notes),
     updatedAt: now,

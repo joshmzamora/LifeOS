@@ -424,6 +424,14 @@ function canonicalRoutineDraft(
   };
 }
 
+/** Null clears a field; an omitted field keeps its saved value. */
+function withPatch<T extends Event | Task | Routine>(entity: T, patch: { [field: string]: unknown }): T {
+  const changes = Object.entries(patch)
+    .filter(([, value]) => value !== undefined)
+    .map(([field, value]) => [field, value ?? undefined]);
+  return { ...entity, ...Object.fromEntries(changes) };
+}
+
 function entityFromSnapshot(
   snapshot: LifeOSSnapshot,
   entityType: EntityType,
@@ -888,7 +896,7 @@ function buildChanges(
     }
   } else if (intent.kind === "update_task") {
     const existing = requireEntity<Task>(snapshot, "task", requiredString(intent.taskId, "intent.taskId"));
-    const normalized = canonicalTaskDraft({ ...existing, ...intent.patch }, proposalId, missing, clarifications, defaultedFields);
+    const normalized = canonicalTaskDraft(withPatch(existing, intent.patch), proposalId, missing, clarifications, defaultedFields);
     const updated = withAudit(editTaskEntity(existing, normalized, command.receivedAt), command, "update_task", `Updated task “${normalized.title}”.`);
     changes = preparedSaveChanges(snapshot, "task", updated, command, "Updates the requested task fields.");
   } else if (intent.kind === "create_event") {
@@ -899,7 +907,7 @@ function buildChanges(
     }
   } else if (intent.kind === "update_event") {
     const existing = requireEntity<Event>(snapshot, "event", requiredString(intent.eventId, "intent.eventId"));
-    const normalized = canonicalEventDraft({ ...existing, ...intent.patch }, proposalId, missing, clarifications, defaultedFields);
+    const normalized = canonicalEventDraft(withPatch(existing, intent.patch), proposalId, missing, clarifications, defaultedFields);
     const updated = withAudit(editEventEntity(existing, normalized as Parameters<typeof editEventEntity>[1], command.receivedAt), command, "update_event", `Updated event “${normalized.title}”.`);
     changes = preparedSaveChanges(snapshot, "event", updated, command, "Updates the requested event fields.");
   } else if (intent.kind === "create_routine") {
@@ -910,7 +918,7 @@ function buildChanges(
     }
   } else if (intent.kind === "update_routine") {
     const existing = requireEntity<Routine>(snapshot, "routine", requiredString(intent.routineId, "intent.routineId"));
-    const normalized = canonicalRoutineDraft({ ...existing, ...intent.patch }, proposalId, missing, clarifications, defaultedFields);
+    const normalized = canonicalRoutineDraft(withPatch(existing, intent.patch), proposalId, missing, clarifications, defaultedFields);
     const updated = withAudit(editRoutineEntity(existing, normalized, command.receivedAt), command, "update_routine", `Updated routine “${normalized.title}”.`);
     changes = preparedSaveChanges(snapshot, "routine", updated, command, "Updates the requested routine fields.");
   } else if (intent.kind === "delete_entity") {
