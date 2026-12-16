@@ -88,4 +88,12 @@ describe("Upcoming as time passes", () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(61_000); });
     expect(today()).toEqual([expect.stringContaining("Wednesday")]);
   });
+
+  it.each(["for-you", "agenda"] as const)("does not describe a failed first load as an empty week in %s", async (display) => {
+    mode = display;
+    data({ response: null, loadError: true, message: "Could not update Upcoming events. Try again." });
+    await render();
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Retry events");
+    expect(host.textContent).not.toMatch(/0 events|matches these filters|No strongly matched|No Upcoming events|fit your schedule/);
+  });
 });

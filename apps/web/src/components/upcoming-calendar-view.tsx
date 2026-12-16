@@ -158,6 +158,8 @@ export function UpcomingCalendarView({
   const showEmptyWeek = !loading && filtered.length === 0 && ongoing.length === 0
     && (!loadError || Boolean(response) || aiEvents.length > 0)
     && (!freeOnly || weekAvailabilityResolved || weekAvailabilityError);
+  // Nothing has loaded yet, so there is no count to show and no list to call empty.
+  const feedMissing = !response && aiEvents.length === 0;
   const daySheetEvents = daySheetIndex === null ? [] : agendaByDay[daySheetIndex] ?? [];
   const daySheetDate = daySheetIndex === null ? null : days[daySheetIndex];
 
@@ -195,7 +197,7 @@ export function UpcomingCalendarView({
           <div className={styles.headingRow}>
             <div>
               <h1 className="lifeos-page-title">Calendar</h1>
-              <p><span>{weekRangeLabel(days)}</span> · <span>{filtered.length} {filtered.length === 1 ? "event" : "events"}</span></p>
+              <p><span>{weekRangeLabel(days)}</span>{!feedMissing && <> · <span>{filtered.length} {filtered.length === 1 ? "event" : "events"}</span></>}</p>
             </div>
             <div className={`lifeos-stepper ${styles.weekNav}`} role="group" aria-label="Change calendar week">
               <button type="button" aria-label="Previous week" onClick={() => onChangeAnchor(addDays(anchorDate, -7))}><ChevronLeft size={18} aria-hidden="true" /></button>
@@ -288,7 +290,7 @@ export function UpcomingCalendarView({
 
       {loading && !response ? (
         <div className={styles.loadingState}>Loading Upcoming…</div>
-      ) : displayMode === "for-you" ? (
+      ) : feedMissing ? null : displayMode === "for-you" ? (
         showEmptyWeek ? null : <UpcomingForYou
           nextTimedId={filtered.find(event => !event.allDay && Date.parse(event.start) > now)?.externalId}
           recommendations={recommendations}
