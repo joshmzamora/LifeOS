@@ -42,3 +42,14 @@ it("keeps a workout logged while the visited Track screen was hidden", async () 
   expect(saved("gym")?.logs[today]).toBe(1);
   expect(dashboard.state.trackers[0].logs[today]).toBe(1);
 });
+
+it("logs to the new day when Track stays open past midnight", async () => {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"], now: new Date(2026, 11, 14, 23, 59, 30) });
+  saveTrackerState({ trackers: [{ id: "water", name: "Water", category: "Health", type: "number", goal: 8, logs: { "2026-12-14": 6 } }], setupComplete: true, version: 2 });
+  await render();
+  expect(dashboard.today).toBe("2026-12-14");
+  await act(async () => { vi.advanceTimersByTime(60_000); });
+  expect(dashboard.today).toBe("2026-12-15");
+  await act(async () => dashboard.setTodayValue("water", 1));
+  expect(saved("water")?.logs).toEqual({ "2026-12-14": 6, "2026-12-15": 1 });
+});

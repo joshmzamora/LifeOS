@@ -7,7 +7,6 @@ import {
   cloneTrackerTemplates,
   completeTrackerOnDay,
   clearTrackerDay,
-  trackerDayKey,
   type StudyState,
   type Tracker,
   type TrackerState,
@@ -18,6 +17,7 @@ import {
   saveStudyState,
   saveTrackerState,
 } from "@/lib/trackers/tracker-storage";
+import { useLocalDay } from "@/lib/dates/use-local-day";
 
 interface UndoState {
   label: string;
@@ -38,7 +38,7 @@ export function useTrackerDashboardState() {
   // write state changed here, or the retained copy would replace newer saved data.
   const storedState = useRef(state);
   const storedStudy = useRef(studyState);
-  const today = trackerDayKey();
+  const today = useLocalDay();
 
   useEffect(() => { stateRef.current = state; }, [state]);
   useEffect(() => { studyStateRef.current = studyState; }, [studyState]);
