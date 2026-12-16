@@ -241,7 +241,7 @@ export function isDailyTarget(tracker: Tracker): boolean {
 
 export function targetProgress(tracker: Tracker, date: string): number {
   const value = trackerValue(tracker, date);
-  if (tracker.type === "done") return value >= 1 ? 1 : 0;
+  if (tracker.type === "done" || tracker.type === "lastDone") return value >= 1 ? 1 : 0;
   if ((tracker.type === "number" || tracker.type === "time") && tracker.goal && tracker.goal > 0) {
     return Math.min(1, value / tracker.goal);
   }
