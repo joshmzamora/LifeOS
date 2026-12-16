@@ -85,6 +85,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const lastGoodMenu = useRef<{ date: string; value: MenuResponse } | null>(
     initialMenu && !initialMenu.unavailable && initialMenu.periods.length > 0 ? { date, value: initialMenu } : null,
   );
+  const preparedMeal = useRef("");
   const [periodId, setPeriodId] = useState("");
   const [followCurrentPeriod, setFollowCurrentPeriod] = useState(true);
   const [clock, setClock] = useState(() => new Date());
@@ -161,9 +162,15 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
       setRefreshError("");
       if (cached && retryCount === 0) {
         const nextPeriodId = preferredDiningMenuPeriodId(cached.periods, date) ?? "";
-        setPeriodId(nextPeriodId);
-        setCollapsedCategories(initialCollapsedCategories(cached.periods, nextPeriodId));
-        setFollowCurrentPeriod(true);
+        const meal = `${date}:${nextPeriodId}`;
+        // React Activity reruns this effect when Dining is shown again. Keep the
+        // user's meal and open stations until a different meal is being served.
+        if (preparedMeal.current !== meal) {
+          preparedMeal.current = meal;
+          setPeriodId(nextPeriodId);
+          setCollapsedCategories(initialCollapsedCategories(cached.periods, nextPeriodId));
+          setFollowCurrentPeriod(true);
+        }
       }
       try {
         const body = await fetchClientViewSnapshot<MenuResponse>(
@@ -191,6 +198,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
         setMenu(body);
         if (!cached) {
           const nextPeriodId = preferredDiningMenuPeriodId(body.periods, date) ?? "";
+          preparedMeal.current = `${date}:${nextPeriodId}`;
           setPeriodId(nextPeriodId);
           setCollapsedCategories(initialCollapsedCategories(body.periods, nextPeriodId));
         }
@@ -224,10 +232,11 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   useLayoutEffect(() => {
     if (previousCollapseScope.current === collapseScope) return;
     previousCollapseScope.current = collapseScope;
+    if (followCurrentPeriod) preparedMeal.current = collapseScope;
     // A clock-driven meal switch must open the first station for that meal,
     // not keep breakfast's station IDs (or expand every new lunch station).
     setCollapsedCategories(initialCollapsedCategories(menu?.periods ?? [], activePeriod?.id ?? ""));
-  }, [collapseScope, menu?.periods, activePeriod?.id]);
+  }, [collapseScope, followCurrentPeriod, menu?.periods, activePeriod?.id]);
   const today = dallasDate();
   const canGoBack = date > today;
   const allPeriodItems = useMemo(() => activePeriod?.categories.flatMap((category) => category.items) ?? [], [activePeriod]);
