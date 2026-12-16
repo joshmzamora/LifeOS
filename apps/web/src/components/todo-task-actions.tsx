@@ -84,20 +84,22 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
     if (estimate !== null && (!Number.isSafeInteger(estimate) || estimate < 1 || estimate > 10080)) throw new Error("Enter a duration from 1 to 10,080 minutes.");
     const initial = initialDetails.current;
     const current = savedDetails(task);
-    const local = { title: title.trim(), due, minutes, priority, list, notes };
+    const local = { title: title.trim(), due, minutes: estimate?.toString() ?? "", priority, list, notes: notes.trim() };
     const edited = (Object.keys(local) as (keyof typeof local)[]).filter(key => local[key] !== initial[key]);
     if (onlyIfChanged && edited.length === 0) return;
     if (edited.some(key => current[key] !== initial[key] && local[key] !== current[key])) {
       throw new Error("This task changed on another device. Close and reopen it to review the latest details before saving.");
     }
-    // Fresh synced fields win when the user has not changed them in this sheet.
+    // Send only those edits: the saved copy here can be stale while offline, and
+    // resending an untouched field would revert another device's change to it.
     const changed = new Set(edited);
     await onSave({
-      title: changed.has("title") ? local.title : task.title,
-      due: !changed.has("due") ? task.due ?? null : due ? taskDueFromDateInput(due) : null,
-      estimatedMinutes: changed.has("minutes") ? estimate : task.estimatedMinutes ?? null,
-      priority: changed.has("priority") ? priority : task.priority,
-      notes: todoDetailNotes(task, changed.has("list") ? list : current.list, changed.has("notes") ? notes : current.notes),
+      ...(changed.has("title") ? { title: local.title } : {}),
+      ...(changed.has("due") ? { due: due ? taskDueFromDateInput(due) : null } : {}),
+      ...(changed.has("minutes") ? { estimatedMinutes: estimate } : {}),
+      ...(changed.has("priority") ? { priority } : {}),
+      ...(changed.has("list") || changed.has("notes")
+        ? { notes: todoDetailNotes(task, changed.has("list") ? list : current.list, changed.has("notes") ? notes : current.notes) } : {}),
     });
     initialDetails.current = local;
   }
