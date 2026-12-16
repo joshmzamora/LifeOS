@@ -169,3 +169,19 @@ describe("the seven-day rhythm", () => {
     expect(host.textContent).toContain("07 days");
   });
 });
+
+describe("PR detection", () => {
+  it("compares against every entry of an exercise done twice in one workout", async () => {
+    const past = log("past", [
+      bench([set("a", { weight: 135, completed: true })], "first"),
+      bench([set("b", { weight: 225, completed: true })], "second"),
+    ], "2026-11-01T15:00:00.000Z");
+    saveGymState(gymState({ activeWorkout: active([set("s1", { weight: 185 }), set("s2", { weight: 230 })]), history: [past] }));
+    await mount();
+    await openGym();
+    act(() => button("Bench Press, set 1: complete set").click());
+    expect(host.textContent).not.toContain("New PR");
+    act(() => button("Bench Press, set 2: complete set").click());
+    expect(host.textContent).toContain("Weight PR · 230 lb × 5");
+  });
+});

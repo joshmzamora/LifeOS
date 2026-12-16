@@ -437,9 +437,8 @@ export function GymSurface({
     let bestWeight = 0;
     let bestVolume = 0;
     for (const workout of state.history) {
-      const exercise = workout.exercises.find((item) => item.exerciseId === exerciseId);
-      if (!exercise) continue;
-      for (const set of exercise.sets) {
+      // An exercise can appear more than once in a session.
+      for (const set of workout.exercises.flatMap((item) => item.exerciseId === exerciseId ? item.sets : [])) {
         if (!set.completed || setType(set) === "warmup") continue;
         const oldWeight = set.weight ?? 0;
         const oldReps = set.reps ?? 0;
