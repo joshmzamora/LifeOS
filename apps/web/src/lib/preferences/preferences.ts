@@ -2,7 +2,7 @@ export type WeekStartsOn = 0 | 1;
 export type TimeFormat = "12-hour" | "24-hour";
 
 /** Everything that can sit in the tab bar. The profile button is always last and can't be removed. */
-export const TAB_KEYS = ["calendar", "gym", "chores", "dining", "tide", "hours", "todo", "settings"] as const;
+export const TAB_KEYS = ["home", "calendar", "gym", "chores", "dining", "tide", "hours", "todo", "settings"] as const;
 export type TabKey = typeof TAB_KEYS[number];
 /** Six buttons with the profile button, the most a 320px phone fits at full tap size. */
 export const MAX_TABS = 5;
@@ -14,6 +14,10 @@ export type Accent = typeof ACCENTS[number];
 export const TEXT_SIZES = ["small", "standard", "large"] as const;
 export type TextSize = typeof TEXT_SIZES[number];
 
+/** Cards on Home, the dashboard computers open on. */
+export const HOME_CARDS = ["todo", "chores", "gym", "calendar", "dining", "tide"] as const;
+export type HomeCardId = typeof HOME_CARDS[number];
+
 export interface LifeOSPreferences {
   weekStartsOn: WeekStartsOn;
   planningDayStart: string;
@@ -23,6 +27,11 @@ export interface LifeOSPreferences {
   tabs: TabKey[];
   /** The screen a fresh launch opens. */
   startTab: TabKey;
+  /** The same, on a computer. */
+  desktopStartTab: TabKey;
+  /** Home's cards in order, and the ones two columns wide. No cards is a valid choice. */
+  homeCards: HomeCardId[];
+  homeWide: HomeCardId[];
   gymLayout: ScreenLayout;
   choresLayout: ScreenLayout;
   /** Tide's strip above Calendar and Dining, and above Gym and Chores in Detailed. */
@@ -46,6 +55,9 @@ export const DEFAULT_PREFERENCES: LifeOSPreferences = {
   timeFormat: "12-hour",
   tabs: ["calendar", "gym", "chores", "dining"],
   startTab: "calendar",
+  desktopStartTab: "home",
+  homeCards: [...HOME_CARDS],
+  homeWide: ["dining"],
   gymLayout: "simple",
   choresLayout: "simple",
   tideBar: true,
@@ -72,6 +84,10 @@ export function normalizeTabs(value: unknown): TabKey[] {
   return tabs.length ? tabs : [...DEFAULT_PREFERENCES.tabs];
 }
 
+function homeCards(value: unknown, fallback: HomeCardId[]): HomeCardId[] {
+  return Array.isArray(value) ? [...new Set(value)].filter((card): card is HomeCardId => HOME_CARDS.includes(card as HomeCardId)) : [...fallback];
+}
+
 export function normalizePreferences(value: unknown): LifeOSPreferences {
   const record = value && typeof value === "object" && !Array.isArray(value)
     ? value as Partial<Record<keyof LifeOSPreferences, unknown>>
@@ -92,6 +108,9 @@ export function normalizePreferences(value: unknown): LifeOSPreferences {
       : DEFAULT_PREFERENCES.timeFormat,
     tabs: normalizeTabs(record.tabs),
     startTab: oneOf(TAB_KEYS.filter((tab) => tab !== "tide"), record.startTab, "calendar"),
+    desktopStartTab: oneOf(TAB_KEYS.filter((tab) => tab !== "tide"), record.desktopStartTab, "home"),
+    homeCards: homeCards(record.homeCards, DEFAULT_PREFERENCES.homeCards),
+    homeWide: homeCards(record.homeWide, DEFAULT_PREFERENCES.homeWide),
     gymLayout: oneOf(["simple", "detailed"], record.gymLayout, DEFAULT_PREFERENCES.gymLayout),
     choresLayout: oneOf(["simple", "detailed"], record.choresLayout, DEFAULT_PREFERENCES.choresLayout),
     tideBar: record.tideBar !== false,

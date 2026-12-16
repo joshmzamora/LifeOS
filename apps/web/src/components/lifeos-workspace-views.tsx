@@ -11,10 +11,12 @@ import dynamic from "next/dynamic";
 import { Activity, memo, type ReactNode } from "react";
 import { UpcomingView as UpcomingViewComponent } from "@/components/upcoming-view";
 import type { AppView } from "@/components/navigation";
+import { useDesktop } from "@/lib/hooks/use-desktop";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import type { LifeOSPreferences, TabKey } from "@/lib/preferences/preferences";
 
+const HomeView = dynamic(() => import("@/components/home-view").then((module) => module.HomeView));
 const RoommatesView = memo(dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView)));
 const UtdHub = memo(dynamic(() => import("@/components/utd-hub").then((module) => module.UtdHub)));
 const TodoWorkspace = dynamic(() => import("@/components/todo-workspace").then((module) => module.TodoWorkspace));
@@ -31,6 +33,7 @@ interface LifeOSWorkspaceViewsProps {
   sharedTodos: ReturnType<typeof useSharedTodos>;
   weekAnchor: Date;
   preferences: LifeOSPreferences;
+  profileName: string;
   onChangeWeekAnchor(date: Date): void;
   onBack(): void;
   onAddTask(): void;
@@ -52,15 +55,23 @@ function MoreScreen({ onBack, children }: { onBack?: () => void; children: React
 }
 
 export function LifeOSWorkspaceViews({
-  activeView, visited, navigationReady, store, sharedTodos, weekAnchor, preferences,
+  activeView, visited, navigationReady, store, sharedTodos, weekAnchor, preferences, profileName,
   onChangeWeekAnchor, onBack, onAddTask, onEditTask, onChangePreferences, onAddRoutine, onEditRoutine, onRunTrackedMutation,
 }: LifeOSWorkspaceViewsProps) {
   const shown = (view: AppView) => navigationReady && (activeView === view || visited.has(view));
-  const back = (tab: TabKey) => preferences.tabs.includes(tab) ? undefined : onBack;
+  // The sidebar lists every screen, so a computer never needs Back.
+  const desktop = useDesktop();
+  const back = (tab: TabKey) => desktop || preferences.tabs.includes(tab) ? undefined : onBack;
   const mode = (view: AppView) => activeView === view ? "visible" : "hidden";
 
   return (
     <>
+      {shown("home") && (
+        <Activity mode={mode("home")}>
+          <HomeView profileName={profileName} preferences={preferences} shared={sharedTodos} onChange={onChangePreferences} onOpenTask={onEditTask} />
+        </Activity>
+      )}
+
       {shown("upcoming") && (
         <Activity mode={mode("upcoming")}>
           <UpcomingView

@@ -276,7 +276,7 @@ summary::-webkit-details-marker { display: none; }
 
 /* Card: the one raised surface. */
 :where(
-  .lifeos-panel, .orca-bar_open, .simple-card, .simple-list, .simple-notice,
+  .lifeos-panel, .orca-bar_open, .home-card, .simple-card, .simple-list, .simple-notice,
   .upcoming-calendar-view_recommendationCard, .upcoming-calendar-view_compactList, .upcoming-calendar-view_agendaDay > div,
   .upcoming-calendar-view_weekFrame, .upcoming-calendar-view_filterPanel,
   .upcoming-calendar-view_availabilityBox, .upcoming-calendar-view_reasonBox, .upcoming-calendar-view_detailWhen, .upcoming-calendar-view_sheetList,
@@ -740,7 +740,7 @@ html[data-lifeos-standalone="true"] .app-shell::after {
 }
 .app-shell[data-active-view="utd"] .workspace { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .unified-campus-view:has(> .utd-hub_hub), .utd-hub_hub { flex: 1; min-height: 0; max-width: none; height: 100%; }
-.view, .lifeos-content-panel { width: 100%; max-width: 1120px; margin-inline: auto; }
+.view, .lifeos-content-panel { width: 100%; max-width: 1240px; margin-inline: auto; }
 .lifeos-workspace-banner { flex: none; margin-bottom: 12px; }
 .app-shell[data-active-view="utd"] .lifeos-workspace-banner { margin: var(--page-t) var(--gutter) 0; }
 html[data-lifeos-keyboard="true"] { --page-b: 24px; }
@@ -1561,6 +1561,48 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .gym-surface_plateResult > div { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--fs-h2); }
 .gym-surface_useWeight { min-height: 50px; }
 
+/* --- Home --- */
+.home { display: grid; gap: 16px; align-content: start; }
+.home-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+.home-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; min-width: 0; padding: 12px 16px 16px; }
+.home-card > header { display: flex; align-items: center; }
+.home-card > header > .hold-more { margin-right: -10px; }
+.home-card_title { flex: 1; min-height: var(--tap); font-size: var(--fs-h3); font-weight: 700; }
+.home-card_body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.home-grid[data-editing] > .home-card { border-style: dashed; border-color: var(--accent-line); cursor: grab; }
+.home-card[data-dragging] { opacity: .45; }
+.home-editor { display: grid; gap: 10px; padding: 14px 16px; border-radius: var(--r-lg); background: var(--accent-soft); font-size: var(--fs-sub); }
+.app-shell .home-lead { color: var(--text); font-size: var(--fs-h2); font-weight: 700; letter-spacing: -.02em; }
+.home-note { font-size: var(--fs-sub); }
+.home-add { position: relative; }
+.home-add > input { padding-right: 46px; }
+.home-add > button { position: absolute; inset: 0 0 0 auto; display: grid; place-items: center; width: var(--tap); color: var(--accent); }
+.home-rows > li { display: flex; align-items: center; gap: 12px; }
+.home-rows > li + li, .home-lines > li + li { border-top: 1px solid var(--line); }
+.home-rows > li > svg { color: var(--text-2); }
+.home-row-main { display: grid; flex: 1; align-content: center; gap: 1px; min-width: 0; min-height: 44px; padding-block: 6px; overflow-wrap: anywhere; }
+.home-row-main > strong { font-size: var(--fs-sub); font-weight: 500; line-height: 1.3; }
+.home-check { position: relative; display: grid; flex: none; place-items: center; width: 22px; height: 22px; border: 2px solid var(--text-2); border-radius: 50%; color: transparent; }
+.home-check::after { position: absolute; inset: -13px; content: ""; }
+.home-more { justify-self: start; min-height: var(--tap); color: var(--accent); font-size: var(--fs-sub); font-weight: 600; }
+.home-lines > li { display: flex; justify-content: space-between; gap: 12px; padding-block: 6px; font-size: var(--fs-sub); }
+.home-menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px 20px; }
+.home-menu h3 { font-size: var(--fs-sub); }
+.home-menu p { font-size: var(--fs-note); }
+.home-chores { display: grid; gap: 10px; }
+.home-chores > .simple-list { margin-inline: -16px; border-width: 1px 0; border-radius: 0; background: none; box-shadow: none; }
+.home-tide { --press: none; display: grid; gap: 10px; width: 100%; }
+.home-tide > .orca-scene { aspect-ratio: 360 / 170; border-radius: var(--r-md); }
+.home-tide > span { display: grid; gap: 1px; }
+
+/* Ctrl+K */
+.commands > ul { display: grid; max-height: 380px; margin-top: 12px; overflow-y: auto; }
+.commands li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--r-md); font-size: var(--fs-sub); cursor: pointer; }
+.commands li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.commands li > svg { color: var(--text-2); }
+.commands li[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+:where(kbd) { color: var(--text-2); font: inherit; font-size: var(--fs-micro); }
+
 /* --- Simple Gym and Chores --- */
 .simple-screen, .simple-main, .simple-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; align-content: start; min-width: 0; }
 .simple-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -1757,6 +1799,8 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .orca-bar_meters .orca-steps i { height: 7px; }
   :where(dialog).orca-sheet { width: min(560px, calc(100vw - 48px)); }
   .settings-workspace_settingsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .simple-todo-view_tasksDocument { display: block; columns: 320px 3; column-gap: 24px; }
+  .simple-todo-view_tasksDocument > .simple-todo-view_section { display: inline-grid; width: 100%; margin-bottom: 20px; vertical-align: top; }
   .doc-paper { max-width: 820px; min-height: 70vh; margin-inline: auto; padding: 56px 64px; }
   .hours-overview { grid-template-columns: repeat(2, minmax(0, 220px)); }
   .mobile-nav-wrap { display: none; }
@@ -1773,6 +1817,12 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .simple-screen > .chore-board_message { grid-column: 1 / -1; }
   .sidebar :is(.navigation-simple_item, .sidebar-theme-toggle) { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; border-radius: var(--r-md); color: var(--text-2); font-size: 15px; font-weight: 500; }
   .sidebar .navigation-simple_item[data-active="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .sidebar-search { display: flex; flex: none; align-items: center; gap: 9px; min-height: 38px; margin-bottom: 10px; padding: 0 12px; border-radius: var(--r-md); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-sub); }
+  .sidebar-search > span, .sidebar .navigation-simple_label { flex: 1; text-align: left; }
+  .sidebar hr { flex: none; width: calc(100% - 24px); height: 1px; margin: 6px 12px; border: 0; background: var(--line); }
+  .home-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); grid-auto-flow: dense; }
+  .home-card[data-wide] { grid-column: span 2; }
+  :where(dialog).commands { inset: 12vh 0 auto; }
   .sidebar .lifeos-profile-avatar-item { margin-top: auto; }
   .sidebar .lifeos-profile-avatar-item::after { content: ""; width: 14px; height: 14px; margin-left: auto; background: var(--chevron) center no-repeat; transform: rotate(180deg); }
   .sidebar .lifeos-profile-avatar-dot { background: var(--accent-soft); color: var(--accent); }
@@ -1855,7 +1905,9 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .dhw-period-tabs > button[aria-pressed="true"] > span { color: var(--accent); }
   .dhw-search-filters, .dhw-panel[data-options-open="false"] .dhw-search-filters { display: flex; flex-wrap: wrap; gap: 10px; }
   .dhw-menu-tools { width: 300px; }
-  .dhw-menu-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
+  /* Columns, not a grid: a short station leaves no hole beside a long one. */
+  .dhw-menu-grid { display: block; columns: 360px; column-gap: 12px; }
+  .dhw-menu-grid > section { display: inline-block; width: 100%; margin-bottom: 12px; vertical-align: top; }
 }
 
 /* ========== 7 Preferences ========== */

@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 522 files in 39 sections (including this index).
+**Coverage:** 527 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -39,6 +39,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
+- `apps/web/e2e/home.e2e.ts` — Desktop browser tests: Home cards, customizing, number keys and Ctrl+K.
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: the strip on every tab, feeding on chore completion, and name sync across profiles.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/simple.e2e.ts` — iPhone e2e: Simple Gym and Chores defaults, shared chore sync, tab bar editing, and Settings customization.
@@ -142,6 +143,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/chore-board.test.tsx` — ChoreBoard component regression tests for post-create filter visibility; owned by web UI.
 - `apps/web/src/components/chore-board.tsx` — Private custom chore board used in Detailed Chores layout; style in app/lifeos.css.
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
+- `apps/web/src/components/command-palette.tsx` — Ctrl+K palette and number-key navigation.
 - `apps/web/src/components/confirm-action-sheet.test.tsx` — Interaction regression tests for destructive confirmation keyboard isolation.
 - `apps/web/src/components/confirm-action-sheet.tsx` — UI module: confirm action sheet; style in app/lifeos.css.
 - `apps/web/src/components/css-contract.test.ts` — Enforces the single stylesheet: tokens only, no `!important`, one breakpoint, no dead classes.
@@ -166,6 +168,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-surface-xp.test.tsx` — Regression tests for Gym suite XP posting, reversals, restores and Simple-mode toast hiding.
 - `apps/web/src/components/gym-surface.tsx` — UI module: gym surface; style in app/lifeos.css.
 - `apps/web/src/components/hold-menu.tsx` — Shared 450ms press-and-hold, right-click and desktop More action sheet (`useHold`, `useHoldMenu`, `HoldMenuSheet`).
+- `apps/web/src/components/home-cards.tsx` — What each Home card shows, read from the same sources as its full screen.
+- `apps/web/src/components/home-view.tsx` — Home dashboard: card order, width, drag and Customize.
 - `apps/web/src/components/item-details-form.tsx` — UI module: item details form; style in app/lifeos.css.
 - `apps/web/src/components/item-proposal-review.tsx` — UI module: item proposal review; style in app/lifeos.css.
 - `apps/web/src/components/lifeos-app-task-detail.test.tsx` — Regression tests for lifeos app task detail.
@@ -322,6 +326,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/hooks/use-app-navigation-history.test.tsx` — Regression tests for navigation history, Back state and UTD hash synchronization.
 - `apps/web/src/lib/hooks/use-app-navigation.test.ts` — Regression tests for use app navigation.
 - `apps/web/src/lib/hooks/use-app-navigation.ts` — History, URL, tab restoration and scroll state; `resolveView` redirects retired view IDs.
+- `apps/web/src/lib/hooks/use-desktop.ts` — The layout breakpoint for TypeScript; keep equal to section 6 of lifeos.css.
 - `apps/web/src/lib/hooks/use-lifeos-calendar-session.test.tsx` — Regression tests for selected date and week-anchor session state across midnight and reloads.
 - `apps/web/src/lib/hooks/use-lifeos-calendar-session.ts` — Reusable hooks module: use lifeos calendar session.
 - `apps/web/src/lib/hooks/use-lifeos-editors.ts` — Reusable hooks module: use lifeos editors.

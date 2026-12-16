@@ -46,6 +46,8 @@ function Toggle({ label, checked, onChange }: { label: ReactNode; checked: boole
 
 const LAYOUTS = [{ id: "simple" as const, label: "Simple" }, { id: "detailed" as const, label: "Detailed" }];
 
+const screens = TAB_KEYS.filter((tab) => DESTINATIONS[tab].view).map((id) => ({ id, label: DESTINATIONS[id].label }));
+
 function useGymSettings() {
   const [gym, setGym] = useState<GymState | null>(null);
   useEffect(() => {
@@ -125,7 +127,8 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
         </div>
         {tabs.length >= MAX_TABS && <p className={styles.preferenceNote}>The bar holds {MAX_TABS} tabs. Remove one to add another.</p>}
         <div className={styles.preferenceList}>
-          <Choice label="Open LifeOS on" value={preferences.startTab} options={TAB_KEYS.filter((tab) => DESTINATIONS[tab].view).map((id) => ({ id, label: DESTINATIONS[id].label }))} onChange={(startTab) => onChange({ startTab })} />
+          <Choice label="On a phone, open" value={preferences.startTab} options={screens} onChange={(startTab) => onChange({ startTab })} />
+          <Choice label="On a computer, open" value={preferences.desktopStartTab} options={screens} onChange={(desktopStartTab) => onChange({ desktopStartTab })} />
         </div>
         <button type="button" className="lifeos-action" onClick={() => window.dispatchEvent(new Event(EDIT_TABS_EVENT))}>Edit on the tab bar</button>
       </section>

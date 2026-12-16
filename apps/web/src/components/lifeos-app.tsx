@@ -9,13 +9,14 @@ import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
 import { RefreshCw, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
 import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
+import { CommandPalette } from "@/components/command-palette";
 import { OrcaBar } from "@/components/orca-bar";
-import { tabFor, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
+import { sidebarOrder, tabFor, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
 import { requestManualProposal } from "@/lib/commands/life-change-client";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
@@ -156,8 +157,9 @@ export function LifeOSApp() {
   const editDetailedTask = useCallback((id: string) => { setDeletedDetailTask(null); setDetailTaskId(id); }, []);
   const detailTask = sharedTodos.tasks.find(task => task.id === detailTaskId) ?? deletedDetailTask;
   const tab = tabFor(activeView, section);
+  const destinations = useMemo(() => { const { main, rest } = sidebarOrder(tabs); return [...main, ...rest]; }, [tabs]);
   // Simple Gym and Chores leave Tide out completely; its screen is in Profiles and the tab bar.
-  const tideBar = preferences.tideBar && tab !== "more"
+  const tideBar = preferences.tideBar && tab !== "more" && tab !== "home"
     && !(tab === "gym" && preferences.gymLayout === "simple") && !(tab === "chores" && preferences.choresLayout === "simple");
 
   return (
@@ -202,6 +204,7 @@ export function LifeOSApp() {
               sharedTodos={sharedTodos}
               weekAnchor={weekAnchor}
               preferences={preferences}
+              profileName={profileName}
               onChangeWeekAnchor={selectFromWeek}
               onBack={goBack}
               onAddTask={addDetailedTask}
@@ -213,6 +216,9 @@ export function LifeOSApp() {
             />
           </main>
         </div>
+
+        <CommandPalette destinations={destinations}
+          onAddTask={(title) => sharedTodos.mutate("create", crypto.randomUUID(), { title, priority: "normal", schedulingType: "flexible", completed: false })} />
 
         {detailTaskId && detailTask && <TodoTaskActions key={detailTaskId} task={detailTask} tasks={sharedTodos.tasks} sessions={store.data.workSessions} timeFormat={preferences.timeFormat}
             onSave={patch => sharedTodos.mutate(deletedDetailTask ? "restore" : "update", detailTask.id, patch).then(() => { setDeletedDetailTask(null); })}

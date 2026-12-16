@@ -98,7 +98,7 @@ test.describe("Customizing LifeOS on iPhone", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     await openMoreScreen(page, "Settings");
     await page.getByLabel("Gym layout").selectOption("detailed");
-    await page.getByLabel("Open LifeOS on").selectOption("gym");
+    await page.getByLabel("On a phone, open").selectOption("gym");
     await page.getByRole("radio", { name: "Pink" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "pink");
     const state = await page.context().storageState({ indexedDB: true });

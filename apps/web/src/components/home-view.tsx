@@ -1,0 +1,130 @@
+"use client";
+
+/**
+ * Home: the whole day on one screen, made for a computer. Each profile chooses
+ * its cards, their order and which are wide. Phones can add it as a tab.
+ */
+import { ArrowLeft, ArrowRight, EyeOff, Maximize2, Minimize2, Plus, SlidersHorizontal } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { MoreButton, useHoldMenu, type HoldMenu } from "@/components/hold-menu";
+import { ChoresCard, DiningCard, EventsCard, GymCard, TideCard, TodoCard } from "@/components/home-cards";
+import { openDestination } from "@/components/navigation";
+import { useLocalDay } from "@/lib/dates/use-local-day";
+import { useSuite } from "@/lib/hooks/use-shared-suite";
+import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
+import { HOME_CARDS, type HomeCardId, type LifeOSPreferences } from "@/lib/preferences/preferences";
+
+const LABELS: Record<HomeCardId, string> = {
+  todo: "To Do", chores: "Your chores", gym: "Next workout", calendar: "Coming up", dining: "Dining Hall West", tide: "Tide",
+};
+
+interface HomeViewProps {
+  profileName: string;
+  preferences: LifeOSPreferences;
+  shared: ReturnType<typeof useSharedTodos>;
+  onChange(patch: Partial<LifeOSPreferences>): void;
+  onOpenTask(id: string): void;
+}
+
+function greeting(now: Date): string {
+  const hour = now.getHours();
+  if (hour < 5) return "Good night";
+  return hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+
+export function HomeView({ profileName, preferences, shared, onChange, onOpenTask }: HomeViewProps) {
+  const { homeCards: cards, homeWide: wide } = preferences;
+  const [editing, setEditing] = useState(false);
+  const [dragging, setDragging] = useState<HomeCardId | null>(null);
+  const { bind, open, sheet } = useHoldMenu();
+  const { now } = useSuite();
+  useLocalDay();
+
+  const move = (card: HomeCardId, to: number) => {
+    const rest = cards.filter((item) => item !== card);
+    rest.splice(Math.max(0, Math.min(rest.length, to)), 0, card);
+    onChange({ homeCards: rest });
+  };
+  const toggleWide = (card: HomeCardId) => onChange({ homeWide: wide.includes(card) ? wide.filter((item) => item !== card) : [...wide, card] });
+  const menu = (card: HomeCardId) => (): HoldMenu => {
+    const at = cards.indexOf(card);
+    return {
+      title: LABELS[card],
+      actions: [
+        ...(at > 0 ? [{ label: "Move earlier", icon: ArrowLeft, onSelect: () => move(card, at - 1) }] : []),
+        ...(at < cards.length - 1 ? [{ label: "Move later", icon: ArrowRight, onSelect: () => move(card, at + 1) }] : []),
+        wide.includes(card)
+          ? { label: "Make narrow", icon: Minimize2, onSelect: () => toggleWide(card) }
+          : { label: "Make wide", icon: Maximize2, onSelect: () => toggleWide(card) },
+        { label: "Remove from Home", icon: EyeOff, onSelect: () => onChange({ homeCards: cards.filter((item) => item !== card) }) },
+      ],
+    };
+  };
+
+  function body(card: HomeCardId): ReactNode {
+    switch (card) {
+      case "todo": return <TodoCard shared={shared} onOpenTask={onOpenTask} />;
+      case "chores": return <ChoresCard />;
+      case "gym": return <GymCard />;
+      case "calendar": return <EventsCard />;
+      case "dining": return <DiningCard />;
+      case "tide": return <TideCard />;
+    }
+  }
+
+  const hidden = HOME_CARDS.filter((card) => !cards.includes(card));
+  return (
+    <div className="view home">
+      <header className="lifeos-page-header">
+        <div>
+          <h1 className="lifeos-page-title">{greeting(now)}, {profileName}</h1>
+          <p>{now.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</p>
+        </div>
+        <button type="button" className="lifeos-action" aria-pressed={editing} onClick={() => setEditing((value) => !value)}>
+          <SlidersHorizontal size={16} aria-hidden="true" /> {editing ? "Done" : "Customize"}
+        </button>
+      </header>
+
+      {editing && (
+        <section className="home-editor" aria-label="Customize Home">
+          <p>Drag a card to move it. Use its ⋯ button to make it wide or remove it.</p>
+          {hidden.length > 0 && (
+            <div className="simple-choices">
+              {hidden.map((card) => (
+                <button type="button" key={card} aria-label={`Add ${LABELS[card]}`} onClick={() => onChange({ homeCards: [...cards, card] })}>
+                  <Plus size={15} aria-hidden="true" /> {LABELS[card]}
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {cards.length === 0 && !editing && <p className="lifeos-empty">Home is empty. Choose Customize to add cards.</p>}
+      <div className="home-grid" data-editing={editing || undefined}>
+        {cards.map((card, index) => (
+          <section key={card} className="home-card" aria-label={LABELS[card]} data-card={card}
+            data-wide={wide.includes(card) || undefined} data-dragging={dragging === card || undefined}
+            draggable={editing}
+            onDragStart={(event) => {
+              setDragging(card);
+              event.dataTransfer.effectAllowed = "move";
+              event.dataTransfer.setData("text/plain", card);
+            }}
+            onDragEnter={() => { if (dragging && dragging !== card) move(dragging, index); }}
+            onDragOver={(event) => { if (dragging) event.preventDefault(); }}
+            onDrop={(event) => { event.preventDefault(); setDragging(null); }}
+            onDragEnd={() => setDragging(null)}>
+            <header>
+              <button type="button" className="home-card_title" {...bind(menu(card))} onClick={() => openDestination(card)}>{LABELS[card]}</button>
+              <MoreButton label={LABELS[card]} onClick={() => open(menu(card)())} />
+            </header>
+            {/* Nothing inside reacts while cards are being arranged. */}
+            <div className="home-card_body" inert={editing}>{body(card)}</div>
+          </section>
+        ))}
+      </div>
+      {sheet}
+    </div>
+  );
+}

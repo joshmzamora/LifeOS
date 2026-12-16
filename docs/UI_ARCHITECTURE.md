@@ -38,6 +38,7 @@ The last dock button is the current profile. It opens `mobile-profiles-surface.t
 
 | Screen | Components | Logic and data |
 | --- | --- | --- |
+| Home (desktop) | `home-view.tsx`, `home-cards.tsx`, `command-palette.tsx` | `lib/hooks/use-desktop.ts`, `lib/preferences/preferences.ts` |
 | Calendar (Upcoming) | `upcoming-view.tsx`, `upcoming-calendar-view.tsx`, `upcoming-event-menu.tsx` | `lib/planning/upcoming-*.ts` |
 | Gym | `simple-gym.tsx`, `utd-gym-panel.tsx`, `gym-surface.tsx`, `gym-home-view.tsx`, `gym-*.tsx` | `lib/gym/`, `lib/suite/post-xp.ts` |
 | Chores | `roommates-view.tsx`, `simple-chores.tsx`, `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/`, `lib/todos/finish-chore.ts` |

@@ -4,6 +4,7 @@
  * Only owner of route/history/scroll restoration; do not duplicate navigation state in UI.
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
+import { isDesktop } from "@/lib/hooks/use-desktop";
 import { loadPreferences } from "@/lib/preferences/preferences";
 import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 import { deviceLinkFromHash } from "@/lib/storage/device-link-code";
@@ -21,13 +22,16 @@ export function resolveView(value: unknown): AppView {
   if (value === "campus" || value === "utd") return "utd";
   if (value === "gym" || value === "roommates") return "roommates";
   if (value === "todo" || value === "track" || value === "inbox") return "todo";
-  if (value === "settings") return "settings";
+  if (value === "settings" || value === "home") return value;
   // today, week (My Calendar) and more were retired; they open Calendar.
   return "upcoming";
 }
 /** Where a fresh launch opens. A reload or a link still returns to its own screen. */
 function startScreen() {
-  try { return DESTINATIONS[loadPreferences(profileLocalStorage()).startTab]; } catch { return DESTINATIONS.calendar; }
+  try {
+    const { startTab, desktopStartTab } = loadPreferences(profileLocalStorage());
+    return DESTINATIONS[isDesktop() ? desktopStartTab : startTab];
+  } catch { return DESTINATIONS.calendar; }
 }
 function stored(key: string): string | null {
   try { return profileSessionStorage().getItem(key); } catch { return null; }
