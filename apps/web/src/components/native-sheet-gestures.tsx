@@ -211,7 +211,8 @@ export function NativeSheetGestures() {
 
       later(current.sheet, () => {
         // A removed sheet must not dismiss whatever the user opened next.
-        if (current.sheet.isConnected) window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+        // Send Escape from the sheet: some editors listen on document, which never sees a window event.
+        if (current.sheet.isConnected) current.sheet.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
         reset(current.sheet);
       }, duration + 4);
     };
