@@ -4,6 +4,12 @@ export const LEGACY_TODO_IMPORT_HEADER = "x-lifeos-import-josh-todos";
 export const TODO_SOURCE_WORKSPACE_HEADER = "x-lifeos-todo-source-workspace";
 // This is the original September 2026 shared Josh list. It has no account authentication.
 export const JOSH_SHARED_TODO_WORKSPACE = "lifeos-shared-josh-todos-v1";
+/** One list per person, the same on every device. Like the suite, opening a profile is enough to see it. */
+const SHARED_TODO_WORKSPACES: Record<string, string> = {
+  josh: JOSH_SHARED_TODO_WORKSPACE,
+  joel: "lifeos-shared-joel-todos-v1",
+  arav: "lifeos-shared-arav-todos-v1",
+};
 // Keep reading any previous pairing override as a recovery source until its tasks migrate.
 export const LINKED_TODO_WORKSPACE_KEY = "lifeos.todo-linked-workspace.v1";
 
@@ -15,15 +21,15 @@ export function activeTodoWorkspaceId(storage: Pick<Storage, "getItem">, calenda
 }
 
 export function sharedTodoWorkspaceForProfile(profile: string, sourceWorkspaceId: string): string {
-  return profile === "josh" ? JOSH_SHARED_TODO_WORKSPACE : sourceWorkspaceId;
+  return Object.hasOwn(SHARED_TODO_WORKSPACES, profile) ? SHARED_TODO_WORKSPACES[profile] : sourceWorkspaceId;
 }
 
-/** Browser workspace is used only as a migration source for Josh; all his devices share one target. */
+/** The browser workspace is only a source for tasks saved before its profile had a shared list. */
 export function profileTodoRoute(request: Request, live = false): { workspaceId: string; sourceWorkspaceId: string | null; importJosh: boolean } | null {
   const url = new URL(request.url);
   const source = live ? url.searchParams.get("workspace") : request.headers.get(WORKSPACE_HEADER);
   const profile = live ? url.searchParams.get("profile") : request.headers.get(TODO_PROFILE_HEADER);
   if (!source || !WORKSPACE_ID_PATTERN.test(source) || !["josh", "joel", "arav", "none"].includes(profile ?? "")) return null;
   const workspaceId = sharedTodoWorkspaceForProfile(profile!, source);
-  return { workspaceId, sourceWorkspaceId: profile === "josh" && source !== workspaceId ? source : null, importJosh: false };
+  return { workspaceId, sourceWorkspaceId: source !== workspaceId ? source : null, importJosh: false };
 }

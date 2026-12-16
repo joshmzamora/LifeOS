@@ -4,6 +4,11 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-16: everyone's To Do is shared, planted routines are gone
+
+- **To Do.** Josh: "anyone should access the website and click profile and see their to do". Joel and Arav got the same per-profile shared workspace Josh had, To Do returned to the menu, and it opens on the shared lists instead of the private document. This replaces the 2026-10 rule that only Josh's list was shared.
+- **Removed.** The 22 routines and two blocks (sleep, flex time) LifeOS had added to Josh's calendar, deleted once from saved data by title (`retired` in `josh-profile.ts`); Track's Study section with its class schedule; and the private Outlook link only Study used.
+
 ## 2026-12-15: Simple defaults, customizable tabs and consistent hold menus
 
 - **Simple Gym and Chores by default.** Daily use needed fast, uncluttered screens: Gym now opens to the next workout with targets and one Start button (no splits, XP or facility card by default), and Chores opens to a quiet checklist for Yours, Anyone and Roommates. Detailed layouts keep XP, weekly quests, programs and filters one switch away in Settings for anyone who wants them.

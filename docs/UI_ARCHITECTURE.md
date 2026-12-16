@@ -44,7 +44,7 @@ The last dock button is the current profile. It opens `mobile-profiles-surface.t
 | Tide | `orca-bar.tsx`, `orca-sheet.tsx`, `orca-scene.tsx`, `orca-renderer.ts` | `lib/suite/orca.ts` |
 | Dining and Campus hours | `utd-hub.tsx`, `utd-campus-panel.tsx`, `utd-dining-*.tsx`, `utd-hours-panel.tsx` | `lib/integrations/utd/` |
 | To Do | `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `todo-task-actions.tsx` | `lib/todos/`, `lib/hooks/use-shared-todos.ts` |
-| Track | `tracker-dashboard-*.tsx`, `tracker-study-panel.tsx` | `lib/trackers/`, `lib/trackers/study-schedule.ts` |
+| Track | `tracker-dashboard-*.tsx` | `lib/trackers/` |
 | Settings | `settings-view.tsx`, `settings-customize.tsx`, `appearance-preference.tsx`, `calendar-feed-settings.tsx`, `device-link-settings.tsx` | `lib/preferences/`, `lib/personalization/` |
 | Editors & hold menus | `hold-menu.tsx`, `add-item-sheet.tsx`, `routine-sheet.tsx`, `todo-task-actions.tsx`, `modal-sheet.tsx`, `confirm-action-sheet.tsx` | `lib/commands/`, `lib/items/`, `server/` |
 | PWA | `mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx` | `public/sw.js`, `lib/pwa/` |

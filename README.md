@@ -43,7 +43,7 @@ The current To Do stack is intentionally split by responsibility. Mobile To Do u
 - `apps/web/src/lib/storage/shared-todos.ts` — validated operation format and deterministic projection.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — authoritative persistence, tombstones, WebSocket fan-out, and best-effort legacy Josh recovery.
 
-Josh’s To Do now uses the original global Cloudflare Durable Object across devices without login or pairing; the Worker automatically restores tasks from older device-specific workspaces. Joel and Arav remain separate. **Anyone using the Josh profile can read or change the shared list** until authentication is added. Old local cache and queue keys remain intact; other Calendar and preference data stay isolated by profile/workspace.
+Josh’s To Do now uses the original global Cloudflare Durable Object across devices without login or pairing; the Worker automatically restores tasks from older device-specific workspaces. Joel and Arav each have the same kind of list of their own. **Anyone using a profile can read or change its list** until authentication is added. Old local cache and queue keys remain intact; other Calendar and preference data stay isolated by profile/workspace.
 
 ## Local development
 

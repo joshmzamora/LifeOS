@@ -5,6 +5,7 @@ import type { CSSProperties, Ref } from "react";
 import { Check, Ellipsis } from "lucide-react";
 import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { useHold } from "@/components/hold-menu";
 import { toDateInputValue } from "@/lib/dates/calendar";
 import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
@@ -53,13 +54,14 @@ export interface SimpleTodoTaskListProps {
   onActivePointerChange?(id: string | null): void;
 }
 
-function EditableTaskTitle({ task, rename, onEditingChange }: { task: Task; rename(id: string, title: string): Promise<void>; onEditingChange?(id: string, editing: boolean): void }) {
+function EditableTaskTitle({ task, rename, onHold, onEditingChange }: { task: Task; onHold(): void; rename(id: string, title: string): Promise<void>; onEditingChange?(id: string, editing: boolean): void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const saving = useRef(false);
   const cancelled = useRef(false);
   const openedTitle = useRef(task.title);
+  const hold = useHold();
   const titleButton = useRef<HTMLButtonElement | null>(null);
   const errorId = useId();
 
@@ -82,7 +84,7 @@ function EditableTaskTitle({ task, rename, onEditingChange }: { task: Task; rena
     }
   }
 
-  if (draft === null) return <button ref={titleButton} className={styles.itemText} data-lifeos-task-edit="true" type="button" aria-label={`Edit ${task.title}`} onClick={() => { cancelled.current = false; openedTitle.current = task.title; setDraft(task.title); onEditingChange?.(task.id, true); }}><span>{task.title}</span></button>;
+  if (draft === null) return <button ref={titleButton} className={styles.itemText} data-lifeos-task-edit="true" type="button" aria-label={`Edit ${task.title}`} {...hold(onHold)} onClick={() => { cancelled.current = false; openedTitle.current = task.title; setDraft(task.title); onEditingChange?.(task.id, true); }}><span>{task.title}</span></button>;
 
   return <div className="todo-title-editor">
     <textarea
@@ -175,7 +177,7 @@ const TodoTaskRow = memo(function TodoTaskRow({
             </button>
 
               <div className="todo-task-copy">
-                <EditableTaskTitle task={task} rename={onRenameTask} onEditingChange={onEditingChange} />
+                <EditableTaskTitle task={task} onHold={() => onSelectTask(task)} rename={onRenameTask} onEditingChange={onEditingChange} />
                 {due && !task.completed && <small className="todo-task-due">{due}</small>}
               </div>
 

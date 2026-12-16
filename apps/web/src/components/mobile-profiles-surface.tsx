@@ -6,7 +6,7 @@
  * Same for every profile. Opening a screen dispatches lifeos:open-screen,
  * which the app shell routes (components/lifeos-app.tsx).
  */
-import { BookOpen, Check, ChevronRight, Clock3, CreditCard, ExternalLink, Fish, GraduationCap, LayoutGrid, Library, Settings, X } from "lucide-react";
+import { BookOpen, Check, ChevronRight, Clock3, CreditCard, ExternalLink, Fish, GraduationCap, LayoutGrid, Library, NotebookPen, Settings, X } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { openDestination, type AppView, type UtdSection } from "@/components/navigation";
 import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profiles-surface";
@@ -36,6 +36,7 @@ const APPEARANCE_OPTIONS: Array<{ id: LifeOSAppearance; label: string }> = [
 
 const MORE_SCREENS: Array<{ label: string; detail: string; icon: typeof Clock3; view?: AppView; section?: UtdSection }> = [
   { label: "Tide", detail: "The suite's orca, XP and standings", icon: Fish },
+  { label: "To Do", detail: "The same list on every device", icon: NotebookPen, view: "todo" },
   { label: "Campus hours", detail: "What's open at UT Dallas", icon: Clock3, view: "utd", section: "hours" },
   { label: "Settings", detail: "Tabs, layouts, colors, calendar, devices", icon: Settings, view: "settings" },
 ];

@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 529 files in 39 sections (including this index).
+**Coverage:** 522 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -231,7 +231,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/tracker-dashboard-sections.tsx` — UI module: tracker dashboard sections; style in app/lifeos.css.
 - `apps/web/src/components/tracker-dashboard-v2.test.ts` — Regression tests for tracker dashboard v2.
 - `apps/web/src/components/tracker-dashboard-v2.tsx` — UI module: tracker dashboard v2; style in app/lifeos.css.
-- `apps/web/src/components/tracker-study-panel.tsx` — UI module: tracker study panel; style in app/lifeos.css.
 - `apps/web/src/components/unified-lifeos-shell.test.ts` — Regression tests for unified lifeos shell.
 - `apps/web/src/components/upcoming-agenda.tsx` — UI module: upcoming agenda; style in app/lifeos.css.
 - `apps/web/src/components/upcoming-availability-recovery.test.tsx` — Upcoming Calendar UI regression test for visible retry recovery across For You, Week, and Agenda, including the mobile-hidden summary boundary.
@@ -343,9 +342,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/integrations/calendar-feed/ics-import.ts` — Reusable integrations module: ics import.
 - `apps/web/src/lib/integrations/calendar-feed/ics.test.ts` — Regression tests for ics.
 - `apps/web/src/lib/integrations/calendar-feed/ics.ts` — Reusable integrations module: ics.
-- `apps/web/src/lib/integrations/outlook/README.md` — Explanatory reference for apps/web/src/lib/integrations/outlook.
-- `apps/web/src/lib/integrations/outlook/outlook-calendar-access.test.ts` — Regression tests for outlook calendar access.
-- `apps/web/src/lib/integrations/outlook/outlook-calendar-access.ts` — Reusable integrations module: outlook calendar access.
 - `apps/web/src/lib/integrations/utd/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/integrations/utd.
 - `apps/web/src/lib/integrations/utd/README.md` — Explanatory reference for apps/web/src/lib/integrations/utd.
 - `apps/web/src/lib/integrations/utd/acm.test.ts` — Regression tests for acm.
@@ -530,13 +526,10 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## apps/web/src/lib/trackers
 
-- `apps/web/src/lib/trackers/study-schedule.test.ts` — Tests for profile-scoped Track study schedules across Josh, Joel and Arav.
-- `apps/web/src/lib/trackers/study-schedule.ts` — Resolves per-profile courses and class meeting times for the Track study panel.
 - `apps/web/src/lib/trackers/tracker-model.ts` — Reusable trackers module: tracker model.
 - `apps/web/src/lib/trackers/tracker-storage.ts` — Reusable trackers module: tracker storage.
 - `apps/web/src/lib/trackers/use-tracker-dashboard-state.test.tsx` — Regression tests for Track dashboard state loading, completion and midnight rollover.
 - `apps/web/src/lib/trackers/use-tracker-dashboard-state.ts` — Reusable trackers module: use tracker dashboard state.
-- `apps/web/src/lib/trackers/use-tracker-outlook.ts` — Reusable trackers module: use tracker outlook.
 
 ## apps/web/src/lib/work-sessions
 

@@ -14,7 +14,7 @@ export const DEFAULT_PERSONAL_PROFILE_ID = "josh";
 
 const JOSH_ACTIVE_PROFILE: PersonalLifeOSProfile = {
   ...JOSH_PROFILE,
-  version: 4,
+  version: 5,
   events: [
     ...JOSH_PROFILE.events.filter((event) => event.category !== "UT Dallas"),
     ...JOSH_FALL_2026_CLASS_EVENTS,

@@ -113,13 +113,13 @@ Upcoming is **discovery, not commitment**. It never writes to a calendar: there 
 
 ## To Do
 
-Temporarily hidden from menus, Settings and session restoration. An explicit `?view=todo` link still opens the editor and task lists. All saved tasks, documents, sync and Track preferences remain intact.
+Opens from Profiles → More, the tab bar (when added) or `?view=todo`, on the task lists. **Open document** switches to the private writing page. Holding a task opens its details, like the hold menu elsewhere.
 
 ### Document editor
 
-Opening To Do starts a freeform document in the current private workspace. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. On the first synced visit with saved tasks, the document imports the original section headings, task text, notes, due dates and checked state. Existing writing is preserved. The private document records the import once, so clearing it later is permanent. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. Track opens from the task lists' ⋯ menu when the saved Track preference is on.
+Open document starts a freeform document in the current private workspace. It is not part of the shared list. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. On the first synced visit with saved tasks, the document imports the original section headings, task text, notes, due dates and checked state. Existing writing is preserved. The private document records the import once, so clearing it later is permanent. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. Track opens from the task lists' ⋯ menu when the saved Track preference is on.
 
-### Task lists (File menu)
+### Task lists
 
 - **Phone:**
   - A summary line under the title: `N open · N overdue · N due today`, or `All clear`.
@@ -170,13 +170,13 @@ These are enforced in code. See the To Do section of root `AGENTS.md` for owners
 
 Sync uses WebSocket updates plus a bounded 60-second HTTP reconciliation while the screen is visible. The offline queue and local caches are profile-scoped and recoverable.
 
-### Josh's shared list
+### One list per person
 
-Josh's list automatically uses one shared Cloudflare workspace (`lifeos-shared-josh-todos-v1`) on every device, with no link or login.
+Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<profile>-todos-v1`). Opening the site and picking a profile shows that person's list on any device, with no link or login.
 
-- The Worker restores tasks from Josh's older per-device workspaces once per source without deleting the originals. Recovery failure never blocks the current list.
-- Joel and Arav keep isolated workspaces.
-- **Accepted security tradeoff:** anyone who can open LifeOS and pick Josh can read and change this list. Never extend this exception to Calendar or other profiles' To Do. The separate shared-suite exception (Roommates) covers suite chores and XP summaries only; it does not share Calendar, Gym details, or tasks.
+- The Worker restores tasks from a profile's older per-device workspaces once per source without deleting the originals.
+- The three lists never mix.
+- **Accepted security tradeoff:** chosen by Josh on 2026-12-16. Anyone who can open LifeOS can pick a profile and read or change its list. Never extend this exception to Calendar or Gym details. The separate shared-suite exception (Roommates) covers suite chores and XP summaries only; it does not share Calendar, Gym details, or tasks.
 
 ## UTD: Dining, Hours and Gym
 

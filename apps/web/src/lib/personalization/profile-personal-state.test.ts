@@ -24,7 +24,7 @@ describe("profile calendars and courses", () => {
     expect(coursesForProfile("joel").filter(course => course.code === "BBSU 1100")).toHaveLength(2);
   });
   it("compares the authoritative Josh schedule used by profile bootstrap", () => {
-    expect(getPersonalProfile("josh").version).toBe(4);
+    expect(getPersonalProfile("josh").version).toBe(5);
     expect(getPersonalProfile("josh").events.filter(event => event.category === "UT Dallas")).toEqual(JOSH_FALL_2026_CLASS_EVENTS);
   });
 });

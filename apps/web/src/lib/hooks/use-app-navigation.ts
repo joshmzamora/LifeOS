@@ -74,7 +74,7 @@ export function useAppNavigation() {
         url.hash = launch.section;
         history.replaceState({ ...history.state }, "", url);
       }
-      const requested = launch?.view ?? url.searchParams.get("view") ?? (resolveView(savedView) === "todo" ? "upcoming" : savedView);
+      const requested = launch?.view ?? url.searchParams.get("view") ?? savedView;
       const view = requested === "utd" && url.hash === "#upcoming" ? "upcoming" : resolveView(requested);
       current.current = view;
       save(KEY, view);

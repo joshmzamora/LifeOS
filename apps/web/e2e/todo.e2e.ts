@@ -1,5 +1,5 @@
 import { devices } from "@playwright/test";
-import { expect, openTaskLists, expectTodoSaved, test, uniqueTitle } from "./fixtures";
+import { expect, openMoreScreen, openTaskLists, expectTodoSaved, test, uniqueTitle } from "./fixtures";
 
 test.describe("To Do on iPhone", () => {
   test("adds a task inline, completes it, and keeps it after a reload", async ({ page }) => {
@@ -78,6 +78,32 @@ test.describe("To Do on iPhone", () => {
     await openTaskLists(other);
     await expect(other.locator('[data-lifeos-task-row="true"]', { hasText: title })).toBeVisible({ timeout: 15_000 });
     await otherDevice.close();
+  });
+
+  test("Joel's list is there on any device after picking his profile, apart from Josh's", async ({ page, browser, baseURL }) => {
+    const title = uniqueTitle("Joel groceries");
+    await page.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "joel"));
+    await page.goto("/", { waitUntil: "networkidle" });
+    await openMoreScreen(page, "To Do");
+    const entry = page.getByRole("textbox", { name: "Add task to Personal" });
+    await entry.fill(title);
+    await entry.press("Enter");
+    await expectTodoSaved(page);
+
+    // A computer that has never opened LifeOS: it starts on Josh, then picks Joel.
+    const device = await browser.newContext({ ...devices["iPhone 15"], baseURL, serviceWorkers: "block" });
+    const other = await device.newPage();
+    await other.goto("/", { waitUntil: "networkidle" });
+    await openMoreScreen(other, "To Do");
+    await expectTodoSaved(other);
+    const row = other.locator('[data-lifeos-task-row="true"]', { hasText: title });
+    await expect(row).toHaveCount(0);
+    await other.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+    await other.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: /^Joel/ }).click();
+    await expect(row).toBeVisible({ timeout: 15_000 });
+    await other.getByRole("button", { name: `Mark ${title} complete` }).click();
+    await expect(page.locator('[data-lifeos-task-row="true"][data-lifeos-task-completed="false"]', { hasText: title })).toHaveCount(0, { timeout: 15_000 });
+    await device.close();
   });
 
   test("keeps each list's unsent draft when switching lists", async ({ page }) => {

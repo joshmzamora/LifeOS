@@ -11,29 +11,19 @@ import {
   type Tracker,
   type TrackerType,
 } from "@/lib/trackers/tracker-model";
-import {
-  AddTrackerDialog,
-  OutlookCalendarDialog,
-} from "@/components/tracker-dashboard-controls";
-import { useTrackerOutlook } from "@/lib/trackers/use-tracker-outlook";
+import { AddTrackerDialog } from "@/components/tracker-dashboard-controls";
 import { useTrackerDashboardState } from "@/lib/trackers/use-tracker-dashboard-state";
-import { TrackerStudyPanel } from "@/components/tracker-study-panel";
 import { TrackerGroups, TrackerSetupView } from "@/components/tracker-dashboard-sections";
 
 interface TrackerDashboardV2Props {
   embedded?: boolean;
-  showStudyPanel?: boolean;
   compact?: boolean;
 }
 
-export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, compact = false }: TrackerDashboardV2Props = {}) {
+export function TrackerDashboardV2({ embedded = false, compact = false }: TrackerDashboardV2Props = {}) {
   const trackerState = useTrackerDashboardState();
   const {
     state,
-    studyState,
-    schedule,
-    selectedCourseId,
-    setSelectedCourseId,
     ready,
     starterIds,
     undo,
@@ -41,7 +31,6 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
     commitTrackers,
     setTodayValue,
     markDone,
-    changeStudy,
     resetToday,
     undoLastChange,
     toggleStarter,
@@ -66,23 +55,6 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
   }
   function openAddTracker() { rememberDialogOpener(); setAddOpen(true); }
   function closeAddTracker() { setAddOpen(false); restoreDialogFocus(); }
-  function openOutlookDialog() { rememberDialogOpener(); setOutlookOpen(true); }
-  function closeOutlookDialog() { setOutlookOpen(false); restoreDialogFocus(); }
-
-  const trackerOutlook = useTrackerOutlook(ready);
-  const {
-    outlook,
-    calendars: outlookCalendars,
-    selectedCalendarIds,
-    events: outlookEvents,
-    open: outlookOpen,
-    loading: outlookLoading,
-    error: outlookError,
-    setOpen: setOutlookOpen,
-    refreshCalendars: loadOutlookCalendars,
-    toggleCalendar,
-    disconnect: handleDisconnect,
-  } = trackerOutlook;
 
   const categories = useMemo(() => Array.from(new Set(state.trackers.map((tracker) => tracker.category))), [state.trackers]);
   const dueById = useMemo(() => new Map(state.trackers
@@ -100,9 +72,6 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
       label: date.toLocaleDateString(undefined, { weekday: "narrow" }),
     };
   }), [today]);
-  const studyToday = studyState[today] ?? {};
-  const studyTotal = Object.values(studyToday).reduce((sum, value) => sum + value, 0);
-  const showStudy = showStudyPanel && (filter === "All" || filter === "School");
 
   const visible = useMemo(() => {
     if (filter === "Today") return state.trackers.filter((tracker) => tracker.type !== "lastDone" || dueById.get(tracker.id)?.kind !== "not-due" || hasTrackerLog(tracker, today));
@@ -188,23 +157,6 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
           ))}
         </nav>
 
-        {showStudy && (
-          <TrackerStudyPanel
-            outlook={outlook}
-            selectedCalendarIds={selectedCalendarIds}
-            outlookError={outlookError}
-            outlookEvents={outlookEvents}
-            schedule={schedule}
-            selectedCourseId={selectedCourseId}
-            studyToday={studyToday}
-            studyTotal={studyTotal}
-            weekday={new Date().getDay()}
-            onOpenOutlook={openOutlookDialog}
-            onSelectedCourseId={setSelectedCourseId}
-            onChangeStudy={changeStudy}
-          />
-        )}
-
         <TrackerGroups
           grouped={grouped}
           today={today}
@@ -238,20 +190,6 @@ export function TrackerDashboardV2({ embedded = false, showStudyPanel = true, co
           onIntervalDaysChange={setIntervalDays}
           onClose={closeAddTracker}
           onAdd={addTracker}
-        />
-      )}
-
-      {outlookOpen && (
-        <OutlookCalendarDialog
-          outlook={outlook}
-          calendars={outlookCalendars}
-          selectedCalendarIds={selectedCalendarIds}
-          loading={outlookLoading}
-          error={outlookError}
-          onClose={closeOutlookDialog}
-          onRefresh={() => void loadOutlookCalendars()}
-          onToggleCalendar={toggleCalendar}
-          onDisconnect={handleDisconnect}
         />
       )}
     </Root>

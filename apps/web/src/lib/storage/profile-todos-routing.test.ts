@@ -4,7 +4,7 @@ import {
   profileTodoRoute, sharedTodoWorkspaceForProfile,
 } from "./profile-todos-routing";
 
-describe("original cross-device Josh task sync", () => {
+describe("cross-device task sync", () => {
   it("routes all Josh devices to the exact same September shared list", () => {
     const desktop = new Request("https://lifeos.test/api/shared-todos", { headers: {
       "x-lifeos-workspace": "computer_12345678", "x-lifeos-profile": "josh",
@@ -22,8 +22,22 @@ describe("original cross-device Josh task sync", () => {
     } }))).toEqual({ workspaceId: JOSH_SHARED_TODO_WORKSPACE, sourceWorkspaceId: null, importJosh: false });
   });
 
-  it("keeps other profiles' tasks isolated in their own workspaces", () => {
-    for (const profile of ["joel", "arav", "none"]) {
+  it("gives Joel and Arav one list each, the same on every device and never Josh's", () => {
+    const route = (profile: string, workspace: string) => profileTodoRoute(new Request("https://lifeos.test/api/shared-todos", {
+      headers: { "x-lifeos-workspace": workspace, "x-lifeos-profile": profile },
+    }));
+    for (const profile of ["joel", "arav"]) {
+      const phone = route(profile, "phone_12345678")!;
+      // The device's own workspace is where its earlier tasks are recovered from.
+      expect(phone.sourceWorkspaceId).toBe("phone_12345678");
+      expect(route(profile, "laptop_12345678")!.workspaceId).toBe(phone.workspaceId);
+    }
+    const lists = ["josh", "joel", "arav"].map((profile) => sharedTodoWorkspaceForProfile(profile, "phone_12345678"));
+    expect(new Set(lists).size).toBe(3);
+  });
+
+  it("keeps tasks without a profile in their own workspace", () => {
+    for (const profile of ["none"]) {
       const workspace = `${profile}_workspace_12345678`;
       expect(profileTodoRoute(new Request("https://lifeos.test/api/shared-todos", {
         headers: { "x-lifeos-workspace": workspace, "x-lifeos-profile": profile },

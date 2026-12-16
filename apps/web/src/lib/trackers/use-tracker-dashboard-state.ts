@@ -6,44 +6,32 @@ import {
   cloneTrackerTemplates,
   completeTrackerOnDay,
   clearTrackerDay,
-  type StudyState,
   type Tracker,
   type TrackerState,
 } from "@/lib/trackers/tracker-model";
 import {
-  readStudyState,
   readTrackerState,
-  saveStudyState,
   saveTrackerState,
 } from "@/lib/trackers/tracker-storage";
 import { useLocalDay } from "@/lib/dates/use-local-day";
-import { browserActiveProfileId } from "@/lib/personalization/profile-access";
-import { studyScheduleFor } from "@/lib/trackers/study-schedule";
 
 interface UndoState {
   label: string;
   trackers: TrackerState;
-  study: StudyState;
 }
 
 export function useTrackerDashboardState() {
   const [state, setState] = useState<TrackerState>(() => ({ trackers: [], setupComplete: false, version: 2 }));
   const [starterIds, setStarterIds] = useState<string[]>(STARTER_TRACKER_IDS);
-  const [studyState, setStudyState] = useState<StudyState>({});
-  const [schedule] = useState(() => studyScheduleFor(browserActiveProfileId()));
-  const [selectedCourseId, setSelectedCourseId] = useState(schedule.courses[0]?.id ?? "");
   const [ready, setReady] = useState(false);
   const [undo, setUndo] = useState<UndoState | null>(null);
   const stateRef = useRef(state);
-  const studyStateRef = useRef(studyState);
   // React Activity re-runs every effect when a hidden Track screen returns. Only
   // write state changed here, or the retained copy would replace newer saved data.
   const storedState = useRef(state);
-  const storedStudy = useRef(studyState);
   const today = useLocalDay();
 
   useEffect(() => { stateRef.current = state; }, [state]);
-  useEffect(() => { studyStateRef.current = studyState; }, [studyState]);
 
   useEffect(() => {
     if (!undo) return;
@@ -59,14 +47,10 @@ export function useTrackerDashboardState() {
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       loadTrackers();
-      storedStudy.current = readStudyState();
-      setStudyState(storedStudy.current);
-      const firstTodayCourse = schedule.meetings.find((meeting) => meeting.day === new Date().getDay())?.courseId;
-      if (firstTodayCourse) setSelectedCourseId(firstTodayCourse);
       setReady(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [loadTrackers, schedule]);
+  }, [loadTrackers]);
 
   useEffect(() => {
     window.addEventListener("lifeos:tracker-updated", loadTrackers);
@@ -79,16 +63,10 @@ export function useTrackerDashboardState() {
     storedState.current = state;
   }, [ready, state]);
 
-  useEffect(() => {
-    if (!ready || studyState === storedStudy.current) return;
-    saveStudyState(studyState);
-    storedStudy.current = studyState;
-  }, [ready, studyState]);
-
   function commitTrackers(label: string, update: (current: TrackerState) => TrackerState) {
     const previous = stateRef.current;
     const next = update(previous);
-    setUndo({ label, trackers: previous, study: studyStateRef.current });
+    setUndo({ label, trackers: previous });
     stateRef.current = next;
     setState(next);
   }
@@ -113,36 +91,20 @@ export function useTrackerDashboardState() {
     updateTracker(id, `${tracker?.name ?? "Tracker"} completed`, (item) => completeTrackerOnDay(item, today));
   }
 
-  function changeStudy(courseId: string, delta: number) {
-    const previous = studyStateRef.current;
-    const todayState = previous[today] ?? {};
-    const nextValue = Math.max(0, Math.round(((todayState[courseId] ?? 0) + delta) * 2) / 2);
-    const next = { ...previous, [today]: { ...todayState, [courseId]: nextValue } };
-    setUndo({ label: "Study time updated", trackers: stateRef.current, study: previous });
-    studyStateRef.current = next;
-    setStudyState(next);
-  }
-
   function resetToday() {
-    setUndo({ label: "Today reset", trackers: stateRef.current, study: studyStateRef.current });
+    setUndo({ label: "Today reset", trackers: stateRef.current });
     const nextTrackers = {
       ...stateRef.current,
       trackers: stateRef.current.trackers.map((tracker) => clearTrackerDay(tracker, today)),
     };
-    const nextStudy = { ...studyStateRef.current };
-    delete nextStudy[today];
     stateRef.current = nextTrackers;
-    studyStateRef.current = nextStudy;
     setState(nextTrackers);
-    setStudyState(nextStudy);
   }
 
   function undoLastChange() {
     if (!undo) return;
     stateRef.current = undo.trackers;
-    studyStateRef.current = undo.study;
     setState(undo.trackers);
-    setStudyState(undo.study);
     setUndo(null);
   }
 
@@ -164,10 +126,6 @@ export function useTrackerDashboardState() {
 
   return {
     state,
-    studyState,
-    schedule,
-    selectedCourseId,
-    setSelectedCourseId,
     ready,
     starterIds,
     undo,
@@ -175,7 +133,6 @@ export function useTrackerDashboardState() {
     commitTrackers,
     setTodayValue,
     markDone,
-    changeStudy,
     resetToday,
     undoLastChange,
     toggleStarter,

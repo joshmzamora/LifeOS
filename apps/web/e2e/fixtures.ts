@@ -53,7 +53,7 @@ export async function openDockTab(page: Page, name: "Calendar" | "Gym" | "Chores
 }
 
 /** Opens a screen from the More section of the profile sheet (the last dock button). */
-export async function openMoreScreen(page: Page, name: "Campus hours" | "Settings"): Promise<void> {
+export async function openMoreScreen(page: Page, name: "To Do" | "Campus hours" | "Settings"): Promise<void> {
   await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
   await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
 }
@@ -63,8 +63,12 @@ export async function expectTodoSaved(page: Page): Promise<void> {
   await expect(page.getByRole("button", { name: /Retry task sync\. All changes saved/ })).toBeVisible({ timeout: 15_000 });
 }
 
-/** The scheduler-backed task lists remain available from the document's File menu. */
+/** To Do opens on the shared task lists. */
 export async function openTaskLists(page: Page) {
-  await page.locator(".doc-menu summary").filter({ hasText: /^File$/ }).click();
-  await page.getByRole("button", { name: "Open task lists" }).click();
+  await expect(page.getByRole("button", { name: "Open document" })).toBeVisible();
+}
+
+/** The private writing page behind the task lists. */
+export async function openDocument(page: Page) {
+  await page.getByRole("button", { name: "Open document" }).click();
 }

@@ -9,9 +9,12 @@ test.describe("LifeOS on a computer", () => {
     for (const view of ["roommates", "utd#gym", "settings"]) {
       await page.goto(`/?view=${view}`, { waitUntil: "networkidle" });
       await page.mouse.move(800, 400);
-      await page.mouse.wheel(0, 200);
-      await expect.poll(() => page.evaluate(() => Math.max(
-        ...[...document.querySelectorAll(".workspace, .utd-hub_content")].map((element) => element.scrollTop))), { message: view }).toBeGreaterThan(0);
+      // Opening a section puts its saved scroll back once, so keep turning the wheel as a person would.
+      await expect.poll(async () => {
+        await page.mouse.wheel(0, 200);
+        return page.evaluate(() => Math.max(
+          ...[...document.querySelectorAll(".workspace, .utd-hub_content")].map((element) => element.scrollTop)));
+      }, { message: view }).toBeGreaterThan(0);
       await expect(page.locator(".brand-lockup")).toBeInViewport();
     }
   });

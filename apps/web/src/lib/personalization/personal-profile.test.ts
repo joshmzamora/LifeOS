@@ -57,41 +57,16 @@ describe("personal LifeOS profiles", () => {
     expect(JOSH_PROFILE.events.every((event) => event.schedulingType === "fixed")).toBe(true);
   });
 
-  it("adds asynchronous Dallas College Calculus III without inventing a class meeting", () => {
-    const coursework = JOSH_PROFILE.routines.find((routine) => routine.title === "Dallas College Calculus III · Online coursework");
-    const catchUp = JOSH_PROFILE.routines.find((routine) => routine.title === "Dallas College Calculus III · Weekly catch-up");
-
-    expect(JOSH_PROFILE.version).toBe(3);
-    expect(JOSH_PROFILE.events.some((event) => event.title.includes("Dallas College Calculus III"))).toBe(false);
-    expect(coursework).toMatchObject({
-      active: true,
-      daysOfWeek: [1, 3, 5],
-      preferredWindow: { start: "08:00", end: "09:40" },
-      estimatedMinutes: 90,
-      schedulingType: "flexible",
-    });
-    expect(catchUp).toMatchObject({
-      active: true,
-      daysOfWeek: [0],
-      preferredWindow: { start: "12:30", end: "14:30" },
-      schedulingType: "optional",
-    });
-  });
-
-  it("includes meals, study, lifting, cardio, and weekly planning as normal routines", () => {
-    const titles = JOSH_PROFILE.routines.map((routine) => routine.title);
-    expect(titles).toEqual(expect.arrayContaining([
-      "Lunch",
-      "Dinner",
-      "Dallas College Calculus III · Online coursework",
-      "Engineering study · MWF",
-      "Engineering study · Tue/Thu",
-      "Gym · Upper A",
-      "Gym · Lower A",
-      "Gym · Upper B",
-      "Gym · Lower B",
-      "Cardio / recovery",
-      "Weekly review + plan",
-    ]));
+  it("gives every profile only its classes, and retires what LifeOS once added to Josh's", () => {
+    for (const id of ["josh", "joel", "arav"]) {
+      const profile = resolvePersonalProfile(storage(id))!;
+      expect(profile.routines).toEqual([]);
+      expect(profile.events.every((event) => event.category === "UT Dallas")).toBe(true);
+    }
+    const josh = resolvePersonalProfile(storage("josh"))!;
+    expect(josh.retired?.events).toContain("Sleep · target");
+    expect(josh.retired?.routines).toHaveLength(22);
+    // A retired title must never be added back.
+    expect(josh.events.some((event) => josh.retired!.events.includes(event.title))).toBe(false);
   });
 });
