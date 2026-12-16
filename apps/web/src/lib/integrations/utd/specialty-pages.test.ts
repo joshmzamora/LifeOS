@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { normalizeSpecialtyPage, normalizeStudentEmailArchive } from "./specialty-pages";
 
 const NOW = Date.parse("2026-09-05T12:00:00-05:00");
@@ -68,5 +68,36 @@ describe("UTD specialty page parsing", () => {
       NOW,
     );
     expect(event.sourceIds).toContain("career-events");
+  });
+
+  describe("on the Worker's UTC clock", () => {
+    const innovation = { id: "innovation-events", label: "Innovation", url: "https://innovation.utdallas.edu/", organizer: "Innovation" };
+    const previousTimezone = process.env.TZ;
+    beforeEach(() => { process.env.TZ = "UTC"; });
+    afterEach(() => {
+      if (previousTimezone === undefined) delete process.env.TZ;
+      else process.env.TZ = previousTimezone;
+    });
+
+    it("reads published times as Dallas time in summer and winter", () => {
+      const [fall] = normalizeSpecialtyPage('<a href="/a">Founder Session</a><p>September 11, 2026 at 4:00 PM</p>', innovation, NOW);
+      expect(fall.start).toBe("2026-09-11T21:00:00.000Z");
+      const [winter] = normalizeStudentEmailArchive('<a href="/b">Career Fair December 2 at 4 p.m.</a>', NOW);
+      expect(winter.start).toBe("2026-12-02T22:00:00.000Z");
+      expect(winter.externalId).toBe("student-emails:career-fair-december-2-at-4-p-m:2026-12-02");
+    });
+
+    it("gives a date-only event exactly its own Dallas day, including the 25-hour day", () => {
+      const [fair] = normalizeStudentEmailArchive('<a href="/c">Passport Fair September 12</a>', NOW);
+      expect(fair).toMatchObject({ allDay: true, start: "2026-09-12T05:00:00.000Z", end: "2026-09-13T05:00:00.000Z" });
+      const [fallBack] = normalizeStudentEmailArchive('<a href="/d">Fall Concert November 1</a>', NOW);
+      expect(fallBack).toMatchObject({ start: "2026-11-01T05:00:00.000Z", end: "2026-11-02T06:00:00.000Z" });
+    });
+
+    it("keeps an all-day event through its evening and infers the Dallas year on New Year's Eve", () => {
+      const evening = Date.parse("2026-12-31T20:00:00-06:00");
+      const [party] = normalizeStudentEmailArchive('<a href="/e">New Year Concert December 31</a>', evening);
+      expect(party?.start).toBe("2026-12-31T06:00:00.000Z");
+    });
   });
 });

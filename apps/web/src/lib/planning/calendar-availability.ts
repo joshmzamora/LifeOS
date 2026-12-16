@@ -25,7 +25,7 @@ interface ZonedParts {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
-const DEFAULT_TIME_ZONE = "America/Chicago";
+export const DEFAULT_TIME_ZONE = "America/Chicago";
 const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
 function validRange(startValue: string | Date, endValue: string | Date): { start: Date; end: Date } | null {
@@ -64,7 +64,7 @@ function formatter(timeZone: string): Intl.DateTimeFormat {
   return created;
 }
 
-function zonedParts(date: Date, timeZone: string): ZonedParts {
+export function zonedParts(date: Date, timeZone: string): ZonedParts {
   const values = new Map(formatter(timeZone).formatToParts(date).map((part) => [part.type, part.value]));
   return {
     year: Number(values.get("year")),
@@ -93,7 +93,7 @@ function weekStartDayNumber(dayNumber: number): number {
   return dayNumber - ((weekday - 1 + 7) % 7);
 }
 
-function zonedDate(parts: ZonedParts, timeZone: string): Date {
+export function zonedDate(parts: ZonedParts, timeZone: string): Date {
   const targetWall = wallClockNumber(parts);
   let utc = targetWall;
   for (let iteration = 0; iteration < 3; iteration += 1) {
