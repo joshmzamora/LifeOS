@@ -8,7 +8,7 @@ import {
   type UtdDiningDaySchedule,
   type UtdDiningLocation,
 } from "@/lib/integrations/utd/dining";
-import { reconcileDiningOpenStates } from "@/lib/integrations/utd/dining-status";
+import { reconcileDiningOpenStates, withScheduledDiningLocations } from "@/lib/integrations/utd/dining-status";
 
 const AUXILIARY_DINING_URL = "https://services.utdallas.edu/dining/";
 const DINE_ON_CAMPUS_SITE_ID = "5751fd3790975b60e04893f2";
@@ -98,8 +98,12 @@ export async function GET(): Promise<Response> {
     fetchAuxiliaryDining(),
   ]);
 
-  const mergedLocations = withDisplayNames(mergeUtdDiningLocations(dineOnCampus.locations, auxiliary.locations));
-  const locations = reconcileDiningOpenStates(mergedLocations, auxiliary.schedule, now);
+  const reconciled = reconcileDiningOpenStates(
+    mergeUtdDiningLocations(dineOnCampus.locations, auxiliary.locations), auxiliary.schedule, now,
+  );
+  const locations = withDisplayNames(
+    withScheduledDiningLocations(reconciled, auxiliary.schedule, auxiliary.scheduleLive === true, now),
+  );
   const openNow = locations.filter((location) => location.open === true);
   const unavailable = !dineOnCampus.ok && !auxiliary.ok;
   const sourceIds = [

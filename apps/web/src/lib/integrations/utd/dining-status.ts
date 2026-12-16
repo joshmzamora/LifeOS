@@ -120,6 +120,36 @@ export function scheduledDiningOpenState(
   return diningScheduleState(location, schedule, dallasClock(now))?.open;
 }
 
+/**
+ * Add today's scheduled places that no live feed named. UT Dallas lists only open
+ * places and Dine On Campus uses other names, so a closed place would otherwise have
+ * no status, or take the status of another building's venue with the same name.
+ * Only a schedule read from the live page decides whether the added places are open.
+ */
+export function withScheduledDiningLocations(
+  locations: UtdDiningLocation[],
+  schedule: UtdDiningDaySchedule[],
+  scheduleLive: boolean,
+  now = new Date(),
+): UtdDiningLocation[] {
+  const clock = dallasClock(now);
+  const items = schedule.find((day) => day.id === clock.day)?.items ?? [];
+  const named = new Set(locations.map((location) => scheduleItemForLocation(location, items)));
+  return [...locations, ...items.filter((item) => !named.has(item)).map((item): UtdDiningLocation => {
+    const location: UtdDiningLocation = {
+      area: item.area,
+      venue: item.venue,
+      hours: scheduleLive ? item.windows.join(" · ") || "Closed" : "",
+      closingSoon: false,
+      boost: false,
+      deliveryRobot: false,
+      sourceIds: ["utd-auxiliary"],
+    };
+    const open = scheduleLive ? diningScheduleState(location, schedule, clock)?.open : undefined;
+    return open === undefined ? location : { ...location, open, statusLabel: open ? "Open" : "Closed" };
+  })];
+}
+
 export function reconcileDiningOpenStates(
   locations: UtdDiningLocation[],
   schedule: UtdDiningDaySchedule[],
