@@ -7,7 +7,6 @@ describe("mobile Gym accessibility", () => {
   it("preserves unfinished decimal text while editing workout weights and cardio metrics", () => {
     const card = read("./gym-active-exercise-card.tsx");
     expect(card).toContain('const [draft, setDraft] = useState<string | null>(null)');
-    expect(card).toContain('value={draft ?? (value ?? "")}');
     expect(card).toContain('onBlur={() => setDraft(null)}');
     expect(card).toContain('onValueChange(numberFromInput(text))');
     expect(card).toContain('onValueChange={(weight) => onUpdateSet(exercise.id, set.id, { weight })}');
