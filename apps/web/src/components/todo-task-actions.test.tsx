@@ -106,7 +106,7 @@ describe("shared task detail sheet", () => {
   it("sends only edited fields, so an offline save cannot revert another device's changes", async () => {
     // This device has not yet received the other device's new title, due date or notes.
     await act(async () => {
-      const priority = host.querySelector<HTMLSelectElement>('[aria-label="Task priority"]')!;
+      const priority = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task priority")!;
       priority.value = "high"; priority.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await click("Save details");
