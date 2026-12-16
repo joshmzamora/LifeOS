@@ -94,7 +94,12 @@ export function nextChoreDue(frequency: ChoreFrequency, from = new Date()): stri
   if (frequency === "daily") next.setDate(next.getDate() + 1);
   else if (frequency === "weekly") next.setDate(next.getDate() + 7);
   else if (frequency === "biweekly") next.setDate(next.getDate() + 14);
-  else next.setMonth(next.getMonth() + 1);
+  else {
+    // Setting the month on the 31st can skip a short month, so stop at its last day.
+    const day = next.getDate();
+    next.setMonth(next.getMonth() + 1, 1);
+    next.setDate(Math.min(day, new Date(next.getFullYear(), next.getMonth() + 1, 0).getDate()));
+  }
   next.setHours(20, 0, 0, 0);
   return next.toISOString();
 }
