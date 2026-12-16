@@ -119,7 +119,8 @@ export function useGymRuntime({
     const openGym = (event: Event) => {
       // Clear a queued request when the listener is already mounted.
       takePendingGymOpen();
-      const nextState = loadGymState();
+      // After a failed save the screen, not storage, has the latest sets.
+      const nextState = saveFailedRef.current ? { ...currentStateRef.current } : loadGymState();
       const routineId = (event as CustomEvent<{ routineId?: string }>).detail?.routineId;
       const requestedRoutine = routineId
         ? nextState.routines.find((routine) => routine.id === routineId)

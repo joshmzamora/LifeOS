@@ -227,3 +227,19 @@ describe("merging a sync conflict", () => {
     expect(saved.recoveredActiveWorkouts ?? []).toEqual([]);
   });
 });
+
+describe("a device that cannot store Gym changes", () => {
+  it("keeps the logged set when Gym is closed and resumed", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1")]) }));
+    await mount();
+    await openGym();
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
+    try {
+      act(() => button("Bench Press, set 1: complete set").click());
+      expect(host.textContent).toContain("Gym changes are not saved on this device");
+      act(() => button("Close Gym").click());
+      await openGym();
+      expect(host.textContent).toContain("1 / 1 sets");
+    } finally { full.mockRestore(); }
+  });
+});
