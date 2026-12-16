@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 527 files in 39 sections (including this index).
+**Coverage:** 530 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -358,6 +358,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/integrations/utd/client-view-cache.ts` — Daily-keyed UTD Dining and other campus snapshot caches.
 - `apps/web/src/lib/integrations/utd/clubs.test.ts` — Regression tests for clubs.
 - `apps/web/src/lib/integrations/utd/clubs.ts` — Reusable integrations module: clubs.
+- `apps/web/src/lib/integrations/utd/dining-menu.ts` — Dine On Campus menu request, shared by the API route and the Worker store.
 - `apps/web/src/lib/integrations/utd/dining-status.test.ts` — Regression tests for dining status.
 - `apps/web/src/lib/integrations/utd/dining-status.ts` — Reusable integrations module: dining status.
 - `apps/web/src/lib/integrations/utd/dining.test.ts` — Regression tests for dining.
@@ -572,6 +573,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/worker.
 - `apps/web/src/worker/README.md` — SQLite Durable Object inheritance chain, routing, migrations and notification-retirement boundaries.
 - `apps/web/src/worker/calendar-feed.test.ts` — Worker tests for calendar feed token storage, ICS rendering and regeneration.
+- `apps/web/src/worker/dining-menu-store.test.ts` — Sharing, freshness, back-off and cleanup of saved menus.
+- `apps/web/src/worker/dining-menu-store.ts` — Shared saved copy of each day's menu, with back-off when the provider refuses.
 - `apps/web/src/worker/lifeos-calendar-feed.ts` — Cloudflare Worker module: lifeos calendar feed; data compatible.
 - `apps/web/src/worker/lifeos-device-link.ts` — Issues and redeems expiring, profile-bound device invitations.
 - `apps/web/src/worker/lifeos-user-with-calendar-feed.ts` — Inherited Durable Object calendar feeds, availability and upcoming event source handling.

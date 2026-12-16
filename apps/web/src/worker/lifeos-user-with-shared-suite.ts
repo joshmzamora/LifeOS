@@ -7,6 +7,7 @@
  * suite and post XP as anyone (honor system). Gym details never enter
  * this object — only XP summaries posted by each device.
  */
+import { DINING_MENU_PATH, DiningMenuStore } from "./dining-menu-store";
 import { LifeOSUserWithSharedTodos } from "./lifeos-user-with-shared-todos";
 import {
   emptySuiteSnapshot,
@@ -27,6 +28,7 @@ const SHARED_SUITE_LIVE_PATH = "/shared-suite/live";
 export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
   private readonly suiteStorage: DurableObjectStorage;
   private readonly suiteState: DurableObjectState;
+  private diningMenus?: DiningMenuStore;
 
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
@@ -82,6 +84,7 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
 
   override async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
+    if (path === DINING_MENU_PATH) return (this.diningMenus ??= new DiningMenuStore(this.suiteStorage)).serve(request);
     if (path !== SHARED_SUITE_PATH && path !== SHARED_SUITE_LIVE_PATH) {
       return super.fetch(request);
     }
