@@ -1,7 +1,8 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import { isSameLocalDay } from "@/lib/dates/calendar";
+import { toDateInputValue } from "@/lib/dates/calendar";
+import { useLocalDay } from "@/lib/dates/use-local-day";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import {
   UPCOMING_PRIORITY_LABELS as PRIORITY_LABELS,
@@ -29,11 +30,12 @@ export function UpcomingAgenda({
   weekAvailabilityLoading,
   onSelect,
 }: UpcomingAgendaProps) {
+  const todayKey = useLocalDay();
   return (
     <section className={styles.agenda} aria-label="Upcoming agenda">
       {agendaByDay.map((events, index) => events.length > 0 ? (
         <section className={styles.agendaDay} key={days[index].toISOString()}>
-          <header data-today={isSameLocalDay(days[index], new Date())}>
+          <header data-today={toDateInputValue(days[index]) === todayKey}>
             <div><strong>{days[index].toLocaleDateString(undefined, { weekday: "long" })}</strong><span>{days[index].toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span></div>
             <small>{events.length} {events.length === 1 ? "event" : "events"}</small>
           </header>

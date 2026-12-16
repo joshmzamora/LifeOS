@@ -77,4 +77,15 @@ describe("Upcoming as time passes", () => {
     expect(host.textContent).not.toContain("Morning fair");
     expect(host.textContent).toContain("Evening fair");
   });
+
+  it("moves Agenda's Today marker at local midnight", async () => {
+    mode = "agenda";
+    data({});
+    vi.setSystemTime(new Date(2026, 9, 27, 23, 59));
+    await render();
+    const today = () => Array.from(host.querySelectorAll('header[data-today="true"]')).map((header) => header.textContent);
+    expect(today()).toEqual([expect.stringContaining("Tuesday")]);
+    await act(async () => { await vi.advanceTimersByTimeAsync(61_000); });
+    expect(today()).toEqual([expect.stringContaining("Wednesday")]);
+  });
 });
