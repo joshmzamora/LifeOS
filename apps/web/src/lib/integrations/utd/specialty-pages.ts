@@ -220,7 +220,11 @@ export function normalizeStudentEmailArchive(
   for (const match of html.matchAll(anchorPattern)) {
     const title = cleanTitle(match[2]);
     if (title.length < 8 || title.length > 180 || GENERIC_TITLES.test(title)) continue;
-    const parsedDate = parseDate(title, now);
+    // The archive keeps more than a year of emails, so a headline's year follows its posting date.
+    const listingEnd = (match.index ?? 0) + match[0].length;
+    const posted = parseDate(stripHtml(html.slice(listingEnd, listingEnd + 300).split(/<a\b/i, 1)[0]), now);
+    const reference = posted ? Date.UTC(posted.year, posted.month - 1, posted.day, 12) : now;
+    const parsedDate = parseDate(title, reference);
     if (parsedDate === null) continue;
     const timing = eventTiming(parsedDate, title);
     if (outsideWindow(timing, now, cutoff)) continue;

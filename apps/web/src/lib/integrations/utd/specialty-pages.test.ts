@@ -70,6 +70,22 @@ describe("UTD specialty page parsing", () => {
     expect(event.sourceIds).toContain("career-events");
   });
 
+  it("does not turn last winter's archived emails into events next winter", () => {
+    // Markup and headlines from the public archive, read in December 2026.
+    const item = (title: string, posted: string) => (
+      `<div class='emailarchiveitem'><div class='emailarchiveitemsubject'><a href='/x'>${title}</a></div><div class='emailarchiveitemdate'>${posted}</div></div>`
+    );
+    const december = Date.parse("2026-12-15T12:00:00-06:00");
+    const events = normalizeStudentEmailArchive([
+      item("Spring Career Fair January 20", "12/14/26"),
+      item("Kick Off BrainHealth Week with NextGen Event Feb. 23", "02/20/26"),
+      item("In-Person Classes, Activities Resume Friday, Jan. 30", "01/30/26"),
+    ].join(""), december);
+    expect(events.map((event) => event.externalId)).toEqual([
+      "student-emails:spring-career-fair-january-20:2027-01-20",
+    ]);
+  });
+
   describe("on the Worker's UTC clock", () => {
     const innovation = { id: "innovation-events", label: "Innovation", url: "https://innovation.utdallas.edu/", organizer: "Innovation" };
     const previousTimezone = process.env.TZ;
