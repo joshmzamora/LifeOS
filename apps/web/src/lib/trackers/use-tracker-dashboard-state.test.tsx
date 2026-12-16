@@ -53,3 +53,13 @@ it("logs to the new day when Track stays open past midnight", async () => {
   await act(async () => dashboard.setTodayValue("water", 1));
   expect(saved("water")?.logs).toEqual({ "2026-12-14": 6, "2026-12-15": 1 });
 });
+
+it("keeps a workout logged before Track was first set up", async () => {
+  const today = trackerDayKey();
+  markTrackerDoneForDate("gym", today);
+  await render();
+  expect(dashboard.state.setupComplete).toBe(false);
+  await act(async () => dashboard.finishSetup(["gym", "water"]));
+  expect(saved("gym")?.logs).toEqual({ [today]: 1 });
+  expect(saved("water")?.logs).toEqual({});
+});

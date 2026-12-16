@@ -151,7 +151,13 @@ export function useTrackerDashboardState() {
   }
 
   function finishSetup(ids: string[]) {
-    setState({ trackers: cloneTrackerTemplates(ids), setupComplete: true, version: 2 });
+    // Finishing a workout can log Gym before Track is set up.
+    const logged = new Map(stateRef.current.trackers.map((tracker) => [tracker.id, tracker]));
+    setState({
+      trackers: cloneTrackerTemplates(ids).map((tracker) => logged.get(tracker.id) ?? tracker),
+      setupComplete: true,
+      version: 2,
+    });
   }
 
   return {
