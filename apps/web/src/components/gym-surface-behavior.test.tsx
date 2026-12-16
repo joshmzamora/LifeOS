@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { Activity, act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { defaultGymStateForProfile, loadGymState, saveGymState, type ActiveGymWorkout, type GymSet, type GymState, type GymWorkoutLog } from "@/lib/gym/gym-model";
+import { requestGymOpen } from "@/lib/gym/gym-open-request";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
+
+const sync = vi.hoisted(() => ({
+  gymPendingSync: vi.fn(async () => false),
+  resolveGymSyncConflict: vi.fn(),
+  queuePersonalStateSync: vi.fn(async () => undefined),
+}));
+vi.mock("@/lib/storage/personal-state-client", () => sync);
+vi.mock("@/lib/suite/post-xp", () => ({ postSuiteXpEvent: vi.fn(async () => true), postGymXp: vi.fn(() => null) }));
+
+import { GymSurface } from "./gym-surface";
+
+const set = (id: string, patch: Partial<GymSet> = {}): GymSet =>
+  ({ id, weight: 135, reps: 5, rpe: null, completed: false, type: "working", ...patch });
+const bench = (sets: GymSet[], id = "bench") => ({ id, exerciseId: "bench-press", name: "Bench Press", notes: "", sets });
+const active = (sets: GymSet[], patch: Partial<ActiveGymWorkout> = {}): ActiveGymWorkout => ({
+  id: "w1", name: "Push", startedAt: new Date().toISOString(), notes: "", restSeconds: 90, exercises: [bench(sets)], ...patch,
+});
+const log = (id: string, exercises: GymWorkoutLog["exercises"], endedAt: string): GymWorkoutLog =>
+  ({ id, name: `Past ${id}`, startedAt: endedAt, endedAt, notes: "", restSeconds: 90, exercises });
+const gymState = (patch: Partial<GymState> = {}): GymState => ({ ...defaultGymStateForProfile("josh"), ...patch });
+
+let host: HTMLDivElement;
+let root: Root;
+
+const button = (name: string | RegExp) => {
+  const found = [...document.querySelectorAll<HTMLButtonElement>("button")].find((node) => {
+    const text = node.getAttribute("aria-label") ?? node.textContent ?? "";
+    return typeof name === "string" ? text === name : name.test(text);
+  });
+  if (!found) throw new Error(`Missing button ${name}`);
+  return found;
+};
+const input = (label: string) => {
+  const found = host.querySelector<HTMLInputElement>(`[aria-label="${label}"]`);
+  if (!found) throw new Error(`Missing input ${label}`);
+  return found;
+};
+const type = (field: HTMLInputElement, value: string) => act(() => {
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
+  field.dispatchEvent(new Event("input", { bubbles: true }));
+});
+const pointer = (node: Element, kind: string) => act(() => { node.dispatchEvent(new Event(kind, { bubbles: true, cancelable: true })); });
+const mount = (mode: "visible" | "hidden" = "visible") =>
+  act(async () => { root.render(<Activity mode={mode}><GymSurface locationAutoOpenEnabled={false} /></Activity>); });
+const openGym = () => act(async () => { requestGymOpen(); });
+/** What the workspace sync does after it accepts a newer snapshot from another device. */
+const applyRemote = (state: GymState) => act(async () => {
+  saveGymState(state);
+  window.dispatchEvent(new CustomEvent(PERSONAL_STATE_APPLIED_EVENT, { detail: { namespace: "gym" } }));
+});
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  localStorage.clear();
+  localStorage.setItem("lifeos.personal-profile.v1", "josh");
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.useRealTimers();
+  vi.clearAllMocks();
+});
+
+describe("typing and stepping a weight", () => {
+  it("shows stepper changes while the weight field keeps focus", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1")]) }));
+    await mount();
+    await openGym();
+    const weight = input("Bench Press set 1 weight");
+    act(() => weight.focus());
+    const plus = button("Increase Bench Press set 1 weight by 5");
+    // A touch on the stepper never blurs the field, so its draft stays open.
+    pointer(plus, "pointerdown");
+    pointer(plus, "pointerup");
+    expect(document.activeElement).toBe(weight);
+    expect(weight.value).toBe("140");
+    type(weight, "142.");
+    expect(weight.value).toBe("142.");
+    type(weight, "142.5");
+    expect(loadGymState().activeWorkout!.exercises[0].sets[0].weight).toBe(142.5);
+  });
+
+  it("keeps partial cardio minutes on screen while typing", async () => {
+    const run = { ...bench([set("s1", { weight: null, reps: null })]), exerciseId: "treadmill", name: "Treadmill" };
+    saveGymState(gymState({ activeWorkout: active([], { exercises: [run] }) }));
+    await mount();
+    await openGym();
+    const minutes = input("Treadmill interval 1 duration in minutes");
+    act(() => minutes.focus());
+    for (const text of ["0", "0.", "0.5", "1.23456"]) {
+      type(minutes, text);
+      expect(minutes.value).toBe(text);
+    }
+  });
+});

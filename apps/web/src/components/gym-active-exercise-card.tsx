@@ -37,17 +37,22 @@ interface GymDecimalInputProps {
   onFocus?: (event: ReactFocusEvent<HTMLInputElement>) => void;
   onKeyDown?: (event: ReactKeyboardEvent<HTMLInputElement>) => void;
   onValueChange(value: number | null): void;
+  /** How `value` reads back after storing an entry, when storage changes it. */
+  storedValue?: (entry: number | null) => number | null;
 }
 
-function GymDecimalInput({ value, ariaLabel, placeholder, enterKeyHint, inputRef, onFocus, onKeyDown, onValueChange }: GymDecimalInputProps) {
+function GymDecimalInput({ value, ariaLabel, placeholder, enterKeyHint, inputRef, onFocus, onKeyDown, onValueChange, storedValue = (entry) => entry }: GymDecimalInputProps) {
   const [draft, setDraft] = useState<string | null>(null);
+  // A stepper, plate or Previous tap can change the value while this field
+  // keeps focus. The draft then no longer describes it, so show the new value.
+  const current = draft !== null && storedValue(numberFromInput(draft)) === (value ?? null) ? draft : value ?? "";
   return (
     <input
       ref={inputRef}
       aria-label={ariaLabel}
       inputMode="decimal"
       enterKeyHint={enterKeyHint}
-      value={draft ?? (value ?? "")}
+      value={current}
       placeholder={placeholder}
       onFocus={(event) => { setDraft(event.currentTarget.value); onFocus?.(event); }}
       onBlur={() => setDraft(null)}
@@ -60,6 +65,8 @@ function GymDecimalInput({ value, ariaLabel, placeholder, enterKeyHint, inputRef
     />
   );
 }
+
+const storedCardioMinutes = (minutes: number | null) => cardioMinutesInputValue(cardioSecondsFromMinutes(minutes));
 
 function HoldButton({ label, ariaLabel, onStep }: { label: string; ariaLabel: string; onStep(): void }) {
   const timer = useRef<number | null>(null);
@@ -218,6 +225,7 @@ export function GymActiveExerciseCard({
                       ariaLabel={`${exercise.name} interval ${setIndex + 1} duration in minutes`}
                       enterKeyHint={setIndex < exercise.sets.length - 1 ? "next" : "done"}
                       value={cardioMinutesInputValue(cardio.durationSeconds)}
+                      storedValue={storedCardioMinutes}
                       placeholder="0"
                       onFocus={() => onFocusSet(set.id, setIndex)}
                       onValueChange={(minutes) => updateCardio({ durationSeconds: cardioSecondsFromMinutes(minutes) })}
