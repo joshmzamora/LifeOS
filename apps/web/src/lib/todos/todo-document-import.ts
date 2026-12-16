@@ -1,7 +1,8 @@
 import type { Task } from "@lifeos/core";
 import * as Y from "yjs";
 import { z } from "zod";
-import { buildTodoTaskModel, personalTodoListName, todoHumanNotes } from "./simple-todo-model";
+import { displayDate } from "../dates/display-date";
+import { buildTodoTaskModel, personalTodoListName, todoDueTime, todoHumanNotes } from "./simple-todo-model";
 
 const sectionsSchema = z.array(z.object({
   name: z.string().min(1),
@@ -22,7 +23,8 @@ export function documentTaskSections(tasks: Task[], courses: { id: string; code:
     name,
     tasks: items.map(task => ({
       title: task.title, notes: todoHumanNotes(task), checked: task.completed,
-      ...(task.due ? { due: task.due } : {}),
+      // Formatted here because only the browser knows the local day; the Worker runs in UTC.
+      ...(todoDueTime(task) !== null ? { due: displayDate(new Date(task.due!), new Date(0)) } : {}),
     })),
   }));
 }
