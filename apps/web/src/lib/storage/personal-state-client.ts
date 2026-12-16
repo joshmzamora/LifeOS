@@ -73,7 +73,11 @@ function stateId(workspaceId: string, namespace: PersonalStateNamespace): string
 }
 
 function database(): Promise<IDBPDatabase<PersonalStateDB>> {
-  databasePromise ??= openDB<PersonalStateDB>("lifeos-personal-state", 2, {
+  if (databasePromise) return databasePromise;
+  // iOS can close the connection of a suspended app, and an open can fail once.
+  // Forget a lost connection so the next sync opens a new one.
+  const forget = () => { if (databasePromise === opened) databasePromise = null; };
+  const opened = openDB<PersonalStateDB>("lifeos-personal-state", 2, {
     upgrade(db) {
       if (!db.objectStoreNames.contains("states")) db.createObjectStore("states", { keyPath: "namespace" });
       if (!db.objectStoreNames.contains("conflicts")) {
@@ -89,8 +93,11 @@ function database(): Promise<IDBPDatabase<PersonalStateDB>> {
         conflicts.createIndex("by-workspace", "workspaceId");
       }
     },
+    terminated: forget,
   });
-  return databasePromise;
+  databasePromise = opened;
+  opened.catch(forget);
+  return opened;
 }
 
 function fingerprint(payload: unknown): string {
