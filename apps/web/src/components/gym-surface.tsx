@@ -71,9 +71,7 @@ import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import { playHaptic } from "@/lib/haptics";
 import { REC_CENTER_WEST_PROGRAM } from "@/lib/gym/rec-center-west-program";
-import { gymXpForWorkout } from "@/lib/suite/gamification";
-import { postSuiteXpEvent } from "@/lib/suite/post-xp";
-import { isSuitePersonId } from "@/lib/suite/suite-model";
+import { postGymXp } from "@/lib/suite/post-xp";
 
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
@@ -341,27 +339,6 @@ export function GymSurface({
     return isCardioWorkoutExercise(exercise, definition);
   };
 
-  const postGymXp = (
-    log: GymWorkoutLog,
-    priorHistory: GymWorkoutLog[],
-    mode: "forward" | "reversal" | "restore",
-  ) => {
-    let actorId: string | null = null;
-    try { actorId = resolvePersonalProfile(profileLocalStorage())?.id ?? null; } catch { return null; }
-    if (!isSuitePersonId(actorId)) return null;
-    const result = gymXpForWorkout(log, priorHistory);
-    void postSuiteXpEvent({
-      id: mode === "forward" ? `xp:gym:${log.id}` : mode === "restore" ? `xp:gym-restore:${log.id}` : `xp:gym-reversal:${log.id}`,
-      actor: actorId,
-      kind: mode === "reversal" ? "gym-reversal" : "gym",
-      refId: log.id,
-      xp: mode === "reversal" ? -result.xp : result.xp,
-      ...(log.name.startsWith("West") ? { rcw: true } : {}),
-      ...(result.pr ? { pr: true } : {}),
-    });
-    return result;
-  };
-
   const completeWorkout = () => {
     if (!active) return;
     if (finishingWorkoutIdRef.current === active.id) return;
@@ -421,7 +398,7 @@ export function GymSurface({
       activeWorkout: { ...restored, exercises: convertWorkoutLogUnit(justFinished, justFinished.snapshotUnit, current.unit).exercises },
       history: current.history.filter((workout) => workout.id !== justFinished.id),
     }));
-    postGymXp(justFinished, state.history.filter((workout) => workout.id !== justFinished.id), "reversal");
+    postGymXp(justFinished, state.history, "reversal");
     setXpToast(null);
     setJustFinished(null);
     setView("workout");
@@ -906,7 +883,7 @@ export function GymSurface({
 
   const removeHistoryEntry = (entry: GymWorkoutLog) => {
     const { id } = entry;
-    postGymXp(entry, state.history.filter((workout) => workout.id !== id), "reversal");
+    postGymXp(entry, state.history, "reversal");
     setXpToast(null);
     setDeletedWorkout({ ...entry, snapshotUnit: state.unit });
     setState((current) => ({ ...current, history: current.history.filter((workout) => workout.id !== id) }));
