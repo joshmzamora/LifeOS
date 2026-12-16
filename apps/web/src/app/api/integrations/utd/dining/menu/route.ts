@@ -1,17 +1,8 @@
-import {
-  mergeDiningMenuPeriods,
-  normalizeDineOnCampusMenu,
-  type UtdDiningMenuPeriod,
-} from "@/lib/integrations/utd/dining";
+import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { loadDiningMenu, validLocationId, type DiningMenuBody } from "@/lib/integrations/utd/dining-menu";
+import { DINING_MENU_OBJECT, DINING_MENU_PATH } from "@/worker/dining-menu-store";
 
-const DINE_ON_CAMPUS_API = "https://api.dineoncampus.com/v1";
-const DINE_ON_CAMPUS_SITE_URL = "https://dineoncampus.com/utdallasdining/whats-on-the-menu";
-const MAX_PERIODS = 8;
 const RETRY_SOON = "public, max-age=20, s-maxage=30, stale-while-revalidate=90";
-
-function validLocationId(value: string): boolean {
-  return /^[a-zA-Z0-9_-]{2,80}$/.test(value);
-}
 
 function validDate(value: string): boolean {
   return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(`${value}T12:00:00Z`));
@@ -28,34 +19,15 @@ function localDateInDallas(now = new Date()): string {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-async function fetchJson(url: URL): Promise<{ ok: boolean; status: number; body?: unknown }> {
+/** One stored copy serves everyone. Without the Worker (next dev), ask the provider directly. */
+async function sharedMenu(locationId: string, date: string): Promise<DiningMenuBody> {
   try {
-    const response = await fetch(url, {
-      headers: {
-        accept: "application/json",
-        "user-agent": "LifeOS/1.0 (+UT Dallas campus integration)",
-      },
-      next: { revalidate: 300 },
-    });
-    if (!response.ok) return { ok: false, status: response.status };
-    return { ok: true, status: response.status, body: await response.json() as unknown };
-  } catch {
-    return { ok: false, status: 0 };
-  }
-}
-
-function unavailableMenu(upstreamStatus: number): Response {
-  return Response.json(
-    {
-      periods: [],
-      unavailable: true,
-      message: "This Dine On Campus menu is temporarily unavailable.",
-      upstreamStatus: upstreamStatus || undefined,
-      source: "Dine On Campus",
-      sourceUrl: DINE_ON_CAMPUS_SITE_URL,
-    },
-    { headers: { "cache-control": RETRY_SOON } },
-  );
+    const { env } = getCloudflareContext();
+    const stub = env.LIFEOS_USERS.get(env.LIFEOS_USERS.idFromName(DINING_MENU_OBJECT));
+    const response = await stub.fetch(`https://lifeos.internal${DINING_MENU_PATH}?${new URLSearchParams({ locationId, date })}`);
+    if (response.ok) return await response.json() as DiningMenuBody;
+  } catch { /* Fall through to the provider. */ }
+  return loadDiningMenu(locationId, date);
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -70,54 +42,8 @@ export async function GET(request: Request): Promise<Response> {
     return Response.json({ error: "date must use YYYY-MM-DD." }, { status: 400 });
   }
 
-  const periodsUrl = new URL(`${DINE_ON_CAMPUS_API}/location/${encodeURIComponent(locationId)}/periods`);
-  periodsUrl.searchParams.set("platform", "0");
-  periodsUrl.searchParams.set("date", requestedDate);
-  const periodsResponse = await fetchJson(periodsUrl);
-
-  if (!periodsResponse.ok || !periodsResponse.body) return unavailableMenu(periodsResponse.status);
-
-  const directPeriods = normalizeDineOnCampusMenu(periodsResponse.body);
-  const periodDescriptors = (() => {
-    if (!periodsResponse.body || typeof periodsResponse.body !== "object" || Array.isArray(periodsResponse.body)) return [];
-    const periods = (periodsResponse.body as { periods?: unknown }).periods;
-    if (!Array.isArray(periods)) return [];
-    return periods.flatMap((period) => {
-      if (!period || typeof period !== "object" || Array.isArray(period)) return [];
-      const id = (period as { id?: unknown }).id;
-      return typeof id === "string" && validLocationId(id) ? [id] : [];
-    }).slice(0, MAX_PERIODS);
-  })();
-
-  let detailPeriods: UtdDiningMenuPeriod[] = [];
-  let failedStatus: number | null = null;
-  if (periodDescriptors.length > 0) {
-    const details = await Promise.all(periodDescriptors.map(async (periodId) => {
-      const detailUrl = new URL(`${DINE_ON_CAMPUS_API}/location/${encodeURIComponent(locationId)}/periods/${encodeURIComponent(periodId)}`);
-      detailUrl.searchParams.set("platform", "0");
-      detailUrl.searchParams.set("date", requestedDate);
-      const detail = await fetchJson(detailUrl);
-      if (detail.ok && detail.body) return normalizeDineOnCampusMenu(detail.body);
-      // The periods response already includes the dishes for one meal.
-      if (!directPeriods.some((period) => period.id === periodId)) failedStatus = detail.status;
-      return [];
-    }));
-    detailPeriods = mergeDiningMenuPeriods(...details);
-  }
-
-  const periods = mergeDiningMenuPeriods(directPeriods, detailPeriods);
-  // A failed request is an outage, not a meal or a day without a posted menu.
-  if (periods.length === 0 && failedStatus !== null) return unavailableMenu(failedStatus);
-  return Response.json(
-    {
-      periods,
-      unavailable: false,
-      ...(failedStatus !== null ? { incomplete: true } : {}),
-      date: requestedDate,
-      fetchedAt: new Date().toISOString(),
-      source: "Dine On Campus",
-      sourceUrl: DINE_ON_CAMPUS_SITE_URL,
-    },
-    { headers: { "cache-control": failedStatus !== null ? RETRY_SOON : "public, max-age=120, s-maxage=300, stale-while-revalidate=900" } },
-  );
+  const menu = await sharedMenu(locationId, requestedDate);
+  return Response.json(menu, {
+    headers: { "cache-control": menu.unavailable || menu.incomplete ? RETRY_SOON : "public, max-age=120, s-maxage=300, stale-while-revalidate=900" },
+  });
 }

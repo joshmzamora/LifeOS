@@ -26,7 +26,8 @@ import { isChore } from "@/lib/todos/chore-model";
 import { todoDueState, todoDueTime } from "@/lib/todos/simple-todo-model";
 
 const REFRESH_MS = 5 * 60_000;
-const RETRY_MS = 60_000;
+/** Wait longer after each failure in a row: a source that refuses us shouldn't be asked every minute. */
+const RETRY_MS = [60_000, 5 * 60_000, 15 * 60_000];
 
 /** Load now, when the window comes back, and every five minutes while it is in view; sooner after a failure. */
 function useLive<T>(load: () => Promise<T>, key = ""): { value: T | null; failed: boolean } {
@@ -34,17 +35,19 @@ function useLive<T>(load: () => Promise<T>, key = ""): { value: T | null; failed
   useEffect(() => {
     let active = true;
     let timer: number | undefined;
+    let failures = 0;
     const run = () => {
       window.clearTimeout(timer);
       if (document.visibilityState === "hidden") return;
       load().then((value) => {
         if (!active) return;
+        failures = 0;
         setState({ key, value, failed: false });
         timer = window.setTimeout(run, REFRESH_MS);
       }, () => {
         if (!active) return;
         setState((current) => ({ key, value: current.key === key ? current.value : null, failed: true }));
-        timer = window.setTimeout(run, RETRY_MS);
+        timer = window.setTimeout(run, RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)]);
       });
     };
     run();

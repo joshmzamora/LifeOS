@@ -1,5 +1,7 @@
 # Persistence, identity and migration safety
 
+`dining_menus` (table in the `lifeos-dining-menus-v1` object) is only a cache of public menus and may be dropped.
+
 Unused since 2026-12-16 but never deleted from devices: `lifeos.study.v1`, `lifeos.outlook.study.calendars.v1` and `lifeos.outlook.calendar.private-link.v1` (Track's removed Study section).
 
 Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`, `apps/web/src/worker/AGENTS.md`, and current code/tests. Storage compatibility takes precedence over removing "unused"-looking history.
