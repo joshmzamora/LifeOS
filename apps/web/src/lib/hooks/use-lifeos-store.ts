@@ -124,6 +124,9 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
   const dataRef = useRef<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const syncInFlight = useRef<Promise<void> | null>(null);
   const refreshInFlight = useRef<Promise<LifeOSSnapshot | undefined> | null>(null);
+  // Counts saved changes. A read that started before one must not be shown after it.
+  const savedChanges = useRef(0);
+  const hasWaitingMutations = useRef(false);
   // A durable queue write can happen while an IndexedDB read is in flight.
   // Only share reads from the same queue version.
   const offlineQueueVersion = useRef(0);
@@ -171,6 +174,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       // An in-flight read can return an older snapshot than an offline write
       // which completed while IndexedDB was processing the original request.
       if (offlineQueueVersion.current !== version) return loadOfflineMutationState(workspaceId);
+      hasWaitingMutations.current = records.some((record) => record.status === "pending");
       setOfflineMutations(records);
       return records;
     })();
@@ -192,7 +196,12 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     const pending = (async (): Promise<LifeOSSnapshot | undefined> => {
       const workspaceId = getWorkspaceId();
       try {
-        const snapshot = await repository.current!.getSnapshot();
+        let seen: number;
+        let snapshot: LifeOSSnapshot;
+        do {
+          seen = savedChanges.current;
+          snapshot = await repository.current!.getSnapshot();
+        } while (seen !== savedChanges.current);
         const queued = await loadOfflineMutationState(workspaceId);
         const projected = projectPendingOfflineMutations(snapshot, queued);
         commitData(projected);
@@ -213,6 +222,11 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       if (refreshInFlight.current === pending) refreshInFlight.current = null;
     }
   }, [commitData, loadOfflineMutationState]);
+
+  const refreshAfterChange = useCallback(() => {
+    savedChanges.current += 1;
+    return refresh();
+  }, [refresh]);
 
   const syncOfflineMutationsInternal = useCallback(async (retryFailed: boolean) => {
     if (syncInFlight.current) return syncInFlight.current;
@@ -253,7 +267,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
         }
       } finally {
         await loadOfflineMutationState(workspaceId);
-        publishRefreshedSnapshot(await refresh());
+        publishRefreshedSnapshot(await refreshAfterChange());
         setSyncingMutations(false);
       }
     })();
@@ -261,7 +275,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       syncInFlight.current = null;
     });
     return syncInFlight.current;
-  }, [loadOfflineMutationState, publishRefreshedSnapshot, refresh]);
+  }, [loadOfflineMutationState, publishRefreshedSnapshot, refreshAfterChange]);
 
   const syncOfflineMutations = useCallback(
     () => syncOfflineMutationsInternal(false),
@@ -318,6 +332,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     const syncStoreSnapshot = (event: Event) => {
       const detail = (event as CustomEvent<WorkspaceSnapshotChangeDetail>).detail;
       if (!detail || detail.source === storeToken.current) return;
+      savedChanges.current += 1;
       commitData(detail.snapshot);
       setLoading(false);
       setConnection(detail.connection);
@@ -376,7 +391,8 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     // The shell owns one timer. Secondary stores receive its published snapshot.
     const backgroundRefresh = refreshVisibleCalendar ? window.setInterval(() => {
       if (navigator.onLine && document.visibilityState === "visible" && !bootstrapping) {
-        void refresh().then(publishRefreshedSnapshot);
+        if (hasWaitingMutations.current) void syncOfflineMutations();
+        else void refresh().then(publishRefreshedSnapshot);
       }
     }, 60_000) : undefined;
     window.addEventListener("online", reconnect);
@@ -441,15 +457,15 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
 
   const applyLifeChangeProposal = useCallback(async (proposalId: string) => {
     const result = await requestApplyLifeChangeProposal(proposalId);
-    publishRefreshedSnapshot(await refresh());
+    publishRefreshedSnapshot(await refreshAfterChange());
     return result;
-  }, [publishRefreshedSnapshot, refresh]);
+  }, [publishRefreshedSnapshot, refreshAfterChange]);
 
   const undoChangeSet = useCallback(async (changeSetId: string): Promise<UndoChangeSetResponse> => {
     const offlineCommandId = offlineCommandIdFromChangeSet(changeSetId);
     if (!offlineCommandId) {
       const result = await requestUndoChangeSet(changeSetId);
-      publishRefreshedSnapshot(await refresh());
+      publishRefreshedSnapshot(await refreshAfterChange());
       return result;
     }
 
@@ -462,7 +478,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       const result = await requestUndoChangeSet(record.appliedResult.changeSetId, { workspaceId });
       await removeOfflineMutation(record.id);
       offlineQueueVersion.current += 1;
-      publishRefreshedSnapshot(await refresh());
+      publishRefreshedSnapshot(await refreshAfterChange());
       return result;
     }
 
@@ -486,7 +502,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       revision: 0,
       summary: `${record.summary} Undone before sync.`,
     };
-  }, [commitData, loadOfflineMutationState, publishRefreshedSnapshot, publishSnapshot, refresh]);
+  }, [commitData, loadOfflineMutationState, publishRefreshedSnapshot, publishSnapshot, refreshAfterChange]);
 
   const enqueueRoutineMutation = useCallback(async (
     command: LifeOSCommand,
@@ -516,16 +532,22 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
   ): Promise<ApplyLifeChangeProposalResponse> => {
     const command = createManualCommand(intent, summary);
     if (!navigator.onLine) return enqueueRoutineMutation(command);
+    // Changes apply in the order they were made. Send the waiting ones first, and
+    // join the queue if they still cannot be sent.
+    if (hasWaitingMutations.current) {
+      await syncOfflineMutations();
+      if (hasWaitingMutations.current) return enqueueRoutineMutation(command);
+    }
     try {
       const proposal = await requestLifeChangeProposal(command);
       const result = await requestApplyLifeChangeProposal(proposal.id);
-      publishRefreshedSnapshot(await refresh());
+      publishRefreshedSnapshot(await refreshAfterChange());
       return result;
     } catch (mutationError) {
       if (!isTransientOfflineMutationError(mutationError)) throw mutationError;
       return enqueueRoutineMutation(command);
     }
-  }, [enqueueRoutineMutation, publishRefreshedSnapshot, refresh]);
+  }, [enqueueRoutineMutation, publishRefreshedSnapshot, refreshAfterChange, syncOfflineMutations]);
 
   const deleteEntity = useCallback(async (entityType: EntityType, id: string) => {
     return executeRoutineMutation(
