@@ -7,6 +7,7 @@ import type {
   LifeOSCommand,
   UndoChangeSetResponse,
 } from "@lifeos/commands";
+import { currentOrLaterDay } from "@/lib/items/item-form-defaults";
 import type { TaskInput } from "@/lib/items/item-operations";
 import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -168,7 +169,7 @@ export function requestTaskProposal(
     ...(requestedOutcome === "capture_and_schedule"
       ? {
           schedule: {
-            window: planningWindowForDate(selectedDate),
+            window: planningWindowForDate(currentOrLaterDay(selectedDate)),
             rules: {
               dayStartsAt: preferences.planningDayStart,
               dayEndsAt: preferences.planningDayEnd,
