@@ -316,7 +316,7 @@ describe("workspace personal-state sync coordinator", () => {
         await settleMicrotasks();
       });
 
-      expect(io.queue).toHaveBeenCalledWith("todos", latest);
+      expect(io.queue).toHaveBeenCalledWith("todos", latest, expect.objectContaining({ personal: expect.any(Array) }));
       expect(hydrationCalls("todos")).toHaveLength(2);
       expect(order.indexOf("queue:todos")).toBeGreaterThanOrEqual(0);
       expect(order.indexOf("reconcile:todos")).toBeGreaterThan(order.indexOf("queue:todos"));
@@ -352,7 +352,7 @@ describe("workspace personal-state sync coordinator", () => {
         gate.resolve({ payload: remote, source: "cloud", changed: true });
         await settleMicrotasks();
       });
-      expect(io.queue).toHaveBeenCalledWith("todos", latest);
+      expect(io.queue).toHaveBeenCalledWith("todos", latest, expect.objectContaining({ personal: expect.any(Array) }));
       expect(readTodos()).toEqual(latest);
       expect(applied.mock.calls.some(([event]) => (event as CustomEvent).detail.namespace === "todos")).toBe(false);
     } finally {
@@ -410,7 +410,7 @@ describe("workspace personal-state sync coordinator", () => {
       await vi.advanceTimersByTimeAsync(5_000);
       await settleMicrotasks();
     });
-    expect(io.queue).toHaveBeenCalledWith("todos", latest);
+    expect(io.queue).toHaveBeenCalledWith("todos", latest, expect.objectContaining({ personal: expect.any(Array) }));
     window.dispatchEvent(new Event("online"));
     await act(async () => { await settleMicrotasks(); });
     expect(io.hydrate).toHaveBeenCalledTimes(6);

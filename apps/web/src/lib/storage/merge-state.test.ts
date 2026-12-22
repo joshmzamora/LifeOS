@@ -22,6 +22,8 @@ it("keeps deletions from either side, unless the other side edited the item", ()
 
 it("merges lists of plain values by what each side added and removed", () => {
   expect(mergeState(["a", "b", "c"], ["c", "a", "x"], ["a", "b", "y"])).toEqual(["a", "x", "y"]);
+  // Each side kept something, so an empty list is nobody's choice.
+  expect(mergeState(["home", "gym"], ["home"], ["gym"])).toEqual(["home"]);
 });
 
 it("keeps this device's value when both changed the same one", () => {

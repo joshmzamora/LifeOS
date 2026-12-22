@@ -2,6 +2,7 @@ import { mountedDeviceLink, profileLocalStorage } from "./profile-storage";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { getWorkspaceId, WORKSPACE_HEADER } from "./workspace";
 import { mergeState } from "./merge-state";
+import { withLatestCompletions } from "@/lib/trackers/tracker-model";
 import { isGymState, loadGymState, mergeGymStates, type GymState } from "@/lib/gym/gym-model";
 
 export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos", "trackers", "upcoming"] as const;
@@ -71,6 +72,9 @@ const REQUEST_TIMEOUT_MS = 30_000;
 let databasePromise: Promise<IDBPDatabase<PersonalStateDB>> | null = null;
 const pendingFlushes = new Map<string, number>();
 const inFlightFlushes = new Map<string, Promise<"cloud" | "offline">>();
+/** The last merge sent per state, and the local copy that went into it. If its reply is lost, that
+ * copy, not the older base, is what this device last shared. */
+const sentMerges = new Map<string, { fingerprint: string; payload: unknown }>();
 /** Recent unconfirmed payloads per state. The server may have saved one even if its reply was lost. */
 const unconfirmedUploads = new Map<string, string[]>();
 
@@ -208,7 +212,10 @@ async function saveAcknowledged(
   unconfirmedUploads.delete(id);
   const changedDuringUpload = Boolean(latest?.dirty && latest.fingerprint !== uploaded.fingerprint);
   if (changedDuringUpload && latest) {
-    await transaction.store.put({ ...latest, revision: envelope.revision, base: { payload: envelope.payload } });
+    await transaction.store.put({
+      ...latest, revision: envelope.revision,
+      ...(envelope.namespace === "gym" ? {} : { base: { payload: envelope.payload } }),
+    });
   } else {
     await transaction.store.put({
       id, workspaceId, namespace: envelope.namespace,
@@ -303,15 +310,17 @@ async function flushPersonalStateForWorkspaceOnce(
     }
     try {
       await archiveConflict(workspaceId, conflict.current);
-      if (record.base) {
-        const merged = mergeState(record.base.payload, record.payload, conflict.current.payload);
-        if (fingerprint(merged) !== currentFingerprint) await putRemote(workspaceId, namespace, merged, conflict.current.revision);
-        await saveMerged(workspaceId, record);
-        return "cloud";
+      const sentMerge = sentMerges.get(record.id);
+      const base = sentMerge?.fingerprint === currentFingerprint ? sentMerge.payload : record.base?.payload;
+      const combined = mergeState(base, record.payload, conflict.current.payload);
+      const merged = namespace === "trackers" ? withLatestCompletions(combined) : combined;
+      const mergedFingerprint = fingerprint(merged);
+      if (mergedFingerprint !== currentFingerprint) {
+        sentMerges.set(record.id, { fingerprint: mergedFingerprint, payload: record.payload });
+        await putRemote(workspaceId, namespace, merged, conflict.current.revision);
       }
-      // Queued by an earlier version, without the copy a merge needs.
-      const saved = await putRemote(workspaceId, namespace, record.payload, conflict.current.revision);
-      await saveAcknowledged(workspaceId, record, saved);
+      sentMerges.delete(record.id);
+      await saveMerged(workspaceId, record);
       return "cloud";
     } catch {
       return "offline";
@@ -405,6 +414,7 @@ async function queuePersonalStateSyncForWorkspace(
   workspaceId: string,
   namespace: PersonalStateNamespace,
   payload: unknown,
+  before?: unknown,
 ): Promise<void> {
   const db = await database();
   const id = stateId(workspaceId, namespace);
@@ -423,18 +433,22 @@ async function queuePersonalStateSyncForWorkspace(
     fingerprint: nextFingerprint,
     revision: current?.revision ?? 0,
     dirty: true,
-    ...(current?.dirty ? { base: current.base } : current ? { base: { payload: current.payload } } : {}),
+    // Gym never merges by itself, and its history is too large to keep twice.
+    ...(namespace === "gym" ? {} : { base: current?.dirty ? current.base : { payload: current ? current.payload : before } }),
   });
   await transaction.done;
   scheduleFlush(workspaceId, namespace);
 }
 
+/** `before` is the copy the edit was made to. It is only needed until this device has synced once:
+ * without it, a new device's defaults would count as choices and replace the real ones. */
 export async function queuePersonalStateSync(
   namespace: PersonalStateNamespace,
   payload: unknown,
+  before?: unknown,
 ): Promise<void> {
   if (typeof window === "undefined") return;
-  await queuePersonalStateSyncForWorkspace(getWorkspaceId(), namespace, payload);
+  await queuePersonalStateSyncForWorkspace(getWorkspaceId(), namespace, payload, before);
 }
 
 export interface PersonalStateHydration<T> {
@@ -517,14 +531,9 @@ export async function hydratePersonalState<T>(
       return { payload: localPayload, source: "local", changed: false };
     }
 
-    // If the Gym browser snapshot is missing or corrupt, the Durable Object
-    // (or a verified cached copy when offline) wins. A manufactured default
-    // must never overwrite a real historical workout.
-    if ((namespace === "gym" || linked) && !hasPersistedLocalValue) {
-      return await settleRemote<T>(workspaceId, remote, localFingerprint);
-    }
-
-    if (!cached) {
+    // With nothing saved in the browser, the local payload is a manufactured default. It must
+    // never overwrite real history, so the Durable Object wins.
+    if (!hasPersistedLocalValue || !cached) {
       return await settleRemote<T>(workspaceId, remote, localFingerprint);
     }
 

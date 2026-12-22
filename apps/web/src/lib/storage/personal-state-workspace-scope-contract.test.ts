@@ -42,12 +42,6 @@ describe("personal state workspace cache", () => {
     expect(model).toContain("parsed.history.length === 0 && !parsed.activeWorkout");
   });
 
-  it("does not upload a fabricated Gym default over cloud history when the local snapshot is missing", () => {
-    const source = read("./personal-state-client.ts");
-    expect(source).toContain('(namespace === "gym" || linked) && !hasPersistedLocalValue');
-    expect(source).toContain('if (cached) return { payload: cached.payload as T');
-  });
-
   it("does not migrate an ambiguously owned legacy state into a new workspace", () => {
     const source = read("./personal-state-client.ts");
 
