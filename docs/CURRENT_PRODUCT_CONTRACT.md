@@ -328,7 +328,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
   - It clears as soon as navigation is restored, including when cached data is shown. It then fades out over the app in about a quarter second and ignores taps while it fades.
   - It has no artificial minimum and fails open after seven seconds.
   - It respects reduced motion.
-- If the server rejects a change made offline, a quiet bar above the screen says "1 change didn't save" and what it was, with **Retry** and **Discard**. It stays, on every screen except the full-screen workout and across reloads, until one of them clears it. Retry never undoes a newer edit: if the item was changed or deleted since, the old change is dropped. Shared To Do and the shared chores have their own queues and don't use this bar.
+- If the server rejects a change made offline, a quiet bar above the screen says "1 change didn't save" and what it was, with **Retry** and **Discard**. It stays, on every screen except the full-screen workout and across reloads, until one of them clears it. Retry never undoes a newer edit: if the item was changed or deleted since, the old change is dropped. Discard waits for a connection. Shared To Do and the shared chores have their own queues and don't use this bar.
 - Cached content shows first, then refreshes quietly. Don't add startup waterfalls or forced reloads.
 - **There are no notifications:** no permission prompts, push, reminders or chore alerts. Only one-time cleanup of old push subscriptions and a delete-only Durable Object alarm hook remain.
 

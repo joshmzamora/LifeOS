@@ -3,7 +3,7 @@ import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { EMPTY_SNAPSHOT, type LifeOSSnapshot, type Routine } from "@lifeos/core";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { LifeOSCommand } from "@lifeos/commands";
+import type { AppliedChangeSet, LifeOSCommand } from "@lifeos/commands";
 import type { OfflineMutationRecord } from "@/lib/offline/offline-mutation-queue";
 
 const io = vi.hoisted(() => ({ queue: new Map<string, unknown>(), remote: vi.fn(), propose: vi.fn(), apply: vi.fn() }));
@@ -31,6 +31,10 @@ vi.mock("@/lib/commands/life-change-client", async (original) => ({
   requestApplyLifeChangeProposal: io.apply,
 }));
 import { LifeChangeRequestError } from "@/lib/commands/life-change-client";
+import {
+  applyLifeChangeProposal, createLifeChangeProposal, ProposalRequestError,
+  type LifeChangeProposalStore, type StoredLifeChangeProposal,
+} from "@/server/life-change-proposals";
 import { useLifeOSStore } from "./use-lifeos-store";
 
 const routine: Routine = {
@@ -38,9 +42,34 @@ const routine: Routine = {
   preferredWindow: { start: "17:00", end: "19:00" }, schedulingType: "flexible",
   createdAt: "2026-12-01T12:00:00.000Z", updatedAt: "2026-12-01T12:00:00.000Z",
 };
-/** The server's routine, changed by applying the commands it receives in order. */
+/** The real proposal code over an in-memory workspace, so "newer" means what the server says it means. */
 let server: LifeOSSnapshot;
-const commands = new Map<string, LifeOSCommand>();
+let revision = 0;
+const proposals = new Map<string, StoredLifeChangeProposal>();
+const changeSets = new Map<string, AppliedChangeSet>();
+const workspace: LifeChangeProposalStore = {
+  getSnapshot: () => structuredClone(server),
+  getWorkspaceRevision: () => revision,
+  getLifeChangeProposal: (id) => proposals.get(id),
+  saveLifeChangeProposal: (record) => { proposals.set(record.proposal.id, record); },
+  getChangeSet: (id) => changeSets.get(id),
+  commitLifeChangeProposal: (record, changeSet) => {
+    for (const { entityType, entityId, after } of changeSet.changes) {
+      if (entityType !== "routine") continue;
+      server = { ...server, routines: [...server.routines.filter((item) => item.id !== entityId), ...(after ? [after as Routine] : [])] };
+    }
+    proposals.set(record.proposal.id, record);
+    changeSets.set(changeSet.id, changeSet);
+    revision = changeSet.revisionAfter;
+    return true;
+  },
+  commitUndo: () => undefined,
+};
+/** What the client sees when the server refuses. */
+const asClientError = (error: unknown): never => {
+  if (error instanceof ProposalRequestError) throw new LifeChangeRequestError(error.message, error.code, error.status);
+  throw error;
+};
 let store: ReturnType<typeof useLifeOSStore>;
 let root: Root;
 let host: HTMLDivElement;
@@ -56,15 +85,14 @@ beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => { queueMicrotask(() => run(0)); return 1; });
   io.queue.clear();
-  commands.clear();
+  proposals.clear();
+  changeSets.clear();
+  revision = 0;
   server = { ...EMPTY_SNAPSHOT, routines: [routine] };
   io.remote.mockReset().mockImplementation(async () => structuredClone(server));
-  io.propose.mockReset().mockImplementation(async (command: LifeOSCommand) => { commands.set(command.id, command); return { id: command.id }; });
-  io.apply.mockReset().mockImplementation(async (id: string) => {
-    const { intent } = commands.get(id)!;
-    if (intent.kind === "set_routine_active") server = { ...server, routines: [{ ...routine, active: intent.active, updatedAt: commands.get(id)!.receivedAt }] };
-    return { status: "applied", changeSetId: `set-${id}` };
-  });
+  io.propose.mockReset().mockImplementation(async (command: LifeOSCommand) =>
+    (await createLifeChangeProposal({ command }, workspace).catch(asClientError)).proposal);
+  io.apply.mockReset().mockImplementation((id: string) => applyLifeChangeProposal(id, workspace).catch(asClientError));
   setOnline(true);
   host = document.createElement("div");
   document.body.append(host);
@@ -184,6 +212,14 @@ async function rejectOfflinePause() {
   expect(store.failedMutationCount).toBe(1);
 }
 const later = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+/** Runs `during` after Retry has checked the server and sent the change, but before it is applied. */
+async function retryWhile(during: () => Promise<unknown> | void) {
+  io.apply.mockImplementationOnce(async (id: string) => {
+    await during();
+    return applyLifeChangeProposal(id, workspace).catch(asClientError);
+  });
+  await act(async () => { await store.retryFailedOfflineMutations(); });
+}
 
 it("does not let Retry undo a newer change that was queued behind it", async () => {
   setOnline(false);
@@ -236,7 +272,6 @@ it("counts an offline delete as done when another device already deleted it", as
   await act(async () => { await store.deleteRoutine("gym"); });
   setOnline(true);
   server = { ...server, routines: [] };
-  io.propose.mockRejectedValueOnce(new LifeChangeRequestError("Routine not found.", "entity_not_found", 404));
   await act(async () => { await store.syncOfflineMutations(); });
   expect(store.failedMutationCount).toBe(0);
   expect(io.queue.size).toBe(0);
@@ -250,4 +285,25 @@ it("shows a change that failed in another screen's store as soon as that screen 
     window.dispatchEvent(new CustomEvent("lifeos:workspace-snapshot-change", { detail: { source: {}, snapshot: structuredClone(server), connection: "online" } }));
   });
   expect(store.failedMutationCount).toBe(2);
+});
+
+it("does not let Retry undo an edit another device saves while Retry is sending", async () => {
+  await rejectOfflinePause();
+  await later();
+  await retryWhile(() => {
+    server = { ...server, routines: [{ ...routine, title: "Gym with Joel", updatedAt: new Date().toISOString() }] };
+    revision += 1;
+  });
+  expect(server.routines[0]).toMatchObject({ title: "Gym with Joel", active: true });
+  expect(store.failedMutationCount).toBe(0);
+});
+
+it("applies taps made during Retry after it", async () => {
+  await rejectOfflinePause();
+  await later();
+  let taps!: Promise<unknown>;
+  await retryWhile(() => { taps = store.setRoutineActive("gym", true); });
+  await act(async () => { await taps; });
+  expect(server.routines[0].active).toBe(true);
+  expect(host.textContent).toBe("true 0");
 });

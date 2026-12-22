@@ -138,11 +138,32 @@ async function sendCommand(command: LifeOSCommand, workspaceId: string): Promise
   }
 }
 
+/** Sends a rejected change again unless the item was changed since, in which case it returns null.
+ * A clash means something was saved a moment ago, so it checks again before every attempt. */
+async function retryRejected(
+  record: OfflineMutationRecord,
+  workspaceId: string,
+  repository: WorkerLifeOSRepository,
+): Promise<ApplyLifeChangeProposalResponse | null> {
+  for (let attemptsLeft = 2; ; attemptsLeft -= 1) {
+    const server = await repository.getSnapshot();
+    if (repository.lastReadSource !== "worker") throw new TypeError("LifeOS can’t reach your workspace.");
+    if (isSupersededOfflineMutation(server, record)) return null;
+    try {
+      const proposal = await requestLifeChangeProposal(record.command, { workspaceId });
+      return await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+    } catch (sendError) {
+      if (attemptsLeft === 0 || !isStaleProposal(sendError)) throw sendError;
+    }
+  }
+}
+
 export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSStore {
   const repository = useRef<WorkerLifeOSRepository | null>(null);
   const storeToken = useRef<object>({});
   const dataRef = useRef<LifeOSSnapshot>(EMPTY_SNAPSHOT);
   const syncInFlight = useRef<Promise<void> | null>(null);
+  const retryInFlight = useRef<Promise<void> | null>(null);
   const refreshInFlight = useRef<Promise<LifeOSSnapshot | undefined> | null>(null);
   // Counts saved changes. A read that started before one must not be shown after it.
   const savedChanges = useRef(0);
@@ -255,20 +276,18 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       setSyncingMutations(true);
       try {
         const queued = await readOfflineMutations(workspaceId);
-        const server = retryFailed && repository.current ? await repository.current.getSnapshot().catch(() => null) : null;
-        const canRetry = server && repository.current?.lastReadSource === "worker";
         for (const record of queued) {
           if (record.status === "synced") continue;
-          if (record.status === "failed") {
-            if (!canRetry) continue;
-            if (isSupersededOfflineMutation(server, record)) {
+          if (record.status === "failed" && !retryFailed) continue;
+          try {
+            const result = record.status === "failed"
+              ? await retryRejected(record, workspaceId, repository.current!)
+              : await sendCommand(record.command, workspaceId);
+            if (!result) {
               await removeOfflineMutation(record.id);
               offlineQueueVersion.current += 1;
               continue;
             }
-          }
-          try {
-            const result = await sendCommand(record.command, workspaceId);
             const syncedAt = new Date().toISOString();
             await writeOfflineMutation({
               ...record,
@@ -319,14 +338,18 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     [syncOfflineMutationsInternal],
   );
 
-  const retryFailedOfflineMutations = useCallback(
-    () => syncOfflineMutationsInternal(true),
-    [syncOfflineMutationsInternal],
-  );
+  const retryFailedOfflineMutations = useCallback(() => {
+    const retry = syncOfflineMutationsInternal(true).catch(() => undefined).finally(() => {
+      if (retryInFlight.current === retry) retryInFlight.current = null;
+    });
+    retryInFlight.current = retry;
+    return retry;
+  }, [syncOfflineMutationsInternal]);
 
   const discardFailedOfflineMutations = useCallback(async () => {
     const workspaceId = getWorkspaceId();
-    // The screen already shows the saved value; only the rejected records are left to drop.
+    // Once a refresh succeeds the screen shows the saved value, so only the records are left
+    // to drop. The bar offers Discard only while connected.
     await removeFailedOfflineMutations(workspaceId);
     offlineQueueVersion.current += 1;
     await loadOfflineMutationState(workspaceId);
@@ -555,6 +578,8 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
   ): Promise<ApplyLifeChangeProposalResponse> => {
     const command = createManualCommand(intent, summary);
     if (!navigator.onLine) return enqueueRoutineMutation(command);
+    // A tap during Retry is newer than what Retry is sending, so it goes after it.
+    await retryInFlight.current;
     // Changes apply in the order they were made. Send the waiting ones first, and
     // join the queue if they still cannot be sent.
     if (hasWaitingMutations.current) {

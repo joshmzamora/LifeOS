@@ -100,7 +100,10 @@ export function isSupersededOfflineMutation(server: LifeOSSnapshot, record: Offl
   const id = targetId(record.command.intent);
   if (!id) return false;
   const current = [...server.events, ...server.tasks, ...server.routines, ...server.workSessions].find((item) => item.id === id);
-  return !current || Date.parse(current.updatedAt) > Date.parse(record.enqueuedAt);
+  if (!current) return true;
+  // Setting a value it already has leaves updatedAt alone, but is still recorded in the audit trail.
+  const touched = [current.updatedAt, ...(current.auditTrail ?? []).map((entry) => entry.at)].map((at) => Date.parse(at));
+  return Math.max(...touched) > Date.parse(record.enqueuedAt);
 }
 
 function requireTask(snapshot: LifeOSSnapshot, id: string) {

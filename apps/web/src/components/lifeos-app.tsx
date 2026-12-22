@@ -185,7 +185,7 @@ export function LifeOSApp() {
           {store.failedMutationCount > 0 && <div className="connection-banner lifeos-workspace-banner" role="status">
             <span>{store.failedMutationCount === 1 ? `1 change didn’t save: ${store.failedMutationSummary}` : `${store.failedMutationCount} changes didn’t save`}</span>
             <button type="button" disabled={store.syncingMutations} onClick={() => void store.retryFailedOfflineMutations()}>Retry</button>
-            <button type="button" disabled={store.syncingMutations} onClick={() => void store.discardFailedOfflineMutations()}>Discard</button>
+            <button type="button" disabled={store.syncingMutations || store.connection !== "online"} onClick={() => void store.discardFailedOfflineMutations()}>Discard</button>
           </div>}
           <main id="lifeos-main-content" tabIndex={-1} className="workspace" aria-label="LifeOS workspace">
             {changeError && <div className="error-banner lifeos-workspace-banner" role="alert">
