@@ -7,13 +7,19 @@ import type { ReactNode } from "react";
 import { NativeAppChrome } from "@/components/native-app-chrome";
 import { NativeMotion } from "@/components/native-motion";
 import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
+import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { dallasSolarTheme } from "@/lib/preferences/solar-appearance";
 import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
 import { APPLE_STARTUP_IMAGES } from "./apple-startup-images";
 import "./lifeos.css";
 
+/** Set before the first paint, or a computer would open in blue and turn into its own colors. */
+const LOOK_ATTRIBUTES = ([["lifeosAccent", "accent"], ["lifeosText", "textSize"], ["lifeosLettering", "lettering"], ["lifeosCorners", "corners"], ["lifeosMotion", "motion"]] as const)
+  .map(([name, key]) => [name, key, DEFAULT_PREFERENCES[key]]);
 // One solar function for first paint and the hydrated app avoids a theme flash.
 const APPEARANCE_INIT = `(() => {
+  // The Worker build wraps every inner function in this helper, also in the copy below.
+  const __name = (named) => named;
   const dallasSolarTheme = (${dallasSolarTheme.toString()});
   try {
     const selected = (localStorage.getItem("lifeos.personal-profile.v1") ?? ${JSON.stringify(configuredPersonalProfileId() ?? "none")}).trim().toLowerCase();
@@ -30,6 +36,13 @@ const APPEARANCE_INIT = `(() => {
     root.style.colorScheme = resolved;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0b0d" : "#f2f3f6");
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + ".v1:lifeos.preferences") ?? (profile === "josh" ? localStorage.getItem("lifeos.preferences") : null) ?? "{}") || {}; } catch {}
+    // The same reading of older copies as withLook (lib/preferences/preferences.ts).
+    if (!saved.lettering && saved.accent === "tab") saved.accent = undefined;
+    for (const [name, key, usual] of ${JSON.stringify(LOOK_ATTRIBUTES)}) {
+      root.dataset[name] = typeof saved[key] === "string" ? saved[key] : usual;
+    }
   } catch {}
 })();`;
 
@@ -61,7 +74,7 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "black-translucent",
     title: "Pod",
-    // Launch frame per iPhone size and theme (scripts/generate-launch-images.mjs).
+    // The first frame of the opening, per iPhone size (scripts/generate-brand-images.mjs).
     startupImage: APPLE_STARTUP_IMAGES,
   },
   formatDetection: {

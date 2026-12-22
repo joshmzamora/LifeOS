@@ -12,7 +12,7 @@ Josh: "LifeOS feels very computerized". After some thirty names he chose **Pod**
 - **Personal.** Josh wants "the user can choose the colors, choose the animations, choose the vibe". Vibes are ready-made sets; color, lettering, corners and motion can each be changed. The icon can't follow, as iPhone fixes it when the app is added.
 - **Tabs may move now.** The rule that tabs switch without animation made the app feel "miles away from being a proper thing". Content now arrives with a spring, but the tab itself still opens at once and takes taps.
 - **Calendar** is "kind of iffy" to him next to food, hours, gym and chores. It is still the first tab; ask before moving it.
-- Saved accents of `tab`, the old default, moved to `pod` once.
+- Saved accents of `tab`, the old default, read as `pod` (`withLook` in `preferences.ts`). A copy without `lettering` comes from an older version, which also drops looks it doesn't know when it saves; such a copy never overrides a chosen look.
 
 ## 2026-12-22: motion first, glass only on what floats
 

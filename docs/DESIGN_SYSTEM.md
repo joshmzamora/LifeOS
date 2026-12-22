@@ -45,7 +45,7 @@ Every overlay is the same sheet. Use `ModalSheet`, `ConfirmActionSheet` or a `sh
 
 ## Verifying a change
 
-Run `css-contract.test.ts` and `npm run test:e2e`, then look at 320, 390 and 430px, short landscape and desktop in both themes. WebKit emulation doesn't show real safe areas or the keyboard, so confirm those on an installed iPhone. After changing the splash or `--bg`, run `node scripts/generate-brand-images.mjs` from `apps/web`.
+Run `css-contract.test.ts` and `npm run test:e2e`, then look at 320, 390 and 430px, short landscape and desktop in both themes. WebKit emulation doesn't show real safe areas or the keyboard, so confirm those on an installed iPhone. After changing the mark or the opening, run `node scripts/generate-brand-images.mjs` from `apps/web`.
 
 ## Tide
 

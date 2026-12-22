@@ -21,12 +21,12 @@ export function createDockLens(bar: HTMLElement, lens: HTMLElement): DockLens {
 
   return {
     moveTo(tab, flow = true) {
-      if (!tab?.offsetWidth) { lens.style.opacity = "0"; return; }
       const from = lens.style.opacity === "1" ? now() : null;
-      const to = tab.offsetLeft;
       motion?.cancel();
       held = false;
       delete lens.dataset.held;
+      if (!tab?.offsetWidth) { lens.style.opacity = "0"; return; }
+      const to = tab.offsetLeft;
       lens.style.width = `${tab.offsetWidth}px`;
       lens.style.opacity = "1";
       place(to);

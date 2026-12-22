@@ -195,7 +195,7 @@ export async function fetchClientViewSnapshot<T>(
 
   const request = fetch(url, { cache: force ? "no-cache" : "default" })
     .then(async (response) => {
-      if (!response.ok) throw new Error(`LifeOS data request failed (${response.status}).`);
+      if (!response.ok) throw new Error(`Data request failed (${response.status}).`);
       const value = await response.json() as T;
       if (!shouldCache || shouldCache(value)) writeClientViewSnapshot(key, value);
       return value;

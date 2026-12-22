@@ -28,7 +28,8 @@ function firstOpening(): boolean {
   try {
     if (window.sessionStorage.getItem(OPENED_KEY)) return false;
     window.sessionStorage.setItem(OPENED_KEY, "1");
-    return document.documentElement.dataset.lifeosStandalone === "true" && !prefersStill();
+    // It is drawn for a phone; on a wide window its ring would fill the screen.
+    return document.documentElement.dataset.lifeosStandalone === "true" && window.innerWidth < 900 && !prefersStill();
   } catch { return false; }
 }
 
@@ -60,7 +61,8 @@ export function MobilePwaLaunchScreen({ ready }: { ready: boolean }) {
   return (
     <div className="lifeos-launch-screen" data-leaving={phase === "fading" ? "" : undefined} data-opening={phase === "opening" ? "" : undefined}
       role={waiting ? "status" : undefined} aria-label={waiting ? "Opening Pod" : undefined} aria-hidden={waiting ? undefined : true}
-      onPointerDown={() => { if (phase === "opening") setPhase("gone"); }}>
+      // On the click, not the touch before it, or the same tap would press what is underneath.
+      onClick={() => { if (phase === "opening") setPhase("gone"); }}>
       <span className="lifeos-visually-hidden">Opening workspace</span>
       <div className="launch-mark" aria-hidden="true"><PodMark /></div>
       <i className="launch-ring" aria-hidden="true" />

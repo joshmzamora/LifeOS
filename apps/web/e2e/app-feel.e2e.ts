@@ -95,4 +95,35 @@ test.describe("iPhone app feel", () => {
     await expect(page.getByRole("heading", { name: "Dining", level: 1 })).toBeVisible();
     await expect.poll(async () => Math.abs(await lens() - to.x)).toBeLessThan(3);
   });
+
+  test("the highlight glides to a tapped tab instead of jumping", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
+    await expect(page.locator(".mobile-nav-wrap .nav-lens")).toBeVisible();
+    const seen = await page.evaluate(async () => {
+      const bar = document.querySelector<HTMLElement>(".mobile-nav-wrap")!;
+      const lens = bar.querySelector<HTMLElement>(".nav-lens")!;
+      const left = () => lens.getBoundingClientRect().left;
+      const from = left();
+      bar.querySelector<HTMLElement>('[data-section="dining"]')!.click();
+      const places: number[] = [];
+      for (let frame = 0; frame < 60; frame += 1) { await new Promise(requestAnimationFrame); places.push(left()); }
+      const to = places.at(-1)!;
+      return places.filter((x) => x > from + (to - from) * .1 && x < from + (to - from) * .9).length;
+    });
+    expect(seen).toBeGreaterThan(1);
+  });
+
+  test("the theme and look are there before anything is painted", async ({ page }) => {
+    // Without the app's code, only the page's own script can have set them.
+    await page.route(/_next\/static\/.*\.js/, (route) => route.abort());
+    await page.addInitScript(() => {
+      localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.appearance.v1", "light");
+      localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.preferences", JSON.stringify({ accent: "pink", lettering: "typed", corners: "sharp", motion: "calm" }));
+    });
+    await page.goto("/", { waitUntil: "load" });
+    for (const [name, value] of [["theme", "light"], ["accent", "pink"], ["lettering", "typed"], ["corners", "sharp"], ["motion", "calm"], ["text", "standard"]]) {
+      await expect(page.locator("html")).toHaveAttribute(`data-lifeos-${name}`, value);
+    }
+  });
 });

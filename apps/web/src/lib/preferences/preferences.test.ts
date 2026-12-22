@@ -9,7 +9,7 @@ import {
   planningDayHours,
   planningRulesForPreferences,
   PREFERENCES_STORAGE_KEY,
-  savePreferences,
+  savePreferences, withLook
 } from "./preferences";
 import { VIBES, vibeOf } from "./vibes";
 
@@ -153,16 +153,16 @@ describe("LifeOS preferences", () => {
     expect(load({ lettering: "comic", corners: "sharp", motion: "wild" })).toMatchObject({ lettering: "round", corners: "sharp", motion: "bouncy" });
   });
 
-  it("moves each profile to Pod's colors once, and leaves a color someone picked", () => {
-    const store = (accent: string) => {
-      const values = new Map([[PREFERENCES_STORAGE_KEY, JSON.stringify({ ...DEFAULT_PREFERENCES, accent })]]);
-      return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
-    };
-    const storage = store("tab");
-    expect(loadPreferences(storage).accent).toBe("pod");
-    savePreferences(storage, { ...loadPreferences(storage), accent: "tab" });
-    expect(loadPreferences(storage).accent).toBe("tab");
-    expect(loadPreferences(store("pink")).accent).toBe("pink");
+  it("reads a copy from before looks the same way on every device, and leaves a color someone picked", () => {
+    const old = (accent: string) => { const copy: Record<string, unknown> = { ...DEFAULT_PREFERENCES, accent }; for (const key of ["lettering", "corners", "motion"]) delete copy[key]; return copy; };
+    const load = (value: unknown) => loadPreferences({ getItem: (key) => key === PREFERENCES_STORAGE_KEY ? JSON.stringify(value) : "true", setItem: () => undefined });
+    expect(load(old("tab")).accent).toBe("pod");
+    expect(load(old("pink")).accent).toBe("pink");
+    expect(load({ ...DEFAULT_PREFERENCES, accent: "tab" }).accent).toBe("tab");
+    // An older version turned Quiet into "By tab" and dropped the rest.
+    const quiet = { ...DEFAULT_PREFERENCES, accent: "ink", lettering: "clean", motion: "calm" } as const;
+    expect(withLook(old("tab"), quiet)).toMatchObject({ accent: "ink", lettering: "clean", motion: "calm" });
+    expect(withLook(old("blue"), quiet)).toMatchObject({ accent: "blue", lettering: "clean" });
   });
 
   it("names the vibe that matches every choice, and none after a change", () => {

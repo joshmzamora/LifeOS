@@ -36,7 +36,7 @@ export class WorkerLifeOSRepository {
         signal: controller.signal,
         headers: { [WORKSPACE_HEADER]: this.workspaceId },
       });
-      if (!response.ok) throw new Error(`LifeOS data request failed with ${response.status}`);
+      if (!response.ok) throw new Error(`Data request failed with ${response.status}`);
       const snapshot = normalizeLifeOSSnapshot((await response.json()) as LifeOSSnapshot);
       this.lastReadSource = "worker";
       try {

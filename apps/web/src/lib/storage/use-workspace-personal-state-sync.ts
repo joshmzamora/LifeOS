@@ -4,7 +4,7 @@ import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { useEffect, useRef } from "react";
 import { ACADEMIC_WORKSPACE_CHANGED_EVENT, loadAcademicWorkspace, type AcademicWorkspace } from "@/lib/academics/academic-workspace";
 import { isGymState, loadGymState, saveGymState, type GymState } from "@/lib/gym/gym-model";
-import { loadPreferences, normalizePreferences, type LifeOSPreferences } from "@/lib/preferences/preferences";
+import { loadPreferences, normalizePreferences, withLook, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
   flushPersonalState,
@@ -140,7 +140,7 @@ function normalizedRemotePayload(namespace: PersonalStateNamespace, payload: unk
       alertsEnabled: state.alertsEnabled === true,
     };
   }
-  return normalizePreferences(payload) satisfies LifeOSPreferences;
+  return normalizePreferences(withLook(payload, loadPreferences(profileLocalStorage()))) satisfies LifeOSPreferences;
 }
 
 function applyRemote(namespace: PersonalStateNamespace, payload: unknown): boolean {

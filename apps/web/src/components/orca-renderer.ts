@@ -1,3 +1,5 @@
+import { onStillChange, prefersStill } from "@/lib/pwa/motion-tokens";
+
 // Tide's bundled GLB has one indexed mesh with tightly packed position,
 // normal, UV and index views, followed by its JPEG albedo. See docs/ORCA.md.
 async function loadModel() {
@@ -146,7 +148,6 @@ export async function mountOrca(canvas: HTMLCanvasElement, signal: AbortSignal) 
   if (gl.getError() !== gl.NO_ERROR) { dispose(); return; }
   const pose = gl.getUniformLocation(program, "pose");
   const frame = gl.getUniformLocation(program, "frame");
-  const reduce = matchMedia("(prefers-reduced-motion: reduce)");
   let visible = true;
   let previous = 0, clock = 0, facing = 0, shift = 0;
   let started = performance.now();
@@ -154,9 +155,9 @@ export async function mountOrca(canvas: HTMLCanvasElement, signal: AbortSignal) 
     request = 0;
     if (!visible || document.hidden || signal.aborted || gl.isContextLost()) return;
     const act = scene.dataset.act;
-    const progress = reduce.matches ? 1 : Math.min(1, Math.max(0, (now - started) / 1600));
+    const progress = prefersStill() ? 1 : Math.min(1, Math.max(0, (now - started) / 1600));
     const playing = act !== "idle" && progress < 1;
-    const ambient = !reduce.matches && !scene.hasAttribute("data-still");
+    const ambient = !prefersStill() && !scene.hasAttribute("data-still");
     const target = lagoon?.style.getPropertyValue("--tide-face") === "-1" ? 1 : 0;
     const offset = parseFloat(lagoon?.style.getPropertyValue("--tide-x") || "0");
     if ((ambient || playing) && now-previous < (small && !playing ? 65 : 30)) {
@@ -164,7 +165,7 @@ export async function mountOrca(canvas: HTMLCanvasElement, signal: AbortSignal) 
       return;
     }
     const dt = Math.min(.08, (now - previous) / 1000);
-    const blend = reduce.matches || !ambient && !playing ? 1 : 1 - Math.exp(-dt * 8);
+    const blend = prefersStill() || !ambient && !playing ? 1 : 1 - Math.exp(-dt * 8);
     facing += (target - facing) * blend;
     shift += (offset - shift) * blend;
     if (ambient || playing || Math.abs(target-facing) > .001 || Math.abs(offset-shift) > .1) request = requestAnimationFrame(draw);
@@ -214,7 +215,7 @@ export async function mountOrca(canvas: HTMLCanvasElement, signal: AbortSignal) 
   controls.observe(scene, { attributes: true });
   if (lagoon) controls.observe(lagoon, { attributeFilter: ["style"] });
   document.addEventListener("visibilitychange", wake, { signal });
-  reduce.addEventListener("change", wake, { signal });
+  signal.addEventListener("abort", onStillChange(wake), { once: true });
   canvas.addEventListener("webglcontextlost", dispose, { signal });
   signal.addEventListener("abort", () => {
     visibility.disconnect();
