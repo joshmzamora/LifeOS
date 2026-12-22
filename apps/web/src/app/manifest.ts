@@ -2,14 +2,14 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "LifeOS",
-    short_name: "LifeOS",
-    description: "A calm, AI-independent schedule for your actual life.",
+    name: "Pod",
+    short_name: "Pod",
+    description: "Food, gym, chores and what's open, for the people you live with.",
     id: "/",
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#0b0b0d",
+    background_color: "#14503a",
     theme_color: "#0b0b0d",
     orientation: "portrait-primary",
     categories: ["productivity", "lifestyle"],

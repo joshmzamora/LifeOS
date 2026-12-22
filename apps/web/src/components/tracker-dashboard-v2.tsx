@@ -1,4 +1,5 @@
 "use client";
+import { PodMark } from "@/components/pod-mark";
 import { Plus, RotateCcw, Undo2 } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import {
@@ -137,7 +138,7 @@ export function TrackerDashboardV2({ embedded = false, compact = false }: Tracke
   return (
     <Root className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`} aria-label={embedded ? "Track" : undefined}>
       {!embedded && <header className="tracker-topbar">
-        <div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div>
+        <div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true"><PodMark /></span><span>Pod</span><span className="tracker-page-name">Trackers</span></div>
         <button className="tracker-add-button" type="button" onClick={openAddTracker}><Plus size={16} aria-hidden="true" /><span>Add tracker</span></button>
       </header>}
 

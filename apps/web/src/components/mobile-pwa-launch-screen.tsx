@@ -3,13 +3,15 @@
 /**
  * Standalone mobile startup only; no minimum wait and a 7-second fail-open timeout.
  *
- * Its first frame matches the launch image iOS shows before it, so there is no cut. While the app gets
- * ready the mark bounces. On a fresh launch it then jumps, lands and opens into a circle with the app
- * inside. A reload only fades. A tap skips the rest.
+ * It is the app icon come to life, and its first frame is the launch image iOS shows before it
+ * (scripts/generate-brand-images.mjs), so there is no cut. While the app gets ready the rings sway. On a
+ * fresh launch the word turns over, which reads the same, and its middle ring opens into the app.
+ * A reload only fades. A tap skips the rest.
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { PodMark } from "@/components/pod-mark";
 import { enterScreen } from "@/lib/pwa/entrance";
 import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 
@@ -18,7 +20,7 @@ const STARTUP_TIMEOUT_MS = 7_000;
 // Once ready, a reload's splash fades over the app instead of cutting away. It ignores taps while it fades.
 const FADE_MS = 260;
 /** How far through the opening the circle starts to open (lifeos.css, "Splash"). */
-const OPENS_AT = .56;
+const OPENS_AT = .62;
 const OPENED_KEY = "lifeos.opened.v1";
 
 /** iOS starts a new session with every launch, so this is true once per launch and not on a reload. */
@@ -57,14 +59,11 @@ export function MobilePwaLaunchScreen({ ready }: { ready: boolean }) {
 
   return (
     <div className="lifeos-launch-screen" data-leaving={phase === "fading" ? "" : undefined} data-opening={phase === "opening" ? "" : undefined}
-      role={waiting ? "status" : undefined} aria-label={waiting ? "Opening LifeOS" : undefined} aria-hidden={waiting ? undefined : true}
+      role={waiting ? "status" : undefined} aria-label={waiting ? "Opening Pod" : undefined} aria-hidden={waiting ? undefined : true}
       onPointerDown={() => { if (phase === "opening") setPhase("gone"); }}>
       <span className="lifeos-visually-hidden">Opening workspace</span>
-      <div className="lifeos-launch-identity" aria-hidden="true">
-        <span className="lifeos-launch-mark">L</span>
-        <strong>LifeOS</strong>
-      </div>
-      <i className="launch-wave" aria-hidden="true" />
+      <div className="launch-mark" aria-hidden="true"><PodMark /></div>
+      <i className="launch-ring" aria-hidden="true" />
     </div>
   );
 }

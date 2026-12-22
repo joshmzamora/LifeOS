@@ -59,7 +59,7 @@ function play(blocks: HTMLElement[], from: From, wait = 0): void {
   });
 }
 
-const still = () => prefersStill() || document.visibilityState === "hidden" || !("animate" in Element.prototype);
+const still = () => prefersStill() || document.visibilityState === "hidden" || !("animate" in HTMLElement.prototype);
 
 function watchLate(root: Element, from: From): void {
   late?.stop();

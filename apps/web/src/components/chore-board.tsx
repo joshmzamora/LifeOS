@@ -91,7 +91,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
       await onUpdateTask(task.id, taskInput(task, nextMeta, due));
       setEditingId(null);
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "LifeOS could not update that chore.");
+      setMessage(error instanceof Error ? error.message : "Pod could not update that chore.");
     } finally {
       setBusy(null);
     }
@@ -104,7 +104,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
     try {
       await toggleChoreTask(task, chores, { toggle: onToggleTask, create: (input) => onCreateTask(input, false, true) });
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "LifeOS could not complete and roll this chore forward.");
+      setMessage(error instanceof Error ? error.message : "Pod could not complete and roll this chore forward.");
     } finally {
       setBusy(null);
     }

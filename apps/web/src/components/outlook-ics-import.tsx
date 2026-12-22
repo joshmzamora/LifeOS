@@ -167,7 +167,7 @@ export function OutlookIcsImport() {
       if (!result.items.length) setMessage("No importable calendar events were found in this file.");
     } catch (error) {
       setParsed(null);
-      setMessage(error instanceof Error ? error.message : "LifeOS could not read this calendar file.");
+      setMessage(error instanceof Error ? error.message : "Pod could not read this calendar file.");
     }
   }
 
@@ -183,12 +183,12 @@ export function OutlookIcsImport() {
       // connection that copy lacks events that were already imported.
       const repository = new WorkerLifeOSRepository();
       const latest = await repository.getSnapshot();
-      if (repository.lastReadSource !== "worker") throw new Error("LifeOS is offline.");
+      if (repository.lastReadSource !== "worker") throw new Error("Pod is offline.");
       const current = importPlan(latest.events, parsed);
       pending = current.filter((item) => item.action !== "skip");
       skipped = current.length - pending.length;
     } catch {
-      setMessage("LifeOS can’t reach your calendar. Connect to the internet and import again.");
+      setMessage("Pod can’t reach your calendar. Connect to the internet and import again.");
       setBusy(false);
       return;
     }
@@ -204,7 +204,7 @@ export function OutlookIcsImport() {
       }
       await refresh();
       setProgress(null);
-      setMessage(`Imported ${created} new event${created === 1 ? "" : "s"}${updates ? ` and updated ${updates}` : ""}. ${skipped ? `${skipped} already matched LifeOS and were skipped.` : ""}`.trim());
+      setMessage(`Imported ${created} new event${created === 1 ? "" : "s"}${updates ? ` and updated ${updates}` : ""}. ${skipped ? `${skipped} already matched Pod and were skipped.` : ""}`.trim());
     } catch (error) {
       await refresh();
       setProgress(null);
@@ -220,9 +220,9 @@ export function OutlookIcsImport() {
       <div className={styles.heading}>
         <div className={styles.icon} aria-hidden="true"><CalendarPlus size={16} /></div>
         <div>
-          <strong>Make LifeOS your calendar</strong>
+          <strong>Make Pod your calendar</strong>
           <p>
-            Import an Outlook <code>.ics</code> export once. The file is parsed in your browser, then its events are saved to your LifeOS workspace so Outlook is no longer required.
+            Import an Outlook <code>.ics</code> export once. The file is parsed in your browser, then its events are saved to your Pod workspace so Outlook is no longer required.
           </p>
         </div>
       </div>
@@ -256,7 +256,7 @@ export function OutlookIcsImport() {
         <div className="lifeos-inline-summary">
           <strong>{fileName}</strong>
           <span>{parsed.sourceEventCount} Outlook entries read</span>
-          <span>{counts.create} new · {counts.update} updates · {counts.skip} already in LifeOS</span>
+          <span>{counts.create} new · {counts.update} updates · {counts.skip} already in Pod</span>
           {parsed.warnings.slice(0, 3).map((warning) => <span key={warning}>{warning}</span>)}
           {parsed.warnings.length > 3 && <span>{parsed.warnings.length - 3} more import notes</span>}
         </div>

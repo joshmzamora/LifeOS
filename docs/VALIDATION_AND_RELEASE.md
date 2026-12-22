@@ -45,7 +45,7 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - To Do sharing: each profile's list opens on any device and stays apart from the others.
 - Tide (`orca.e2e.ts`): feeding, weekly rewards, reduced motion and the offline drawing.
 - Upcoming (stubbed feed, fixed clock): For You shows three recommendations on a phone, a term-long span is listed as Ongoing (not recommended, no Add), search filters the week, several all-day events stay above the hours in Week, a failed full feed offers Retry events and keeps the preview's events.
-- App feel: long-press doesn't select controls but inputs stay selectable, re-tapping the active tab scrolls to the top, every profile gets the same tabs, and every iPhone launch image is linked and loads.
+- App feel: long-press doesn't select controls but inputs stay selectable, re-tapping the active tab scrolls to the top, every profile gets the same tabs, every iPhone launch image is linked and loads, and the tab bar's highlight follows a finger and opens the tab it is let go on. A vibe changes color, lettering, corners and motion and survives a reload (`simple.e2e.ts`).
 - Screens (`screens.e2e.ts`): Settings opens over a tab, swiping back returns to it at the same scroll position, and swipes walk back through the tabs, one at a time even in quick succession, and can start on a text field; a tap during a slide still counts.
 - Small motions (`moments.e2e.ts`): finished tasks leave without a gap or overlap, and a segmented highlight ends on the last choice.
 - Sheets (`sheets.e2e.ts`): they slide away when closed, follow a finger, spring back or close, and keep a form with typed text.

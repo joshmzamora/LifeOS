@@ -39,7 +39,7 @@ test("a sheet slides away when it closes, and the page behind works at once", as
   await openProfiles(page);
   const sheet = page.getByRole("dialog", { name: "Profiles" });
   await expect(sheet).toBeVisible();
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(900);
   expect(await framesWhileClosing(page, "Profiles", () => sheet.getByRole("button", { name: "Close profiles" }).click())).toBeGreaterThan(5);
   await expect(page.locator(".sheet-exit")).toHaveCount(0);
 
@@ -53,7 +53,7 @@ test("a sheet follows the finger, springs back from a short pull and closes from
   await page.goto("/");
   await openProfiles(page);
   const sheet = page.getByRole("dialog", { name: "Profiles" });
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(900);
   const rest = (await sheet.boundingBox())!.y;
   await pull(page, sheet, 80, { release: false });
   expect((await sheet.boundingBox())!.y).toBeGreaterThan(rest + 60);
@@ -69,10 +69,10 @@ test("a form with typed text resists the pull, so nothing typed is lost", async 
   await page.getByRole("button", { name: "Add routine" }).first().click();
   const title = page.getByPlaceholder("Upper body workout");
   await title.fill("Stretch");
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(900);
   const sheet = page.getByRole("dialog").filter({ has: title });
   await pull(page, sheet, 300);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(900);
   await expect(title).toHaveValue("Stretch");
   expect(await sheet.evaluate((element) => element.style.transform)).toBe("");
 });
@@ -87,7 +87,7 @@ test("the review step keeps what was typed before it", async ({ page }) => {
   const edit = page.getByRole("button", { name: "Edit details" });
   await expect(edit).toBeVisible();
   await pull(page, page.getByRole("dialog").filter({ has: edit }), 300);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(900);
   await edit.click();
   await expect(title).toHaveValue("Stretch");
 });

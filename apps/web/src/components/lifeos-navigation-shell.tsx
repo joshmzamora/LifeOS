@@ -1,6 +1,7 @@
 "use client";
 
 /** Desktop sidebar and phone dock, both rendering the same Navigation. */
+import { PodMark } from "@/components/pod-mark";
 import { Search } from "lucide-react";
 import type { MouseEvent } from "react";
 import { AppearanceQuickToggle } from "@/components/appearance-quick-toggle";
@@ -33,8 +34,8 @@ export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loa
       <a className="lifeos-skip-link" href="#lifeos-main-content" onClick={skipToContent}>Skip to content</a>
       <aside className="sidebar">
         <div className="brand-lockup">
-          <span className="brand-mark" aria-hidden="true" />
-          <strong>LifeOS</strong>
+          <span className="brand-mark" aria-hidden="true"><PodMark /></span>
+          <strong>Pod</strong>
         </div>
         <button type="button" className="sidebar-search" onClick={() => window.dispatchEvent(new Event(OPEN_COMMANDS_EVENT))}>
           <Search size={15} aria-hidden="true" /><span>Go to or add</span><kbd aria-hidden="true">Ctrl K</kbd>

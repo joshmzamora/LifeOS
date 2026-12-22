@@ -99,7 +99,7 @@ export function ItemProposalReview({
               <div className={styles.proposalSchedule} role="status">
                 <CalendarClock aria-hidden="true" size={18} />
                 <div>
-                  <small>LifeOS also found time</small>
+                  <small>Pod also found time</small>
                   <strong>{proposalTime(blocks[0].start)}–{endTime(blocks[0].end)}</strong>
                   {blocks.length > 1 && <p>+ {blocks.length - 1} more block{blocks.length === 2 ? "" : "s"}</p>}
                 </div>
@@ -108,13 +108,13 @@ export function ItemProposalReview({
 
             {warning && (
               <div className={styles.proposalWarning} role="status">
-                LifeOS can add the task, but could not reserve time yet. {warning.detail}
+                Pod can add the task, but could not reserve time yet. {warning.detail}
               </div>
             )}
 
             <div className={styles.quickTaskQuestion}>
               <h3 id="quick-task-duration">How long will it take?</h3>
-              <p>This helps LifeOS plan your day.</p>
+              <p>This helps Pod plan your day.</p>
               <div className="lifeos-segmented" role="group" aria-labelledby="quick-task-duration">
                 {QUICK_ESTIMATES.map((minutes) => (
                   <button
@@ -173,7 +173,7 @@ export function ItemProposalReview({
         <div className={styles.proposalReview}>
           <div className={styles.proposalSafety}>
             <ShieldCheck aria-hidden="true" size={18} />
-            <span>Nothing has changed yet. LifeOS will apply only what you see here.</span>
+            <span>Nothing has changed yet. Pod will apply only what you see here.</span>
           </div>
 
           {proposal.mutations.map((change) => {
@@ -199,7 +199,7 @@ export function ItemProposalReview({
             <div className={styles.proposalSchedule} key={block.id}>
               <CalendarClock aria-hidden="true" size={18} />
               <div>
-                <small>Time LifeOS found {blocks.length > 1 ? `${index + 1} of ${blocks.length}` : ""}</small>
+                <small>Time Pod found {blocks.length > 1 ? `${index + 1} of ${blocks.length}` : ""}</small>
                 <strong>{proposalTime(block.start)}–{endTime(block.end)}</strong>
                 <p>{block.reason}</p>
               </div>
@@ -208,7 +208,7 @@ export function ItemProposalReview({
 
           {warning && (
             <div className={styles.proposalWarning} role="status">
-              LifeOS can add the task, but it could not reserve time: {warning.detail}
+              Pod can add the task, but it could not reserve time: {warning.detail}
             </div>
           )}
 

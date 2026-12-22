@@ -144,7 +144,7 @@ export function PersonalProfileBootstrap() {
       else await seed();
     })()
       .catch((error) => {
-        console.warn(`LifeOS could not finish the ${profile.label} profile bootstrap.`, error);
+        console.warn(`Pod could not finish the ${profile.label} profile bootstrap.`, error);
       })
       .finally(() => {
         running.current = false;

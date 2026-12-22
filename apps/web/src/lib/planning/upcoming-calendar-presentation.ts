@@ -184,7 +184,7 @@ export function upcomingWeekRangeLabel(days: Date[]): string {
 
 export function upcomingSourceLabel(event: UtdEventCandidate): string {
   if (event.organizer) return event.organizer;
-  if (event.ingestionSource === "ai") return "LifeOS discovery";
+  if (event.ingestionSource === "ai") return "Pod discovery";
   if (event.sourceIds.includes("career-events")) return "Career Center";
   if (event.sourceIds.includes("ecs-events")) return "ECS";
   if (event.sourceIds.includes("utd-clubs")) return "UTD Clubs";

@@ -5,6 +5,7 @@
  * finished save). So this watches for removed sheets and lets the very same element slide out in
  * an inert layer, before the browser paints a frame without it. Screens need no exit state.
  */
+import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { isDesktop } from "@/lib/hooks/use-desktop";
 
 const SHEETS = [
@@ -87,7 +88,6 @@ function askToClose(sheet: HTMLElement): void {
 }
 
 export function installSheetMotion(): () => void {
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const scrolled = new WeakMap<Element, number>();
   const settling = new Map<HTMLElement, number>();
   const leaving = new Set<HTMLElement>();
@@ -110,7 +110,7 @@ export function installSheetMotion(): () => void {
   };
 
   const settle = (sheet: HTMLElement) => {
-    if (reduced.matches) { clear(sheet); return; }
+    if (prefersStill()) { clear(sheet); return; }
     const scrim = scrimOf(sheet);
     sheet.style.transition = "transform var(--t-sheet) var(--ease), --sheet-drag var(--t-sheet) var(--ease)";
     if (scrim !== sheet) scrim.style.transition = "--sheet-drag var(--t-sheet) var(--ease)";
@@ -124,7 +124,7 @@ export function installSheetMotion(): () => void {
     settling.delete(sheet);
     if (drag?.sheet === sheet) drag = null;
     // A screen sliding in covers the sheet it was opened from.
-    if (reduced.matches || document.visibilityState === "hidden" || document.documentElement.dataset.lifeosMove === "push") return;
+    if (prefersStill() || document.visibilityState === "hidden" || document.documentElement.dataset.lifeosMove === "push") return;
     const layer = document.createElement("div");
     layer.className = "sheet-exit";
     layer.inert = true;

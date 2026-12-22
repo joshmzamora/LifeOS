@@ -1,0 +1,80 @@
+// @vitest-environment jsdom
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { enterAfter, enterScreen } from "./entrance";
+
+let played: Array<{ on: string; from: string; delay: number }>;
+const media = { reduced: false };
+const settle = () => new Promise((resolve) => setTimeout(resolve));
+const size = (element: Element, top: number, height: number) => {
+  element.getBoundingClientRect = () => ({ top, bottom: top + height, height, width: 300 }) as DOMRect;
+};
+
+beforeEach(() => {
+  played = [];
+  media.reduced = false;
+  vi.stubGlobal("matchMedia", () => ({ matches: media.reduced }));
+  document.documentElement.style.setProperty("--t-spring", "600ms");
+  HTMLElement.prototype.getAnimations = () => [];
+  HTMLElement.prototype.animate = function (this: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
+    played.push({ on: this.id, from: String(frames[0].transform), delay: Number(options.delay) });
+    return { cancel: () => undefined, playState: "running", effect: { target: this } };
+  } as unknown as typeof HTMLElement.prototype.animate;
+  document.body.innerHTML = '<main class="workspace" data-active-view="chores"><section id="screen"><h1 id="title"></h1><nav id="views"></nav><div id="list"><p id="one"></p><p id="two"></p></div><p id="far"></p></section></main>';
+  const place = { screen: [0, 2000], title: [0, 40], views: [40, 40], list: [80, 700], one: [80, 300], two: [380, 300], far: [5000, 100] } as Record<string, [number, number]>;
+  for (const [id, [top, height]] of Object.entries(place)) size(document.getElementById(id)!, top, height);
+});
+afterEach(() => {
+  window.dispatchEvent(new Event("pointerdown"));
+  Reflect.deleteProperty(HTMLElement.prototype, "animate");
+  Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
+  document.documentElement.removeAttribute("style");
+  document.body.innerHTML = "";
+  vi.unstubAllGlobals();
+});
+
+it("brings what is on screen in block by block, opening up tall ones", () => {
+  enterScreen("right");
+  expect(played.map(({ on }) => on)).toEqual(["title", "views", "one", "two"]);
+  expect(played.every(({ from }) => from === "translateX(44px)")).toBe(true);
+  expect(played[3].delay).toBeGreaterThan(played[0].delay);
+});
+
+it("waits for a screen that is still on its way, and never moves the old one", async () => {
+  const main = document.querySelector<HTMLElement>("main")!;
+  enterScreen("left", () => main.dataset.activeView === "gym");
+  expect(played).toEqual([]);
+  main.dataset.activeView = "gym";
+  await settle();
+  expect(played).toHaveLength(4);
+});
+
+it("moves only what a control switches", () => {
+  enterAfter(document.getElementById("views")!, "left");
+  expect(played.map(({ on }) => on)).toEqual(["one", "two"]);
+});
+
+it("lets content that loads late arrive too, until someone touches the screen", async () => {
+  enterScreen("below");
+  played = [];
+  const add = async (id: string) => {
+    const card = Object.assign(document.createElement("article"), { id });
+    size(card, 100, 90);
+    document.getElementById("screen")!.append(card);
+    await settle();
+  };
+  await add("loaded");
+  expect(played.map(({ on }) => on)).toEqual(["loaded"]);
+  window.dispatchEvent(new Event("pointerdown"));
+  await add("opened");
+  expect(played).toHaveLength(1);
+});
+
+it("holds still with reduced motion, or Motion: Off", () => {
+  media.reduced = true;
+  enterScreen("right");
+  media.reduced = false;
+  document.documentElement.dataset.lifeosMotion = "off";
+  enterScreen("right");
+  delete document.documentElement.dataset.lifeosMotion;
+  expect(played).toEqual([]);
+});

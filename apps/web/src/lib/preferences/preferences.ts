@@ -9,10 +9,18 @@ export const MAX_TABS = 5;
 
 /** Simple shows only what to do next. Detailed adds XP, quests, programs and filters. */
 export type ScreenLayout = "simple" | "detailed";
-export const ACCENTS = ["tab", "blue", "green", "purple", "orange", "pink", "teal"] as const;
+export const ACCENTS = ["pod", "tab", "blue", "green", "purple", "orange", "pink", "teal", "ink"] as const;
 export type Accent = typeof ACCENTS[number];
 export const TEXT_SIZES = ["small", "standard", "large"] as const;
 export type TextSize = typeof TEXT_SIZES[number];
+/** The face of titles, names, buttons and numbers. All of them are already on the phone. */
+export const LETTERINGS = ["round", "clean", "bookish", "typed", "poster"] as const;
+export type Lettering = typeof LETTERINGS[number];
+export const CORNERS = ["soft", "round", "sharp"] as const;
+export type Corners = typeof CORNERS[number];
+/** How everything moves. The phone's own Reduce Motion always wins. */
+export const MOTIONS = ["bouncy", "calm", "snappy", "off"] as const;
+export type Motion = typeof MOTIONS[number];
 
 /** Cards on Home, the dashboard computers open on. */
 export const HOME_CARDS = ["todo", "chores", "gym", "calendar", "dining", "tide"] as const;
@@ -38,6 +46,9 @@ export interface LifeOSPreferences {
   tideBar: boolean;
   accent: Accent;
   textSize: TextSize;
+  lettering: Lettering;
+  corners: Corners;
+  motion: Motion;
 }
 
 export interface PreferenceStorage {
@@ -47,6 +58,8 @@ export interface PreferenceStorage {
 
 export const PREFERENCES_STORAGE_KEY = "lifeos.preferences";
 const SUNDAY_WEEK_START_MIGRATION_KEY = "lifeos.preferences.sunday-week-start.v1";
+/** "By tab" was the old default, so it moved to Pod's own colors once. It can be chosen again after that. */
+const POD_ACCENT_MIGRATION_KEY = "lifeos.preferences.pod-accent.v1";
 
 export const DEFAULT_PREFERENCES: LifeOSPreferences = {
   weekStartsOn: 0,
@@ -61,8 +74,11 @@ export const DEFAULT_PREFERENCES: LifeOSPreferences = {
   gymLayout: "simple",
   choresLayout: "simple",
   tideBar: true,
-  accent: "tab",
+  accent: "pod",
   textSize: "standard",
+  lettering: "round",
+  corners: "soft",
+  motion: "bouncy",
 };
 
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/;
@@ -116,6 +132,9 @@ export function normalizePreferences(value: unknown): LifeOSPreferences {
     tideBar: record.tideBar !== false,
     accent: oneOf(ACCENTS, record.accent, DEFAULT_PREFERENCES.accent),
     textSize: oneOf(TEXT_SIZES, record.textSize, DEFAULT_PREFERENCES.textSize),
+    lettering: oneOf(LETTERINGS, record.lettering, DEFAULT_PREFERENCES.lettering),
+    corners: oneOf(CORNERS, record.corners, DEFAULT_PREFERENCES.corners),
+    motion: oneOf(MOTIONS, record.motion, DEFAULT_PREFERENCES.motion),
   };
 }
 
@@ -141,6 +160,18 @@ function migrateWeekStartPreference(
   return migrated;
 }
 
+function migrateAccent(storage: PreferenceStorage, preferences: LifeOSPreferences): LifeOSPreferences {
+  try {
+    if (storage.getItem(POD_ACCENT_MIGRATION_KEY) === "true") return preferences;
+  } catch { return preferences; }
+  const migrated = preferences.accent === "tab" ? { ...preferences, accent: "pod" as const } : preferences;
+  try {
+    if (migrated !== preferences) storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(migrated));
+    storage.setItem(POD_ACCENT_MIGRATION_KEY, "true");
+  } catch { /* Still used in memory when browser storage is unavailable. */ }
+  return migrated;
+}
+
 export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
   let serialized: string | null;
   try {
@@ -151,7 +182,7 @@ export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
 
   if (!serialized) return migrateWeekStartPreference(storage, { ...DEFAULT_PREFERENCES });
   try {
-    return migrateWeekStartPreference(storage, normalizePreferences(JSON.parse(serialized)));
+    return migrateAccent(storage, migrateWeekStartPreference(storage, normalizePreferences(JSON.parse(serialized))));
   } catch {
     return migrateWeekStartPreference(storage, { ...DEFAULT_PREFERENCES });
   }
@@ -164,6 +195,7 @@ export function savePreferences(storage: PreferenceStorage, preferences: LifeOSP
     // partially initialized store cannot later overwrite the user's chosen
     // Monday week start with the one-time Sunday migration.
     storage.setItem(SUNDAY_WEEK_START_MIGRATION_KEY, "true");
+    storage.setItem(POD_ACCENT_MIGRATION_KEY, "true");
   } catch {
     // The active preferences still live in React state even when persistence is blocked.
   }

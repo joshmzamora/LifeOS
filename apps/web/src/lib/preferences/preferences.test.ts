@@ -11,6 +11,7 @@ import {
   PREFERENCES_STORAGE_KEY,
   savePreferences,
 } from "./preferences";
+import { VIBES, vibeOf } from "./vibes";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -148,6 +149,25 @@ describe("LifeOS preferences", () => {
     expect(load({ tabs: [] }).tabs).toEqual(DEFAULT_PREFERENCES.tabs);
     expect(load({ tabs: [...TAB_KEYS] }).tabs).toHaveLength(MAX_TABS);
     // Tide is a sheet, so it can't be the screen the app opens on.
-    expect(load({ startTab: "tide", gymLayout: "huge", accent: "red" })).toMatchObject({ startTab: "calendar", gymLayout: "simple", accent: "tab" });
+    expect(load({ startTab: "tide", gymLayout: "huge", accent: "red" })).toMatchObject({ startTab: "calendar", gymLayout: "simple", accent: "pod" });
+    expect(load({ lettering: "comic", corners: "sharp", motion: "wild" })).toMatchObject({ lettering: "round", corners: "sharp", motion: "bouncy" });
+  });
+
+  it("moves each profile to Pod's colors once, and leaves a color someone picked", () => {
+    const store = (accent: string) => {
+      const values = new Map([[PREFERENCES_STORAGE_KEY, JSON.stringify({ ...DEFAULT_PREFERENCES, accent })]]);
+      return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+    };
+    const storage = store("tab");
+    expect(loadPreferences(storage).accent).toBe("pod");
+    savePreferences(storage, { ...loadPreferences(storage), accent: "tab" });
+    expect(loadPreferences(storage).accent).toBe("tab");
+    expect(loadPreferences(store("pink")).accent).toBe("pink");
+  });
+
+  it("names the vibe that matches every choice, and none after a change", () => {
+    expect(vibeOf(DEFAULT_PREFERENCES)?.id).toBe("pod");
+    for (const { id, look } of VIBES) expect(vibeOf(normalizePreferences({ ...DEFAULT_PREFERENCES, ...look }))?.id).toBe(id);
+    expect(vibeOf({ ...DEFAULT_PREFERENCES, corners: "sharp" })).toBeUndefined();
   });
 });

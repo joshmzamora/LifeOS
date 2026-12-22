@@ -57,14 +57,14 @@ async function post<T>(path: string, body: unknown, options: RequestOptions = {}
   } catch (error) {
     if (isConnectionFailure(error)) {
       throw new LifeChangeRequestError(
-        "LifeOS can’t reach your workspace. Keep this review open and try again when you reconnect.",
+        "Pod can’t reach your workspace. Keep this review open and try again when you reconnect.",
         "connection_unavailable",
       );
     }
     throw error;
   }
   if (!response.ok) {
-    let detail = `LifeOS proposal request failed with ${response.status}`;
+    let detail = `Pod proposal request failed with ${response.status}`;
     let code: string | undefined;
     try {
       const responseBody = (await response.json()) as { code?: unknown; error?: unknown };
@@ -183,7 +183,7 @@ export function requestTaskProposal(
     intent,
     requestedOutcome === "capture_and_schedule"
       ? `Add “${input.title}” and find time for it.`
-      : `Add “${input.title}” to LifeOS.`,
+      : `Add “${input.title}” to Pod.`,
     options,
   );
 }

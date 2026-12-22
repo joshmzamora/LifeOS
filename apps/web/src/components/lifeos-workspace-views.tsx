@@ -115,8 +115,8 @@ export function LifeOSWorkspaceViews({
               onChangePreferences={onChangePreferences}
               onAddRoutine={onAddRoutine}
               onEditRoutine={onEditRoutine}
-              onSetRoutineActive={(id, active) => onRunTrackedMutation(() => store.setRoutineActive(id, active), "LifeOS couldn’t update that routine.")}
-              onDeleteRoutine={(id) => onRunTrackedMutation(() => store.deleteRoutine(id), "LifeOS couldn’t delete that routine.")}
+              onSetRoutineActive={(id, active) => onRunTrackedMutation(() => store.setRoutineActive(id, active), "Pod couldn’t update that routine.")}
+              onDeleteRoutine={(id) => onRunTrackedMutation(() => store.deleteRoutine(id), "Pod couldn’t delete that routine.")}
             />
           </MoreScreen>
         </Activity>

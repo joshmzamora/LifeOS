@@ -9,8 +9,9 @@ describe("appearance theme color contract", () => {
     const page = read("../../app/page.tsx");
     const layout = read("../../app/layout.tsx");
     expect(layout).toContain('resolved === "dark" ? "#0b0b0d" : "#f2f3f6"');
-    expect(layout).toContain('id="lifeos-appearance-init"');
-    expect(layout).toContain('strategy="beforeInteractive"');
+    // next/script runs it only once the app's code is there, long after the first paint.
+    expect(layout).toMatch(/<head>[\s\S]*<script id="lifeos-init" dangerouslySetInnerHTML[\s\S]*<\/head>/);
+    expect(layout).not.toContain("next/script\"");
     expect(page).not.toContain("APPEARANCE_INIT");
     expect(appearance).toContain('dark: "#0b0b0d"');
     expect(appearance).toContain('light: "#f2f3f6"');

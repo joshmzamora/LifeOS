@@ -36,10 +36,10 @@ export async function deviceLinkResponse(request: Request, env: CloudflareEnv) {
   if (request.method !== "POST") return respond({ error: "Use POST." }, 405);
   const origin = request.headers.get("origin");
   if ((origin && origin !== new URL(request.url).origin) || !request.headers.get("content-type")?.startsWith("application/json")) {
-    return respond({ error: "Use LifeOS Settings to link devices." }, 403);
+    return respond({ error: "Use Pod Settings to link devices." }, 403);
   }
   const input = await request.json().catch(() => null) as { action?: string; profile?: string; code?: string } | null;
-  if (!input || !["josh", "joel", "arav", "none"].includes(input.profile ?? "")) return respond({ error: "Choose your LifeOS profile." }, 400);
+  if (!input || !["josh", "joel", "arav", "none"].includes(input.profile ?? "")) return respond({ error: "Choose your Pod profile." }, 400);
   const profile = input.profile!;
   const links = env.LIFEOS_DEVICE_LINKS;
   if (input.action === "create") {

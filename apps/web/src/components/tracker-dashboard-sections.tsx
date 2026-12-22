@@ -1,5 +1,6 @@
 "use client";
 
+import { PodMark } from "@/components/pod-mark";
 import { Check, X } from "lucide-react";
 import {
   DEFAULT_TRACKERS,
@@ -35,7 +36,7 @@ export function TrackerSetupView({
   const Root = embedded ? "section" : "main";
   return (
     <Root className={`tracker-app${embedded ? " tracker-app--embedded" : ""}${compact ? " tracker-app--compact" : ""}`} aria-label={embedded ? "Track setup" : undefined}>
-      {!embedded && <header className="tracker-topbar"><div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true">L</span><span>LifeOS</span><span className="tracker-page-name">Trackers</span></div></header>}
+      {!embedded && <header className="tracker-topbar"><div className="tracker-brand"><span className="tracker-brand-mark" aria-hidden="true"><PodMark /></span><span>Pod</span><span className="tracker-page-name">Trackers</span></div></header>}
       <div className="tracker-page">
         {!ready ? (
           <section className="tracker-setup tracker-setup-loading" aria-label="Loading trackers"><span /><span /><span /></section>

@@ -70,7 +70,7 @@ export function RoommatesView() {
   async function createTask(input: NewTaskInput): Promise<void> {
     const proposal = await store.proposeTask(input, "capture", new Date(), loadPreferences(profileLocalStorage()));
     if (proposal.status !== "ready_for_review") {
-      throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before adding that chore.");
+      throw new Error(proposal.clarifications[0]?.question ?? "Pod needs one more detail before adding that chore.");
     }
     await store.applyLifeChangeProposal(proposal.id);
   }
@@ -87,7 +87,7 @@ export function RoommatesView() {
   async function updateTask(id: string, input: NewTaskInput): Promise<void> {
     const proposal = await store.proposeTaskUpdate(id, input);
     if (proposal.status !== "ready_for_review") {
-      throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before updating that chore.");
+      throw new Error(proposal.clarifications[0]?.question ?? "Pod needs one more detail before updating that chore.");
     }
     await store.applyLifeChangeProposal(proposal.id);
   }
@@ -99,7 +99,7 @@ export function RoommatesView() {
     try {
       const proposal = await store.proposeTaskUpdate(editingTask.id, taskUpdateInput(editingTask, editingTitle.trim()));
       if (proposal.status !== "ready_for_review") {
-        throw new Error(proposal.clarifications[0]?.question ?? "LifeOS needs one more detail before updating that chore.");
+        throw new Error(proposal.clarifications[0]?.question ?? "Pod needs one more detail before updating that chore.");
       }
       await store.applyLifeChangeProposal(proposal.id);
       setEditingTask(null);

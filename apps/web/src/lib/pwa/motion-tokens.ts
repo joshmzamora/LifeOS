@@ -11,4 +11,5 @@ export function motionToken(speed: Speed, curve: Curve = "--ease"): { duration: 
     easing: style.getPropertyValue(curve).trim() || "ease-out",
   };
 }
-export const prefersStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** The phone asks for less motion, or someone turned it off in Settings. */
+export const prefersStill = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.lifeosMotion === "off";

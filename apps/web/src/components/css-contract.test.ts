@@ -71,7 +71,9 @@ describe("LifeOS stylesheet", () => {
     const literal = used.filter(({ property, value }) => !property.startsWith("mask") && /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(/i.test(value));
     expect(literal.map(({ where }) => where).filter((where) => !where.startsWith(".gym-surface_switch > i")
       // Mixed on the element, so its hue can move on its own.
-      && !where.includes("--glow-color"))).toEqual([]);
+      && !where.includes("--glow-color")
+      // Each vibe shows its own colors, whatever is chosen now.
+      && !where.startsWith(".settings-vibes"))).toEqual([]);
   });
 
   it("takes every radius from a token", () => {

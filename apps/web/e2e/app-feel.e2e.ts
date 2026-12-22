@@ -43,17 +43,21 @@ test.describe("iPhone app feel", () => {
     }
   });
 
-  test("every tab has the same title and switches without a page animation", async ({ page }) => {
+  test("every tab has the same title, and its content arrives without holding up the tab", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await page.evaluate(() => {
       const target = document as Document & { startViewTransition?: unknown };
-      target.startViewTransition = () => { throw new Error("Tabs switch instantly"); };
+      target.startViewTransition = () => { throw new Error("Tabs never wait for a page transition"); };
     });
     const looks = new Set<string>();
     for (const tab of ["Gym", "Chores", "Dining", "Calendar"] as const) {
       await openDockTab(page, tab);
       const title = page.getByRole("heading", { name: tab, level: 1 });
       await expect(title).toBeVisible();
+      await expect.poll(() => title.evaluate((element) => {
+        for (let node: Element | null = element; node; node = node.parentElement) if (node.getAnimations().some(({ playState }) => playState === "running")) return false;
+        return true;
+      })).toBe(true);
       looks.add(await title.evaluate((element) => {
         const style = getComputedStyle(element);
         return [style.fontSize, style.fontWeight, style.color, Math.round(element.getBoundingClientRect().left)].join(" ");
@@ -65,10 +69,30 @@ test.describe("iPhone app feel", () => {
   test("every iPhone size has a launch image that loads", async ({ page, request }) => {
     await page.goto("/");
     const images = page.locator('link[rel="apple-touch-startup-image"]');
-    await expect(images).toHaveCount(22);
+    await expect(images).toHaveCount(11);
     const first = await images.first().getAttribute("href");
     const response = await request.get(first ?? "");
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toBe("image/png");
+  });
+
+  test("the highlight of the tab bar follows a finger and opens the tab it is let go on", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
+    // The bar comes up with the end of the opening.
+    await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
+    const center = async (name: string) => { const box = (await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).boundingBox())!; return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
+    const lens = async () => { const box = (await page.locator(".mobile-nav-wrap .nav-lens").boundingBox())!; return box.x + box.width / 2; };
+    const [from, to] = [await center("Calendar"), await center("Dining")];
+    await expect.poll(async () => Math.abs(await lens() - from.x)).toBeLessThan(3);
+    await page.evaluate(async ({ from, to }) => {
+      const target = document.elementFromPoint(from.x, from.y)!;
+      const send = (type: string, x: number) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: "touch", clientX: x, clientY: from.y }));
+      send("pointerdown", from.x);
+      for (let step = 1; step <= 10; step += 1) { send("pointermove", from.x + (to.x - from.x) * step / 10); await new Promise(requestAnimationFrame); }
+      send("pointerup", to.x);
+    }, { from, to });
+    await expect(page.getByRole("heading", { name: "Dining", level: 1 })).toBeVisible();
+    await expect.poll(async () => Math.abs(await lens() - to.x)).toBeLessThan(3);
   });
 });

@@ -68,8 +68,8 @@ describe("time passing with the app open", () => {
     await settle();
     await settle(3 * 3_600_000);
     await act(async () => host.querySelector<HTMLButtonElement>(".orca-bar_open")!.click());
-    const pod = Array.from(host.querySelectorAll("button")).find((button) => button.textContent === "Pod")!;
-    await act(async () => pod.click());
+    const crew = Array.from(host.querySelectorAll("button")).find((button) => button.textContent === "Crew")!;
+    await act(async () => crew.click());
     expect(host.querySelector(".orca-sheet_moments small")!.textContent).toBe("3 hr ago");
   });
 });

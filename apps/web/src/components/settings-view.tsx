@@ -244,12 +244,12 @@ export function SettingsView({
       <ConfirmActionSheet
         open={resetting}
         title="Reset to default?"
-        message="Colors, text size, tabs and layouts go back to how LifeOS started. Your workouts, chores and calendar stay."
+        message="Colors, text size, tabs and layouts go back to how Pod started. Your workouts, chores and calendar stay."
         confirmLabel="Reset"
         onCancel={() => setResetting(false)}
         onConfirm={() => {
-          const { tabs, startTab, desktopStartTab, homeCards, homeWide, gymLayout, choresLayout, tideBar, accent, textSize } = DEFAULT_PREFERENCES;
-          onChangePreferences({ tabs: [...tabs], startTab, desktopStartTab, homeCards: [...homeCards], homeWide: [...homeWide], gymLayout, choresLayout, tideBar, accent, textSize });
+          const { tabs, startTab, desktopStartTab, homeCards, homeWide, gymLayout, choresLayout, tideBar, accent, textSize, lettering, corners, motion } = DEFAULT_PREFERENCES;
+          onChangePreferences({ tabs: [...tabs], startTab, desktopStartTab, homeCards: [...homeCards], homeWide: [...homeWide], gymLayout, choresLayout, tideBar, accent, textSize, lettering, corners, motion });
           setResetting(false);
         }}
       />

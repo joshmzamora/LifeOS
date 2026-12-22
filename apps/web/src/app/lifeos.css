@@ -25,6 +25,17 @@
   --accent-soft: color-mix(in oklab, var(--accent) 17%, transparent);
   --accent-line: color-mix(in oklab, var(--accent) 42%, transparent);
 
+  /* The second color: the ring of the mark, main buttons on deep ground, sprays. */
+  --pop: oklch(.88 .14 calc(var(--hue) + 75));
+
+  /* The brand itself, which no setting changes (src/lib/brand/mark.ts has the same three for the icon). */
+  --brand-ground: #14503a;
+  --brand-letter: #c9f27b;
+  --brand-ring: #fff;
+  --ink-dark: #17181c;
+  --ink-light: #f5f5f7;
+  --ink-gray: #8e8e98;
+
   /* Color choices in Settings */
   --swatch-blue: oklch(.72 .14 252);
   --swatch-green: oklch(.72 .14 155);
@@ -82,8 +93,7 @@
   --spring: linear(0, 0.063, 0.211, 0.395, 0.58, 0.744, 0.875, 0.971, 1.034, 1.069, 1.083, 1.081, 1.071, 1.057, 1.041, 1.026, 1.014, 1.005, 0.999, 0.995, 0.993, 0.993, 0.994, 0.995, 0.996, 0.997, 1);
   --glide: linear(0, 0.033, 0.112, 0.216, 0.328, 0.438, 0.541, 0.633, 0.712, 0.779, 0.833, 0.878, 0.913, 0.939, 0.96, 0.975, 0.986, 0.993, 0.999, 1.002, 1.004, 1.005, 1.005, 1.005, 1.005, 1.004, 1);
   --even: linear;
-  --rise: cubic-bezier(.2, .6, .35, 1); /* A jump, against gravity and with it. */
-  --fall: cubic-bezier(.6, 0, .85, .55);
+  --fall: cubic-bezier(.6, 0, .85, .55); /* Picking up speed. */
   --sway: cubic-bezier(.45, 0, .55, 1); /* Water, and things in the air. */
   --t-spring: 620ms;
   --t-open: 1250ms;
@@ -110,11 +120,11 @@
 
   /* Orca */
   --orca-belly: #f6f8fc;
-  --deep-1: oklch(.54 .15 var(--hue));
-  --deep-2: oklch(.44 .14 calc(var(--hue) + 8));
+  --deep-1: oklch(.48 .14 var(--hue));
+  --deep-2: oklch(.4 .13 calc(var(--hue) + 8));
   --deep-3: oklch(.29 .1 calc(var(--hue) + 16));
   --on-deep: #fff;
-  --on-deep-2: rgb(255 255 255 / .8);
+  --on-deep-2: rgb(255 255 255 / .88);
   --line-deep: rgb(255 255 255 / .16);
   --orca-back: #0a1b2b;
   --orca-fin: #061321;
@@ -173,23 +183,39 @@ html[data-lifeos-tab="gym"] { --hue: 155; }
 html[data-lifeos-tab="chores"] { --hue: 295; }
 html[data-lifeos-tab="dining"] { --hue: 75; }
 /* Settings → Look: one color for every tab, and text size (phone sizes; section 6 sets its own). */
+html[data-lifeos-accent="pod"] {
+  --hue: 150;
+  --accent: oklch(.89 .17 124);
+  --on-accent: oklch(.26 .06 160);
+  --pop: oklch(.91 .17 124);
+  --deep-1: oklch(.46 .095 160);
+  --deep-2: oklch(.38 .08 162);
+  --deep-3: oklch(.26 .055 164);
+}
+html[data-lifeos-accent="pod"][data-lifeos-theme="light"] { --accent: oklch(.41 .085 161); --on-accent: oklch(.93 .16 124); }
+html[data-lifeos-accent="ink"] { --accent: #f5f5f7; --on-accent: #17181c; --pop: #fff; --glow: 0%; --deep-1: oklch(.4 .008 270); --deep-2: oklch(.32 .008 270); --deep-3: oklch(.22 .008 270); }
+html[data-lifeos-accent="ink"][data-lifeos-theme="light"] { --accent: #2a2c33; --on-accent: #fff; --glow: 0%; }
 html[data-lifeos-accent="blue"] { --hue: 252; }
 html[data-lifeos-accent="green"] { --hue: 155; }
 html[data-lifeos-accent="purple"] { --hue: 295; }
 html[data-lifeos-accent="orange"] { --hue: 60; }
 html[data-lifeos-accent="pink"] { --hue: 355; }
 html[data-lifeos-accent="teal"] { --hue: 195; }
+/* Settings → Look: lettering. Every face is already on the phone, so nothing is downloaded. */
+html[data-lifeos-lettering="clean"], [data-lettering="clean"] { --font-voice: var(--font); }
+html[data-lifeos-lettering="bookish"], [data-lettering="bookish"] { --font-voice: ui-serif, "New York", Georgia, serif; }
+html[data-lifeos-lettering="typed"], [data-lettering="typed"] { --font-voice: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+html[data-lifeos-lettering="poster"], [data-lettering="poster"] { --font-voice: "Avenir Next Condensed", "HelveticaNeue-CondensedBold", "Arial Narrow", Impact, sans-serif; }
+[data-lettering="round"] { --font-voice: ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+html[data-lifeos-corners="round"], [data-corners="round"] { --r-sm: 14px; --r-md: 20px; --r-lg: 26px; --r-xl: 40px; }
+html[data-lifeos-corners="sharp"], [data-corners="sharp"] { --r-sm: 3px; --r-md: 4px; --r-lg: 6px; --r-xl: 12px; --r-full: 8px; }
+[data-corners="soft"] { --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 32px; }
+html[data-lifeos-motion="calm"] { --spring: var(--glide); --t-press: 180ms; --t-state: 340ms; --t-sheet: 560ms; --t-spring: 900ms; --t-open: 1700ms; }
+html[data-lifeos-motion="snappy"] { --spring: var(--ease); --glide: var(--ease); --t-press: 70ms; --t-state: 130ms; --t-sheet: 230ms; --t-spring: 280ms; --t-open: 850ms; }
 html[data-lifeos-text="small"] { --fs-title: 30px; --fs-h2: 20px; --fs-h3: 16px; --fs-sub: 14px; --fs-note: 12px; }
 html[data-lifeos-text="large"] { --fs-title: 38px; --fs-h2: 25px; --fs-h3: 20px; --fs-body: 19px; --fs-sub: 17px; --fs-note: 15px; --fs-micro: 12px; }
 
-/* The splash follows the phone's Light/Dark setting, like the iOS launch image shown before it. */
-@media (prefers-color-scheme: dark) {
-  .lifeos-launch-screen { --accent: oklch(.8 .115 var(--hue)); --on-accent: oklch(.21 .045 var(--hue)); --bg: #0b0b0d; --text: #f5f5f7; color-scheme: dark; }
-}
-@media (prefers-color-scheme: light) {
-  .lifeos-launch-screen { --accent: oklch(.5 .135 var(--hue)); --on-accent: #fff; --bg: #f2f3f6; --text: #17181c; color-scheme: light; }
-}
-@property --hole { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --hole { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --glow-hue { syntax: "<number>"; inherits: true; initial-value: 252; }
 @property --glow-x { syntax: "<percentage>"; inherits: true; initial-value: 12%; }
 
@@ -268,18 +294,16 @@ summary::-webkit-details-marker { display: none; }
 @keyframes nav-pop { from { transform: var(--pop); } }
 @keyframes nav-draw { from { stroke-dasharray: 80; stroke-dashoffset: 80; } to { stroke-dasharray: 80; stroke-dashoffset: 0; } }
 @keyframes nav-arrive { from { transform: translateY(140px); } }
-/* The opening, on one clock: the mark crouches, jumps, lands and opens into the app. */
-@keyframes launch-idle { from { transform: translateY(1px) scale(1.06, .94); } to { transform: translateY(-13px); } }
-@keyframes launch-jump {
+/* The opening, on one clock. --hole starts as the inside of the middle ring. */
+@keyframes launch-idle { from { transform: translateY(1.6px); } to { transform: translateY(-1.6px); } }
+@keyframes launch-turn {
   0% { transform: none; animation-timing-function: var(--ease); }
-  11% { transform: translateY(2px) scale(1.28, .7); animation-timing-function: var(--rise); }
-  32% { transform: translateY(-92px) scale(.94, 1.08); animation-timing-function: var(--fall); }
-  52% { transform: translateY(0) scale(.92, 1.12); }
-  57%, 100% { transform: translateY(1px) scale(1.24, .76); }
+  14% { transform: rotate(-16deg) scale(.9); animation-timing-function: var(--sway); }
+  44% { transform: rotate(192deg) scale(1.08); animation-timing-function: var(--sway); }
+  56% { transform: rotate(177deg) scale(.98); }
+  62%, 100% { transform: rotate(180deg); }
 }
-@keyframes launch-land { 0%, 51% { transform: none; } 59% { transform: translateY(9px) scale(1.06, .84); } 76%, 100% { transform: none; } }
-@keyframes launch-wave { 0%, 55% { opacity: 0; transform: scale(.9); } 56% { opacity: 1; transform: scale(1); animation-timing-function: var(--fall); } 88%, 100% { opacity: 1; transform: scale(54); } }
-@keyframes launch-open { 0%, 60% { --hole: 0px; pointer-events: auto; animation-timing-function: var(--fall); } 61% { pointer-events: none; } 100% { --hole: 130vmax; pointer-events: none; } }
+@keyframes launch-open { 0%, 61% { --hole: -2px; pointer-events: auto; } 62% { --hole: 18.5px; pointer-events: none; animation-timing-function: var(--fall); } 100% { --hole: 556px; pointer-events: none; } }
 /* Tide's own entrance (tide-arrival.tsx) */
 @keyframes tide-drain { 0%, 26% { transform: none; animation-timing-function: var(--sway); } 100% { transform: translateY(116%); } }
 @keyframes tide-across { from { transform: translateX(-330px); } to { transform: translateX(330px); } }
@@ -714,6 +738,11 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 :where(.utd-campus-loading, .suite-skeleton) > span:nth-child(3)::after { animation-delay: var(--t-state); }
 .upcoming-skeleton > span:first-child { height: 122px; }
 
+/* The word as three rings (pod-mark.tsx) */
+.pod-mark { display: block; width: 100%; --ring: var(--pop); }
+:where(.launch-mark, .brand-mark, .tracker-brand-mark) { --pop: var(--brand-ring); }
+.pod-mark_ring { stroke: var(--ring); }
+
 /* Spray from a finished check (lib/pwa/burst.ts) */
 .burst { position: fixed; z-index: 210; pointer-events: none; }
 .burst > :is(i, b) { position: absolute; border-radius: 50%; }
@@ -966,20 +995,24 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 .lifeos-skip-link { position: fixed; top: 8px; left: 8px; z-index: 300; padding: 12px 18px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); transform: translateY(-200%); }
 .lifeos-skip-link:focus { transform: none; }
 
-/* The opening: the splash's own mark jumps, lands and opens into the app (mobile-pwa-launch-screen.tsx).
-   Its first frame matches the launch image iOS shows before it, which follows the phone's Light/Dark
-   setting. Regenerate public/launch with scripts/generate-launch-images.mjs after changing it. */
-.lifeos-launch-screen { --mark-y: calc(50% - 49px); display: none; }
-html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: clip; background: var(--bg); color: var(--text); transition: opacity var(--t-state) var(--ease); }
+/* The opening: the app icon, come to life (mobile-pwa-launch-screen.tsx). The word crouches, turns over
+   and lands as itself, then its middle ring opens into the app. It stands on the bottom edge, because a
+   phone may start the page below its status bar but always ends it there. Its first frame is also the
+   launch image: run scripts/generate-brand-images.mjs after changing it. */
+.lifeos-launch-screen { --mark: 232px; --mark-y: calc(100% - 436px); display: none; }
+html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: block; overflow: clip; background: var(--brand-ground); color: var(--brand-letter); transition: opacity var(--t-state) var(--ease); }
 .lifeos-launch-screen[data-leaving] { opacity: 0; pointer-events: none; }
 .lifeos-launch-screen[data-opening] { mask: radial-gradient(circle at 50% var(--mark-y), transparent var(--hole), #000 calc(var(--hole) + 1px)); animation: launch-open var(--t-open) var(--ease) both; }
-.lifeos-launch-identity { display: grid; justify-items: center; gap: 18px; transform: translateY(-25px); }
-.lifeos-launch-identity > strong { font-size: 30px; font-weight: 700; line-height: 1; letter-spacing: -.05em; }
-.lifeos-launch-mark { display: grid; place-items: center; width: 66px; height: 66px; border-radius: 18px; background: var(--accent); color: var(--on-accent); font-size: 36px; font-weight: 800; line-height: 1; transform-origin: 50% 100%; animation: launch-idle .62s var(--sway) alternate infinite; }
-[data-opening] .lifeos-launch-mark { animation: launch-jump var(--t-open) var(--ease) both; }
-[data-opening] .lifeos-launch-identity > strong { animation: launch-land var(--t-open) var(--ease) both; }
-.launch-wave { position: absolute; top: calc(var(--mark-y) - 33px); left: calc(50% - 33px); width: 66px; height: 66px; border-radius: 50%; background: var(--accent); visibility: hidden; }
-[data-opening] > .launch-wave { visibility: visible; animation: launch-wave var(--t-open) var(--ease) both; }
+.launch-mark { position: absolute; top: calc(var(--mark-y) - var(--mark) / 2); left: calc(50% - var(--mark) / 2); width: var(--mark); }
+.launch-mark > svg { overflow: visible; }
+.launch-mark > svg > * { transform-box: fill-box; transform-origin: 50% 50%; animation: launch-idle var(--t-spring) var(--sway) alternate infinite; }
+.launch-mark > svg > :nth-child(1) { animation-delay: calc(var(--t-state) * -1); }
+.launch-mark > svg > :nth-child(2) { animation-delay: var(--t-state); }
+[data-opening] > .launch-mark { animation: launch-turn var(--t-open) var(--ease) both; }
+[data-opening] > .launch-mark > svg > * { animation: none; }
+/* The middle ring again, drawn around the hole so both always grow together. */
+.launch-ring { position: absolute; inset: 0; background: radial-gradient(circle at 50% var(--mark-y), transparent var(--hole), var(--brand-ring) var(--hole) calc(var(--hole) * 2.126), transparent calc(var(--hole) * 2.126 + 1px)); visibility: hidden; }
+[data-opening] > .launch-ring { visibility: visible; }
 /* The tab bar comes up as the circle opens. */
 html[data-lifeos-standalone="true"] .app-shell:has(> .lifeos-launch-screen[data-opening]) .mobile-nav-wrap { animation: nav-arrive var(--t-spring) var(--glide) calc(var(--t-open) * .5) backwards; }
 
@@ -1057,7 +1090,7 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 /* The water, the leap and the spray that open it (tide-arrival.tsx) */
 .tide-arrival { position: absolute; inset: 0; z-index: 6; overflow: clip; border-radius: inherit; pointer-events: none; }
 /* The living one is there once the leap is over. */
-.orca-sheet .orca-scene { animation: lifeos-fade var(--t-sheet) var(--ease) calc(var(--t-open) * .72) backwards; }
+.orca-sheet .orca-scene > canvas, .orca-sheet .orca-swim { animation: lifeos-fade var(--t-sheet) var(--ease) calc(var(--t-open) * .72) backwards; }
 .tide-arrival > div, .tide-arrival i, .tide-arrival_leap > div { position: absolute; }
 .tide-arrival_water { inset: -70px 0 0; background: linear-gradient(var(--tide-shallows), var(--tide-sea) 34%, var(--tide-deep)); animation: tide-drain var(--t-open) var(--ease) both; }
 .tide-arrival_water > i { right: -480px; bottom: calc(100% - 1px); left: 0; height: 34px; background: var(--tide-shallows); mask: var(--wave) 0 100% / 480px 34px repeat-x; animation: wave-lap 3.4s linear infinite; }
@@ -1139,11 +1172,23 @@ html[data-lifeos-scrolled="false"] .settings-workspace_sectionNav { background: 
 .settings-look { background: linear-gradient(140deg, var(--accent-soft), transparent 60%), var(--fill); }
 .settings-workspace_sectionNav > a[aria-current] { background: var(--accent-soft); color: var(--accent); }
 .settings-view { grid-template-columns: minmax(0, 1fr); }
+.settings-vibes { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.settings-vibes > button { --h: 150; --vibe: oklch(.45 .15 var(--h)); --vibe-ink: oklch(.95 .05 var(--h)); --pop: oklch(.88 .15 calc(var(--h) + 75)); display: grid; justify-items: center; gap: 8px; padding: 6px 6px 10px; border: 2px solid transparent; border-radius: var(--r-lg); color: var(--text); font-family: var(--font-voice); font-size: var(--fs-sub); font-weight: 700; }
+.settings-vibes > [aria-checked="true"] { border-color: var(--accent); }
+.settings-vibes i { display: grid; place-items: center; width: 100%; aspect-ratio: 1.15; padding-inline: 12%; border-radius: var(--r-md); background: var(--vibe); color: var(--vibe-ink); }
+.settings-vibes > [data-color="pod"] { --vibe: var(--brand-ground); --vibe-ink: var(--brand-letter); --pop: var(--brand-ring); }
+.settings-vibes > [data-color="orange"] { --h: 50; }
+.settings-vibes > [data-color="pink"] { --h: 355; }
+.settings-vibes > [data-color="blue"] { --h: 262; }
+.settings-vibes > [data-color="purple"] { --h: 295; }
+.settings-vibes > [data-color="ink"] { --vibe: var(--ink-dark); --vibe-ink: var(--ink-light); --pop: var(--ink-gray); }
 .settings-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .settings-colors > button { display: grid; justify-items: center; gap: 6px; min-height: 68px; padding: 10px 4px; border: 1px solid transparent; border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-note); font-weight: 600; }
 .settings-colors > [aria-checked="true"] { border-color: var(--accent-line); background: var(--accent-soft); }
 .settings-colors i { width: 24px; height: 24px; border-radius: 50%; background: var(--swatch); }
 .settings-colors > [data-color="tab"] i { background: conic-gradient(var(--swatch-blue) 25%, var(--swatch-green) 0 50%, var(--swatch-purple) 0 75%, var(--swatch-orange) 0); }
+.settings-colors > [data-color="pod"] i { background: linear-gradient(135deg, var(--brand-ground) 50%, var(--brand-letter) 0); }
+.settings-colors > [data-color="ink"] i { background: linear-gradient(135deg, var(--ink-dark) 50%, var(--ink-gray) 0); }
 .settings-colors > [data-color="blue"] { --swatch: var(--swatch-blue); }
 .settings-colors > [data-color="green"] { --swatch: var(--swatch-green); }
 .settings-colors > [data-color="purple"] { --swatch: var(--swatch-purple); }
@@ -1312,7 +1357,7 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .tracker-app { display: grid; gap: 16px; }
 .tracker-topbar, .tracker-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
 .tracker-brand { display: flex; align-items: center; gap: 10px; }
-.tracker-brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent); }
+.tracker-brand-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--brand-ground); color: var(--brand-letter); }
 .tracker-page-name, .tracker-heading h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -.02em; }
 .tracker-heading-meta, .tracker-setup-note, .tracker-empty { color: var(--text-2); font-size: var(--fs-note); }
 .tracker-overdue-count { color: var(--bad); }
@@ -1801,7 +1846,8 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .simple-notice > p > strong { color: var(--text); }
 /* The one thing to do next, in the deep end of the accent. */
 .simple-card { position: relative; display: grid; gap: 4px; overflow: clip; padding: 20px; border: 0; background: linear-gradient(160deg, var(--deep-1), var(--deep-2) 60%, var(--deep-3)); box-shadow: var(--shadow); color: var(--on-deep); isolation: isolate; }
-.simple-card::before { position: absolute; top: -46px; right: -38px; z-index: -1; width: 132px; height: 132px; border-radius: 50%; background: var(--line-deep); content: ""; }
+/* A ring of the mark, looking in from the corner. */
+.simple-card::before { position: absolute; top: -52px; right: -44px; z-index: -1; width: 168px; height: 168px; border: 30px solid var(--line-deep); border-radius: 50%; content: ""; }
 .simple-card > small { color: var(--on-deep-2); font-family: var(--font-voice); font-size: var(--fs-sub); font-weight: 600; }
 .simple-card > p { color: var(--on-deep-2); }
 .simple-card > h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.1; letter-spacing: -.026em; overflow-wrap: anywhere; }
@@ -1809,7 +1855,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .simple-card > ol > li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-block: 7px; font-size: var(--fs-body); }
 .simple-card > ol > li + li { border-top: 1px solid var(--line-deep); }
 .simple-card > ol small { flex: none; color: var(--on-deep-2); font-size: var(--fs-sub); }
-.simple-card > .button-primary { background: var(--on-deep); color: var(--deep-3); }
+.simple-card > .button-primary { background: var(--pop); color: var(--deep-3); }
 .simple-start { min-height: 56px; margin-top: 14px; font-size: var(--fs-h3); }
 .simple-links > button > span { flex: 1; font-size: var(--fs-body); }
 .simple-links > button > svg { color: var(--text-2); }
@@ -1976,7 +2022,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .mobile-nav-wrap { display: none; }
   .sidebar { display: flex; flex-direction: column; gap: 6px; padding: calc(var(--safe-t) + 24px) 14px 18px; border-right: 1px solid var(--line); background: color-mix(in oklab, var(--fill) 60%, transparent); overflow-y: auto; }
   .brand-lockup { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding-left: 8px; font-size: 18px; }
-  .brand-mark { width: 32px; height: 32px; background: url("/icon.svg") center / contain no-repeat; }
+  .brand-mark { width: 34px; height: 34px; padding: 1px; border-radius: var(--r-sm); background: var(--brand-ground); color: var(--brand-letter); }
   .sidebar .navigation-simple_nav { display: flex; flex-direction: column; flex: 1; gap: 6px; }
   .sidebar .nav-editor { position: static; order: 1; margin-top: 8px; padding: 12px; border-radius: var(--r-lg); }
   .sidebar .nav-editor > header { display: grid; }
@@ -2091,14 +2137,26 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   :where(.upcoming-calendar-view_recommendationCard, .upcoming-calendar-view_compactList > button, .upcoming-calendar-view_agendaRow, .upcoming-calendar-view_sheetList > button, .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .gym-surface_actionList > button, .dhw-category-heading, .mobile-profiles-surface_profile, .lifeos-profile-links > button, .lifeos-profile-sites > a):hover { background: var(--fill-2); }
 }
 
+/* Motion: Off in Settings does what the phone's Reduce Motion does (motion-tokens.ts reads both). */
+html[data-lifeos-motion="off"] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-show: 1ms; }
+html[data-lifeos-motion="off"] * { --press: none; }
+html[data-lifeos-motion="off"] [data-editing] > .nav-slot:not([data-held]) > .nav-item { animation: none; }
+html[data-lifeos-motion="off"] :is(.utd-campus-loading, .suite-skeleton) > span::after, .upcoming-calendar-view_spin { animation: none; }
+html[data-lifeos-motion="off"] .launch-mark > svg > * { animation: none; }
+html[data-lifeos-motion="off"] .tide-arrival { display: none; }
+html[data-lifeos-motion="off"] :is(.orca-sheet .orca-scene > canvas, .orca-sheet .orca-swim) { animation: none; }
+html[data-lifeos-motion="off"] .orca-scene :is(.orca-body, .orca-flipper, .tide-current, .tide-shoal, .tide-glints, .tide-bubbles) { animation: none; }
+html[data-lifeos-motion="off"] .tide-hint > span { animation: none; }
+html[data-lifeos-motion="off"] .orca-scene[data-act="pet"] .tide-love { animation: none; }
+html[data-lifeos-motion="off"] .orca-scene[data-act="ball"] .tide-ball { animation: none; transform: translate(112px, -37px); }
 @media (prefers-reduced-motion: reduce) {
-  :root { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-show: 1ms; }
+  :root, html[data-lifeos-motion] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-show: 1ms; }
   :root, :root * { --press: none; }
   [data-editing] > .nav-slot:not([data-held]) > .nav-item { animation: none; }
   :is(.utd-campus-loading, .suite-skeleton) > span::after, .upcoming-calendar-view_spin { animation: none; }
-  .lifeos-launch-mark { animation: none; }
+  .launch-mark > svg > * { animation: none; }
   .tide-arrival { display: none; }
-  .orca-sheet .orca-scene { animation: none; }
+  :is(.orca-sheet .orca-scene > canvas, .orca-sheet .orca-swim) { animation: none; }
   .orca-scene :is(.orca-body, .orca-flipper, .tide-current, .tide-shoal, .tide-glints, .tide-bubbles) { animation: none; }
   .tide-hint > span { animation: none; }
   .orca-scene[data-act="pet"] .tide-love { animation: none; }

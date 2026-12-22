@@ -37,7 +37,7 @@ export function RoutineProposalReview({
         <div className={styles.proposalReview}>
           <div className={styles.proposalSafety}>
             <ShieldCheck aria-hidden="true" size={18} />
-            <span>Nothing has changed yet. LifeOS will apply only what you see here.</span>
+            <span>Nothing has changed yet. Pod will apply only what you see here.</span>
           </div>
 
           {proposal.mutations.map((change) => {

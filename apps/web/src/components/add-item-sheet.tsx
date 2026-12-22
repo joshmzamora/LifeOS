@@ -314,7 +314,7 @@ export function AddItemSheet({
           );
       setProposal(nextProposal);
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : "LifeOS could not update this task. Try again.");
+      setFormError(error instanceof Error ? error.message : "Pod could not update this task. Try again.");
     } finally {
       setSubmitting(false);
     }

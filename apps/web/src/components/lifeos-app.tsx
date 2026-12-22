@@ -85,7 +85,10 @@ export function LifeOSApp() {
   useLayoutEffect(() => {
     document.documentElement.dataset.lifeosAccent = preferences.accent;
     document.documentElement.dataset.lifeosText = preferences.textSize;
-  }, [preferences.accent, preferences.textSize]);
+    document.documentElement.dataset.lifeosLettering = preferences.lettering;
+    document.documentElement.dataset.lifeosCorners = preferences.corners;
+    document.documentElement.dataset.lifeosMotion = preferences.motion;
+  }, [preferences.accent, preferences.corners, preferences.lettering, preferences.motion, preferences.textSize]);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [deletedDetailTask, setDeletedDetailTask] = useState<Task | null>(null);
@@ -245,14 +248,14 @@ export function LifeOSApp() {
             <button type="button" disabled={store.syncingMutations} onClick={() => void store.retryFailedOfflineMutations()}>Retry</button>
             <button type="button" disabled={store.syncingMutations || store.connection !== "online"} onClick={() => void store.discardFailedOfflineMutations()}>Discard</button>
           </div>}
-          <main id="lifeos-main-content" tabIndex={-1} className="workspace" aria-label="LifeOS workspace">
+          <main id="lifeos-main-content" tabIndex={-1} className="workspace" aria-label="Pod workspace">
             {changeError && <div className="error-banner lifeos-workspace-banner" role="alert">
               <span>{changeError}</span>
               <button type="button" aria-label="Dismiss error" onClick={() => setChangeError(null)}><X size={16} aria-hidden="true" /></button>
             </div>}
             {store.connection === "cached" && (
               <div className="connection-banner lifeos-workspace-banner" role="status">
-                <span>You’re offline. You can read your saved data; changes will resume when LifeOS reconnects.</span>
+                <span>You’re offline. You can read your saved data; changes will resume when Pod reconnects.</span>
                 <button type="button" onClick={() => void store.refresh()}><RefreshCw aria-hidden="true" size={14} /> Try again</button>
               </div>
             )}
@@ -311,8 +314,8 @@ export function LifeOSApp() {
             onProposeTaskUpdate={store.proposeTaskUpdate}
             onApplyProposal={store.applyLifeChangeProposal}
             onProposalApplied={() => setChangeError(null)}
-            onDeleteEvent={editingEvent ? () => applyTrackedMutation(() => store.deleteEvent(editingEvent.id), "LifeOS couldn’t delete that event.") : undefined}
-            onDeleteTask={editingTask ? () => applyTrackedMutation(() => store.deleteTask(editingTask.id), "LifeOS couldn’t delete that task.") : undefined}
+            onDeleteEvent={editingEvent ? () => applyTrackedMutation(() => store.deleteEvent(editingEvent.id), "Pod couldn’t delete that event.") : undefined}
+            onDeleteTask={editingTask ? () => applyTrackedMutation(() => store.deleteTask(editingTask.id), "Pod couldn’t delete that task.") : undefined}
           />
         )}
 

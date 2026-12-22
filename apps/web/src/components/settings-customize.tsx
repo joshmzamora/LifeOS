@@ -13,14 +13,23 @@ import { preferencesStyles as styles } from "@/components/lifeos-style-classes";
 import { currentGymSplit, gymStateInUnit, loadGymState, saveGymState, selectGymSplit, type GymSplit, type GymState, type GymUnit } from "@/lib/gym/gym-model";
 import { isTouchFeedbackEnabled, isTouchFeedbackSupported, playHaptic, serverTouchFeedbackEnabled, serverTouchFeedbackSupported, setTouchFeedbackEnabled, subscribeTouchFeedback, subscribeTouchFeedbackSupport } from "@/lib/haptics";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
-import { ACCENTS, MAX_TABS, TAB_KEYS, TEXT_SIZES, type Accent, type LifeOSPreferences, type TabKey, type TextSize } from "@/lib/preferences/preferences";
+import {
+  ACCENTS, CORNERS, LETTERINGS, MAX_TABS, MOTIONS, TAB_KEYS, TEXT_SIZES,
+  type Accent, type Corners, type Lettering, type LifeOSPreferences, type Motion, type TabKey, type TextSize,
+} from "@/lib/preferences/preferences";
+import { VIBES, vibeOf } from "@/lib/preferences/vibes";
+import { PodMark } from "@/components/pod-mark";
+import { enterScreen } from "@/lib/pwa/entrance";
 
 interface SettingsCustomizeProps {
   preferences: LifeOSPreferences;
   onChange(patch: Partial<LifeOSPreferences>): void;
 }
 
-const ACCENT_LABELS: Record<Accent, string> = { tab: "By tab", blue: "Blue", green: "Green", purple: "Purple", orange: "Orange", pink: "Pink", teal: "Teal" };
+const ACCENT_LABELS: Record<Accent, string> = { pod: "Pod", tab: "By tab", blue: "Blue", green: "Green", purple: "Purple", orange: "Orange", pink: "Pink", teal: "Teal", ink: "Ink" };
+const LETTERING_LABELS: Record<Lettering, string> = { round: "Round", clean: "Clean", bookish: "Bookish", typed: "Typed", poster: "Poster" };
+const CORNER_LABELS: Record<Corners, string> = { soft: "Soft", round: "Extra round", sharp: "Sharp" };
+const MOTION_LABELS: Record<Motion, string> = { bouncy: "Bouncy", calm: "Calm", snappy: "Snappy", off: "Off" };
 const TEXT_LABELS: Record<TextSize, string> = { small: "Small", standard: "Standard", large: "Large" };
 const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 
@@ -73,6 +82,7 @@ function useGymSettings() {
 
 export function SettingsCustomize({ preferences, onChange }: SettingsCustomizeProps) {
   const { tabs } = preferences;
+  const vibe = vibeOf(preferences)?.id;
   const motion = useOceanMotion();
   const { gym, update } = useGymSettings();
   const touchFeedback = useSyncExternalStore(subscribeTouchFeedback, isTouchFeedbackEnabled, serverTouchFeedbackEnabled);
@@ -83,6 +93,19 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
     <>
       <section className="settings-section settings-look" aria-labelledby="appearance-settings">
         <h2 id="appearance-settings">Look</h2>
+        <p className={styles.preferenceNote}>Pick a vibe, then change any part of it below. It’s only for you.</p>
+        <div className="settings-vibes" role="radiogroup" aria-label="Vibe">
+          {VIBES.map(({ id, label, look }) => (
+            <button type="button" role="radio" key={id} aria-checked={vibe === id} data-color={look.accent} data-lettering={look.lettering} data-corners={look.corners}
+              onClick={() => {
+                onChange(look);
+                // The screen arrives again, so a vibe is felt and not only seen.
+                requestAnimationFrame(() => requestAnimationFrame(() => enterScreen("below")));
+              }}>
+              <i aria-hidden="true"><PodMark /></i>{label}
+            </button>
+          ))}
+        </div>
         <AppearancePreference />
         <div className="settings-colors" role="radiogroup" aria-label="Color">
           {ACCENTS.map((accent) => (
@@ -92,6 +115,9 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
           ))}
         </div>
         <div className={styles.preferenceList}>
+          <Choice label="Lettering" value={preferences.lettering} options={LETTERINGS.map((id) => ({ id, label: LETTERING_LABELS[id] }))} onChange={(lettering) => onChange({ lettering })} />
+          <Choice label="Corners" value={preferences.corners} options={CORNERS.map((id) => ({ id, label: CORNER_LABELS[id] }))} onChange={(corners) => onChange({ corners })} />
+          <Choice label="Motion" value={preferences.motion} options={MOTIONS.map((id) => ({ id, label: MOTION_LABELS[id] }))} onChange={(motion) => onChange({ motion })} />
           <Choice label="Text size" value={preferences.textSize} options={TEXT_SIZES.map((id) => ({ id, label: TEXT_LABELS[id] }))} onChange={(textSize) => onChange({ textSize })} />
           {touchFeedbackSupported && <Toggle label="Touch feedback" checked={touchFeedback} onChange={(enabled) => {
             setTouchFeedbackEnabled(enabled);

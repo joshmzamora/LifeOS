@@ -127,7 +127,7 @@ export function UpcomingDetailSheet({
             )}
           </div>
         )}
-        {event.priorityReason && <div className={styles.reasonBox}><span>Why LifeOS surfaced it</span><p>{event.priorityReason}</p></div>}
+        {event.priorityReason && <div className={styles.reasonBox}><span>Why Pod surfaced it</span><p>{event.priorityReason}</p></div>}
         {event.description && <p className={styles.description}>{event.description}</p>}
       </div>
 
