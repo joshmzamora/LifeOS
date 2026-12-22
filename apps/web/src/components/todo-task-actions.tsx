@@ -10,6 +10,7 @@ import type { TodoTaskPatch } from "@/lib/storage/shared-todos";
 import { personalTodoList, todoHumanNotes, todoDetailNotes, todoSavedList } from "@/lib/todos/simple-todo-model";
 import { useSimpleTodoLists } from "@/lib/todos/use-simple-todo-lists";
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
+import { sheetSaved } from "@/lib/pwa/sheet-motion";
 
 interface TodoTaskActionsProps {
   task: Task;
@@ -102,6 +103,7 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
         ? { notes: todoDetailNotes(task, changed.has("list") ? list : current.list, changed.has("notes") ? notes : current.notes) } : {}),
     });
     initialDetails.current = local;
+    if (dialog.current) sheetSaved(dialog.current);
   }
 
   async function preview() {

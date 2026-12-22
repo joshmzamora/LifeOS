@@ -76,3 +76,18 @@ test("a form with typed text resists the pull, so nothing typed is lost", async 
   await expect(title).toHaveValue("Stretch");
   expect(await sheet.evaluate((element) => element.style.transform)).toBe("");
 });
+
+test("the review step keeps what was typed before it", async ({ page }) => {
+  await page.goto("/");
+  await openMoreScreen(page, "Settings");
+  await page.getByRole("button", { name: "Add routine" }).first().click();
+  const title = page.getByPlaceholder("Upper body workout");
+  await title.fill("Stretch");
+  await page.getByRole("dialog").filter({ has: title }).getByRole("button", { name: "Add routine" }).click();
+  const edit = page.getByRole("button", { name: "Edit details" });
+  await expect(edit).toBeVisible();
+  await pull(page, page.getByRole("dialog").filter({ has: edit }), 300);
+  await page.waitForTimeout(600);
+  await edit.click();
+  await expect(title).toHaveValue("Stretch");
+});

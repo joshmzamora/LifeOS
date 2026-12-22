@@ -69,7 +69,7 @@ export function ItemDetailsForm({
 
   return (
     <div className="sheet-backdrop" onMouseDown={(event: MouseEvent<HTMLDivElement>) => event.target === event.currentTarget && !busy && !deleteConfirmationOpen && onClose()}>
-      <section className="add-sheet" data-editor-kind={kind} data-editor-stage="details" role="dialog" aria-modal="true" aria-labelledby="add-sheet-title" tabIndex={-1}>
+      <section className="add-sheet" data-editor-kind={kind} data-editor-stage="details" data-sheet-edited={draft ? "" : undefined} role="dialog" aria-modal="true" aria-labelledby="add-sheet-title" tabIndex={-1}>
         <header className="sheet-header">
           <div>
             <p className="eyebrow">{editing ? "Manage LifeOS item" : "Add to LifeOS"}</p>

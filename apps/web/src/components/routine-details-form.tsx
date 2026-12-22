@@ -55,7 +55,7 @@ export function RoutineDetailsForm({
 
   return (
     <div className="sheet-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !submitting && onClose()}>
-      <section className="add-sheet" role="dialog" aria-modal="true" aria-labelledby="routine-sheet-title">
+      <section className="add-sheet" data-sheet-edited={draft ? "" : undefined} role="dialog" aria-modal="true" aria-labelledby="routine-sheet-title">
         <header className="sheet-header">
           <div>
             <p className="eyebrow">Routine</p>
