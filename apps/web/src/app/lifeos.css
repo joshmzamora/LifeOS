@@ -111,7 +111,8 @@
 }
 
 html[data-lifeos-theme="light"] {
-  --accent: oklch(.5 .135 var(--hue));
+  /* Dark enough that every hue reads at 4.5:1 on --accent-soft. */
+  --accent: oklch(.46 .135 var(--hue));
   --on-accent: #fff;
   --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent);
   --bg: #f2f3f6;
@@ -971,13 +972,13 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 
 /* --- More screens (opened from Profiles) --- */
 /* Settings */
-.settings-view { display: grid; gap: 18px; }
+.settings-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .settings-workspace_sectionNav { position: sticky; top: calc(var(--safe-t) - var(--page-t)); z-index: 5; padding-block: 8px; background: color-mix(in oklab, var(--bg) 90%, transparent); }
 .settings-section h2 { scroll-margin-top: 76px; }
 .settings-workspace_sectionNav > a { white-space: nowrap; }
 .settings-workspace_sectionNav > a > span { color: var(--text-2); font-weight: 500; }
-.settings-workspace_settingsGrid { display: grid; gap: 18px; }
-.settings-section { display: grid; gap: 12px; padding: 18px; }
+.settings-workspace_settingsGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.settings-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; }
 .settings-section > h2, .routine-management_settingsSectionHeading h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -.02em; }
 .settings-motion { display: flex; align-items: center; gap: 10px; }
 .settings-motion .orca-scene { width: 56px; height: 40px; border-radius: var(--r-sm); }
@@ -1007,7 +1008,8 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .preferences_preferenceRow + .preferences_preferenceRow { border-top: 1px solid var(--line); }
 .preferences_preferenceNote, .calendar-feed-settings_help { font-size: var(--fs-note); }
 .preferences_preferenceRow > select { min-height: var(--tap); max-width: 60%; padding-left: 10px; border: 0; background-color: transparent; color: var(--accent); font-weight: 500; text-align: right; }
-.preferences_timeRange { display: flex; align-items: center; gap: 6px; }
+.preferences_preferenceRow:has(> .preferences_timeRange) { flex-wrap: wrap; }
+.preferences_timeRange { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .preferences_timeRange input { width: auto; }
 .settings-workspace_subsectionDivider { height: 1px; margin-block: 6px; background: var(--line); }
 input[role="switch"] { position: relative; flex: none; width: 51px; height: 31px; border-radius: var(--r-full); background: var(--fill-3); appearance: none; transition: background-color var(--t-state) var(--ease); }
@@ -1028,7 +1030,7 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .appearance-preference_copy > small { font-size: 12px; }
 .appearance-preference_check { color: var(--accent); }
 .appearance-preference_grid > :not([aria-checked="true"]) > .appearance-preference_check { visibility: hidden; }
-.calendar-feed-settings_card { display: grid; gap: 10px; padding: 16px; }
+.calendar-feed-settings_card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; }
 .calendar-feed-settings_heading { display: flex; align-items: flex-start; gap: 12px; }
 .calendar-feed-settings_heading > div:last-child { display: grid; gap: 2px; }
 .calendar-feed-settings_actions, .calendar-feed-settings_linkRow, .calendar-feed-settings_enableRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

@@ -55,8 +55,6 @@ export const MONTHLY_TEMPLATES: SuiteTemplate[] = [
   { id: "windows", title: "Windows, mirrors + entry tidy", cadence: "monthly", xp: 20 },
 ];
 
-export const SUITE_TEMPLATES: SuiteTemplate[] = [...WEEKLY_TEMPLATES, ...MONTHLY_TEMPLATES];
-
 const DAY_MS = 86_400_000;
 const WEEK_MS = 7 * DAY_MS;
 
@@ -183,17 +181,6 @@ export function suitePeriodWindow(now: Date = new Date()): {
   const currentMonth = monthKeyOf(now);
   const monthKeys = Array.from({ length: 6 }, (_, index) => addMonthKey(currentMonth, index - 4));
   return { weekMondays, monthKeys };
-}
-
-const WEEKDAY_LABELS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-
-export function dueLabelFor(instance: SuiteInstance): string {
-  if (instance.cadence !== "weekly") return "This month";
-  const template = WEEKLY_TEMPLATES.find((item) => item.id === instance.templateId);
-  if (template?.dueWeekday !== undefined) {
-    return `${WEEKDAY_LABELS[template.dueWeekday]} · this week`;
-  }
-  return "This week";
 }
 
 export function personLabel(personId: SuitePersonId): string {

@@ -332,9 +332,6 @@ export const UTD_INTEGRATIONS: UtdIntegrationDefinition[] = [
   },
 ];
 
-export const UTD_LIVE_INTEGRATIONS = UTD_INTEGRATIONS.filter((item) => item.availability === "live");
-export const UTD_PORTAL_INTEGRATIONS = UTD_INTEGRATIONS.filter((item) => item.availability === "requires-netid");
-
 export function utdIntegrationById(id: string): UtdIntegrationDefinition | undefined {
   return UTD_INTEGRATIONS.find((item) => item.id === id);
 }

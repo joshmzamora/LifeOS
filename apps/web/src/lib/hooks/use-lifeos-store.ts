@@ -44,7 +44,7 @@ import {
 import { projectSnapshotAfterOfflineRollback } from "@/lib/offline/offline-mutation-rollback";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
-import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
+import { planningWindowForDate } from "@/lib/planning/planning-window";
 import type { RoutineInput } from "@/lib/routines/routine-operations";
 import {
   pruneSyncedOfflineMutations,

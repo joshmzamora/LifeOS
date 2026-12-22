@@ -3,6 +3,7 @@
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
 import { listStorageKeys, profileLocalStorage } from "@/lib/storage/profile-storage";
+import type { UtdEventCandidate } from "./localist";
 const STORAGE_PREFIX = "lifeos.view-cache.v1:";
 
 type CacheEntry<T> = {
@@ -32,6 +33,25 @@ export const DINING_STATUS_CACHE = {
   url: "/api/integrations/utd/dining",
   maxAgeMs: 5 * 60_000,
 } as const;
+
+export interface UpcomingFeed {
+  events?: UtdEventCandidate[];
+  /** Every source was down. The route still answers 200. */
+  unavailable?: boolean;
+  /** Part of the main campus calendar could not be read. */
+  incomplete?: boolean;
+  message?: string;
+}
+
+/** Something to show, though perhaps not everything. */
+export function isUsableUpcomingFeed(feed: UpcomingFeed | null | undefined): feed is UpcomingFeed & { events: UtdEventCandidate[] } {
+  return Boolean(feed) && feed?.unavailable !== true && Array.isArray(feed?.events);
+}
+
+/** Only a full list may replace the saved one. */
+export function isCompleteUpcomingFeed(feed: UpcomingFeed | null | undefined): boolean {
+  return isUsableUpcomingFeed(feed) && feed.incomplete !== true;
+}
 
 export const UPCOMING_PREVIEW_CACHE = {
   key: "utd-upcoming-preview",
@@ -206,9 +226,9 @@ export function diningMenuCache(locationId: string, date: string) {
 export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all"): void {
   if (view === "upcoming" || view === "all") {
     // Warm both independently: a slow or failed preview must not block the full feed.
-    void fetchClientViewSnapshot(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.url, UPCOMING_PREVIEW_CACHE)
+    void fetchClientViewSnapshot(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.url, { ...UPCOMING_PREVIEW_CACHE, shouldCache: isCompleteUpcomingFeed })
       .catch(() => undefined);
-    void fetchClientViewSnapshot(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.url, UPCOMING_FULL_CACHE)
+    void fetchClientViewSnapshot(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.url, { ...UPCOMING_FULL_CACHE, shouldCache: isCompleteUpcomingFeed })
       .catch(() => undefined);
   }
 

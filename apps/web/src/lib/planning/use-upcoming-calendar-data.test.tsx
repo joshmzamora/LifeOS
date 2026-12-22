@@ -11,7 +11,8 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { Task, WorkSession } from "@lifeos/core";
 import { buildUpcomingWeekModel } from "./upcoming-calendar-data";
 
-vi.mock("@/lib/integrations/utd/client-view-cache", () => ({
+vi.mock("@/lib/integrations/utd/client-view-cache", async (original) => ({
+  ...await original<typeof import("@/lib/integrations/utd/client-view-cache")>(),
   UPCOMING_PREVIEW_CACHE: { key: "preview", url: "/preview", maxAgeMs: 1000 },
   UPCOMING_FULL_CACHE: { key: "full", url: "/full", maxAgeMs: 1000 },
   readClientViewSnapshot: vi.fn(() => null),
@@ -113,6 +114,39 @@ describe("Upcoming discovery request safety", () => {
     expect(snapshot.message).toBeNull();
     expect(snapshot.response).toEqual({ events: [] });
   });
+  it("says when part of the campus calendar is missing, without replacing a full list", async () => {
+    vi.mocked(fetchClientViewSnapshot).mockImplementation(async (key: string) =>
+      key === "full" ? { ...feed("partial"), incomplete: true } : { events: [] });
+    await mount();
+    await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+    expect(eventId()).toBe("partial");
+    expect(snapshot).toMatchObject({ loadError: true, message: "Some UTD events couldn’t load. Try again." });
+
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue(feed("full"));
+    await act(async () => { await snapshot.load(true); });
+    expect(snapshot).toMatchObject({ loadError: false, message: null });
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue({ ...feed("partial"), incomplete: true });
+    await act(async () => { await snapshot.load(true); });
+    expect(eventId()).toBe("full");
+    expect(snapshot.loadError).toBe(true);
+  });
+
+  it("never shrinks the list to a shorter part of it", async () => {
+    const part = (...ids: string[]) => ({ events: ids.flatMap((id) => feed(id).events) });
+    const preview = deferred<Feed>();
+    vi.mocked(fetchClientViewSnapshot).mockImplementation((key: string) =>
+      key === "full" ? Promise.resolve({ ...part("a", "b"), incomplete: true }) : preview.promise);
+    await mount();
+    await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+    await act(async () => { preview.resolve(part("a")); });
+    expect(snapshot.response?.events).toHaveLength(2);
+
+    vi.mocked(fetchClientViewSnapshot).mockImplementation(async (key: string) =>
+      key === "full" ? { ...part("club"), incomplete: true } : part("a", "b", "c"));
+    await act(async () => { await snapshot.load(true); });
+    expect(snapshot.response?.events).toHaveLength(3);
+  });
+
   it("reports failed availability, keeps unverified events visible, and retries successfully", async () => {
     const candidate = {
       ...feed("retry").events[0],

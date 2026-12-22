@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 538 files in 39 sections (including this index).
+**Coverage:** 532 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -64,7 +64,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## apps/web/public
 
-- `apps/web/public/_headers` — Static PWA asset (apps/web/public/_headers); review cache/manifest references.
+- `apps/web/public/_headers` — Security and cache headers for static files; pages and API answers get theirs from next.config.ts.
 - `apps/web/public/apple-touch-icon.png` — Static PWA asset (png); review cache/manifest references.
 - `apps/web/public/icon-192.png` — Static PWA asset (png); review cache/manifest references.
 - `apps/web/public/icon-512.png` — Static PWA asset (png); review cache/manifest references.
@@ -120,10 +120,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/api/integrations/utd/dining/route.ts` — Server route for UTD Dining live/status data independent of menus.
 - `apps/web/src/app/api/integrations/utd/events/route.test.ts` — Regression tests for UTD events route filtering, merging and error fallback.
 - `apps/web/src/app/api/integrations/utd/events/route.ts` — API route for integrations/utd/events; inspect forwarding/scope.
-- `apps/web/src/app/api/integrations/utd/transit/route.ts` — API route for integrations/utd/transit; inspect forwarding/scope.
-- `apps/web/src/app/api/outlook/ics/route.ts` — API route for outlook/ics; inspect forwarding/scope.
 - `apps/web/src/app/api/personal-state/[namespace]/route.ts` — API route for personal state/[namespace]; inspect forwarding/scope.
-- `apps/web/src/app/api/plan/route.ts` — API route for plan; inspect forwarding/scope.
 - `apps/web/src/app/api/proposals/[id]/apply/route.ts` — API route for proposals/[id]/apply; inspect forwarding/scope.
 - `apps/web/src/app/api/shared-suite/route.ts` — Validates suite profile routing and forwards GET/POST to the shared-suite Durable Object.
 - `apps/web/src/app/api/shared-todos/route.ts` — Scoped API forwarding for shared To Do GET/POST requests.
@@ -171,6 +168,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-surface-xp.test.tsx` — Regression tests for Gym suite XP posting, reversals, restores and Simple-mode toast hiding.
 - `apps/web/src/components/gym-surface.tsx` — UI module: gym surface; style in app/lifeos.css.
 - `apps/web/src/components/hold-menu.tsx` — Shared 450ms press-and-hold, right-click and desktop More action sheet (`useHold`, `useHoldMenu`, `HoldMenuSheet`).
+- `apps/web/src/components/home-cards.test.ts` — Tests that Home keeps the last full event list when only part of a new one loads.
 - `apps/web/src/components/home-cards.tsx` — What each Home card shows, read from the same sources as its full screen.
 - `apps/web/src/components/home-view.tsx` — Home dashboard: card order, width, drag and Customize.
 - `apps/web/src/components/item-details-form.tsx` — UI module: item details form; style in app/lifeos.css.
@@ -376,8 +374,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/integrations/utd/sidearm.ts` — Reusable integrations module: sidearm.
 - `apps/web/src/lib/integrations/utd/specialty-pages.test.ts` — Regression tests for specialty pages.
 - `apps/web/src/lib/integrations/utd/specialty-pages.ts` — Reusable integrations module: specialty pages.
-- `apps/web/src/lib/integrations/utd/transit.test.ts` — Regression tests for transit.
-- `apps/web/src/lib/integrations/utd/transit.ts` — Reusable integrations module: transit.
 - `apps/web/src/lib/integrations/utd/upcoming-radar.test.ts` — Regression tests for upcoming radar.
 - `apps/web/src/lib/integrations/utd/upcoming-radar.ts` — Reusable integrations module: upcoming radar.
 - `apps/web/src/lib/integrations/utd/upcoming-sources.test.ts` — Regression tests for upcoming sources.
@@ -420,11 +416,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/planning/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/planning.
 - `apps/web/src/lib/planning/calendar-availability.test.ts` — Regression tests for calendar availability.
 - `apps/web/src/lib/planning/calendar-availability.ts` — Reusable planning module: calendar availability.
-- `apps/web/src/lib/planning/plan-preview-client.test.ts` — Regression tests for plan preview client.
-- `apps/web/src/lib/planning/plan-preview-client.ts` — Reusable planning module: plan preview client.
-- `apps/web/src/lib/planning/plan-preview-preferences.test.ts` — Regression tests for plan preview preferences.
 - `apps/web/src/lib/planning/planning-basics.test.ts` — Regression tests for planning basics.
-- `apps/web/src/lib/planning/time-zone.ts` — Reusable planning module: time zone.
+- `apps/web/src/lib/planning/planning-window.test.ts` — Tests that a planning window covers the whole local day when the clocks change.
+- `apps/web/src/lib/planning/planning-window.ts` — The start and end of a local day, for scheduling requests.
 - `apps/web/src/lib/planning/transition-time.test.ts` — Regression tests for transition time.
 - `apps/web/src/lib/planning/transition-time.ts` — Reusable planning module: transition time.
 - `apps/web/src/lib/planning/upcoming-calendar-data.ts` — Reusable planning module: upcoming calendar data.

@@ -104,7 +104,8 @@ async function loadLocalistPage(upstream: URL): Promise<unknown | null> {
   return response.json();
 }
 
-async function loadLocalistEvents(upstream: URL, pageLimit: number): Promise<UtdEventCandidate[]> {
+/** The main campus calendar. `complete` is false when a page it says it has could not be read. */
+async function loadLocalistEvents(upstream: URL, pageLimit: number): Promise<{ events: UtdEventCandidate[]; complete: boolean }> {
   const pageResults = await Promise.allSettled(
     Array.from({ length: pageLimit }, async (_, index) => {
       const pageUrl = new URL(upstream);
@@ -112,9 +113,12 @@ async function loadLocalistEvents(upstream: URL, pageLimit: number): Promise<Utd
       return loadLocalistPage(pageUrl);
     }),
   );
-  const pages = pageResults.flatMap((result) => result.status === "fulfilled" ? [result.value] : []);
+  const pages = pageResults.map((result) => result.status === "fulfilled" ? result.value : null);
+  const total = Number((pages.find((page) => page !== null) as { page?: { total?: unknown } } | undefined)?.page?.total);
+  // Without a page count, only the first page is known to exist.
+  const expected = pages.slice(0, Number.isInteger(total) && total > 0 ? total : 1);
   const seen = new Set<string>();
-  return pages
+  const events = pages
     .flatMap((payload) => normalizeUtdLocalistResponse(payload))
     .filter((event) => {
       if (seen.has(event.externalId)) return false;
@@ -122,6 +126,7 @@ async function loadLocalistEvents(upstream: URL, pageLimit: number): Promise<Utd
       return true;
     })
     .sort((left, right) => left.start.localeCompare(right.start));
+  return { events, complete: expected.every((page) => page !== null) };
 }
 
 async function loadAthleticsEvents(): Promise<UtdEventCandidate[]> {
@@ -232,7 +237,7 @@ export async function GET(request: Request): Promise<Response> {
   const wantsAthletics = requestedSources.length === 0 || requestedSources.includes("athletics-events");
   const wantsClubs = requestedSources.length === 0 || requestedSources.includes("utd-clubs") || requestedSources.includes("student-organizations");
   const [localistResult, athleticsResult, clubsResult, acmResult, specialtyResult, studentEmailsResult] = await Promise.allSettled([
-    wantsLocalist ? loadLocalistEvents(upstream, pages) : Promise.resolve([]),
+    wantsLocalist ? loadLocalistEvents(upstream, pages) : Promise.resolve({ events: [], complete: true }),
     wantsAthletics ? loadAthleticsEvents() : Promise.resolve([]),
     wantsClubs ? loadUtdClubsEvents(days) : Promise.resolve([]),
     loadAcmUtdEvents(days, requestedSources),
@@ -240,7 +245,8 @@ export async function GET(request: Request): Promise<Response> {
     loadStudentEmailEvents(days, requestedSources),
   ]);
 
-  const localistEvents = localistResult.status === "fulfilled" ? localistResult.value : [];
+  const localist = localistResult.status === "fulfilled" ? localistResult.value : { events: [], complete: false };
+  const localistEvents = localist.events;
   const athleticsEvents = athleticsResult.status === "fulfilled" ? athleticsResult.value : [];
   const clubsEvents = clubsResult.status === "fulfilled" ? clubsResult.value : [];
   const acmEvents = acmResult.status === "fulfilled" ? acmResult.value : [];
@@ -260,11 +266,15 @@ export async function GET(request: Request): Promise<Response> {
     {
       events,
       unavailable: false,
+      // Most events come from the main calendar; without it this is not the full list.
+      ...(localist.complete ? {} : { incomplete: true }),
       fetchedAt: new Date().toISOString(),
       source: "Public UT Dallas event sources",
       sourceUrl: CALENDAR_URL,
       sources: EVENT_SOURCES,
     },
-    { headers: { "cache-control": "public, max-age=120, s-maxage=300, stale-while-revalidate=900" } },
+    { headers: { "cache-control": localist.complete
+      ? "public, max-age=120, s-maxage=300, stale-while-revalidate=900"
+      : "public, max-age=30, s-maxage=60, stale-while-revalidate=180" } },
   );
 }

@@ -46,15 +46,6 @@ export interface CourseGradeSummary {
   pointsPercent?: number;
 }
 
-export const EMPTY_ACADEMIC_RECORD: AcademicRecord = {
-  version: 1,
-  courses: [],
-  sections: [],
-  work: [],
-  syllabus: [],
-  grades: [],
-};
-
 function finite(value: number | undefined): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
