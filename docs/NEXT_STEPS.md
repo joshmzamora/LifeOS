@@ -47,14 +47,6 @@ Show one quiet bar, "1 change didn't save", with Retry and Discard, using the ex
 
 **Done when:** an e2e test rejects a queued change, sees the bar, and both buttons work.
 
-### 5. Keep To Do working when an old list can't be recovered
-
-`worker/lifeos-user-with-shared-todos.ts` answers 503 when `restoreDeviceTodos` fails, which blocks that device's reads and writes. The rule in root `AGENTS.md` is that recovery must never block the current list. The legacy import just below it already behaves correctly.
-
-Serve the current list, leave the device's old list and its migration marker alone, and retry on a later request. Check first that a late recovery can't bring back deleted tasks or overwrite newer edits.
-
-**Done when:** a test in `worker/shared-todos.test.ts` makes recovery fail, reads and writes still work, and the next good attempt recovers the old tasks exactly once.
-
 ### 6. Offer a reload when a screen can't load
 
 After an update, an app left open can ask for a file that no longer exists. There is no `app/error.tsx`, so nothing friendly appears.
