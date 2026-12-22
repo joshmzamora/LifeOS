@@ -18,6 +18,8 @@ const LOOK_ATTRIBUTES = ([["lifeosAccent", "accent"], ["lifeosText", "textSize"]
   .map(([name, key]) => [name, key, DEFAULT_PREFERENCES[key]]);
 // One solar function for first paint and the hydrated app avoids a theme flash.
 const APPEARANCE_INIT = `(() => {
+  // The Worker build wraps every inner function in this helper, also in the copy below.
+  const __name = (named) => named;
   const dallasSolarTheme = (${dallasSolarTheme.toString()});
   try {
     const selected = (localStorage.getItem("lifeos.personal-profile.v1") ?? ${JSON.stringify(configuredPersonalProfileId() ?? "none")}).trim().toLowerCase();

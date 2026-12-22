@@ -113,4 +113,17 @@ test.describe("iPhone app feel", () => {
     });
     expect(seen).toBeGreaterThan(1);
   });
+
+  test("the theme and look are there before anything is painted", async ({ page }) => {
+    // Without the app's code, only the page's own script can have set them.
+    await page.route(/_next\/static\/.*\.js/, (route) => route.abort());
+    await page.addInitScript(() => {
+      localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.appearance.v1", "light");
+      localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.preferences", JSON.stringify({ accent: "pink", lettering: "typed", corners: "sharp", motion: "calm" }));
+    });
+    await page.goto("/", { waitUntil: "load" });
+    for (const [name, value] of [["theme", "light"], ["accent", "pink"], ["lettering", "typed"], ["corners", "sharp"], ["motion", "calm"], ["text", "standard"]]) {
+      await expect(page.locator("html")).toHaveAttribute(`data-lifeos-${name}`, value);
+    }
+  });
 });
