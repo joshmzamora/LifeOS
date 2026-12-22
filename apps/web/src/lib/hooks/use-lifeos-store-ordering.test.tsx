@@ -13,6 +13,10 @@ vi.mock("@/lib/storage/indexed-db-snapshot-cache", () => ({
   readCachedSnapshot: async () => null,
   writeOfflineMutation: async (record: { id: string }) => { io.queue.set(record.id, record); },
   writeCachedSnapshot: async () => undefined,
+  removeOfflineMutation: async (id: string) => { io.queue.delete(id); },
+  removeFailedOfflineMutations: async () => {
+    for (const [id, item] of io.queue) if ((item as { status: string }).status === "failed") io.queue.delete(id);
+  },
 }));
 vi.mock("@/lib/storage/worker-repository", () => ({
   WorkerLifeOSRepository: class {
@@ -58,7 +62,7 @@ beforeEach(async () => {
   io.propose.mockReset().mockImplementation(async (command: LifeOSCommand) => { commands.set(command.id, command); return { id: command.id }; });
   io.apply.mockReset().mockImplementation(async (id: string) => {
     const { intent } = commands.get(id)!;
-    if (intent.kind === "set_routine_active") server = { ...server, routines: [{ ...routine, active: intent.active }] };
+    if (intent.kind === "set_routine_active") server = { ...server, routines: [{ ...routine, active: intent.active, updatedAt: commands.get(id)!.receivedAt }] };
     return { status: "applied", changeSetId: `set-${id}` };
   });
   setOnline(true);
@@ -167,4 +171,83 @@ it("reports a rejected offline change until Retry saves it", async () => {
   await act(async () => { await store.retryFailedOfflineMutations(); });
   expect(store.failedMutationCount).toBe(0);
   expect(host.textContent).toBe("false 0");
+});
+
+const rejection = () => new LifeChangeRequestError("Rejected", "invalid_command", 400);
+/** Pauses the routine offline and has the server reject it on reconnect. */
+async function rejectOfflinePause() {
+  setOnline(false);
+  await act(async () => { await store.setRoutineActive("gym", false); });
+  setOnline(true);
+  io.propose.mockRejectedValueOnce(rejection());
+  await act(async () => { await store.syncOfflineMutations(); });
+  expect(store.failedMutationCount).toBe(1);
+}
+const later = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+
+it("does not let Retry undo a newer change that was queued behind it", async () => {
+  setOnline(false);
+  await act(async () => { await store.setRoutineActive("gym", false); });
+  await later();
+  await act(async () => { await store.setRoutineActive("gym", true); });
+  setOnline(true);
+  io.propose.mockRejectedValueOnce(rejection());
+  await act(async () => { await store.syncOfflineMutations(); });
+  expect(store.failedMutationCount).toBe(1);
+  await act(async () => { await store.retryFailedOfflineMutations(); });
+  expect(server.routines[0].active).toBe(true);
+  expect(store.failedMutationCount).toBe(0);
+});
+
+it("does not let Retry undo a newer change made after the rejection", async () => {
+  await rejectOfflinePause();
+  await later();
+  await act(async () => { await store.setRoutineActive("gym", false); });
+  await later();
+  await act(async () => { await store.setRoutineActive("gym", true); });
+  await act(async () => { await store.retryFailedOfflineMutations(); });
+  expect(server.routines[0].active).toBe(true);
+  expect(store.failedMutationCount).toBe(0);
+});
+
+it("sends a rejected change only from Retry, even after Retry loses the connection", async () => {
+  await rejectOfflinePause();
+  io.propose.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  await act(async () => { await store.retryFailedOfflineMutations(); });
+  expect(store.failedMutationCount).toBe(1);
+  await act(async () => { await store.syncOfflineMutations(); });
+  expect(server.routines[0].active).toBe(true);
+  await act(async () => { await store.retryFailedOfflineMutations(); });
+  expect(server.routines[0].active).toBe(false);
+});
+
+it("keeps later work on screen when a rejected change is discarded offline", async () => {
+  await rejectOfflinePause();
+  server = { ...server, routines: [{ ...routine, title: "Gym with Joel" }] };
+  await act(async () => { await store.refresh(); });
+  setOnline(false);
+  await act(async () => { await store.discardFailedOfflineMutations(); });
+  expect(store.data.routines[0].title).toBe("Gym with Joel");
+  expect(store.failedMutationCount).toBe(0);
+});
+
+it("counts an offline delete as done when another device already deleted it", async () => {
+  setOnline(false);
+  await act(async () => { await store.deleteRoutine("gym"); });
+  setOnline(true);
+  server = { ...server, routines: [] };
+  io.propose.mockRejectedValueOnce(new LifeChangeRequestError("Routine not found.", "entity_not_found", 404));
+  await act(async () => { await store.syncOfflineMutations(); });
+  expect(store.failedMutationCount).toBe(0);
+  expect(io.queue.size).toBe(0);
+});
+
+it("shows a change that failed in another screen's store as soon as that screen reports", async () => {
+  await rejectOfflinePause();
+  const record = [...io.queue.values()][0] as OfflineMutationRecord;
+  io.queue.set("other", { ...record, id: "other" });
+  await act(async () => {
+    window.dispatchEvent(new CustomEvent("lifeos:workspace-snapshot-change", { detail: { source: {}, snapshot: structuredClone(server), connection: "online" } }));
+  });
+  expect(store.failedMutationCount).toBe(2);
 });

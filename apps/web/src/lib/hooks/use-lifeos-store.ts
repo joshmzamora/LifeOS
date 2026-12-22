@@ -33,6 +33,7 @@ import {
 } from "@/lib/offline/offline-mutation-events";
 import {
   createOfflineMutationRecord,
+  isSupersededOfflineMutation,
   isTransientOfflineMutationError,
   offlineCommandIdFromChangeSet,
   optimisticOfflineApplyResponse,
@@ -65,7 +66,8 @@ interface LifeOSStore {
   pendingMutationCount: number;
   failedMutationCount: number;
   syncingMutations: boolean;
-  failedMutationMessage: string | null;
+  /** What the first unsaved change was, such as "Pause this routine." */
+  failedMutationSummary: string | null;
   refresh(): Promise<LifeOSSnapshot | undefined>;
   syncOfflineMutations(): Promise<void>;
   retryFailedOfflineMutations(): Promise<void>;
@@ -253,9 +255,18 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       setSyncingMutations(true);
       try {
         const queued = await readOfflineMutations(workspaceId);
+        const server = retryFailed && repository.current ? await repository.current.getSnapshot().catch(() => null) : null;
+        const canRetry = server && repository.current?.lastReadSource === "worker";
         for (const record of queued) {
           if (record.status === "synced") continue;
-          if (record.status === "failed" && !retryFailed) continue;
+          if (record.status === "failed") {
+            if (!canRetry) continue;
+            if (isSupersededOfflineMutation(server, record)) {
+              await removeOfflineMutation(record.id);
+              offlineQueueVersion.current += 1;
+              continue;
+            }
+          }
           try {
             const result = await sendCommand(record.command, workspaceId);
             const syncedAt = new Date().toISOString();
@@ -270,11 +281,19 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
             });
             offlineQueueVersion.current += 1;
           } catch (syncError) {
+            if (record.command.intent.kind === "delete_entity"
+              && syncError instanceof LifeChangeRequestError && syncError.code === "entity_not_found") {
+              // Another device already deleted it.
+              await removeOfflineMutation(record.id);
+              offlineQueueVersion.current += 1;
+              continue;
+            }
             // A clash with newer edits is not a rejection: keep the change waiting.
             const transient = isTransientOfflineMutationError(syncError) || isStaleProposal(syncError);
             await writeOfflineMutation({
               ...record,
-              status: transient ? "pending" : "failed",
+              // Only Retry may send a rejected change, because it first checks for newer edits.
+              status: transient && record.status === "pending" ? "pending" : "failed",
               attemptCount: record.attemptCount + 1,
               lastAttemptAt: new Date().toISOString(),
               lastError: mutationErrorMessage(syncError),
@@ -307,29 +326,12 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
 
   const discardFailedOfflineMutations = useCallback(async () => {
     const workspaceId = getWorkspaceId();
-    const records = await readOfflineMutations(workspaceId);
-    const failed = records.filter((item) => item.status === "failed");
-    if (failed.length === 0) return;
-
+    // The screen already shows the saved value; only the rejected records are left to drop.
     await removeFailedOfflineMutations(workspaceId);
     offlineQueueVersion.current += 1;
-    const remaining = await readOfflineMutations(workspaceId);
-    const restored = projectSnapshotAfterOfflineRollback(failed[0], remaining);
-    commitData(restored);
-    try {
-      await writeCachedSnapshot(workspaceId, restored);
-    } catch {
-      // The in-memory rollback is still correct when the browser denies persistent storage.
-    }
     await loadOfflineMutationState(workspaceId);
-    if (navigator.onLine) {
-      publishRefreshedSnapshot(await refresh());
-    } else {
-      setConnection("cached");
-      setError(null);
-      publishSnapshot("cached");
-    }
-  }, [commitData, loadOfflineMutationState, publishRefreshedSnapshot, publishSnapshot, refresh]);
+    if (navigator.onLine) publishRefreshedSnapshot(await refresh());
+  }, [loadOfflineMutationState, publishRefreshedSnapshot, refresh]);
 
   useEffect(() => {
     publishOfflineMutationStatus(offlineMutations, syncingMutations);
@@ -355,10 +357,13 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       setLoading(false);
       setConnection(detail.connection);
       setError(null);
+      // The other screen may also have queued or failed an offline change.
+      offlineQueueVersion.current += 1;
+      void loadOfflineMutationState(getWorkspaceId());
     };
     window.addEventListener(WORKSPACE_SNAPSHOT_CHANGE_EVENT, syncStoreSnapshot);
     return () => window.removeEventListener(WORKSPACE_SNAPSHOT_CHANGE_EVENT, syncStoreSnapshot);
-  }, [commitData]);
+  }, [commitData, loadOfflineMutationState]);
 
   useEffect(() => {
     repository.current = new WorkerLifeOSRepository();
@@ -642,7 +647,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     pendingMutationCount,
     failedMutationCount: failedMutations.length,
     syncingMutations,
-    failedMutationMessage: failedMutations[0]?.lastError ?? null,
+    failedMutationSummary: failedMutations[0]?.summary ?? null,
     refresh,
     syncOfflineMutations,
     retryFailedOfflineMutations,

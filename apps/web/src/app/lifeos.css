@@ -743,7 +743,9 @@ html[data-lifeos-standalone="true"] .app-shell::after {
 .view, .lifeos-content-panel { width: 100%; max-width: 1240px; margin-inline: auto; }
 .lifeos-workspace-banner { flex: none; margin-bottom: 12px; }
 .app-main > .lifeos-workspace-banner { margin: var(--page-t) var(--gutter) 0; }
+.app-main > .lifeos-workspace-banner > span { flex-basis: 120px; }
 .app-main > .lifeos-workspace-banner + .workspace { --page-t: 14px; }
+.app-main > .lifeos-workspace-banner + .workspace .settings-workspace_sectionNav { top: calc(-1 * var(--page-t)); }
 .app-shell[data-active-view="utd"] .lifeos-workspace-banner { margin: var(--page-t) var(--gutter) 0; }
 html[data-lifeos-keyboard="true"] { --page-b: 24px; }
 
