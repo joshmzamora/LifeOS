@@ -25,7 +25,9 @@ const settled = (page: Page) => expect(page.locator("html[data-lifeos-move]")).t
 test("a full screen opens over the tab, and swiping back uncovers it where it was", async ({ page }) => {
   await page.goto("/");
   await openDockTab(page, "Chores");
-  for (const roommate of await page.locator(".simple-person > summary").all()) await roommate.click();
+  const roommates = page.locator(".simple-person > summary");
+  await expect(roommates.first()).toBeVisible();
+  for (const roommate of await roommates.all()) await roommate.click();
   const workspace = page.locator(".workspace");
   await workspace.evaluate((element) => element.scrollTo(0, 200));
   const depth = await workspace.evaluate((element) => element.scrollTop);
