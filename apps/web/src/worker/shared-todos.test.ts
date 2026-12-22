@@ -115,21 +115,108 @@ describe("shared profile tasks", () => {
     expect(tasks.find(task => task.title === "Updated on phone")?.id).toMatch(/^recovered:[a-f0-9]{64}$/);
   });
 
-  it("does not discard old tasks when a source is unavailable, and retries on the next request", async () => {
-    const phone = service();
-    await phone.send("phone-a", "phone-task", "create", { title: "Phone homework" });
-    const fetchPrevious = vi.fn().mockRejectedValueOnce(new Error("Network error")).mockImplementation(
-      (url: string) => phone.worker.fetch(new Request(url)),
-    );
-    const env = { LIFEOS_USERS: { idFromName: (name: string) => name, get: () => ({ fetch: fetchPrevious }) } } as unknown as CloudflareEnv;
-    const global = service([], env);
-    const request = () => global.worker.fetch(new Request("https://test/shared-todos", {
-      headers: { "x-lifeos-todo-source-workspace": "phone-source" },
-    }));
-    expect((await request()).status).toBe(503);
-    expect((await global.read()).tasks).toEqual([]);
-    expect((await request()).status).toBe(200);
-    expect((await global.read()).tasks.map(task => task.title)).toEqual(["Phone homework"]);
+  describe("while a device's old list can't be recovered", () => {
+    /** A shared list whose recovery of `phone` fails until `online()` is called. */
+    async function outage(prepare?: (global: ReturnType<typeof service>) => Promise<unknown>) {
+      const phone = service();
+      await phone.send("phone-a", "phone-task", "create", { title: "Phone homework" });
+      let reachable = false;
+      const fetchPrevious = vi.fn(async (url: string) => {
+        if (!reachable) throw new Error("Network error");
+        return phone.worker.fetch(new Request(url));
+      });
+      const reader = { send: vi.fn() };
+      const global = service([reader], { LIFEOS_USERS: { idFromName: (name: string) => name, get: () => ({ fetch: fetchPrevious }) } } as unknown as CloudflareEnv);
+      await prepare?.(global);
+      const headers = { "x-lifeos-todo-source-workspace": "phone-source" };
+      const load = async () => {
+        const response = await global.worker.fetch(new Request("https://test/shared-todos", { headers }));
+        expect(response.status).toBe(200);
+        return (await response.json() as TodoSnapshot).tasks;
+      };
+      const save = async (id: string, taskId: string, kind: string, patch: unknown = {}) => {
+        const response = await global.worker.fetch(new Request("https://test/shared-todos", { method: "POST", headers, body: JSON.stringify({ id, taskId, kind, patch }) }));
+        expect(response.status).toBe(200);
+      };
+      return { phone, global, reader, fetchPrevious, load, save, online: () => { reachable = true; } };
+    }
+    const titles = (tasks: TodoSnapshot["tasks"]) => tasks.map(task => task.title).sort();
+
+    it("keeps reads and writes working, then recovers the old tasks exactly once", async () => {
+      const { phone, global, reader, fetchPrevious, load, save, online } = await outage();
+      expect(await load()).toEqual([]);
+      await save("new", "new-task", "create", { title: "Added meanwhile" });
+      await save("edit", "new-task", "update", { completed: true });
+      expect(await load()).toMatchObject([{ title: "Added meanwhile", completed: true }]);
+      online();
+      expect(titles(await load())).toEqual(["Added meanwhile", "Phone homework"]);
+      expect(titles(JSON.parse(reader.send.mock.calls.at(-1)![0]).tasks)).toEqual(["Added meanwhile", "Phone homework"]);
+      const attempts = fetchPrevious.mock.calls.length;
+      await phone.send("phone-late", "late-task", "create", { title: "Not part of the recovery" });
+      expect(await load()).toHaveLength(2);
+      expect(fetchPrevious).toHaveBeenCalledTimes(attempts);
+      expect(global.db.prepare("SELECT * FROM shared_todo_pending_recovery").all()).toEqual([]);
+      expect(titles((await phone.read()).tasks)).toContain("Phone homework");
+    });
+    it("retries when the old list answers with an error or unreadable data", async () => {
+      const { fetchPrevious, load, online } = await outage();
+      fetchPrevious.mockResolvedValueOnce(new Response(null, { status: 500 }));
+      expect(await load()).toEqual([]);
+      fetchPrevious.mockResolvedValueOnce(Response.json({ snapshot: null }));
+      expect(await load()).toEqual([]);
+      online();
+      expect(titles(await load())).toEqual(["Phone homework"]);
+    });
+    it("does not bring back an old task deleted before it was recovered", async () => {
+      const { load, save, online } = await outage();
+      await save("edit", "phone-task", "update", { title: "Edited, then deleted" });
+      await save("delete", "phone-task", "delete");
+      online();
+      expect(await load()).toEqual([]);
+      expect(await load()).toEqual([]);
+    });
+    it("holds edits to an old task and applies each once when it is recovered", async () => {
+      const { load, save, online } = await outage();
+      await save("rename", "phone-task", "update", { title: "Phone homework, revised" });
+      await save("finish", "phone-task", "update", { completed: true });
+      await save("rename", "phone-task", "update", { title: "Phone homework, revised" });
+      online();
+      expect(await load()).toMatchObject([{ id: "phone-task", title: "Phone homework, revised", completed: true }]);
+    });
+    it("does not add a stale copy of a task that was edited in the shared list meanwhile", async () => {
+      const { phone, global, load, save, online } = await outage();
+      const original = (await phone.read()).tasks[0];
+      await save("import:phone-task", "phone-task", "import", original);
+      await global.send("other-device", "phone-task", "update", { title: "Edited on the laptop" });
+      online();
+      expect(titles(await load())).toEqual(["Edited on the laptop"]);
+    });
+    it("does not add a stale copy of a task the shared list already had", async () => {
+      const shared = { title: "Phone homework", createdAt: "2026-10-01T12:00:00Z" };
+      const { phone, global, load, online } = await outage(list => list.send("shared", "same-task", "import", shared));
+      await phone.send("phone-same", "same-task", "import", shared);
+      await load();
+      await global.send("other-device", "same-task", "update", { title: "Edited on the laptop" });
+      online();
+      expect(titles(await load())).toEqual(["Edited on the laptop", "Phone homework"]);
+      expect((await global.read()).tasks.map(task => task.id).sort()).toEqual(["phone-task", "same-task"]);
+    });
+    it("replaces an untouched browser import with the newer recovered task", async () => {
+      const { phone, load, save, online } = await outage();
+      await phone.send("phone-b", "legacy:old", "create", { title: "Renamed since", completed: true });
+      await save("browser-import", "legacy:old", "import", { title: "Original browser text" });
+      expect(titles(await load())).toEqual(["Original browser text"]);
+      online();
+      expect(titles(await load())).toEqual(["Phone homework", "Renamed since"]);
+    });
+    it("keeps both versions when an import and the recovered task were each edited", async () => {
+      const { phone, load, save, online } = await outage();
+      await phone.send("phone-b", "legacy:old", "create", { title: "Renamed since" });
+      await save("browser-import", "legacy:old", "import", { title: "Original browser text" });
+      await save("edit", "legacy:old", "update", { title: "Edited meanwhile" });
+      online();
+      expect(titles(await load())).toEqual(["Edited meanwhile", "Phone homework", "Renamed since"]);
+    });
   });
 
   it("pushes the committed snapshot to every connected reader before the write returns", async () => {

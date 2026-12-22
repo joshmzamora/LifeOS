@@ -6,7 +6,7 @@ import { serveTodoDocument } from "./todo-document";
 import { LifeOSUserWithCalendarFeed } from "./lifeos-user-with-calendar-feed";
 import type { Task } from "@lifeos/core";
 import { TODO_LEGACY_ID_PREFIX } from "../lib/todos/simple-todo-model";
-import { parseTodoOperation, projectTodo, type TodoSnapshot } from "../lib/storage/shared-todos";
+import { parseTodoOperation, projectTodo, type TodoOperation, type TodoSnapshot } from "../lib/storage/shared-todos";
 import { prepareEntitySave } from "../server/entity-mutation-invalidation";
 import { cancelWorkSessionEntity } from "../lib/work-sessions/work-session-operations";
 import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, JOSH_SHARED_TODO_WORKSPACE } from "../lib/storage/profile-todos-routing";
@@ -16,6 +16,27 @@ const SHARED_TODOS_LIVE_PATH = "/shared-todos/live";
 const SHARED_TODOS_MIGRATION_PATH = "/shared-todos/migration";
 const LEGACY_JOSH_MIGRATION_ID = "josh-v1";
 const LEGACY_JOSH_TODO_WORKSPACE = JOSH_SHARED_TODO_WORKSPACE;
+
+/** What happened to the shared list while one device's old tasks were still unrecovered.
+ * Lets a late recovery give the same result as one that worked the first time. */
+interface PendingRecovery {
+  /** The shared list just before the first attempt. */
+  tasks: Task[];
+  /** Tasks this device imported since, exactly as they were first saved. */
+  imports: Task[];
+  /** This device's edits to old tasks that are not in the shared list yet. */
+  updates: { op: TodoOperation; at: string }[];
+}
+
+/** The user-visible fields that decide whether two same-ID copies really differ. */
+function taskContent(task: Task): string {
+  return JSON.stringify({
+    title: task.title, notes: task.notes ?? null, completed: task.completed,
+    completedAt: task.completedAt ?? null, due: task.due ?? null,
+    estimatedMinutes: task.estimatedMinutes ?? null, priority: task.priority,
+    schedulingType: task.schedulingType, createdAt: task.createdAt,
+  });
+}
 
 export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
   private readonly todoStorage: DurableObjectStorage;
@@ -29,7 +50,8 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     state.storage.sql.exec(`CREATE TABLE IF NOT EXISTS shared_todo_ops (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS shared_todo_deleted (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS shared_todo_snapshot (id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS shared_todo_migrations (id TEXT PRIMARY KEY);`);
+      CREATE TABLE IF NOT EXISTS shared_todo_migrations (id TEXT PRIMARY KEY);
+      CREATE TABLE IF NOT EXISTS shared_todo_pending_recovery (source TEXT PRIMARY KEY, payload TEXT NOT NULL);`);
   }
   private migrateTaskStorage(): void {
     if (this.hasTodoMigration("workspace-tasks-v1")) return;
@@ -132,13 +154,25 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     });
   }
 
-  /** One-time, insert-only recovery of a device's post-October private list.
-   * The original Josh shared Durable Object is the destination again. Source data stays intact.
-   * Failed recovery prevents new requests from silently writing to the wrong list.
+  private readPendingRecovery(source: string): PendingRecovery | null {
+    const row = [...this.todoStorage.sql.exec<{ payload: string }>("SELECT payload FROM shared_todo_pending_recovery WHERE source = ?", source)][0];
+    return row ? JSON.parse(row.payload) as PendingRecovery : null;
+  }
+
+  private writePendingRecovery(source: string, pending: PendingRecovery): void {
+    this.todoStorage.sql.exec("INSERT OR REPLACE INTO shared_todo_pending_recovery (source, payload) VALUES (?, ?)", source, JSON.stringify(pending));
+  }
+
+  /** One-time recovery of a device's old private list into its profile's shared list.
+   * Source data stays intact. A failure throws before the marker is written, so the next
+   * request retries; PendingRecovery keeps edits made in between from being lost or undone.
    */
   private async restoreDeviceTodos(sourceWorkspaceId: string): Promise<void> {
     const marker = `original-josh-list-v1:${sourceWorkspaceId}`;
     if (this.hasTodoMigration(marker)) return;
+    if (!this.readPendingRecovery(sourceWorkspaceId)) {
+      this.writePendingRecovery(sourceWorkspaceId, { tasks: this.readTodos().tasks, imports: [], updates: [] });
+    }
     const origin = this.todoEnv.LIFEOS_USERS.get(this.todoEnv.LIFEOS_USERS.idFromName(sourceWorkspaceId));
     const response = await origin.fetch("https://lifeos.internal/shared-todos/migration");
     if (!response.ok) throw new Error("Could not read the original device tasks.");
@@ -147,12 +181,6 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       throw new Error("Invalid task backup from device workspace.");
     }
     const additions: { task: Task; recoveredId: string }[] = [];
-    const content = (task: Task) => JSON.stringify({
-      title: task.title, notes: task.notes ?? null, completed: task.completed,
-      completedAt: task.completedAt ?? null, due: task.due ?? null,
-      estimatedMinutes: task.estimatedMinutes ?? null, priority: task.priority,
-      schedulingType: task.schedulingType, createdAt: task.createdAt,
-    });
     for (const task of data.snapshot.tasks) {
       const parsed = parseTodoOperation({ id: "restore-check", taskId: task.id, kind: "import", patch: task });
       if (!parsed || parsed.patch.title !== task.title || parsed.patch.notes !== task.notes
@@ -172,12 +200,22 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     let imported = 0;
     this.todoStorage.transactionSync(() => {
       if (this.hasTodoMigration(marker)) return;
-      for (const { task, recoveredId } of additions) {
+      const pending = this.readPendingRecovery(sourceWorkspaceId);
+      for (const { task: original, recoveredId } of additions) {
         // The original shared list's delete tombstones always win.
-        if ([...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", task.id)].length) continue;
+        if ([...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", original.id)].length) continue;
+        const updates = pending?.updates.filter(({ op }) => op.taskId === original.id) ?? [];
+        const task = updates.reduce((tasks, { op, at }) => projectTodo(tasks, op, at), [original])[0];
         const current = super.getSnapshot().tasks.find(existing => existing.id === task.id);
-        if (current && content(current) === content(task)) continue;
-        const candidate = current ? { ...task, id: recoveredId } : task;
+        if (current && taskContent(current) === taskContent(task)) continue;
+        const stoodIn = pending?.imports.find(item => item.id === task.id);
+        const before = pending?.tasks.find(item => item.id === task.id) ?? stoodIn;
+        // The shared list already had this exact copy; only newer shared edits make it differ.
+        if (current && before && !updates.length && taskContent(before) === taskContent(original)) continue;
+        // A browser import stood in for this task and nobody has touched it since.
+        const untouched = current && stoodIn && JSON.stringify(current) === JSON.stringify(stoodIn);
+        if (untouched) this.deleteEntity("task", task.id);
+        const candidate = current && !untouched ? { ...task, id: recoveredId } : task;
         if ([...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", candidate.id)].length) continue;
         if (super.getSnapshot().tasks.some(existing => existing.id === candidate.id)) continue;
         this.upsertEntity("task", candidate);
@@ -188,6 +226,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
         this.setWorkspaceRevision(this.getWorkspaceRevision() + 1);
       }
       this.todoStorage.sql.exec("INSERT OR IGNORE INTO shared_todo_migrations (id) VALUES (?)", marker);
+      this.todoStorage.sql.exec("DELETE FROM shared_todo_pending_recovery WHERE source = ?", sourceWorkspaceId);
     });
     if (imported) this.broadcastTodos();
   }
@@ -198,8 +237,13 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     const path = new URL(request.url).pathname;
     const restoreFrom = request.headers.get(TODO_SOURCE_WORKSPACE_HEADER);
     if (restoreFrom && (path === SHARED_TODOS_PATH || path === SHARED_TODOS_LIVE_PATH)) {
-      try { await this.restoreDeviceTodos(restoreFrom); }
-      catch { return Response.json({ error: "Previous To Do tasks could not be recovered. Your original device list is intact; retry sync." }, { status: 503 }); }
+      try {
+        await this.restoreDeviceTodos(restoreFrom);
+      } catch (error) {
+        // Best-effort, like the legacy import below: the device's own list and its
+        // missing marker are untouched, so the next request retries.
+        console.warn("Old device To Do list not recovered yet; retrying on the next request.", error);
+      }
     }
     if (path === SHARED_TODOS_MIGRATION_PATH && request.method === "GET") {
       return Response.json({ snapshot: this.readTodos(), deleted: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_deleted")], operations: [...this.todoStorage.sql.exec("SELECT id FROM shared_todo_ops")] });
@@ -244,6 +288,16 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       const workspace = super.getSnapshot();
       if ([...txn.sql.exec("SELECT id FROM shared_todo_ops WHERE id = ?", op.id)].length) return snapshot;
       const deleted = [...txn.sql.exec("SELECT id FROM shared_todo_deleted WHERE id = ?", op.taskId)].length > 0;
+      const pending = restoreFrom ? this.readPendingRecovery(restoreFrom) : null;
+      const known = snapshot.tasks.some(task => task.id === op.taskId);
+      if (restoreFrom && pending && op.kind === "update" && !known && !deleted) {
+        // The task is still in the device's unrecovered list. Hold the edit for the
+        // recovery; applying it now would do nothing and the device would forget it.
+        pending.updates.push({ op, at: new Date().toISOString() });
+        this.writePendingRecovery(restoreFrom, pending);
+        txn.sql.exec("INSERT INTO shared_todo_ops (id) VALUES (?)", op.id);
+        return snapshot;
+      }
       let tasks = snapshot.tasks;
       if (op.kind === "restore") {
         if (deleted) txn.sql.exec("DELETE FROM shared_todo_deleted WHERE id = ?", op.taskId);
@@ -267,6 +321,10 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
           }
         }
         this.setWorkspaceRevision(this.getWorkspaceRevision() + 1);
+      }
+      if (restoreFrom && pending && op.kind === "import" && !known && after) {
+        pending.imports.push(after);
+        this.writePendingRecovery(restoreFrom, pending);
       }
       this.persistTaskSnapshot();
       return this.readTodos();
