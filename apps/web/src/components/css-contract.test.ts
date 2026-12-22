@@ -85,7 +85,7 @@ describe("LifeOS stylesheet", () => {
     expect(motion.length).toBeGreaterThan(10);
     expect(offSystem.map(({ where }) => where)).toEqual([]);
     // Scripted gestures use the same curve.
-    for (const path of ["../lib/pwa/native-app-chrome-runtime.ts", "../lib/pwa/native-app-chrome-gestures.ts", "../lib/pwa/sheet-motion.ts"]) {
+    for (const path of ["../lib/pwa/native-app-chrome-runtime.ts", "../lib/pwa/native-app-chrome-gestures.ts", "../lib/pwa/sheet-motion.ts", "../lib/pwa/screen-motion.ts"]) {
       expect(readFileSync(new URL(path, import.meta.url), "utf8")).not.toMatch(/cubic-bezier|ms ease/);
     }
   });

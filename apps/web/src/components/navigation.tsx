@@ -21,7 +21,6 @@ export type UtdSection = "gym" | "hours" | "dining";
 /** Which accent and dock tab a screen belongs to. More screens share the profile button. */
 export type TabId = "home" | "calendar" | "gym" | "chores" | "dining" | "more";
 
-export const LIFEOS_CORE_NAVIGATE_EVENT = "lifeos:navigate-core";
 export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 
 export const EDIT_TABS_EVENT = "lifeos:edit-tabs";

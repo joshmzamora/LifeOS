@@ -30,7 +30,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 - Every overlay is the same sheet: it rises from the bottom on phones and centers on desktop. Confirmations use it too, never a browser dialog.
 - Sheets leave the way they came, however they are closed, and the page behind works at once. On a phone a sheet follows a finger pulling it down from any part that isn't scrolled: a flick or a long pull closes it, a short pull springs back. A form with typed text resists and stays, on its review step too, and confirmations need a button. The next step of a flow takes the last one's place without rising again.
 - Every success moment (+XP, badge, level, PR) is the same toast above the dock. It dismisses itself.
-- All motion uses one curve at three speeds. Tabs switch instantly. Reduced motion and reduced transparency are honored.
+- All motion uses one curve at three speeds. Tabs switch instantly; full screens and sheets slide. Reduced motion and reduced transparency are honored.
 - Desktop replaces the dock with a sidebar holding the same items, and uses extra columns where they help. Keyboard, hover and focus states are first-class.
 - Hierarchy is content-first. Spend the first screenful on content, not controls, helper copy or decoration.
 
@@ -50,6 +50,7 @@ Calendar labels the next timed event in For You as Next up. Compact recommendati
 - **Dock (phone) and sidebar (desktop)** hold up to five customizable tabs (`tabs` preference; default Calendar `upcoming`, Gym `utd#gym`, Chores `roommates`, Dining `utd#dining`) plus the current profile button last. `navigation.tsx` owns both.
   - The dock is a floating blurred glass capsule. Tabs navigate on touch release, with no selected-tab animation delay. Horizontal dock swipes and arrow/Home/End keys move between tabs.
   - Tapping the tab you're already on scrolls it back to the top. Tabs switch instantly with no page animation.
+  - A screen that isn't a tab slides in over the tab it opened from, on phones, and **Back** slides it away. In the installed app a swipe from the left edge does the same under the finger, showing the last screen behind it, and can be abandoned. On a tab it goes back through the tabs used before, Gym, Dining and Campus hours included.
   - Press and hold any tab (450ms), right-click it, or choose **Edit on the tab bar** in Settings to reorder tabs by dragging (or arrow keys), remove tabs (at least one remains), add destinations (Calendar, Gym, Chores, Dining, Tide, Hours, To Do, Settings; max 5) or reset to default.
   - The Dining, Gym and Hours tabs always select their UTD section, even when another section is showing.
   - A fresh launch without `?view=` or a saved session view opens the profile's `startTab` preference (Calendar by default). Reloads and explicit links stay on their own screen.

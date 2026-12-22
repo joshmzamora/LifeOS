@@ -20,7 +20,9 @@ test.describe("iPhone app feel", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     await openDockTab(page, "Chores");
     // Open both roommates so the screen is taller than the phone.
-    for (const roommate of await page.locator(".simple-person > summary").all()) await roommate.click();
+    const roommates = page.locator(".simple-person > summary");
+    await expect(roommates.first()).toBeVisible();
+    for (const roommate of await roommates.all()) await roommate.click();
     const workspace = page.locator(".workspace");
     await workspace.evaluate((element) => element.scrollTo(0, 600));
     await expect.poll(() => workspace.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);

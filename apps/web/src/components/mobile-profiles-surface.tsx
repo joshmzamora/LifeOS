@@ -13,6 +13,7 @@ import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profi
 import { mobileProfilesSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { APPEARANCE_CHANGE_EVENT, loadAppearance, saveAppearance, type LifeOSAppearance } from "@/lib/preferences/appearance";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
+import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 
 function subscribeAppearance(onStoreChange: () => void): () => void {
   window.addEventListener(APPEARANCE_CHANGE_EVENT, onStoreChange);
@@ -58,6 +59,9 @@ export function MobileProfilesSurface() {
   const surfaceRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
   const close = () => window.dispatchEvent(new Event("lifeos:close-profiles"));
+
+  // The screens listed here slide in, so have them ready before one is tapped.
+  useEffect(() => { if (open) for (const { view, section } of MORE_SCREENS) if (view) preloadLifeOSView(view, section); }, [open]);
 
   useEffect(() => {
     if (!open) return;

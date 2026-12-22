@@ -6,11 +6,12 @@
  */
 import { isDesktop } from "@/lib/hooks/use-desktop";
 import { loadPreferences } from "@/lib/preferences/preferences";
+import { dropScreenMotion } from "@/lib/pwa/screen-motion";
 import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 import { deviceLinkFromHash } from "@/lib/storage/device-link-code";
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { DESTINATIONS, LIFEOS_CORE_NAVIGATE_EVENT, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppView, type UtdSection } from "@/components/navigation";
+import { DESTINATIONS, LIFEOS_CORE_VIEW_CHANGED_EVENT, type AppView, type UtdSection } from "@/components/navigation";
 
 const KEY = "lifeos.active-view.v1";
 export function resolveUtdTab(value: unknown): "gym" | "hours" | "dining" {
@@ -48,7 +49,8 @@ export function useAppNavigation() {
   const [activeView, setActiveView] = useState<AppView>("upcoming");
   const [ready, setReady] = useState(false);
   const current = useRef<AppView>("upcoming");
-  const navigate = useCallback((requested: AppView, utdSection?: UtdSection) => {
+  /** `replace` shows a screen without adding to history, for a swipe that may still be abandoned. */
+  const navigate = useCallback((requested: AppView, utdSection?: UtdSection, { replace = false } = {}) => {
     const view = resolveView(requested);
     const section = view === "utd" ? utdSection ?? resolveUtdTab(stored("lifeos.utd-tab.v1")) : null;
     const url = new URL(location.href);
@@ -58,11 +60,10 @@ export function useAppNavigation() {
     if (!isSameView) saveScroll(current.current);
     url.searchParams.set("view", view);
     url.hash = section ?? "";
-    history.pushState({ ...history.state }, "", url);
+    history[replace ? "replaceState" : "pushState"]({ ...history.state }, "", url);
     if (section && utdSection) save("lifeos.utd-tab.v1", section);
     current.current = view;
     save(KEY, view);
-    // Every destination is a tab, so every switch is instant, as on iOS.
     if (!isSameView) setActiveView(view);
     if (view === "utd") window.dispatchEvent(new Event("lifeos:utd-route"));
   }, []);
@@ -94,39 +95,39 @@ export function useAppNavigation() {
     document.documentElement.dataset.lifeosNavigationManaged = "true";
     const previousRestoration = history.scrollRestoration;
     history.scrollRestoration = "manual";
-    const onNavigate = (event: Event) => navigate((event as CustomEvent<AppView>).detail);
     const onPageHide = () => saveScroll(current.current);
     const onPop = () => {
+      dropScreenMotion();
       saveScroll(current.current);
       restore();
       // Browsers skip hashchange when the query changes too, so announce the UTD section here.
       if (current.current === "utd") window.dispatchEvent(new Event("lifeos:utd-route"));
     };
     window.addEventListener("popstate", onPop);
-    window.addEventListener(LIFEOS_CORE_NAVIGATE_EVENT, onNavigate);
     window.addEventListener("pagehide", onPageHide);
     return () => {
       delete document.documentElement.dataset.lifeosNavigationManaged;
       history.scrollRestoration = previousRestoration;
       window.removeEventListener("popstate", onPop);
-      window.removeEventListener(LIFEOS_CORE_NAVIGATE_EVENT, onNavigate);
       window.removeEventListener("pagehide", onPageHide);
     };
-  }, [navigate]);
+  }, []);
 
   useLayoutEffect(() => {
     if (!ready) return;
     document.documentElement.dataset.lifeosActiveView = activeView;
     window.dispatchEvent(new CustomEvent(LIFEOS_CORE_VIEW_CHANGED_EVENT, { detail: activeView }));
     // Restore position without inheriting smooth scroll from page or system CSS.
-    // A navigation frame should never animate the old screen into the new one.
-    const frame = requestAnimationFrame(() => {
+    const restore = () => {
       try {
         const [page, workspace] = JSON.parse(stored(`lifeos.scroll:${activeView}`) ?? "[0,0]");
         window.scrollTo({ top: Number(page) || 0, behavior: "instant" as ScrollBehavior });
         document.querySelector(".workspace")?.scrollTo({ top: Number(workspace) || 0, behavior: "instant" as ScrollBehavior });
       } catch { /* Ignore invalid saved positions. */ }
-    });
+    };
+    // At once, so a screen sliding into view is already in place; again once it has its height.
+    restore();
+    const frame = requestAnimationFrame(restore);
     return () => cancelAnimationFrame(frame);
   }, [activeView, ready]);
   return { activeView, ready, navigate };

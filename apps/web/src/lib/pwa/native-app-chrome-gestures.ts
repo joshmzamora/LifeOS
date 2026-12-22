@@ -1,16 +1,3 @@
-export interface EdgeBackGesture {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  lastX: number;
-  previousX: number;
-  lastAt: number;
-  previousAt: number;
-  viewportWidth: number;
-  view: HTMLElement;
-  locked: boolean;
-}
-
 export interface TaskSwipeGesture {
   pointerId: number;
   startX: number;
@@ -49,40 +36,6 @@ export function clearTaskSwipeStyles(gesture: TaskSwipeGesture): void {
   delete gesture.row.dataset.lifeosSwipeCommitting;
   delete gesture.row.dataset.lifeosSwipeLeadingLabel;
   delete gesture.row.dataset.lifeosSwipeTrailingLabel;
-}
-
-export function resetEdgeBackGesture(
-  gesture: EdgeBackGesture,
-  root: HTMLElement,
-  indicator: HTMLElement | null,
-  reducedMotion: boolean,
-  animate = true,
-): void {
-  const duration = reducedMotion || !animate ? 0 : 170;
-  gesture.view.style.transition = duration > 0
-    ? "transform 170ms var(--ease), opacity 170ms var(--ease), box-shadow 170ms var(--ease)"
-    : "none";
-  gesture.view.style.transform = "translate3d(0,0,0)";
-  gesture.view.style.opacity = "1";
-  gesture.view.style.boxShadow = "none";
-
-  if (indicator) {
-    indicator.style.transition = duration > 0
-      ? "transform 170ms var(--ease), opacity 170ms var(--ease)"
-      : "none";
-    indicator.style.opacity = "0";
-    indicator.style.transform = "translate3d(-24px,-50%,0) scale(.82)";
-  }
-
-  delete root.dataset.lifeosEdgeBack;
-  window.setTimeout(() => {
-    if (!gesture.view.isConnected) return;
-    gesture.view.style.removeProperty("transition");
-    gesture.view.style.removeProperty("transform");
-    gesture.view.style.removeProperty("opacity");
-    gesture.view.style.removeProperty("box-shadow");
-    indicator?.style.removeProperty("transition");
-  }, duration + 12);
 }
 
 export function finishTaskSwipeGesture(

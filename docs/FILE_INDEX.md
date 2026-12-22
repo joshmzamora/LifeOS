@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 535 files in 39 sections (including this index).
+**Coverage:** 537 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -44,6 +44,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: the strip on every tab, feeding on chore completion, and name sync across profiles.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/screen-load-error.e2e.ts` — iPhone e2e: a screen whose file is missing shows the message; Reload opens it and Open Calendar leaves it.
+- `apps/web/e2e/screens.e2e.ts` — iPhone e2e: a full screen slides over its tab, and swiping back returns through the tabs.
 - `apps/web/e2e/sheets.e2e.ts` — iPhone e2e: sheets slide away when closed, follow a finger, and keep a form with typed text.
 - `apps/web/e2e/simple.e2e.ts` — iPhone e2e: Simple Gym and Chores defaults, shared chore sync, tab bar editing, and Settings customization.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
@@ -450,13 +451,14 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/pwa.
 - `apps/web/src/lib/pwa/editor-recovery.test.ts` — Regression tests for editor recovery.
 - `apps/web/src/lib/pwa/editor-recovery.ts` — Reusable pwa module: editor recovery.
-- `apps/web/src/lib/pwa/native-app-chrome-active-view.test.ts` — Selects visible React Activity page for installed-app edge-back gesture animation.
 - `apps/web/src/lib/pwa/native-app-chrome-gestures.ts` — Reusable pwa module: native app chrome gestures.
 - `apps/web/src/lib/pwa/native-app-chrome-runtime.ts` — Installed app keyboard, viewport and native gesture lifecycle.
 - `apps/web/src/lib/pwa/native-touch-gestures.test.ts` — Regression tests for native touch gestures.
 - `apps/web/src/lib/pwa/native-touch-gestures.ts` — Reusable pwa module: native touch gestures.
 - `apps/web/src/lib/pwa/reload-app.test.ts` — Tests that Reload waits for the service worker, but never forever.
 - `apps/web/src/lib/pwa/reload-app.ts` — Reload that first asks the service worker to download the current app version.
+- `apps/web/src/lib/pwa/screen-motion.test.ts` — Checks screen slides, swiping back, abandoned swipes and the fallback without view transitions.
+- `apps/web/src/lib/pwa/screen-motion.ts` — How a full screen slides over a tab on phones and follows a swipe back.
 - `apps/web/src/lib/pwa/service-worker-contract.test.ts` — Regression tests for service worker contract.
 - `apps/web/src/lib/pwa/sheet-motion.ts` — How every sheet follows a finger and slides away when it closes.
 

@@ -218,6 +218,10 @@ summary::-webkit-details-marker { display: none; }
 @keyframes lifeos-sheet-out { to { transform: translateY(calc(100% + 24px)); } }
 @keyframes lifeos-scrim-out { to { --sheet-drag: 100%; } }
 @keyframes lifeos-modal-out { to { opacity: 0; transform: scale(.96); } }
+@keyframes lifeos-screen-in { from { transform: translateX(100%); } }
+@keyframes lifeos-screen-out { to { transform: translateX(100%); } }
+@keyframes lifeos-screen-recede { to { opacity: .8; transform: translateX(-30%); } }
+@keyframes lifeos-screen-return { from { opacity: .8; transform: translateX(-30%); } }
 @keyframes lifeos-modal { from { opacity: 0; transform: scale(.96); } }
 @keyframes lifeos-sheet-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes nav-wiggle { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
@@ -780,6 +784,22 @@ html[data-lifeos-keyboard="true"] { --page-b: 24px; }
 .app-error { align-content: center; height: var(--app-h); padding-inline: var(--gutter); }
 .app-error > :is(.lifeos-page-title, a) { color: var(--text); }
 
+/* Full screens slide over the tab they opened from, on phones (lib/pwa/screen-motion.ts). A swipe
+   moves the same two layers with the finger. The dock stays put, unless a sheet covers it. */
+/* Sideways drags are the app's, so iPhone doesn't take the start of a swipe for a scroll. */
+html[data-lifeos-standalone="true"] :is(.workspace, .utd-hub_content) { touch-action: pan-y pinch-zoom; }
+html[data-lifeos-move] .app-shell:not(:has(.sheet-backdrop)) .mobile-nav-wrap { view-transition-name: dock; }
+html[data-lifeos-move]::view-transition { background: var(--bg); pointer-events: none; }
+html[data-lifeos-move]::view-transition-old(root), html[data-lifeos-move]::view-transition-new(root) { box-shadow: var(--shadow); mix-blend-mode: normal; animation: none; }
+html[data-lifeos-move]::view-transition-old(dock), html[data-lifeos-move]::view-transition-new(dock) { animation-duration: var(--t-state); }
+html[data-lifeos-move="push"]::view-transition-new(root) { animation: lifeos-screen-in var(--t-sheet) var(--ease) both; }
+html[data-lifeos-move="push"]::view-transition-old(root) { animation: lifeos-screen-recede var(--t-sheet) var(--ease) both; }
+html[data-lifeos-move="pop"]::view-transition-old(root), html[data-lifeos-move="swipe"]::view-transition-old(root) { z-index: 1; }
+html[data-lifeos-move="pop"]::view-transition-old(root) { animation: lifeos-screen-out var(--t-sheet) var(--ease) both; }
+html[data-lifeos-move="pop"]::view-transition-new(root) { animation: lifeos-screen-return var(--t-sheet) var(--ease) both; }
+html[data-lifeos-move="swipe"]::view-transition-old(dock), html[data-lifeos-move="swipe"]::view-transition-new(dock) { animation: none; }
+html[data-lifeos-move="swipe"]::view-transition-new(dock) { opacity: 0; }
+
 /* Navigation */
 .mobile-nav-wrap, .gym-surface_bottomTabs, .gym-session-action-dock {
   position: fixed;
@@ -843,11 +863,6 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 
 .lifeos-skip-link { position: fixed; top: 8px; left: 8px; z-index: 300; padding: 12px 18px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); transform: translateY(-200%); }
 .lifeos-skip-link:focus { transform: none; }
-
-/* Edge-swipe back (native-app-chrome-runtime.ts moves it) */
-.lifeos-edge-back-indicator { display: none; }
-html[data-lifeos-standalone="true"] .lifeos-edge-back-indicator { position: fixed; top: 50%; left: 7px; z-index: 47; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--chrome); opacity: 0; pointer-events: none; transform: translate3d(-24px, -50%, 0) scale(.82); }
-.lifeos-edge-back-indicator::before { width: 9px; height: 9px; border: solid currentColor; border-width: 0 0 2px 2px; content: ""; transform: translateX(2px) rotate(45deg); }
 
 /* Splash. Regenerate public/launch with scripts/generate-launch-images.mjs after changing it. */
 .lifeos-launch-screen { display: none; }
