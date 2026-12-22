@@ -55,22 +55,14 @@ export function optimisticOfflineApplyResponse(
   record: OfflineMutationRecord,
 ): ApplyLifeChangeProposalResponse {
   const intent = record.command.intent;
-  const entityIds = "entityId" in intent
-    ? [intent.entityId]
-    : "taskId" in intent
-      ? [intent.taskId]
-      : "routineId" in intent
-        ? [intent.routineId]
-        : "workSessionId" in intent
-          ? [intent.workSessionId]
-          : [];
+  const id = targetId(intent);
   return {
     status: "applied",
     proposalId: `offline-proposal:${record.id}`,
     changeSetId: offlineChangeSetId(record.id),
     appliedAt: record.command.receivedAt,
     revision: 0,
-    entityIds,
+    entityIds: id ? [id] : [],
     summary: `${record.summary} Saved offline and waiting to sync.`,
   };
 }
@@ -94,6 +86,24 @@ export function isTransientOfflineMutationError(error: unknown): boolean {
     return error.name === "AbortError" || error.name === "TimeoutError" || error.name === "NetworkError";
   }
   return false;
+}
+
+function targetId(intent: AtomicLifeOSIntent): string | undefined {
+  if ("entityId" in intent) return intent.entityId;
+  if ("taskId" in intent) return intent.taskId;
+  if ("routineId" in intent) return intent.routineId;
+  return "workSessionId" in intent ? intent.workSessionId : undefined;
+}
+
+/** A rejected change can wait for days. Sending it again must not undo what was done since. */
+export function isSupersededOfflineMutation(server: LifeOSSnapshot, record: OfflineMutationRecord): boolean {
+  const id = targetId(record.command.intent);
+  if (!id) return false;
+  const current = [...server.events, ...server.tasks, ...server.routines, ...server.workSessions].find((item) => item.id === id);
+  if (!current) return true;
+  // Setting a value it already has leaves updatedAt alone, but is still recorded in the audit trail.
+  const touched = [current.updatedAt, ...(current.auditTrail ?? []).map((entry) => entry.at)].map((at) => Date.parse(at));
+  return Math.max(...touched) > Date.parse(record.enqueuedAt);
 }
 
 function requireTask(snapshot: LifeOSSnapshot, id: string) {
