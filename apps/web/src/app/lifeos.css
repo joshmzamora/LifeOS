@@ -786,6 +786,8 @@ html[data-lifeos-keyboard="true"] { --page-b: 24px; }
 
 /* Full screens slide over the tab they opened from, on phones (lib/pwa/screen-motion.ts). A swipe
    moves the same two layers with the finger. The dock stays put, unless a sheet covers it. */
+/* Sideways drags are the app's, so iPhone doesn't take the start of a swipe for a scroll. */
+html[data-lifeos-standalone="true"] :is(.workspace, .utd-hub_content) { touch-action: pan-y pinch-zoom; }
 html[data-lifeos-move] .app-shell:not(:has(.sheet-backdrop)) .mobile-nav-wrap { view-transition-name: dock; }
 html[data-lifeos-move]::view-transition { background: var(--bg); pointer-events: none; }
 html[data-lifeos-move]::view-transition-old(root), html[data-lifeos-move]::view-transition-new(root) { box-shadow: var(--shadow); mix-blend-mode: normal; animation: none; }

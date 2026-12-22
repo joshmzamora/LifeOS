@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { moveScreen, setBackSource, startSwipeBack, stopScreenMotion } from "./screen-motion";
+import { dropScreenMotion, moveScreen, setBackSource, settleScreenMotion, startSwipeBack } from "./screen-motion";
 
 /** A transition the test finishes by hand, as the browser would once nothing animates. */
 interface Fake { ready: Promise<void>; finished: Promise<void>; skipTransition: () => void; skipped: boolean }
 let transitions: Fake[];
 let animations: Array<{ frames: Keyframe[]; currentTime: number; cancelled: boolean }>;
 const media = { reduced: false };
+/** Slides that last until something else ends them. */
+let holdSlides = false;
 const move = () => document.documentElement.dataset.lifeosMove;
 const settle = async () => { for (let turn = 0; turn < 12; turn += 1) await Promise.resolve(); };
 
@@ -14,6 +16,7 @@ beforeEach(() => {
   transitions = [];
   animations = [];
   media.reduced = false;
+  holdSlides = false;
   vi.stubGlobal("matchMedia", (query: string) => ({ matches: query.includes("motion") && media.reduced }));
   Object.assign(document, { startViewTransition: (update: () => void) => {
     let finish!: () => void;
@@ -23,13 +26,13 @@ beforeEach(() => {
     return fake;
   } });
   document.documentElement.animate = ((frames: Keyframe[]) => {
-    const animation = { frames, currentTime: 0, cancelled: false, pause: () => undefined, cancel() { this.cancelled = true; }, finished: Promise.resolve() };
+    const animation = { frames, currentTime: 0, cancelled: false, pause: () => undefined, cancel() { this.cancelled = true; }, finished: holdSlides ? new Promise(() => undefined) : Promise.resolve() };
     animations.push(animation);
     return animation;
   }) as unknown as typeof document.documentElement.animate;
 });
 afterEach(async () => {
-  stopScreenMotion();
+  dropScreenMotion();
   await settle();
   setBackSource(null);
   Reflect.deleteProperty(document, "startViewTransition");
@@ -92,16 +95,88 @@ it("puts the screen back when the swipe is abandoned, even before it could start
   expect(back.commit).not.toHaveBeenCalled();
 });
 
-it("leaves a newer tap in charge of the screen", async () => {
+it("finishes a swipe first when another starts before its slide is over", async () => {
+  for (const goes of [false, true]) {
+    holdSlides = true;
+    const first = step();
+    setBackSource(() => first);
+    startSwipeBack()!.move(.3);
+    await settle();
+    startSwipeBack(); // Its finger is still down, so this one never happened.
+    expect(first.undo).toHaveBeenCalledOnce();
+    await settle();
+    dropScreenMotion();
+
+    const released = step();
+    setBackSource(() => released);
+    const swipe = startSwipeBack()!;
+    await settle();
+    swipe.end(goes);
+    await settle();
+    expect(released.commit).not.toHaveBeenCalled();
+    let undone = 0;
+    setBackSource(() => { undone = released.undo.mock.calls.length; return step(); });
+    startSwipeBack();
+    // Decided before the next one asks where Back leads.
+    expect(undone).toBe(goes ? 0 : 1);
+    expect(released.commit).toHaveBeenCalledTimes(goes ? 1 : 0);
+    await settle();
+    expect(released.undo).toHaveBeenCalledTimes(goes ? 0 : 1);
+    dropScreenMotion();
+  }
+});
+
+it("still does what the finger decides after the browser ends the slide, as when the phone turns", async () => {
+  for (const goes of [false, true]) {
+    const back = step();
+    setBackSource(() => back);
+    const swipe = startSwipeBack()!;
+    await settle();
+    transitions.at(-1)!.skipTransition();
+    await settle();
+    swipe.move(.5);
+    swipe.end(goes);
+    await settle();
+    expect(back.commit).toHaveBeenCalledTimes(goes ? 1 : 0);
+    expect(back.undo).toHaveBeenCalledTimes(goes ? 0 : 1);
+  }
+});
+
+it("leaves the screen to the browser's own Back", async () => {
   const back = step();
   setBackSource(() => back);
   const swipe = startSwipeBack()!;
   await settle();
-  stopScreenMotion();
-  await settle();
+  dropScreenMotion();
   swipe.end(false);
   await settle();
   expect(back.undo).not.toHaveBeenCalled();
+  expect(back.commit).not.toHaveBeenCalled();
+});
+
+it("shows screens in the order they were opened, even before the first could slide", async () => {
+  const order: string[] = [];
+  moveScreen("push", () => order.push("Settings"));
+  settleScreenMotion();
+  order.push("Chores");
+  await settle();
+  expect(order).toEqual(["Settings", "Chores"]);
+});
+
+it("ends a slide when the screen is tapped, and passes the tap on", async () => {
+  const button = document.body.appendChild(document.createElement("button"));
+  const pressed = vi.fn();
+  button.addEventListener("click", pressed);
+  document.elementFromPoint = () => button;
+  moveScreen("pop", () => undefined);
+  await settle();
+  window.dispatchEvent(new Event("pointerdown"));
+  expect(transitions[0].skipped).toBe(true);
+  document.documentElement.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  expect(pressed).toHaveBeenCalledOnce();
+  button.click();
+  expect(pressed).toHaveBeenCalledTimes(2);
+  button.remove();
 });
 
 it("has nothing to swipe back to on a first tab", () => {

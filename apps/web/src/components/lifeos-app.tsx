@@ -26,7 +26,7 @@ import { SharedSuiteProvider } from "@/lib/hooks/use-shared-suite";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import { schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
-import { moveScreen, setBackSource, stopScreenMotion } from "@/lib/pwa/screen-motion";
+import { moveScreen, setBackSource, settleScreenMotion } from "@/lib/pwa/screen-motion";
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
 import { PreferencesProvider, useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
@@ -115,28 +115,34 @@ export function LifeOSApp() {
   }, [navigate]);
 
   const changeActiveView = useCallback((view: AppView, utdSection?: UtdSection) => {
+    settleScreenMotion();
     const here = currentScreen(activeViewRef.current);
     const next: Screen = { view, section: utdSection };
     const same = here.view === view && (view !== "utd" || !utdSection || here.section === utdSection);
     if (!same && isTab(here.view, here.section ?? "dining")) trail.current = [...trail.current, here].slice(-12);
-    if (!same && !isTab(view, utdSection ?? "dining")) { moveScreen("push", () => show(next)); return; }
-    stopScreenMotion();
-    show(next);
-  }, [isTab, show]);
+    if (!same && !tabs.includes(tabKeyFor(view, utdSection ?? "dining"))) moveScreen("push", () => show(next));
+    else show(next);
+  }, [isTab, show, tabs]);
 
   /** Where Back leads. A tab opened first has nothing behind it. */
   const behind = useCallback((): Screen | null => {
     const here = currentScreen(activeViewRef.current);
     // The browser's own Back can already have returned to the latest one.
-    while (trail.current.length && sameScreen(trail.current[trail.current.length - 1], here)) trail.current.pop();
-    return trail.current[trail.current.length - 1] ?? (isTab(here.view, here.section ?? "dining") ? null : { view: "upcoming" });
+    return trail.current.filter((screen) => !sameScreen(screen, here)).at(-1)
+      ?? (isTab(here.view, here.section ?? "dining") ? null : { view: "upcoming" });
   }, [isTab]);
+  /** Forgets the way back to a screen once it is open again. */
+  const leaveTrail = useCallback((target: Screen) => {
+    const index = trail.current.map((screen) => sameScreen(screen, target)).lastIndexOf(true);
+    if (index >= 0) trail.current = trail.current.slice(0, index);
+  }, []);
 
   const goBack = useCallback(() => {
+    settleScreenMotion();
     const target = behind() ?? { view: "upcoming" };
-    trail.current.pop();
+    leaveTrail(target);
     moveScreen("pop", () => show(target));
-  }, [behind, show]);
+  }, [behind, leaveTrail, show]);
 
   useEffect(() => {
     setBackSource(() => {
@@ -146,11 +152,11 @@ export function LifeOSApp() {
       return {
         reveal: () => show(target, { replace: true }),
         undo: () => show(here, { replace: true }),
-        commit: () => { trail.current.pop(); },
+        commit: () => leaveTrail(target),
       };
     });
     return () => setBackSource(null);
-  }, [behind, show]);
+  }, [behind, leaveTrail, show]);
 
   // Profiles opens More screens through this event.
   useEffect(() => {
