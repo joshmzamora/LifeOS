@@ -216,7 +216,7 @@ export function OutlookIcsImport() {
   }
 
   return (
-    <div className={styles.card}>
+    <div className={`lifeos-panel ${styles.card}`}>
       <div className={styles.heading}>
         <div className={styles.icon} aria-hidden="true"><CalendarPlus size={16} /></div>
         <div>
