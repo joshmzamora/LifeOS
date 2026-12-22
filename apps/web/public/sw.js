@@ -37,9 +37,11 @@ async function refreshShell(request) {
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then(async (cache) => {
-    await cache.addAll(APP_SHELL);
-    const shell = await cache.match("/");
-    if (shell) await saveShellAssets(cache, shell).catch(() => undefined);
+    // This cache may be serving the current version. Failing the install keeps that one, and
+    // the browser tries again on a later launch.
+    await cache.addAll(APP_SHELL.filter((path) => path !== "/"));
+    await refreshShell("/");
+    if (!await cache.match("/")) throw new Error("App shell unavailable");
   }));
   self.skipWaiting();
 });

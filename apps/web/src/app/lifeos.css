@@ -764,7 +764,7 @@ html[data-lifeos-keyboard="true"] { --page-b: 24px; }
 
 /* A screen that can't load (app/error.tsx) replaces the whole app. */
 .app-error { align-content: center; height: var(--app-h); padding-inline: var(--gutter); }
-.app-error > .lifeos-page-title { color: var(--text); }
+.app-error > :is(.lifeos-page-title, a) { color: var(--text); }
 
 /* Navigation */
 .mobile-nav-wrap, .gym-surface_bottomTabs, .gym-session-action-dock {

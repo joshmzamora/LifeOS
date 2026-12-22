@@ -222,6 +222,13 @@ describe("offline launch after an update", () => {
     expect(await saved.get("/")!.text()).toContain("old.js");
   });
 
+  it("keeps the working shell when a new worker cannot install every file", async () => {
+    const { saved, dispatch } = startWorker(["/_next/static/new.js"]);
+    saved.set("/", new Response(html("old")));
+    await expect(dispatch("install")).rejects.toThrow();
+    expect(await saved.get("/")!.text()).toContain("old.js");
+  });
+
   it("saves the current version completely before telling Reload to go ahead", async () => {
     const { saved, refresh } = startWorker();
     saved.set("/", new Response(html("old")));
