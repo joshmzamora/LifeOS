@@ -48,7 +48,7 @@ The last dock button is the current profile. It opens `mobile-profiles-surface.t
 | Track | `tracker-dashboard-*.tsx` | `lib/trackers/` |
 | Settings | `settings-view.tsx`, `settings-customize.tsx`, `appearance-preference.tsx`, `calendar-feed-settings.tsx`, `device-link-settings.tsx` | `lib/preferences/`, `lib/personalization/` |
 | Editors & hold menus | `hold-menu.tsx`, `add-item-sheet.tsx`, `routine-sheet.tsx`, `todo-task-actions.tsx`, `modal-sheet.tsx`, `confirm-action-sheet.tsx` | `lib/commands/`, `lib/items/`, `server/` |
-| PWA | `mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx` | `public/sw.js`, `lib/pwa/` |
+| PWA | `mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx`, `app/error.tsx` (a screen that can't load) | `public/sw.js`, `lib/pwa/` |
 
 ## CSS
 

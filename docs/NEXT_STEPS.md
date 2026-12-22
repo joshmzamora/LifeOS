@@ -39,14 +39,6 @@ If they want it changed, use `America/Chicago` dates there. The same function da
 
 ## Fixes, most important first
 
-### 6. Offer a reload when a screen can't load
-
-After an update, an app left open can ask for a file that no longer exists. There is no `app/error.tsx`, so nothing friendly appears.
-
-Add `app/error.tsx` with a short message and a Reload button. Don't reload automatically in a loop, and don't clear saved data.
-
-**Done when:** an e2e test blocks one screen's script, sees the message, and Reload recovers.
-
 ### 7. Keep a removed Gym tracker removed
 
 Finishing a workout calls `markTrackerDoneForDate` in `lib/trackers/tracker-storage.ts`, which adds the Gym tracker back if it was removed.
