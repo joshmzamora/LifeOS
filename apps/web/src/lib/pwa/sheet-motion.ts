@@ -107,7 +107,8 @@ export function installSheetMotion(): () => void {
     window.clearTimeout(settling.get(sheet));
     settling.delete(sheet);
     if (drag?.sheet === sheet) drag = null;
-    if (reduced.matches || document.visibilityState === "hidden") return;
+    // A screen sliding in covers the sheet it was opened from.
+    if (reduced.matches || document.visibilityState === "hidden" || document.documentElement.dataset.lifeosMove === "push") return;
     const layer = document.createElement("div");
     layer.className = "sheet-exit";
     layer.inert = true;

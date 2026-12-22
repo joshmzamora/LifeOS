@@ -1,4 +1,4 @@
-import { LIFEOS_CORE_NAVIGATE_EVENT, type AppView } from "@/components/navigation";
+import { LIFEOS_CORE_VIEW_CHANGED_EVENT } from "@/components/navigation";
 import {
   EDGE_BACK_START_PX,
   gestureIntent,
@@ -11,30 +11,26 @@ import {
   finishTaskSwipeGesture,
   interactiveTarget,
   latestPointerSample,
-  resetEdgeBackGesture,
-  type EdgeBackGesture,
   type TaskSwipeGesture,
 } from "@/lib/pwa/native-app-chrome-gestures";
+import { canSwipeBack, startSwipeBack, type SwipeBack } from "@/lib/pwa/screen-motion";
 
 const COMPACT_ENTER_PX = 18;
 const COMPACT_EXIT_PX = 8;
 const KEYBOARD_ENTER_PX = 96;
 const KEYBOARD_EXIT_PX = 54;
-const VIEW_IDS: readonly AppView[] = ["upcoming", "roommates", "utd", "todo", "settings"];
-const VIEW_HISTORY_LIMIT = 12;
 
-type NativeView = AppView;
-function nativeView(value: string | undefined): NativeView | null {
-  return VIEW_IDS.includes(value as NativeView) ? value as NativeView : null;
-}
-
-/** React Activity retains hidden pages as direct .view siblings. Animate only
- * the visible one during an installed-app edge-back gesture. */
-export function activeMobileWorkspaceView(workspace: HTMLElement | null): HTMLElement | null {
-  if (!workspace) return null;
-  return Array.from(workspace.children).find((node): node is HTMLElement => (
-    node instanceof HTMLElement && node.classList.contains("view") && node.getClientRects().length > 0
-  )) ?? null;
+interface EdgeBack {
+  pointerId: number;
+  startX: number;
+  startY: number;
+  lastX: number;
+  previousX: number;
+  lastAt: number;
+  previousAt: number;
+  width: number;
+  /** Set once the finger is clearly moving sideways. */
+  swipe: SwipeBack | null;
 }
 
 export function installNativeAppChrome(): (() => void) | undefined {
@@ -43,46 +39,16 @@ export function installNativeAppChrome(): (() => void) | undefined {
     if (!standalone && !window.matchMedia("(max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)").matches) return;
 
     let workspace: HTMLElement | null = null;
-    let nav: HTMLElement | null = null;
     let observer: MutationObserver | null = null;
-    let navObserver: MutationObserver | null = null;
     let scrollFrame = 0;
     let viewportFrame = 0;
     let keyboardOpen = false;
     let lastKeyboardInset = -1;
     let lastViewportHeight = -1;
-    let currentView: NativeView | null = null;
-    let backTarget: NativeView | null = null;
-    let edgeBackGesture: EdgeBackGesture | null = null;
+    let edgeBack: EdgeBack | null = null;
     let taskSwipeGesture: TaskSwipeGesture | null = null;
-    const viewHistory: NativeView[] = [];
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const indicator = document.querySelector<HTMLElement>(".lifeos-edge-back-indicator");
-
-    const syncCanGoBack = () => {
-      root.dataset.lifeosCanGoBack = String(viewHistory.length > 0);
-    };
-
-    const syncActiveView = () => {
-      if (!nav) return;
-      const nextView = nativeView(nav.dataset.activeView);
-      if (!nextView || nextView === currentView) return;
-
-      if (backTarget === nextView) {
-        currentView = nextView;
-        backTarget = null;
-      } else {
-        if (currentView && viewHistory[viewHistory.length - 1] !== currentView) {
-          viewHistory.push(currentView);
-          if (viewHistory.length > VIEW_HISTORY_LIMIT) viewHistory.shift();
-        }
-        currentView = nextView;
-      }
-      syncCanGoBack();
-      queueScrollSync();
-    };
-
     // The visible tab's scroller drives the compact Tide bar (html[data-lifeos-scrolled]).
     // UTD tabs (Gym, Dining) scroll .utd-hub_content; the rest scroll .workspace.
     const activeScroller = (): HTMLElement | null => {
@@ -149,35 +115,17 @@ export function installNativeAppChrome(): (() => void) | undefined {
       return true;
     };
 
-    const bindNav = () => {
-      const nextNav = document.querySelector<HTMLElement>(".mobile-nav-wrap .primary-nav[data-active-view]");
-      if (!nextNav || nextNav === nav) return Boolean(nextNav);
-
-      navObserver?.disconnect();
-      nav = nextNav;
-      currentView = nativeView(nav.dataset.activeView);
-      syncCanGoBack();
-      navObserver = new MutationObserver(syncActiveView);
-      navObserver.observe(nav, { attributes: true, attributeFilter: ["data-active-view"] });
-      return true;
-    };
-
-    const bindNativeSurfaces = () => {
-      const workspaceReady = bindWorkspace();
-      const navReady = bindNav();
-      if (!workspaceReady || !navReady) return false;
-      observer?.disconnect();
-      observer = null;
-      return true;
-    };
-
-    if (!bindNativeSurfaces()) {
-      observer = new MutationObserver(bindNativeSurfaces);
+    if (!bindWorkspace()) {
+      observer = new MutationObserver(() => {
+        if (!bindWorkspace()) return;
+        observer?.disconnect();
+        observer = null;
+      });
       observer.observe(document.body, { childList: true, subtree: true });
     }
 
     const handlePageShow = () => {
-      if (!workspace || !document.contains(workspace) || !nav || !document.contains(nav)) bindNativeSurfaces();
+      if (!workspace || !document.contains(workspace)) bindWorkspace();
       queueScrollSync();
       queueViewportSync();
     };
@@ -202,15 +150,24 @@ export function installNativeAppChrome(): (() => void) | undefined {
       }, 120);
     };
 
-    const performBack = () => {
-      const target = viewHistory.pop();
-      if (!target) {
-        syncCanGoBack();
-        return;
-      }
-      backTarget = target;
-      syncCanGoBack();
-      window.dispatchEvent(new CustomEvent<AppView>(LIFEOS_CORE_NAVIGATE_EVENT, { detail: target }));
+    // Without this the browser takes over the touch as a scroll and cancels the swipe. A listener
+    // that can block scrolling slows every scroll, so it exists only while a finger is at the edge.
+    const claimTouch = (event: TouchEvent) => {
+      if (!edgeBack || !event.cancelable) return;
+      const touch = event.touches[0];
+      if (edgeBack.swipe || Math.abs(touch.clientX - edgeBack.startX) > Math.abs(touch.clientY - edgeBack.startY)) event.preventDefault();
+    };
+    const handleTouchStart = (event: TouchEvent) => {
+      const target = event.target;
+      if (!standalone || !target || event.touches.length > 1 || event.touches[0].clientX > EDGE_BACK_START_PX) return;
+      target.addEventListener("touchmove", claimTouch as EventListener, { passive: false });
+      const done = () => {
+        target.removeEventListener("touchmove", claimTouch as EventListener);
+        target.removeEventListener("touchend", done);
+        target.removeEventListener("touchcancel", done);
+      };
+      target.addEventListener("touchend", done, { passive: true });
+      target.addEventListener("touchcancel", done, { passive: true });
     };
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -221,17 +178,9 @@ export function installNativeAppChrome(): (() => void) | undefined {
       const target = event.target;
       if (!(target instanceof Element)) return;
 
-      const edgeExcluded = target.closest(".mobile-nav-wrap, .add-sheet, .week-controls, input, textarea, select, [contenteditable='true']");
-      if (
-        event.clientX <= EDGE_BACK_START_PX
-        && viewHistory.length > 0
-        && !edgeExcluded
-        && !edgeBackGesture
-        && !taskSwipeGesture
-      ) {
-        const view = activeMobileWorkspaceView(workspace);
-        if (!view) return;
-        edgeBackGesture = {
+      const edgeExcluded = target.closest(".mobile-nav-wrap, .gym-surface_shell, input, textarea, select, [contenteditable='true']");
+      if (event.clientX <= EDGE_BACK_START_PX && !edgeExcluded && !edgeBack && !taskSwipeGesture && canSwipeBack()) {
+        edgeBack = {
           pointerId: event.pointerId,
           startX: event.clientX,
           startY: event.clientY,
@@ -239,9 +188,8 @@ export function installNativeAppChrome(): (() => void) | undefined {
           previousX: event.clientX,
           lastAt: event.timeStamp,
           previousAt: event.timeStamp,
-          viewportWidth: Math.max(1, window.visualViewport?.width ?? window.innerWidth),
-          view,
-          locked: false,
+          width: Math.max(1, window.innerWidth),
+          swipe: null,
         };
         return;
       }
@@ -270,41 +218,22 @@ export function installNativeAppChrome(): (() => void) | undefined {
     const handlePointerMove = (event: PointerEvent) => {
       const sample = latestPointerSample(event);
 
-      if (edgeBackGesture?.pointerId === event.pointerId) {
-        const gesture = edgeBackGesture;
-        const dx = sample.clientX - gesture.startX;
-        const dy = sample.clientY - gesture.startY;
-        if (!gesture.locked) {
-          const intent = gestureIntent(dx, dy);
-          if (intent === "vertical" || dx < -4) {
-            edgeBackGesture = null;
-            resetEdgeBackGesture(gesture, root, indicator, reducedMotion, false);
-            return;
-          }
+      if (edgeBack?.pointerId === event.pointerId) {
+        const dx = sample.clientX - edgeBack.startX;
+        if (!edgeBack.swipe) {
+          const intent = gestureIntent(dx, sample.clientY - edgeBack.startY);
+          if (intent === "vertical" || dx < -4) { edgeBack = null; return; }
           if (intent !== "horizontal") return;
-          gesture.locked = true;
-          root.dataset.lifeosEdgeBack = "true";
-          gesture.view.style.willChange = "transform, opacity";
-          if (!reducedMotion) gesture.view.style.transition = "none";
+          edgeBack.swipe = startSwipeBack();
+          if (!edgeBack.swipe) { edgeBack = null; return; }
+          // The screen starts under the finger, not where the finger first touched.
+          edgeBack.startX = sample.clientX;
         }
-
-        event.preventDefault();
-        gesture.previousX = gesture.lastX;
-        gesture.previousAt = gesture.lastAt;
-        gesture.lastX = sample.clientX;
-        gesture.lastAt = sample.timeStamp;
-        const distance = Math.max(0, dx);
-        const progress = Math.min(1, distance / Math.max(120, gesture.viewportWidth * .32));
-        if (!reducedMotion) {
-          gesture.view.style.transform = `translate3d(${Math.min(distance * .88, gesture.viewportWidth * .42)}px,0,0)`;
-          gesture.view.style.opacity = String(1 - progress * .08);
-          gesture.view.style.boxShadow = `-18px 0 34px rgba(25,32,30,${0.04 + progress * .08})`;
-        }
-        if (indicator) {
-          indicator.style.transition = "none";
-          indicator.style.opacity = String(Math.min(.96, .16 + progress * .84));
-          indicator.style.transform = `translate3d(${Math.min(10, -18 + progress * 28)}px,-50%,0) scale(${.84 + progress * .16})`;
-        }
+        edgeBack.previousX = edgeBack.lastX;
+        edgeBack.previousAt = edgeBack.lastAt;
+        edgeBack.lastX = sample.clientX;
+        edgeBack.lastAt = sample.timeStamp;
+        edgeBack.swipe.move((sample.clientX - edgeBack.startX) / edgeBack.width);
         return;
       }
 
@@ -343,37 +272,13 @@ export function installNativeAppChrome(): (() => void) | undefined {
     };
 
     const handlePointerUp = (event: PointerEvent) => {
-      if (edgeBackGesture?.pointerId === event.pointerId) {
-        const gesture = edgeBackGesture;
-        edgeBackGesture = null;
-        if (!gesture.locked) {
-          resetEdgeBackGesture(gesture, root, indicator, reducedMotion, false);
-          return;
-        }
-        const sample = latestPointerSample(event);
-        const dx = Math.max(0, sample.clientX - gesture.startX);
-        const elapsed = Math.max(1, gesture.lastAt - gesture.previousAt);
-        const velocityX = (gesture.lastX - gesture.previousX) / elapsed;
-        if (!shouldCommitEdgeBack(dx, velocityX, gesture.viewportWidth)) {
-          resetEdgeBackGesture(gesture, root, indicator, reducedMotion);
-          return;
-        }
-
-        const duration = reducedMotion ? 0 : 145;
-        gesture.view.style.transition = duration > 0
-          ? "transform 145ms var(--ease), opacity 145ms var(--ease)"
-          : "none";
-        gesture.view.style.transform = `translate3d(${Math.max(220, gesture.viewportWidth * .62)}px,0,0)`;
-        gesture.view.style.opacity = ".72";
-        if (indicator) {
-          indicator.style.transition = duration > 0 ? "opacity 145ms var(--ease), transform 145ms var(--ease)" : "none";
-          indicator.style.opacity = "0";
-          indicator.style.transform = "translate3d(16px,-50%,0) scale(1.04)";
-        }
-        window.setTimeout(() => {
-          performBack();
-          resetEdgeBackGesture(gesture, root, indicator, reducedMotion, false);
-        }, duration);
+      if (edgeBack?.pointerId === event.pointerId) {
+        const { swipe, startX, lastX, previousX, lastAt, previousAt, width } = edgeBack;
+        edgeBack = null;
+        if (!swipe) return;
+        // A finger that rested before lifting has no speed left.
+        const speed = event.timeStamp - lastAt < 80 ? (lastX - previousX) / Math.max(1, lastAt - previousAt) : 0;
+        swipe.end(shouldCommitEdgeBack(latestPointerSample(event).clientX - startX, speed, width), speed / width);
         return;
       }
 
@@ -392,10 +297,9 @@ export function installNativeAppChrome(): (() => void) | undefined {
     };
 
     const handlePointerCancel = (event: PointerEvent) => {
-      if (edgeBackGesture?.pointerId === event.pointerId) {
-        const gesture = edgeBackGesture;
-        edgeBackGesture = null;
-        resetEdgeBackGesture(gesture, root, indicator, reducedMotion);
+      if (edgeBack?.pointerId === event.pointerId) {
+        edgeBack.swipe?.end(false);
+        edgeBack = null;
       }
       if (taskSwipeGesture?.pointerId === event.pointerId) {
         const gesture = taskSwipeGesture;
@@ -412,6 +316,9 @@ export function installNativeAppChrome(): (() => void) | undefined {
     document.addEventListener("click", handleHeaderTap);
     document.addEventListener("scroll", handleScroll, { passive: true, capture: true });
     document.addEventListener("focusin", handleFocusIn);
+    window.addEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, queueScrollSync);
+    window.addEventListener("lifeos:utd-route", queueScrollSync);
+    document.addEventListener("touchstart", handleTouchStart, { passive: true, capture: true });
     document.addEventListener("pointerdown", handlePointerDown, { passive: true, capture: true });
     document.addEventListener("pointermove", handlePointerMove, { passive: false, capture: true });
     document.addEventListener("pointerup", handlePointerUp, { passive: true, capture: true });
@@ -423,7 +330,6 @@ export function installNativeAppChrome(): (() => void) | undefined {
       if (scrollFrame !== 0) window.cancelAnimationFrame(scrollFrame);
       if (viewportFrame !== 0) window.cancelAnimationFrame(viewportFrame);
       observer?.disconnect();
-      navObserver?.disconnect();
       document.removeEventListener("scroll", handleScroll, true);
       delete root.dataset.lifeosScrolled;
       window.removeEventListener("pageshow", handlePageShow);
@@ -433,6 +339,9 @@ export function installNativeAppChrome(): (() => void) | undefined {
       window.visualViewport?.removeEventListener("scroll", queueViewportSync);
       document.removeEventListener("click", handleHeaderTap);
       document.removeEventListener("focusin", handleFocusIn);
+      window.removeEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, queueScrollSync);
+      window.removeEventListener("lifeos:utd-route", queueScrollSync);
+      document.removeEventListener("touchstart", handleTouchStart, true);
       document.removeEventListener("pointerdown", handlePointerDown, true);
       document.removeEventListener("pointermove", handlePointerMove, true);
       document.removeEventListener("pointerup", handlePointerUp, true);
@@ -440,9 +349,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
       root.style.removeProperty("--lifeos-visual-viewport-height");
       root.style.removeProperty("--lifeos-keyboard-inset");
       delete root.dataset.lifeosKeyboard;
-      delete root.dataset.lifeosCanGoBack;
-      delete root.dataset.lifeosEdgeBack;
-      if (edgeBackGesture) resetEdgeBackGesture(edgeBackGesture, root, indicator, reducedMotion, false);
+      edgeBack?.swipe?.end(false);
       if (taskSwipeGesture) clearTaskSwipeStyles(taskSwipeGesture);
     };
 

@@ -25,7 +25,7 @@ Everything so far was tested in a simulated iPhone browser (WebKit), never on a 
 
 Anyone with the link can pick a profile, then read and change its To Do list. Josh accepted this for now. [Issue #665](https://github.com/joshmzamora/LifeOS/issues/665) covers putting Cloudflare Access (an emailed code or Google sign-in) in front of the site.
 
-Decide who gets in. Before turning it on, make an exception for `/api/calendar-feed` so subscribed calendars keep updating, and check that signing in works inside the installed iPhone app.
+Decide who gets in. Before turning it on, make an exception for `/calendar/*` (the public `/calendar/<token>.ics` feed) so subscribed calendars keep updating, and check that signing in works inside the installed iPhone app.
 
 **Done when:** #665 is closed with a yes or a no.
 
@@ -74,12 +74,6 @@ To Do still builds class lists from `lib/personalization/josh-courses.ts`, and f
 Planned work sessions count as busy (`workSessionBlocksTime` in `lib/planning/calendar-availability.ts`). Finishing the matching task in the shared list doesn't end its session, so Calendar can still report a conflict.
 
 **Done when:** a test finishes a shared task and its future planned time is free again, while past sessions are unchanged.
-
-### 12. Make swipe-back remember Gym, Dining and Hours
-
-Those three are sections of one view (`utd`), and the swipe history in `lib/pwa/native-app-chrome-runtime.ts` stores only the view. Swiping back from Gym to Dining doesn't work. Store the section too.
-
-**Done when:** Dining, then Gym, then swipe back returns to Dining.
 
 ### 13. Replace the brittle styling tests
 

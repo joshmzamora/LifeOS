@@ -29,7 +29,7 @@ Each tab has one accent, `--accent`, built from one formula. Only `--hue` change
 
 ## Motion
 
-One curve (`--ease`), three speeds: `--t-press` for touch, `--t-state` for color and reveal, `--t-sheet` for overlays. Tide's tricks use `--t-show`. Sheets rise on phones and scale in on desktop. Tabs switch instantly. Scripted gestures use `var(--ease)` too. Reduced motion collapses all four durations and stops the orca's idle swim.
+One curve (`--ease`), three speeds: `--t-press` for touch, `--t-state` for color and reveal, `--t-sheet` for overlays. Tide's tricks use `--t-show`. Sheets rise on phones and scale in on desktop. Tabs switch instantly. A screen opened over a tab slides through `lib/pwa/screen-motion.ts`, which uses view transitions and is skipped where they are missing. Scripted gestures use `var(--ease)` too. Reduced motion collapses all four durations and stops the orca's idle swim.
 
 ## Overlays
 
