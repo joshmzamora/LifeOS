@@ -5,9 +5,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getWeekDays } from "@/lib/dates/calendar";
 import {
   fetchClientViewSnapshot,
+  isCompleteUpcomingFeed,
+  isUsableUpcomingFeed,
   readClientViewSnapshot,
   UPCOMING_FULL_CACHE,
   UPCOMING_PREVIEW_CACHE,
+  type UpcomingFeed,
 } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { CalendarAvailability } from "@/lib/planning/calendar-availability";
@@ -17,20 +20,9 @@ import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 
 const RETAINED_VIEW_REFRESH_MS = 5 * 60_000;
 
-interface UpcomingResponse {
-  events?: UtdEventCandidate[];
-  unavailable?: boolean;
-  message?: string;
-}
-
-/** The route answers 200 with no events when every source is down; that is not an empty calendar. */
-function isUsableFeed(feed: UpcomingResponse | null): feed is UpcomingResponse {
-  return Boolean(feed) && feed?.unavailable !== true && Array.isArray(feed?.events);
-}
-
-function readSavedFeed({ key, maxAgeMs }: { key: string; maxAgeMs: number }): UpcomingResponse | null {
-  const saved = readClientViewSnapshot<UpcomingResponse>(key, maxAgeMs);
-  return isUsableFeed(saved) ? saved : null;
+function readSavedFeed({ key, maxAgeMs }: { key: string; maxAgeMs: number }): UpcomingFeed | null {
+  const saved = readClientViewSnapshot<UpcomingFeed>(key, maxAgeMs);
+  return isUsableUpcomingFeed(saved) ? saved : null;
 }
 
 interface AvailabilityBatchResponse {
@@ -71,7 +63,7 @@ export function useUpcomingCalendarData({
       hasFullResponse: Boolean(full),
     };
   });
-  const [response, setResponse] = useState<UpcomingResponse | null>(initialFeed.response);
+  const [response, setResponse] = useState<UpcomingFeed | null>(initialFeed.response);
   const hasFullResponse = useRef(initialFeed.hasFullResponse);
   const [aiEvents, setAiEvents] = useState<UtdEventCandidate[]>([]);
   const [availability, setAvailability] = useState<CalendarAvailability | null>(null);
@@ -98,7 +90,7 @@ export function useUpcomingCalendarData({
     });
     // Throw, so a failed request keeps the AI events already shown.
     if (!result.ok) throw new Error("AI discovery unavailable");
-    const payload = await result.json() as UpcomingResponse;
+    const payload = await result.json() as UpcomingFeed;
     return Array.isArray(payload.events) ? payload.events : [];
   }, []);
 
@@ -125,26 +117,31 @@ export function useUpcomingCalendarData({
     // A preview only helps before the first complete feed. Once a full feed is
     // visible, refreshing the smaller listing costs bandwidth with no UI benefit.
     if (!hasFullResponse.current) {
-      void fetchClientViewSnapshot<UpcomingResponse>(
+      void fetchClientViewSnapshot<UpcomingFeed>(
         UPCOMING_PREVIEW_CACHE.key,
         UPCOMING_PREVIEW_CACHE.url,
-        { ...UPCOMING_PREVIEW_CACHE, maxAgeMs: RETAINED_VIEW_REFRESH_MS, force, shouldCache: isUsableFeed },
+        { ...UPCOMING_PREVIEW_CACHE, maxAgeMs: RETAINED_VIEW_REFRESH_MS, force, shouldCache: isCompleteUpcomingFeed },
       ).then((preview) => {
         // Late previews must not replace full results or newer refreshes.
-        if (loadId === latestLoad.current && !hasFullResponse.current && isUsableFeed(preview)) setResponse(preview);
+        if (loadId === latestLoad.current && !hasFullResponse.current && isUsableUpcomingFeed(preview)) setResponse(preview);
       }).catch(() => {
         // A preview failure must not prevent the complete feed.
       });
     }
 
     try {
-      const full = await fetchClientViewSnapshot<UpcomingResponse>(
+      const full = await fetchClientViewSnapshot<UpcomingFeed>(
         UPCOMING_FULL_CACHE.key,
         UPCOMING_FULL_CACHE.url,
-        { ...UPCOMING_FULL_CACHE, maxAgeMs: RETAINED_VIEW_REFRESH_MS, force, shouldCache: isUsableFeed },
+        { ...UPCOMING_FULL_CACHE, maxAgeMs: RETAINED_VIEW_REFRESH_MS, force, shouldCache: isCompleteUpcomingFeed },
       );
-      if (!isUsableFeed(full)) throw new Error("Upcoming events are unavailable");
-      if (loadId === latestLoad.current) {
+      if (!isUsableUpcomingFeed(full)) throw new Error("Upcoming events are unavailable");
+      if (loadId === latestLoad.current && full.incomplete) {
+        // Better than nothing, but never better than a full list already on screen.
+        if (!hasFullResponse.current) setResponse(full);
+        setLoadError(true);
+        setMessage("Some UTD events couldn’t load. Try again.");
+      } else if (loadId === latestLoad.current) {
         hasFullResponse.current = true;
         setResponse(full);
       }

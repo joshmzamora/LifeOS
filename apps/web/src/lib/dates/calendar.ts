@@ -12,10 +12,6 @@ export function startOfLocalDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
-export function endOfLocalDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 23, 59, 59, 999);
-}
-
 export function localDayTimestamp(date: Date): number {
   return startOfLocalDay(date).getTime();
 }
@@ -43,10 +39,6 @@ export function toDateInputValue(date: Date): string {
   const month = `${date.getMonth() + 1}`.padStart(2, "0");
   const day = `${date.getDate()}`.padStart(2, "0");
   return `${year}-${month}-${day}`;
-}
-
-export function isSameLocalDay(first: Date, second: Date): boolean {
-  return toDateInputValue(first) === toDateInputValue(second);
 }
 
 function localCalendarDayNumber(date: Date): number {
@@ -135,11 +127,4 @@ export function formatClockTime(value: string, timeFormat: TimeFormat = "12-hour
   const [hours, minutes] = value.split(":").map(Number);
   if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return value;
   return formatTime(new Date(2000, 0, 1, hours, minutes), timeFormat);
-}
-
-export function minutesScheduled(occurrences: EventOccurrence[]): number {
-  return occurrences.reduce(
-    (total, occurrence) => total + Math.max(0, occurrence.end.getTime() - occurrence.start.getTime()) / 60000,
-    0,
-  );
 }

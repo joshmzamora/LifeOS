@@ -33,3 +33,29 @@ it.each(["acmutd.co", "urec.utdallas.edu", "page=3"])("serves the other sources 
   await vi.advanceTimersByTimeAsync(15_000);
   expect(await response).toMatchObject({ unavailable: false, events: [{ title: "Career Expo" }] });
 });
+
+/** Page numbers in `down` fail; the club site always answers with one event. */
+async function events(total: number | undefined, down: number[]) {
+  vi.stubGlobal("fetch", vi.fn(async (input: string | URL) => {
+    const url = new URL(String(input));
+    if (!url.pathname.endsWith("/api/2/events")) return new Response("down", { status: 503 });
+    const page = Number(url.searchParams.get("page"));
+    if (down.includes(page)) return new Response("down", { status: 503 });
+    const start = new Date(Date.now() + 86_400_000).toISOString();
+    return Response.json({ events: [{ event: { id: page, title: `Event ${page}`, event_instances: [{ event_instance: { id: page, start } }] } }], ...(total ? { page: { current: page, size: 100, total } } : {}) });
+  }));
+  const response = await GET(new Request("https://lifeos.test/api/integrations/utd/events?days=60"));
+  return { body: await response.json() as { incomplete?: boolean; unavailable: boolean }, cache: response.headers.get("cache-control") };
+}
+
+it("marks the list incomplete, and caches it briefly, when a page of the main calendar is missing", async () => {
+  const partial = await events(2, [1]);
+  expect(partial.body).toMatchObject({ unavailable: false, incomplete: true });
+  expect(partial.cache).toContain("max-age=30,");
+  expect((await events(2, [])).body.incomplete).toBeUndefined();
+});
+
+it("doesn't expect pages the calendar doesn't have", async () => {
+  expect((await events(1, [2, 3])).body.incomplete).toBeUndefined();
+  expect((await events(undefined, [2, 3])).body.incomplete).toBeUndefined();
+});

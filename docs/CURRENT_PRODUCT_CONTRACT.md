@@ -110,7 +110,7 @@ Upcoming is **discovery, not commitment**. It never writes to a calendar: there 
 
 **Failures and caching**
 
-- A failed feed refresh shows a readable Retry events action. Raw errors are never shown, and an unavailable feed is never presented as "no events". Cached events stay visible.
+- A failed feed refresh shows a readable Retry events action. Raw errors are never shown, and an unavailable feed is never presented as "no events". If only part of the campus calendar loads, Calendar says so and offers the same action. Cached events stay visible.
 - Optional AI discovery never blocks Refresh.
 - After an Activity resume, event and availability results are reused for five minutes unless calendar data changed. Refresh always fetches.
 

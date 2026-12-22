@@ -63,27 +63,6 @@ export function saveAcademicWorkspace(
   return normalized;
 }
 
-export function upsertCourseWorkItem(workspace: AcademicWorkspace, item: CourseWorkItem): AcademicWorkspace {
-  const work = workspace.work.filter((candidate) => candidate.id !== item.id);
-  work.push(item);
-  return { ...workspace, work };
-}
-
-export function removeCourseWorkItem(workspace: AcademicWorkspace, id: string): AcademicWorkspace {
-  return { ...workspace, work: workspace.work.filter((item) => item.id !== id) };
-}
-
-export function upsertAcademicSection(workspace: AcademicWorkspace, section: AcademicSection): AcademicWorkspace {
-  return {
-    ...workspace,
-    sections: [...(workspace.sections ?? []).filter((item) => item.id !== section.id), section],
-  };
-}
-
-export function removeAcademicSection(workspace: AcademicWorkspace, id: string): AcademicWorkspace {
-  return { ...workspace, sections: (workspace.sections ?? []).filter((item) => item.id !== id) };
-}
-
 export function upsertSyllabusMilestone(workspace: AcademicWorkspace, milestone: SyllabusMilestone): AcademicWorkspace {
   return {
     ...workspace,
@@ -91,17 +70,9 @@ export function upsertSyllabusMilestone(workspace: AcademicWorkspace, milestone:
   };
 }
 
-export function removeSyllabusMilestone(workspace: AcademicWorkspace, id: string): AcademicWorkspace {
-  return { ...workspace, syllabus: (workspace.syllabus ?? []).filter((item) => item.id !== id) };
-}
-
 export function upsertGradeEntry(workspace: AcademicWorkspace, grade: GradeEntry): AcademicWorkspace {
   return {
     ...workspace,
     grades: [...(workspace.grades ?? []).filter((item) => item.id !== grade.id), grade],
   };
-}
-
-export function removeGradeEntry(workspace: AcademicWorkspace, id: string): AcademicWorkspace {
-  return { ...workspace, grades: (workspace.grades ?? []).filter((item) => item.id !== id) };
 }

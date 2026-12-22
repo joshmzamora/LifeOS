@@ -18,7 +18,7 @@ import { CommandPalette } from "@/components/command-palette";
 import { OrcaBar } from "@/components/orca-bar";
 import { sidebarOrder, tabFor, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
 import { requestManualProposal } from "@/lib/commands/life-change-client";
-import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
+import { planningWindowForDate } from "@/lib/planning/planning-window";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
 import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";

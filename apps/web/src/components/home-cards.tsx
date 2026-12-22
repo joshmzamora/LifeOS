@@ -16,7 +16,7 @@ import { playHaptic } from "@/lib/haptics";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { dallasDate } from "@/lib/integrations/utd/campus-presentation";
-import { DHW_LOCATION_ID, UPCOMING_FULL_CACHE, diningMenuCache, fetchClientViewSnapshot, isCacheableDiningMenu } from "@/lib/integrations/utd/client-view-cache";
+import { DHW_LOCATION_ID, UPCOMING_FULL_CACHE, diningMenuCache, fetchClientViewSnapshot, isCacheableDiningMenu, isCompleteUpcomingFeed, isUsableUpcomingFeed, type UpcomingFeed } from "@/lib/integrations/utd/client-view-cache";
 import { preferredDiningMenuPeriodId, type UtdDiningMenuPeriod } from "@/lib/integrations/utd/dining";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { isOngoingUpcomingEvent, mergeDiscoveryEvents, upcomingEventDay, upcomingEventTime } from "@/lib/planning/upcoming-calendar-presentation";
@@ -176,14 +176,11 @@ export function GymCard() {
   );
 }
 
-interface EventFeed { events?: UtdEventCandidate[]; unavailable?: boolean }
-const usableFeed = (feed: EventFeed) => feed.unavailable !== true && Array.isArray(feed.events);
-
 async function loadEvents(): Promise<UtdEventCandidate[]> {
-  const feed = await fetchClientViewSnapshot<EventFeed>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.url,
-    { ...UPCOMING_FULL_CACHE, maxAgeMs: REFRESH_MS, shouldCache: usableFeed });
-  if (!usableFeed(feed)) throw new Error("Events are unavailable");
-  return mergeDiscoveryEvents(feed.events ?? [], []);
+  const feed = await fetchClientViewSnapshot<UpcomingFeed>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.url,
+    { ...UPCOMING_FULL_CACHE, maxAgeMs: REFRESH_MS, shouldCache: isCompleteUpcomingFeed });
+  if (!isUsableUpcomingFeed(feed)) throw new Error("Events are unavailable");
+  return mergeDiscoveryEvents(feed.events, []);
 }
 
 /** Today's exhibitions run all day; list them after what starts at a certain time today. */

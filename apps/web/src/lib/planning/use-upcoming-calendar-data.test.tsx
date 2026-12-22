@@ -11,7 +11,8 @@ import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { Task, WorkSession } from "@lifeos/core";
 import { buildUpcomingWeekModel } from "./upcoming-calendar-data";
 
-vi.mock("@/lib/integrations/utd/client-view-cache", () => ({
+vi.mock("@/lib/integrations/utd/client-view-cache", async (original) => ({
+  ...await original<typeof import("@/lib/integrations/utd/client-view-cache")>(),
   UPCOMING_PREVIEW_CACHE: { key: "preview", url: "/preview", maxAgeMs: 1000 },
   UPCOMING_FULL_CACHE: { key: "full", url: "/full", maxAgeMs: 1000 },
   readClientViewSnapshot: vi.fn(() => null),
@@ -113,6 +114,23 @@ describe("Upcoming discovery request safety", () => {
     expect(snapshot.message).toBeNull();
     expect(snapshot.response).toEqual({ events: [] });
   });
+  it("says when part of the campus calendar is missing, without replacing a full list", async () => {
+    vi.mocked(fetchClientViewSnapshot).mockImplementation(async (key: string) =>
+      key === "full" ? { ...feed("partial"), incomplete: true } : { events: [] });
+    await mount();
+    await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+    expect(eventId()).toBe("partial");
+    expect(snapshot).toMatchObject({ loadError: true, message: "Some UTD events couldn’t load. Try again." });
+
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue(feed("full"));
+    await act(async () => { await snapshot.load(true); });
+    expect(snapshot).toMatchObject({ loadError: false, message: null });
+    vi.mocked(fetchClientViewSnapshot).mockResolvedValue({ ...feed("partial"), incomplete: true });
+    await act(async () => { await snapshot.load(true); });
+    expect(eventId()).toBe("full");
+    expect(snapshot.loadError).toBe(true);
+  });
+
   it("reports failed availability, keeps unverified events visible, and retries successfully", async () => {
     const candidate = {
       ...feed("retry").events[0],

@@ -62,7 +62,3 @@ export function setPersonalProfileOverride(storage: PersonalProfileStorage, prof
   if (!normalized || !PROFILES[normalized]) throw new Error(`Unknown LifeOS personal profile: ${profileId}`);
   storage.setItem(PERSONAL_PROFILE_STORAGE_KEY, normalized);
 }
-
-export function clearPersonalProfileOverride(storage: PersonalProfileStorage): void {
-  if (storage.removeItem) storage.removeItem(PERSONAL_PROFILE_STORAGE_KEY);
-}

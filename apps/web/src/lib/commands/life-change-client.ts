@@ -9,7 +9,7 @@ import type {
 } from "@lifeos/commands";
 import { currentOrLaterDay } from "@/lib/items/item-form-defaults";
 import type { TaskInput } from "@/lib/items/item-operations";
-import { planningWindowForDate } from "@/lib/planning/plan-preview-client";
+import { planningWindowForDate } from "@/lib/planning/planning-window";
 import type { LifeOSPreferences } from "@/lib/preferences/preferences";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 
