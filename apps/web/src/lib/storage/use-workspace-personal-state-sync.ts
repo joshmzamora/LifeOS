@@ -190,9 +190,11 @@ export function useWorkspacePersonalStateSync() {
         if (cancelled) return;
         try {
           const beforeBytes = readBytes(namespace);
+          // Loading preferences can write defaults, so look for a saved value first.
+          const persisted = hasPersistedLocalValue(namespace);
           const local = currentPayload(namespace);
           let remoteChecked = false;
-          const hydrated = await hydratePersonalState(namespace, local, hasPersistedLocalValue(namespace), () => { remoteChecked = true; });
+          const hydrated = await hydratePersonalState(namespace, local, persisted, () => { remoteChecked = true; });
           if (cancelled) return;
           // A foreground trigger while this namespace is hydrating is satisfied
           // by a successful cloud read; cache/offline results still need retry.
@@ -296,6 +298,7 @@ export function useWorkspacePersonalStateSync() {
           // A remote reconciliation can change the fingerprint independently of
           // the last local scan. Revalidate bytes on the next local scan.
           scannedBytes.delete(namespace);
+          const persisted = hasPersistedLocalValue(namespace);
           const payload = currentPayload(namespace);
           const nextFingerprint = JSON.stringify(payload);
           const previous = fingerprints.current.get(namespace);
@@ -309,7 +312,7 @@ export function useWorkspacePersonalStateSync() {
           const hydrated = await hydratePersonalState(
             namespace,
             payload,
-            hasPersistedLocalValue(namespace),
+            persisted,
           );
           if (cancelled) return;
           if (hydrated.changed) {

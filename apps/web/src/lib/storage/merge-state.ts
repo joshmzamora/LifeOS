@@ -48,8 +48,8 @@ export function mergeState(base: unknown, local: unknown, remote: unknown): unkn
       ...local.filter((item) => remote.includes(item) || !before.includes(item)),
       ...remote.filter((item) => !local.includes(item) && !before.includes(item)),
     ];
-    // Each side trimmed the list to something; an empty one is nobody's choice.
-    return merged.length ? merged : local;
+    // If each side kept something different, an empty list is nobody's choice.
+    return merged.length || !remote.length ? merged : local;
   }
   return local;
 }

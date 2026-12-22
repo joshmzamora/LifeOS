@@ -44,6 +44,8 @@ vi.mock("@/lib/academics/academic-workspace", () => ({
 vi.mock("@/lib/preferences/preferences", () => ({
   loadPreferences: (storage: Storage) => {
     const raw = storage.getItem("lifeos.preferences");
+    // Like the real one-time migration, reading missing preferences saves the defaults.
+    if (!raw) storage.setItem("lifeos.preferences", JSON.stringify({ theme: "system" }));
     return raw ? JSON.parse(raw) : { theme: "system" };
   },
   normalizePreferences: (payload: unknown) => payload,
@@ -197,6 +199,12 @@ describe("workspace personal-state sync coordinator", () => {
     expect(io.hydrate.mock.calls.map(([namespace]) => namespace)).toEqual([
       "gym", "academics", "preferences", "todos", "trackers", "upcoming", "gym",
     ]);
+  });
+
+  it("doesn't mistake defaults it just wrote for saved preferences", async () => {
+    window.localStorage.removeItem("lifeos.preferences");
+    await mount();
+    expect(io.hydrate).toHaveBeenCalledWith("preferences", { theme: "system" }, false, expect.any(Function));
   });
 
   it("defers cache results while offline, ignores offline focus, and retries after reconnect", async () => {
