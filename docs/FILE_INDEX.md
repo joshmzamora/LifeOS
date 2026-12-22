@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 531 files in 39 sections (including this index).
+**Coverage:** 532 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -168,6 +168,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-surface-xp.test.tsx` — Regression tests for Gym suite XP posting, reversals, restores and Simple-mode toast hiding.
 - `apps/web/src/components/gym-surface.tsx` — UI module: gym surface; style in app/lifeos.css.
 - `apps/web/src/components/hold-menu.tsx` — Shared 450ms press-and-hold, right-click and desktop More action sheet (`useHold`, `useHoldMenu`, `HoldMenuSheet`).
+- `apps/web/src/components/home-cards.test.ts` — Tests that Home keeps the last full event list when only part of a new one loads.
 - `apps/web/src/components/home-cards.tsx` — What each Home card shows, read from the same sources as its full screen.
 - `apps/web/src/components/home-view.tsx` — Home dashboard: card order, width, drag and Customize.
 - `apps/web/src/components/item-details-form.tsx` — UI module: item details form; style in app/lifeos.css.

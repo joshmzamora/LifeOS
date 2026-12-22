@@ -1008,7 +1008,8 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .preferences_preferenceRow + .preferences_preferenceRow { border-top: 1px solid var(--line); }
 .preferences_preferenceNote, .calendar-feed-settings_help { font-size: var(--fs-note); }
 .preferences_preferenceRow > select { min-height: var(--tap); max-width: 60%; padding-left: 10px; border: 0; background-color: transparent; color: var(--accent); font-weight: 500; text-align: right; }
-.preferences_timeRange { display: flex; align-items: center; gap: 6px; }
+.preferences_preferenceRow:has(> .preferences_timeRange) { flex-wrap: wrap; }
+.preferences_timeRange { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .preferences_timeRange input { width: auto; }
 .settings-workspace_subsectionDivider { height: 1px; margin-block: 6px; background: var(--line); }
 input[role="switch"] { position: relative; flex: none; width: 51px; height: 31px; border-radius: var(--r-full); background: var(--fill-3); appearance: none; transition: background-color var(--t-state) var(--ease); }

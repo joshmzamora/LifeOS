@@ -131,6 +131,22 @@ describe("Upcoming discovery request safety", () => {
     expect(snapshot.loadError).toBe(true);
   });
 
+  it("never shrinks the list to a shorter part of it", async () => {
+    const part = (...ids: string[]) => ({ events: ids.flatMap((id) => feed(id).events) });
+    const preview = deferred<Feed>();
+    vi.mocked(fetchClientViewSnapshot).mockImplementation((key: string) =>
+      key === "full" ? Promise.resolve({ ...part("a", "b"), incomplete: true }) : preview.promise);
+    await mount();
+    await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+    await act(async () => { preview.resolve(part("a")); });
+    expect(snapshot.response?.events).toHaveLength(2);
+
+    vi.mocked(fetchClientViewSnapshot).mockImplementation(async (key: string) =>
+      key === "full" ? { ...part("club"), incomplete: true } : part("a", "b", "c"));
+    await act(async () => { await snapshot.load(true); });
+    expect(snapshot.response?.events).toHaveLength(3);
+  });
+
   it("reports failed availability, keeps unverified events visible, and retries successfully", async () => {
     const candidate = {
       ...feed("retry").events[0],

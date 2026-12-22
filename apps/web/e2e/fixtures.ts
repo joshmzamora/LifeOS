@@ -4,7 +4,7 @@ import { test as base, expect, type Locator, type Page, type Route } from "@play
  * Shared fixtures for the iPhone end-to-end suite.
  *
  * The app talks to the real local Worker and Durable Objects. Only third-party campus feeds
- * (UTD events, dining status, campus status, transit) are stubbed, so runs are deterministic
+ * (UTD events, dining status, campus status) are stubbed, so runs are deterministic
  * and never depend on UTD's servers. Individual specs can override a route with `page.route`.
  */
 export const test = base.extend<{ stubCampusFeeds: void }>({
@@ -13,7 +13,6 @@ export const test = base.extend<{ stubCampusFeeds: void }>({
     await page.route("**/api/upcoming/events**", unavailable);
     await page.route("**/api/integrations/utd/events**", unavailable);
     await page.route("**/api/integrations/utd/campus-status**", unavailable);
-    await page.route("**/api/integrations/utd/transit**", unavailable);
     await page.route("**/api/integrations/utd/dining", unavailable);
     await page.route("**/api/integrations/utd/dining?**", unavailable);
     await page.route("**/api/integrations/utd/dining/menu**", unavailable);

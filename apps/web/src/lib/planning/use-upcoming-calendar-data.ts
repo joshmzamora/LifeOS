@@ -116,6 +116,7 @@ export function useUpcomingCalendarData({
       });
     // A preview only helps before the first complete feed. Once a full feed is
     // visible, refreshing the smaller listing costs bandwidth with no UI benefit.
+    let partialSize = -1;
     if (!hasFullResponse.current) {
       void fetchClientViewSnapshot<UpcomingFeed>(
         UPCOMING_PREVIEW_CACHE.key,
@@ -123,7 +124,8 @@ export function useUpcomingCalendarData({
         { ...UPCOMING_PREVIEW_CACHE, maxAgeMs: RETAINED_VIEW_REFRESH_MS, force, shouldCache: isCompleteUpcomingFeed },
       ).then((preview) => {
         // Late previews must not replace full results or newer refreshes.
-        if (loadId === latestLoad.current && !hasFullResponse.current && isUsableUpcomingFeed(preview)) setResponse(preview);
+        if (loadId === latestLoad.current && !hasFullResponse.current && isUsableUpcomingFeed(preview)
+          && preview.events.length > partialSize) setResponse(preview);
       }).catch(() => {
         // A preview failure must not prevent the complete feed.
       });
@@ -137,8 +139,9 @@ export function useUpcomingCalendarData({
       );
       if (!isUsableUpcomingFeed(full)) throw new Error("Upcoming events are unavailable");
       if (loadId === latestLoad.current && full.incomplete) {
-        // Better than nothing, but never better than a full list already on screen.
-        if (!hasFullResponse.current) setResponse(full);
+        // Better than nothing, but never better than a longer list already on screen.
+        partialSize = full.events.length;
+        if (!hasFullResponse.current) setResponse((shown) => (shown?.events?.length ?? -1) > partialSize ? shown : full);
         setLoadError(true);
         setMessage("Some UTD events couldn’t load. Try again.");
       } else if (loadId === latestLoad.current) {
