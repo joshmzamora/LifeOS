@@ -1,149 +1,253 @@
 /** @vitest-environment jsdom */
-import { act } from "react";
+import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi, type Mock } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NativeSheetGestures } from "./native-sheet-gestures";
+import { sheetSaved } from "@/lib/pwa/sheet-motion";
 import { useManagedModalKeyboard } from "./use-managed-modal-keyboard";
 
 let host: HTMLDivElement;
 let root: Root;
-let sheet: HTMLElement;
-let header: HTMLElement;
-let backdrop: HTMLElement;
-let motion: { matches: boolean };
-let escape: Mock<(event: KeyboardEvent) => void>;
+const media = { reduced: false, desktop: false };
+const close = vi.fn();
+let show: (stage: string | null) => void;
+/** Mimics a form that stays open while it is saving. */
+let refuses = false;
 
-function pointer(target: Element, type: string, id = 1, y = 10, x = 10) {
+function Editor({ stage }: { stage: string }) {
+  useManagedModalKeyboard({ open: true, selector: ".add-sheet", stage, onEscape: () => { close(); if (!refuses) show(null); } });
+  return <div className="sheet-backdrop"><section className="add-sheet" key={stage}>
+    <header className="sheet-header">{stage}</header><div className="list"><button type="button">Row</button><input /></div>
+  </section></div>;
+}
+function App() {
+  const [stage, setStage] = useState<string | null>("details");
+  useEffect(() => { show = setStage; }, []);
+  return <><NativeSheetGestures />{stage && <Editor key={stage} stage={stage} />}</>;
+}
+
+const sheet = () => host.querySelector<HTMLElement>(".add-sheet")!;
+const exit = () => document.querySelector<HTMLElement>(".sheet-exit");
+let clock = 0;
+function pointer(target: Element, type: string, y = 0, { id = 1, x = 10, kind = "touch", wait = 100 } = {}) {
+  clock += wait;
   const event = new Event(type, { bubbles: true, cancelable: true });
-  Object.assign(event, { pointerId: id, pointerType: "touch", button: 0, clientX: x, clientY: y });
-  target.dispatchEvent(event);
+  Object.defineProperties(event, Object.fromEntries(Object.entries({ pointerId: id, pointerType: kind, clientX: x, clientY: y, timeStamp: clock })
+    .map(([key, value]) => [key, { value }])));
+  act(() => { target.dispatchEvent(event); });
 }
-
-function dragTo(y: number) {
-  pointer(header, "pointerdown");
-  vi.advanceTimersByTime(200);
-  pointer(sheet, "pointermove", 1, y);
+/** A slow pull to `y`, still touching. The first 10px only decide that this is a pull. */
+function pull(y: number, target: Element = sheet().querySelector(".sheet-header")!) {
+  pointer(target, "pointerdown");
+  pointer(target, "pointermove", 10);
+  pointer(target, "pointermove", 10 + y);
 }
+const settled = () => act(async () => { await vi.advanceTimersByTimeAsync(600); });
 
 beforeEach(async () => {
   vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  motion = { matches: false };
-  vi.stubGlobal("matchMedia", vi.fn(() => motion));
-  document.documentElement.dataset.lifeosStandalone = "true";
+  Object.assign(media, { reduced: false, desktop: false });
+  refuses = false;
+  close.mockReset();
+  vi.stubGlobal("matchMedia", (query: string) => ({ get matches() { return query.includes("motion") ? media.reduced : media.desktop; } }));
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({ top: 0, height: 600 } as DOMRect);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
-  await act(async () => {
-    root.render(<><NativeSheetGestures /><div className="sheet-backdrop"><section className="add-sheet"><header className="sheet-header">Editor</header></section></div></>);
-  });
-  sheet = host.querySelector(".add-sheet")!;
-  header = host.querySelector(".sheet-header")!;
-  backdrop = host.querySelector(".sheet-backdrop")!;
-  vi.spyOn(sheet, "getBoundingClientRect").mockReturnValue({ top: 0, height: 600 } as DOMRect);
-  escape = vi.fn();
-  window.addEventListener("keydown", escape);
+  await act(async () => { root.render(<App />); });
 });
-
 afterEach(async () => {
   await act(async () => { root.unmount(); });
   host.remove();
-  window.removeEventListener("keydown", escape);
-  delete document.documentElement.dataset.lifeosStandalone;
+  exit()?.remove();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
 
-it("keeps the first finger in control when another finger touches the sheet", () => {
-  dragTo(40);
-  const transform = sheet.style.transform;
-  pointer(header, "pointerdown", 2, 40);
-  pointer(sheet, "pointermove", 2, 200);
-  pointer(sheet, "pointerup", 2, 200);
-  expect(sheet.style.transform).toBe(transform);
-  pointer(sheet, "pointercancel");
-  vi.runAllTimers();
-  expect(sheet.style.transform).toBe("");
-  expect(escape).not.toHaveBeenCalled();
+it("follows the finger exactly, and lightens the page behind it", () => {
+  pull(150);
+  expect(sheet().style.transform).toBe("translate3d(0, 150px, 0)");
+  expect(sheet().parentElement!.style.getPropertyValue("--sheet-drag")).toBe("25%");
 });
 
-it("cancels stale snap-back cleanup before the next drag", () => {
-  dragTo(25);
-  pointer(sheet, "pointerup", 1, 25);
+it("closes after a long pull, sliding on from where the finger let go", async () => {
+  pull(260);
+  const element = sheet();
+  pointer(element, "pointerup", 270);
+  await act(async () => { await Promise.resolve(); });
+  expect(close).toHaveBeenCalledOnce();
+  expect(sheet()).toBeNull();
+  expect(exit()!.contains(element)).toBe(true);
+  expect(element.style.transform).toBe("translate3d(0, 260px, 0)");
+  expect(exit()!.inert).toBe(true);
+  await settled();
+  expect(exit()).toBeNull();
+});
+
+it("closes on a quick flick, faster than after a slow pull", async () => {
+  const header = sheet().querySelector(".sheet-header")!;
   pointer(header, "pointerdown");
-  pointer(sheet, "pointermove", 1, 50);
-  const transform = sheet.style.transform;
-  vi.advanceTimersByTime(500);
-  expect(sheet.style.transform).toBe(transform);
-  expect(sheet.dataset.lifeosDragging).toBe("true");
+  pointer(header, "pointermove", 10, { wait: 10 });
+  pointer(header, "pointermove", 70, { wait: 16 });
+  pointer(header, "pointermove", 130, { wait: 16 });
+  pointer(header, "pointerup", 130, { wait: 4 });
+  await act(async () => { await Promise.resolve(); });
+  expect(close).toHaveBeenCalledOnce();
+  expect(parseInt(exit()!.style.getPropertyValue("--sheet-out"))).toBeLessThan(380);
 });
 
-it("cancels an old dismissal when the user grabs the sheet again", () => {
-  dragTo(220);
-  pointer(sheet, "pointerup", 1, 220);
+it("springs back after a short pull or an interrupted one", async () => {
+  pull(60);
+  pointer(sheet(), "pointerup", 70);
+  expect(sheet().style.transform).toBe("translate3d(0, 0, 0)");
+  await settled();
+  expect(sheet().getAttribute("style")).toBeFalsy();
+  pull(300);
+  pointer(sheet(), "pointercancel", 310);
+  await settled();
+  expect(sheet().style.transform).toBe("");
+  expect(close).not.toHaveBeenCalled();
+});
+
+it("resists, and never closes, a form with typed text", async () => {
+  const input = sheet().querySelector("input")!;
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  pull(200);
+  expect(sheet().style.transform).toBe("translate3d(0, 40px, 0)");
+  pull(400);
+  pointer(sheet(), "pointerup", 410);
+  await settled();
+  expect(close).not.toHaveBeenCalled();
+});
+
+it("still closes after a search, which holds nothing to lose", async () => {
+  const input = sheet().querySelector("input")!;
+  input.type = "search";
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  pull(300);
+  pointer(sheet(), "pointerup", 310);
+  await act(async () => { await Promise.resolve(); });
+  expect(close).toHaveBeenCalledOnce();
+});
+
+const type = (field = sheet().querySelector("input")!) => field.dispatchEvent(new Event("input", { bubbles: true }));
+async function longPullCloses() {
+  pull(400);
+  pointer(sheet(), "pointerup", 410);
+  await settled();
+  return close.mock.calls.length > 0;
+}
+
+it("keeps typed text through the review step and back", async () => {
+  type();
+  await act(async () => { show("review"); });
+  expect(await longPullCloses()).toBe(false);
+  await act(async () => { show("details"); });
+  expect(await longPullCloses()).toBe(false);
+});
+
+it("keeps a draft restored into the form", async () => {
+  sheet().dataset.sheetEdited = "";
+  expect(await longPullCloses()).toBe(false);
+});
+
+it("closes again once the text is saved, or its field is gone", async () => {
+  type();
+  sheetSaved(sheet());
+  expect(await longPullCloses()).toBe(true);
+  close.mockReset();
+  await act(async () => { show("rename"); });
+  const field = sheet().querySelector(".list")!.appendChild(document.createElement("input"));
+  type(field);
+  field.remove();
+  expect(await longPullCloses()).toBe(true);
+});
+
+it("leaves a tap that drifts to the browser, and claims the touch once it is a pull", () => {
+  const header = sheet().querySelector(".sheet-header")!;
+  const touch = (y: number) => {
+    const event = new Event("touchmove", { bubbles: true, cancelable: true });
+    Object.assign(event, { touches: [{ clientX: 10, clientY: y }] });
+    header.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
   pointer(header, "pointerdown");
-  vi.advanceTimersByTime(500);
-  expect(escape).not.toHaveBeenCalled();
-  expect(sheet.dataset.lifeosDragging).toBe("true");
+  expect(touch(2)).toBe(false);
+  expect(touch(3)).toBe(true);
 });
 
-it("does not send Escape after the dismissed sheet has been removed", () => {
-  dragTo(220);
-  pointer(sheet, "pointerup", 1, 220);
-  backdrop.remove();
-  vi.runAllTimers();
-  expect(escape).not.toHaveBeenCalled();
-  host.append(backdrop);
+it("no longer counts as covering the page while it leaves", async () => {
+  sheet().setAttribute("aria-modal", "true");
+  await act(async () => { show(null); });
+  expect(exit()!.querySelector("[aria-modal]")).toBeNull();
 });
 
-it("still dismisses a connected sheet after a deliberate downward swipe", () => {
-  dragTo(220);
-  pointer(sheet, "pointerup", 1, 220);
-  vi.runAllTimers();
-  expect(escape).toHaveBeenCalledTimes(1);
-  expect(escape.mock.calls[0][0].key).toBe("Escape");
-  expect(sheet.style.transform).toBe("");
+it("springs back when the sheet declines to close, such as while saving", async () => {
+  refuses = true;
+  pull(300);
+  pointer(sheet(), "pointerup", 310);
+  await settled();
+  expect(close).toHaveBeenCalledOnce();
+  expect(sheet().style.transform).toBe("");
+  expect(exit()).toBeNull();
 });
 
-it("closes the event and task editor, whose keyboard handling lives on the document", async () => {
-  const close = vi.fn();
-  function Editor() {
-    useManagedModalKeyboard({ open: true, selector: ".add-sheet", stage: "details", onEscape: close });
-    return null;
-  }
-  await act(async () => {
-    root.render(<><NativeSheetGestures /><div className="sheet-backdrop"><section className="add-sheet"><header className="sheet-header">Editor</header></section></div><Editor /></>);
-  });
-  dragTo(220);
-  pointer(sheet, "pointerup", 1, 220);
-  vi.runAllTimers();
-  expect(close).toHaveBeenCalledTimes(1);
+it("scrolls, instead of moving, a list that isn't at its top", () => {
+  const list = sheet().querySelector<HTMLElement>(".list")!;
+  list.scrollTop = 40;
+  pull(150, list.querySelector("button")!);
+  expect(sheet().style.transform).toBe("");
+  list.scrollTop = 0;
+  pointer(list, "pointerup");
+  pull(150, list.querySelector("button")!);
+  expect(sheet().style.transform).toBe("translate3d(0, 150px, 0)");
 });
 
-it("uses the current reduced-motion preference without remounting", () => {
-  motion.matches = true;
-  dragTo(25);
-  pointer(sheet, "pointerup", 1, 25);
-  expect(sheet.style.transition).toContain("0ms");
-  vi.advanceTimersByTime(12);
-  expect(sheet.style.transform).toBe("");
+it("doesn't press the button a pull started on, and leaves the next tap alone", async () => {
+  const pressed = vi.fn();
+  const button = sheet().querySelector("button")!;
+  button.addEventListener("click", pressed);
+  pull(60, button);
+  pointer(button, "pointerup", 70);
+  button.click();
+  expect(pressed).not.toHaveBeenCalled();
+  await settled();
+  button.click();
+  expect(pressed).toHaveBeenCalledOnce();
 });
 
-it("restores the sheet if pointer capture is interrupted", () => {
-  dragTo(220);
-  pointer(sheet, "lostpointercapture");
-  vi.runAllTimers();
-  expect(sheet.style.transform).toBe("");
-  expect(escape).not.toHaveBeenCalled();
+it("ignores sideways and upward moves, text fields, the mouse, a second finger and computers", () => {
+  const header = sheet().querySelector(".sheet-header")!;
+  const still = () => { expect(sheet().style.transform).toBe(""); pointer(header, "pointerup"); };
+  pointer(header, "pointerdown"); pointer(header, "pointermove", 5, { x: 60 }); pointer(header, "pointermove", 200, { x: 60 }); still();
+  pointer(header, "pointerdown"); pointer(header, "pointermove", -20); pointer(header, "pointermove", 200); still();
+  pull(150, sheet().querySelector("input")!); still();
+  pointer(header, "pointerdown", 0, { kind: "mouse" }); pointer(header, "pointermove", 200, { kind: "mouse" }); still();
+  pointer(header, "pointerdown"); pointer(header, "pointermove", 200, { id: 2 }); still();
+  media.desktop = true; pull(150); still();
 });
 
-it("cleans up settling styles and callbacks when the gesture owner unmounts", async () => {
-  dragTo(25);
-  pointer(sheet, "pointerup", 1, 25);
-  await act(async () => { root.render(null); });
-  expect(sheet.style.transform).toBe("");
-  expect(backdrop.style.opacity).toBe("");
-  vi.runAllTimers();
-  expect(escape).not.toHaveBeenCalled();
+it("slides away however it was closed, and swaps the steps of a flow in place", async () => {
+  await act(async () => { show("review"); });
+  expect(exit()).toBeNull();
+  expect(sheet().dataset.sheetSwap).toBe("");
+  await act(async () => { show(null); });
+  expect(exit()!.textContent).toContain("review");
+});
+
+it("keeps the scroll position of a sheet while it leaves", async () => {
+  const element = sheet();
+  element.scrollTop = 120;
+  element.dispatchEvent(new Event("scroll"));
+  element.scrollTop = 0; // What browsers do to an element taken out of the page.
+  await act(async () => { show(null); });
+  expect(element.scrollTop).toBe(120);
+});
+
+it("closes at once with reduced motion", async () => {
+  media.reduced = true;
+  await act(async () => { show(null); });
+  expect(exit()).toBeNull();
 });

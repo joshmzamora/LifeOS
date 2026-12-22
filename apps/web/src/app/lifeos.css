@@ -77,6 +77,7 @@
   --t-press: 120ms;
   --t-state: 220ms;
   --t-sheet: 380ms;
+  --sheet-out: var(--t-sheet);
   --t-show: 1600ms;
 
   /* Layout */
@@ -214,6 +215,9 @@ summary::-webkit-details-marker { display: none; }
 
 @keyframes lifeos-fade { from { opacity: 0; } }
 @keyframes lifeos-sheet { from { transform: translateY(calc(100% + 24px)); } }
+@keyframes lifeos-sheet-out { to { transform: translateY(calc(100% + 24px)); } }
+@keyframes lifeos-scrim-out { to { --sheet-drag: 100%; } }
+@keyframes lifeos-modal-out { to { opacity: 0; transform: scale(.96); } }
 @keyframes lifeos-modal { from { opacity: 0; transform: scale(.96); } }
 @keyframes lifeos-sheet-in { from { opacity: 0; transform: translateY(10px); } }
 @keyframes nav-wiggle { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
@@ -347,8 +351,8 @@ summary::-webkit-details-marker { display: none; }
   .gym-home-recent, .gym-programs-routine-top, .gym-program-card-heading, .gym-routine-exercise-name, .gym-surface_prList, .gym-surface_exerciseLibrary,
   .gym-surface_exerciseHeader, .suite-instance-copy, .suite-row-copy, .dhw-location-summary, .mobile-profiles-surface_copy
 ) strong { font-size: var(--fs-body); line-height: 1.28; overflow-wrap: anywhere; }
-:where(.app-shell, dialog, .sheet-backdrop) :where(small, p) { color: var(--text-2); }
-:where(.app-shell, dialog) :where(p) { font-size: var(--fs-sub); }
+:where(.app-shell, dialog, .sheet-backdrop, .sheet-exit, .confirm-action-sheet_backdrop) :where(small, p) { color: var(--text-2); }
+:where(.app-shell, dialog, .sheet-exit, .confirm-action-sheet_backdrop) :where(p) { font-size: var(--fs-sub); }
 
 /* Page header: title and one line on the left, one control on the right. */
 .lifeos-page-header, .upcoming-calendar-view_headingRow, .roommates-view_header {
@@ -668,19 +672,25 @@ progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--ac
 }
 .lifeos-toast :is(strong, svg) { color: var(--accent); }
 
-/* Sheet: every overlay. Floats above the bottom edge on iPhone, centers on desktop. */
-:where(.sheet-backdrop, .tracker-dialog-backdrop, .gym-surface_pickerBackdrop, .gym-surface_actionBackdrop, .roommates-view_backdrop, .confirm-action-sheet_backdrop) {
+/* Sheet: every overlay. Floats above the bottom edge on iPhone, centers on desktop.
+   lib/pwa/sheet-motion.ts moves it with a finger, and into .sheet-exit when it closes.
+   --sheet-drag is how far it has been pulled away; the scrim clears with it. */
+@property --sheet-drag { syntax: "<percentage>"; inherits: true; initial-value: 0%; }
+:where(.sheet-backdrop, .sheet-exit, .tracker-dialog-backdrop, .gym-surface_pickerBackdrop, .gym-surface_actionBackdrop, .roommates-view_backdrop, .confirm-action-sheet_backdrop) {
   position: fixed;
   inset: 0;
   z-index: 100;
   display: grid;
   align-items: end;
   padding: calc(var(--safe-t) + 12px) 8px calc(8px + var(--lifeos-keyboard-inset, 0px));
-  background: var(--scrim);
+  background: color-mix(in srgb, transparent var(--sheet-drag), var(--scrim));
   animation: lifeos-fade var(--t-state) var(--ease);
 }
+.sheet-exit { z-index: 200; pointer-events: none; animation: lifeos-scrim-out var(--sheet-out) var(--ease) both; }
+:where(.sheet-exit > dialog) { display: block; }
+.sheet-exit > dialog { position: fixed; } /* As the top layer had it, whatever its class says. */
 .confirm-action-sheet_backdrop { z-index: 120; }
-:where(.lifeos-modal-sheet, .simple-todo-view_taskActions)::backdrop { background: var(--scrim); animation: lifeos-fade var(--t-state) var(--ease); }
+:where(.lifeos-modal-sheet, .simple-todo-view_taskActions)::backdrop { background: color-mix(in srgb, transparent var(--sheet-drag), var(--scrim)); animation: lifeos-fade var(--t-state) var(--ease); }
 :where(.lifeos-modal-sheet, .simple-todo-view_taskActions) { position: fixed; inset: auto 8px 8px; margin: 0; width: auto; max-width: none; color: var(--text); }
 :where(.lifeos-modal-sheet, .simple-todo-view_taskActions, .add-sheet, .tracker-dialog, .mobile-profiles-surface_surface, .gym-surface_picker, .gym-surface_actionSheet, .gym-surface_plateSheet, .roommates-view_editor, .confirm-action-sheet_panel) {
   width: 100%;
@@ -695,6 +705,9 @@ progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--ac
   animation: lifeos-sheet var(--t-sheet) var(--ease);
 }
 :where(dialog):is(.lifeos-modal-sheet, .simple-todo-view_taskActions) { width: auto; }
+/* The next step of a flow takes the last one's place instead of rising again. */
+[data-sheet-swap], [data-sheet-swap]::backdrop { animation: none; }
+.sheet-exit > * { animation: lifeos-sheet-out var(--sheet-out) var(--ease) both; }
 :where(.simple-todo-view_taskActions, .add-sheet, .tracker-dialog, .mobile-profiles-surface_surface, .gym-surface_picker, .gym-surface_actionSheet, .gym-surface_plateSheet, .roommates-view_editor, .confirm-action-sheet_panel) { display: grid; gap: 16px; align-content: start; }
 :where(.upcoming-calendar-view_sheetHeader, .upcoming-calendar-view_detailHeader, .mobile-profiles-surface_header, .gym-surface_picker > header, .gym-surface_actionTitle, .roommates-view_editor > header, .sheet-header, .simple-todo-view_taskActions > header, .tracker-dialog-heading) {
   display: flex;
@@ -1847,9 +1860,11 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .lifeos-toast { left: calc(50% + var(--side) / 2); bottom: 28px; }
 
   /* Sheets become centered modals */
-  :where(.sheet-backdrop, .tracker-dialog-backdrop, .gym-surface_pickerBackdrop, .gym-surface_actionBackdrop, .roommates-view_backdrop, .confirm-action-sheet_backdrop) { place-items: center; padding: 24px; }
+  :where(.sheet-backdrop, .sheet-exit, .tracker-dialog-backdrop, .gym-surface_pickerBackdrop, .gym-surface_actionBackdrop, .roommates-view_backdrop, .confirm-action-sheet_backdrop) { place-items: center; padding: 24px; }
   :where(.add-sheet, .tracker-dialog, .mobile-profiles-surface_surface, .gym-surface_picker, .gym-surface_actionSheet, .gym-surface_plateSheet, .roommates-view_editor, .confirm-action-sheet_panel) { width: min(100%, 460px); padding-bottom: 20px; animation-name: lifeos-modal; }
   .gym-surface_picker { height: min(680px, calc(100dvh - 48px)); padding-bottom: 0; }
+  .sheet-exit { --sheet-out: var(--t-state); }
+  .sheet-exit > * { animation-name: lifeos-modal-out; }
   :where(dialog):is(.lifeos-modal-sheet, .simple-todo-view_taskActions) { inset: 0; width: min(520px, calc(100vw - 48px)); height: fit-content; margin: auto; padding-bottom: 20px; animation-name: lifeos-modal; }
   .lifeos-profile-appearance-options { width: auto; grid-auto-columns: minmax(0, 1fr); }
 

@@ -4,6 +4,10 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-22: motion first, glass only on what floats
+
+Josh wants the installed app to feel like a regular one, and asked whether glassmorphism is right for it. Glass stays on controls that float over content (the dock, toasts). Cards and lists sit on a nearly flat backdrop with nothing to blur, Apple advises against glass in the content layer, and the November glass layer had already been folded back. What felt like a website was motion: sheets rose smoothly but vanished in one frame and ignored a finger. So motion comes first: sheets, then full screens, then small moments, then slightly clearer glass on the dock. Tabs still switch instantly, as in iPhone apps.
+
 ## 2026-12-16: a desktop version of its own
 
 Josh asked for a "custom desktop version". At 1440px the app was the phone layout beside a sidebar, with most of Chores, Gym and To Do empty and no view of the whole day. Computers now open on Home, a dashboard each profile arranges, with a full sidebar, number keys and Ctrl+K. It is the same app and data, not a second code base: one breakpoint, one stylesheet. Home reuses the name of no retired screen; it lists what already exists and does not plan the day, so it is not the old Today or Plan Day.

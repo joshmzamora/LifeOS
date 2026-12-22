@@ -33,6 +33,8 @@ One curve (`--ease`), three speeds: `--t-press` for touch, `--t-state` for color
 
 ## Overlays
 
+`lib/pwa/sheet-motion.ts` gives every sheet its pull-down and its way out, so a screen only removes the sheet and needs no closing state. A new kind of sheet joins the lists at the top of that file as well as the part in section 3.
+
 Every overlay is the same sheet. Use `ModalSheet`, `ConfirmActionSheet` or a `sheet-backdrop` wrapper. Never use `window.confirm` or `window.alert` in a live screen.
 
 ## Verifying a change
