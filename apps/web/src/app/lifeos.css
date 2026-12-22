@@ -899,7 +899,7 @@ html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; ins
 .orca-bar_open .orca-scene { align-self: stretch; height: 100%; border-radius: calc(var(--r-lg) - 1px) 0 0 calc(var(--r-lg) - 1px); }
 .orca-bar_open > svg:last-child { color: var(--text-2); }
 .orca-bar_copy { display: grid; gap: 2px; min-width: 0; text-align: left; }
-.orca-bar_copy > strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.orca-bar_copy > :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .orca-bar_copy > small { color: var(--text-2); font-size: var(--fs-note); line-height: 1.15; }
 .orca-bar_copy > [data-ready] { color: var(--accent); font-weight: 650; }
 .orca-bar_meters { display: grid; gap: 5px; font-size: var(--fs-note); font-weight: 500; }

@@ -8,6 +8,9 @@ test.beforeEach(async ({ context }) => {
 test("opens a writing page, formats text, and keeps the document after reload", async ({ page }) => {
   await page.goto("/?view=todo");
   await openDocument(page);
+  // The toolbar scrolls sideways; the page itself must not run off the phone.
+  const paper = (await page.locator(".doc-paper").boundingBox())!;
+  expect(paper.x + paper.width).toBeLessThanOrEqual(page.viewportSize()!.width);
   const body = page.getByRole("textbox", { name: "Document body" });
   const title = uniqueTitle("Semester notes");
   await page.getByLabel("Document title").fill(title);
