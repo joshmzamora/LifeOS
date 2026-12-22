@@ -28,6 +28,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 - Content sits in one kind of translucent card over a soft backdrop tinted by the tab's accent: blue Calendar, green Gym, violet Chores, amber Dining. The accents differ only in hue.
 - The primary action is filled with the accent. Everything else is neutral.
 - Every overlay is the same sheet: it rises from the bottom on phones and centers on desktop. Confirmations use it too, never a browser dialog.
+- Sheets leave the way they came, however they are closed, and the page behind works at once. On a phone a sheet follows a finger pulling it down from any part that isn't scrolled: a flick or a long pull closes it, a short pull springs back. A form with typed text resists and stays, and confirmations need a button. The next step of a flow takes the last one's place without rising again.
 - Every success moment (+XP, badge, level, PR) is the same toast above the dock. It dismisses itself.
 - All motion uses one curve at three speeds. Tabs switch instantly. Reduced motion and reduced transparency are honored.
 - Desktop replaces the dock with a sidebar holding the same items, and uses extra columns where they help. Keyboard, hover and focus states are first-class.

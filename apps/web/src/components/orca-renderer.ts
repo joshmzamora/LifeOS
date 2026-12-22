@@ -105,14 +105,18 @@ export async function mountOrca(canvas: HTMLCanvasElement, signal: AbortSignal) 
   const texture = gl.createTexture();
   const buffers = asset.buffers.map(() => gl.createBuffer());
   let request = 0;
-  function dispose() {
+  /** The last frame stays on the canvas, which its sheet still shows while sliding away. */
+  function release() {
     cancelAnimationFrame(request);
-    delete canvas.dataset.ready;
     buffers.forEach(buffer => gl!.deleteBuffer(buffer));
     gl!.deleteProgram(program);
     gl!.deleteTexture(texture);
   }
-  signal.addEventListener("abort", dispose, { once: true });
+  function dispose() {
+    delete canvas.dataset.ready; // Back to the drawing.
+    release();
+  }
+  signal.addEventListener("abort", release, { once: true });
   for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]] as const) {
     const shader = gl.createShader(kind)!;
     gl.shaderSource(shader, source);
