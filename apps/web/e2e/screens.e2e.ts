@@ -82,6 +82,13 @@ test("a tap during a slide reaches what is under it", async ({ page }) => {
   await page.waitForTimeout(120);
   await page.touchscreen.tap(dining!.x + dining!.width / 2, dining!.y + dining!.height / 2);
   await expect(heading(page, "Dining")).toBeVisible();
+
+  // The same right after letting go of a swipe.
+  await openMoreScreen(page, "Settings");
+  await settled(page);
+  await swipeFromEdge(page, 280);
+  await page.touchscreen.tap(dining!.x + dining!.width / 2 - 75, dining!.y + dining!.height / 2);
+  await expect(heading(page, "Chores")).toBeVisible();
 });
 
 test("a swipe can start on a text field, which reaches the edge in To Do", async ({ page }) => {

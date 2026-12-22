@@ -175,6 +175,7 @@ export function startSwipeBack(): SwipeBack | null {
     async end(commit, speed = 0) {
       if (unfinished !== swipe) return;
       going = commit;
+      passTaps(transition); // The finger is up, so the next touch is a new one.
       await started;
       if (sliding() && layers.length) {
         const target = commit ? 1 : 0;
@@ -186,7 +187,7 @@ export function startSwipeBack(): SwipeBack | null {
           play("old", [FRONT(progress), FRONT(target)], { duration, easing }),
           play("new", [BEHIND(progress), BEHIND(target)], { duration, easing }),
         ];
-        await Promise.all(slides.map((slide) => slide.finished)).catch(() => undefined);
+        await Promise.race([transition.finished, Promise.all(slides.map((slide) => slide.finished))]).catch(() => undefined);
       }
       if (unfinished !== swipe) return;
       // The old screen still covers everything here, so putting it back can't be seen.

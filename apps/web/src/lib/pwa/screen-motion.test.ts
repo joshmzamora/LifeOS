@@ -179,6 +179,23 @@ it("ends a slide when the screen is tapped, and passes the tap on", async () => 
   button.remove();
 });
 
+it("ends a released swipe at once when the screen is tapped", async () => {
+  holdSlides = true;
+  const back = step();
+  setBackSource(() => back);
+  const swipe = startSwipeBack()!;
+  await settle();
+  window.dispatchEvent(new Event("pointerdown"));
+  expect(transitions[0].skipped).toBe(false); // A second finger while the first still swipes.
+  swipe.end(true);
+  await settle();
+  expect(back.commit).not.toHaveBeenCalled();
+  window.dispatchEvent(new Event("pointerdown"));
+  expect(transitions[0].skipped).toBe(true);
+  await settle();
+  expect(back.commit).toHaveBeenCalledOnce();
+});
+
 it("has nothing to swipe back to on a first tab", () => {
   setBackSource(() => null);
   expect(startSwipeBack()).toBeNull();

@@ -12,12 +12,13 @@ test("finished tasks leave one after another, and the rest close the gap", async
   for (const title of titles.slice(0, 2)) await expect(page.getByRole("button", { name: `Edit ${title}` })).toHaveCount(0);
   await expect(page.getByRole("button", { name: `Edit ${titles[2]}` })).toBeVisible();
   await expect.poll(() => page.evaluate(() => document.getAnimations().filter((animation) => animation.playState === "running").length)).toBe(0);
-  // Settled rows sit exactly one after another inside their card.
-  const gaps = await page.locator(".simple-todo-view_list").first().evaluate((list) => {
+  // Settled rows sit exactly one after another inside their card. The list measures them a frame later.
+  const gaps = () => page.locator(".simple-todo-view_list").first().evaluate((list) => {
     const rows = [...list.children].map((row) => row.getBoundingClientRect()).sort((left, right) => left.top - right.top);
-    return [rows[0].top - list.getBoundingClientRect().top - list.clientTop, ...rows.slice(1).map((row, index) => row.top - rows[index].bottom)];
+    return [rows[0].top - list.getBoundingClientRect().top - list.clientTop, ...rows.slice(1).map((row, index) => row.top - rows[index].bottom)]
+      .filter((gap) => Math.abs(gap) >= .5);
   });
-  expect(gaps.every((gap) => Math.abs(gap) < 1)).toBe(true);
+  await expect.poll(gaps).toEqual([]);
 });
 
 test("the highlight of a segmented control ends on the last choice, however fast they come", async ({ page }) => {
