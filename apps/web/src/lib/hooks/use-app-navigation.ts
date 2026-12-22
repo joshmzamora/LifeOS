@@ -6,6 +6,7 @@
  */
 import { isDesktop } from "@/lib/hooks/use-desktop";
 import { loadPreferences } from "@/lib/preferences/preferences";
+import { dropScreenMotion } from "@/lib/pwa/screen-motion";
 import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 import { deviceLinkFromHash } from "@/lib/storage/device-link-code";
 
@@ -96,6 +97,7 @@ export function useAppNavigation() {
     history.scrollRestoration = "manual";
     const onPageHide = () => saveScroll(current.current);
     const onPop = () => {
+      dropScreenMotion();
       saveScroll(current.current);
       restore();
       // Browsers skip hashchange when the query changes too, so announce the UTD section here.

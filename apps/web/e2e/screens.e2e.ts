@@ -54,6 +54,36 @@ test("a full screen opens over the tab, and swiping back uncovers it where it wa
   await expect(heading(page, "Chores")).toBeVisible();
 });
 
+test("a swipe right after an abandoned one goes back one screen, not two", async ({ page }) => {
+  await page.goto("/");
+  for (const tab of ["Dining", "Chores"] as const) { await openDockTab(page, tab); await expect(heading(page, tab)).toBeVisible(); }
+  await openMoreScreen(page, "Settings");
+  await settled(page);
+  await swipeFromEdge(page, 50);
+  await swipeFromEdge(page, 50);
+  await settled(page);
+  await expect(heading(page, "Settings")).toBeVisible();
+  await swipeFromEdge(page, 50);
+  await swipeFromEdge(page, 280);
+  await settled(page);
+  await expect(heading(page, "Chores")).toBeVisible();
+  await swipeFromEdge(page, 280);
+  await swipeFromEdge(page, 280);
+  await settled(page);
+  await expect(heading(page, "Calendar")).toBeVisible();
+});
+
+test("a tap during a slide reaches what is under it", async ({ page }) => {
+  await page.goto("/");
+  await openMoreScreen(page, "Settings");
+  await settled(page);
+  const dining = await page.locator(".mobile-nav-wrap").getByRole("button", { name: "Dining", exact: true }).boundingBox();
+  await page.getByRole("button", { name: "Back" }).click();
+  await page.waitForTimeout(120);
+  await page.touchscreen.tap(dining!.x + dining!.width / 2, dining!.y + dining!.height / 2);
+  await expect(heading(page, "Dining")).toBeVisible();
+});
+
 test("a swipe can start on a text field, which reaches the edge in To Do", async ({ page }) => {
   await page.goto("/");
   await openMoreScreen(page, "To Do");
