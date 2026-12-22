@@ -20,15 +20,28 @@ async function saveShellAssets(cache, shell) {
   await Promise.all([...assets].map(async (asset) => {
     if (await caches.match(asset)) return;
     const response = await fetch(asset);
-    if (response.ok) await cache.put(asset, response);
+    if (!response.ok) throw new Error(`Missing app file: ${asset}`);
+    await cache.put(asset, response);
   }));
+}
+
+/** Replace the saved shell only once everything it needs is saved too. */
+async function refreshShell(request) {
+  const latest = await fetch(request);
+  // A redirect is a sign-in or error page, not the app.
+  if (!latest.ok || latest.redirected) return;
+  const cache = await caches.open(CACHE_NAME);
+  await saveShellAssets(cache, latest.clone());
+  await cache.put("/", latest);
 }
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then(async (cache) => {
-    await cache.addAll(APP_SHELL);
-    const shell = await cache.match("/");
-    if (shell) await saveShellAssets(cache, shell).catch(() => undefined);
+    // This cache may be serving the current version. Failing the install keeps that one, and
+    // the browser tries again on a later launch.
+    await cache.addAll(APP_SHELL.filter((path) => path !== "/"));
+    await refreshShell("/");
+    if (!await cache.match("/")) throw new Error("App shell unavailable");
   }));
   self.skipWaiting();
 });
@@ -47,6 +60,12 @@ self.addEventListener("activate", (event) => {
     ]);
     await self.clients.claim();
   })());
+});
+
+// Reload on the "This screen didn't load" page (src/lib/pwa/reload-app.ts) waits for the answer.
+self.addEventListener("message", (event) => {
+  if (event.data !== "lifeos-refresh-shell") return;
+  event.waitUntil(refreshShell("/").catch(() => undefined).then(() => event.ports[0]?.postMessage("done")));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -73,12 +92,7 @@ self.addEventListener("fetch", (event) => {
       if (cachedShell) {
         event.waitUntil((async () => {
           try {
-            const latest = await fetch(event.request);
-            if (latest.ok) {
-              const cache = await caches.open(CACHE_NAME);
-              await saveShellAssets(cache, latest.clone());
-              await cache.put("/", latest);
-            }
+            await refreshShell(event.request);
           } catch {
             // Keep the saved shell when offline or only partly updated; retry on the next navigation.
           }
@@ -99,7 +113,7 @@ self.addEventListener("fetch", (event) => {
         const cached = await caches.match(event.request) || await caches.match("/");
         if (cached) return cached;
       }
-      if (response.ok && (immutableAsset || event.request.mode === "navigate" || APP_SHELL.includes(url.pathname))) {
+      if (response.ok && (immutableAsset || event.request.mode === "navigate" || (url.pathname !== "/" && APP_SHELL.includes(url.pathname)))) {
         const copy = response.clone();
         // Saving a response must not block its delivery to the page.
         event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => undefined));

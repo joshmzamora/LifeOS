@@ -762,6 +762,10 @@ html[data-lifeos-keyboard="true"] { --page-b: 24px; }
 /* Full-screen Gym covers the bar and the status bar again. */
 .gym-surface_shell { --page-t: calc(var(--safe-t) + 12px); }
 
+/* A screen that can't load (app/error.tsx) replaces the whole app. */
+.app-error { align-content: center; height: var(--app-h); padding-inline: var(--gutter); }
+.app-error > :is(.lifeos-page-title, a) { color: var(--text); }
+
 /* Navigation */
 .mobile-nav-wrap, .gym-surface_bottomTabs, .gym-session-action-dock {
   position: fixed;

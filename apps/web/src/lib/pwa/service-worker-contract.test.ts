@@ -165,12 +165,13 @@ describe("offline launch after an update", () => {
   type WorkerEvent = { waitUntil(work: Promise<unknown>): void; request?: Request; respondWith?(response: Promise<Response>): void };
 
   /** A worker with a real in-memory cache and a network that can drop individual files. */
-  function startWorker(offline: string[] = []) {
+  function startWorker(offline: string[] = [], missing: string[] = []) {
     const saved = new Map<string, Response>();
     const listeners = new Map<string, (event: WorkerEvent) => void>();
     const path = (key: Request | string) => new URL(typeof key === "string" ? key : key.url, "https://lifeos.example").pathname;
     const network = async (key: Request | string) => {
       if (offline.includes(path(key))) throw new TypeError("Load failed");
+      if (missing.includes(path(key))) return new Response("", { status: 404 });
       return new Response(path(key) === "/" ? html("new") : path(key));
     };
     const cache = {
@@ -195,8 +196,15 @@ describe("offline launch after an update", () => {
       await answer;
       await Promise.all(work);
     };
+    const fetchPage = () => dispatch("fetch", { request: { url: "https://lifeos.example/", method: "GET", mode: "cors" } as Request });
+    /** What Reload on the "This screen didn't load" page sends; resolves to the worker's answer. */
+    const refresh = async () => {
+      let answer: unknown;
+      await dispatch("message", { data: "lifeos-refresh-shell", ports: [{ postMessage: (value: unknown) => { answer = value; } }] } as Partial<WorkerEvent>);
+      return answer;
+    };
     const open = () => dispatch("fetch", { request: { url: "https://lifeos.example/", method: "GET", mode: "navigate" } as Request });
-    return { saved, dispatch, open };
+    return { saved, dispatch, open, fetchPage, refresh };
   }
 
   it("saves the new shell together with the files it needs", async () => {
@@ -211,6 +219,37 @@ describe("offline launch after an update", () => {
     const { saved, open } = startWorker(["/_next/static/new.js"]);
     saved.set("/", new Response(html("old")));
     await open();
+    expect(await saved.get("/")!.text()).toContain("old.js");
+  });
+
+  it("keeps the working shell when a new worker cannot install every file", async () => {
+    const { saved, dispatch } = startWorker(["/_next/static/new.js"]);
+    saved.set("/", new Response(html("old")));
+    await expect(dispatch("install")).rejects.toThrow();
+    expect(await saved.get("/")!.text()).toContain("old.js");
+  });
+
+  it("saves the current version completely before telling Reload to go ahead", async () => {
+    const { saved, refresh } = startWorker();
+    saved.set("/", new Response(html("old")));
+    expect(await refresh()).toBe("done");
+    expect(await saved.get("/")!.text()).toContain("new.js");
+    expect(saved.has("/_next/static/new.js")).toBe(true);
+  });
+
+  it("keeps the working shell, and still answers Reload, when a file is unreachable or gone", async () => {
+    for (const [offline, missing] of [[["/_next/static/new.js"], []], [[], ["/_next/static/new.css"]], [["/"], []]]) {
+      const { saved, refresh } = startWorker(offline, missing);
+      saved.set("/", new Response(html("old")));
+      expect(await refresh()).toBe("done");
+      expect(await saved.get("/")!.text()).toContain("old.js");
+    }
+  });
+
+  it("doesn't let a page's own request replace the shell without its files", async () => {
+    const { saved, fetchPage } = startWorker();
+    saved.set("/", new Response(html("old")));
+    await fetchPage();
     expect(await saved.get("/")!.text()).toContain("old.js");
   });
 

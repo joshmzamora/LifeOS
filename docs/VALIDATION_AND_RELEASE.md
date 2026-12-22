@@ -41,6 +41,7 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - Simple layouts (`simple.e2e.ts`): the next workout with one Start button and no Tide, a chore shared between two phones, editing tabs by holding, and Settings choices that survive a reload.
 - Home and desktop (`home.e2e.ts`, `desktop.e2e.ts`): Home cards act on the real lists and can be arranged, number keys and Ctrl+K, scrolling on every screen, Settings links and right-click menus.
 - Offline changes (`offline-changes.e2e.ts`): a rejected change shows the bar, and Retry and Discard both clear it.
+- Screen load errors (`screen-load-error.e2e.ts`): a missing screen file shows the message, nothing reloads by itself, Reload opens the screen and Open Calendar leaves it.
 - To Do sharing: each profile's list opens on any device and stays apart from the others.
 - Tide (`orca.e2e.ts`): feeding, weekly rewards, reduced motion and the offline drawing.
 - Upcoming (stubbed feed, fixed clock): For You shows three recommendations on a phone, a term-long span is listed as Ongoing (not recommended, no Add), search filters the week, a failed full feed offers Retry events and keeps the preview's events.
