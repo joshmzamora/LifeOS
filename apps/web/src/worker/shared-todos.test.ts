@@ -209,6 +209,90 @@ describe("shared profile tasks", () => {
       online();
       expect(titles(await load())).toEqual(["Phone homework", "Renamed since"]);
     });
+    it("does not add a stale copy when a re-added task was finished meanwhile", async () => {
+      // Browser re-imports carry no createdAt, and a replayed create gets a new one.
+      for (const kind of ["import", "create"]) {
+        const { load, save, online } = await outage();
+        await save("again", "phone-task", kind, { title: "Phone homework" });
+        await save("finish", "phone-task", "update", { completed: true });
+        online();
+        expect(await load()).toMatchObject([{ id: "phone-task", completed: true }]);
+      }
+    });
+    it("applies an edit held before the task was re-added", async () => {
+      const { load, save, online } = await outage();
+      await save("finish", "phone-task", "update", { completed: true });
+      await save("again", "phone-task", "import", { title: "Phone homework" });
+      await save("rename", "phone-task", "update", { title: "Renamed" });
+      online();
+      expect(await load()).toMatchObject([{ id: "phone-task", title: "Renamed", completed: true }]);
+    });
+    it("keeps only the restored task after a delete and Undo", async () => {
+      const { load, save, online } = await outage();
+      await save("finish", "phone-task", "update", { completed: true });
+      await save("delete", "phone-task", "delete");
+      await save("undo", "phone-task", "restore", { title: "Phone homework", completed: true, completedAt: "2026-12-01T12:00:00Z" });
+      online();
+      expect(await load()).toMatchObject([{ id: "phone-task", completed: true, completedAt: "2026-12-01T12:00:00Z" }]);
+    });
+    it("cancels planned work when a re-added task turns out to be finished", async () => {
+      const { phone, global, load, save, online } = await outage();
+      await phone.send("phone-finish", "phone-task", "update", { completed: true });
+      await save("again", "phone-task", "import", { title: "Phone homework" });
+      const session = { id: "planned", taskId: "phone-task", status: "planned", plannedStart: "2026-12-30T12:00:00Z", plannedEnd: "2026-12-30T12:30:00Z", createdAt: "2026-12-01T12:00:00Z", updatedAt: "2026-12-01T12:00:00Z" };
+      global.db.prepare("INSERT INTO work_sessions (id, task_id, status, planned_start, planned_end, payload, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)").run(session.id, session.taskId, session.status, session.plannedStart, session.plannedEnd, JSON.stringify(session), session.updatedAt);
+      online();
+      expect(await load()).toMatchObject([{ id: "phone-task", completed: true }]);
+      expect(global.worker.getSnapshot().workSessions[0].status).toBe("cancelled");
+    });
+    it("serves the list when the old one never answers", async () => {
+      const { fetchPrevious, load, online } = await outage();
+      vi.useFakeTimers();
+      try {
+        fetchPrevious.mockReturnValueOnce(new Promise<Response>(() => undefined));
+        const waiting = load();
+        await vi.advanceTimersByTimeAsync(3000);
+        expect(await waiting).toEqual([]);
+      } finally { vi.useRealTimers(); }
+      online();
+      expect(titles(await load())).toEqual(["Phone homework"]);
+    });
+    describe("and another device recovers first", () => {
+      /** Phone and laptop both hold `same`; only the laptop's list can be read at first. */
+      async function twoDevices(phoneTask: object, laptopTask: object) {
+        const devices = { phone: service(), laptop: service() };
+        await devices.phone.send("phone-a", "same", "import", phoneTask);
+        await devices.laptop.send("laptop-a", "same", "import", laptopTask);
+        let phoneReachable = false;
+        const global = service([], { LIFEOS_USERS: { idFromName: (name: string) => name, get: (name: "phone" | "laptop") => ({ fetch: async (url: string) => {
+          if (name === "phone" && !phoneReachable) throw new Error("Network error");
+          return devices[name].worker.fetch(new Request(url));
+        } }) } } as unknown as CloudflareEnv);
+        const from = async (source: string, op?: object) => {
+          const response = await global.worker.fetch(new Request("https://test/shared-todos", { headers: { "x-lifeos-todo-source-workspace": source }, ...(op ? { method: "POST", body: JSON.stringify(op) } : {}) }));
+          expect(response.status).toBe(200);
+          return (await response.json() as TodoSnapshot).tasks;
+        };
+        return { from, online: () => { phoneReachable = true; } };
+      }
+      const createdAt = "2026-10-01T12:00:00Z";
+
+      it("does not add a stale copy of a task that came from the other device and was edited", async () => {
+        const { from, online } = await twoDevices({ title: "Essay", createdAt }, { title: "Essay", createdAt });
+        await from("phone");
+        await from("laptop");
+        await from("laptop", { id: "edit", taskId: "same", kind: "update", patch: { title: "Essay, final" } });
+        online();
+        expect(titles(await from("phone"))).toEqual(["Essay, final"]);
+      });
+      it("keeps both devices' versions even when a re-added copy looks untouched", async () => {
+        const { from, online } = await twoDevices({ title: "Phone version", createdAt }, { title: "Laptop version", createdAt });
+        await from("phone", { id: "again", taskId: "same", kind: "import", patch: { title: "Laptop version", createdAt } });
+        await from("laptop");
+        online();
+        expect(titles(await from("phone"))).toEqual(["Laptop version", "Phone version"]);
+      });
+    });
     it("keeps both versions when an import and the recovered task were each edited", async () => {
       const { phone, load, save, online } = await outage();
       await phone.send("phone-b", "legacy:old", "create", { title: "Renamed since" });
