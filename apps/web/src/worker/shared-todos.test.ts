@@ -353,6 +353,13 @@ describe("shared profile tasks", () => {
     await api.send("c", "task-a", "import", { title: "Old math", completed: false });
     expect((await api.read()).tasks[0].title).toBe("Revised math");
   });
+  it("accepts the longest notes a device can queue", async () => {
+    const api = service();
+    const notes = "\u0001".repeat(20_000);
+    expect((await api.send("a", "task-a", "create", { title: "Pasted log", notes })).status).toBe(200);
+    expect((await api.read()).tasks[0].notes).toBe(notes);
+    expect((await api.send("b", "task-a", "update", { notes: "x".repeat(200_000) })).status).toBe(413);
+  });
   it("rejects invalid task input without changing the list", async () => {
     const api = service();
     expect((await api.send("a", "task-a", "create", { title: " " })).status).toBe(400);

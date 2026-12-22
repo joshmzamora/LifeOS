@@ -30,9 +30,9 @@ const { flushPersonalState, gymPendingSync, hydratePersonalState, queuePersonalS
   await import("./personal-state-client");
 
 /** One workspace namespace on the server, with the Durable Object's revision check. */
-function cloud(payload: unknown, revision: number) {
+function cloud(payload: unknown, revision: number, namespace = "gym") {
   const state = { payload, revision, puts: [] as unknown[] };
-  const envelope = () => ({ namespace: "gym", payload: state.payload, revision: state.revision, updatedAt: "2026-12-01T00:00:00Z" });
+  const envelope = () => ({ namespace, payload: state.payload, revision: state.revision, updatedAt: "2026-12-01T00:00:00Z" });
   const commit = (body: string) => {
     const write = JSON.parse(body) as { baseRevision: number; payload: unknown };
     if (write.baseRevision !== state.revision) return Response.json({ current: envelope() }, { status: 409 });
@@ -221,5 +221,65 @@ describe("Gym conflicts", () => {
 
     expect((await resolveGymSyncConflict()).applied).toBe(true);
     expect(ids(server.state.payload)).toEqual(["just-now", "monday", "other-device", "tonight"]);
+  });
+});
+
+describe("trackers changed on two devices", () => {
+  const trackers = (...items: Array<{ id: string; logs: Record<string, number> }>) => ({ trackers: items, setupComplete: true, version: 2 });
+  const shared = trackers({ id: "water", logs: { "2026-12-01": 1 } });
+  const phone = trackers({ id: "water", logs: { "2026-12-01": 1, "2026-12-02": 1 } });
+  const laptop = trackers({ id: "water", logs: { "2026-12-01": 1, "2026-12-03": 1 } }, { id: "read", logs: {} });
+  const both = trackers({ id: "water", logs: { "2026-12-01": 1, "2026-12-02": 1, "2026-12-03": 1 } }, { id: "read", logs: {} });
+
+  it("keeps both devices' logs, on the server and then on this device", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(laptop, 2, "trackers");
+    await queuePersonalStateSync("trackers", phone);
+    expect(await flushPersonalState("trackers")).toBe("cloud");
+    expect(server.state.payload).toEqual(both);
+
+    const result = await hydratePersonalState("trackers", phone, true);
+    expect(result).toMatchObject({ changed: true, payload: both });
+    await result.accept?.();
+    expect(record("trackers")).toMatchObject({ dirty: false, revision: 3, payload: both });
+    expect(await hydratePersonalState("trackers", both, true)).toMatchObject({ changed: false });
+    expect(server.state.puts).toHaveLength(1);
+  });
+
+  it("merges an edit made before the first merge reached this device", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(laptop, 2, "trackers");
+    await queuePersonalStateSync("trackers", phone);
+    await flushPersonalState("trackers");
+    await queuePersonalStateSync("trackers", trackers({ id: "water", logs: { "2026-12-01": 1, "2026-12-02": 1, "2026-12-04": 1 } }));
+    await flushPersonalState("trackers");
+    expect((server.state.payload as typeof shared).trackers[0].logs).toEqual({ "2026-12-01": 1, "2026-12-02": 1, "2026-12-03": 1, "2026-12-04": 1 });
+    expect((server.state.payload as typeof shared).trackers.map((item) => item.id)).toEqual(["water", "read"]);
+  });
+
+  it("does not upload again when the reply to a merge was lost", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(laptop, 2, "trackers");
+    await queuePersonalStateSync("trackers", phone);
+    server.respond.mockImplementationOnce(async (_url, options) => server.commit(options?.body as string))
+      .mockImplementationOnce(async (_url, options) => { server.commit(options?.body as string); throw new TypeError("Failed to fetch"); });
+    expect(await flushPersonalState("trackers")).toBe("offline");
+    expect(await flushPersonalState("trackers")).toBe("cloud");
+    expect(server.state.payload).toEqual(both);
+    expect(server.state.puts).toHaveLength(1);
+  });
+
+  it("gives up on a request that never settles, so later syncs still run", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(shared, 1, "trackers");
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new DOMException("Timed out", "TimeoutError")));
+    server.respond.mockImplementationOnce((_url, options) => new Promise((_resolve, reject) => {
+      if (options?.signal?.aborted) reject(options.signal.reason);
+    }));
+    await queuePersonalStateSync("trackers", phone);
+    expect(await flushPersonalState("trackers")).toBe("offline");
+    timeout.mockRestore();
+    expect(await flushPersonalState("trackers")).toBe("cloud");
+    expect(server.state.payload).toEqual(phone);
   });
 });
