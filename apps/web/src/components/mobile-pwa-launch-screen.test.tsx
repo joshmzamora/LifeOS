@@ -38,6 +38,7 @@ describe("Mobile PWA launch screen", () => {
   it("starts fading without a minimum delay when saved data is ready", async () => {
     await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: false })));
     await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: true })));
+    await act(async () => { vi.advanceTimersByTime(0); });
     const splash = host.querySelector(".lifeos-launch-screen");
     expect(splash?.hasAttribute("data-leaving")).toBe(true);
     expect(splash?.getAttribute("aria-hidden")).toBe("true");

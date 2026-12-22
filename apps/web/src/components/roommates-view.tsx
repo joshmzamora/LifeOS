@@ -138,7 +138,7 @@ export function RoommatesView() {
           <SuiteChoresBoard />
           <SimpleChores show="added" privateTasks={store.data.tasks} onTogglePrivate={togglePrivate} onDeletePrivate={deletePrivate} />
           {store.loading && store.data.tasks.length === 0 ? (
-            <p className="lifeos-load-state" role="status">Loading chores…</p>
+            <div className="suite-skeleton" role="status" aria-label="Loading chores"><span /><span /><span /></div>
           ) : store.error && store.data.tasks.length === 0 ? (
             <div className="lifeos-load-state" role="alert">
               <p>Chores couldn’t load. Try reconnecting.</p>

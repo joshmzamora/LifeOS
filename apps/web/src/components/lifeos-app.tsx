@@ -10,6 +10,7 @@ import type { Task } from "@lifeos/core";
 import { RefreshCw, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
 import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
@@ -26,6 +27,8 @@ import { SharedSuiteProvider } from "@/lib/hooks/use-shared-suite";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import { schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
+import { isDesktop } from "@/lib/hooks/use-desktop";
+import { enterScreen } from "@/lib/pwa/entrance";
 import { moveScreen, setBackSource, settleScreenMotion } from "@/lib/pwa/screen-motion";
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
@@ -121,7 +124,16 @@ export function LifeOSApp() {
     const same = here.view === view && (view !== "utd" || !utdSection || here.section === utdSection);
     if (!same && isTab(here.view, here.section ?? "dining")) trail.current = [...trail.current, here].slice(-12);
     if (!same && !tabs.includes(tabKeyFor(view, utdSection ?? "dining"))) moveScreen("push", () => show(next));
-    else show(next);
+    else {
+      const from = tabs.indexOf(tabKeyFor(here.view, here.section ?? "dining"));
+      const to = tabs.indexOf(tabKeyFor(view, utdSection ?? "dining"));
+      // On screen first, so what arrives is already there to be tapped.
+      flushSync(() => show(next));
+      if (!same) enterScreen(isDesktop() || from < 0 ? "below" : to > from ? "right" : "left", () => {
+        const shown = document.querySelector<HTMLElement>(".app-shell")?.dataset.activeView === view;
+        return shown && (view !== "utd" || !utdSection || document.querySelector(`[data-utd-active-section="${utdSection}"]`) !== null);
+      });
+    }
   }, [isTab, show, tabs]);
 
   /** Where Back leads. A tab opened first has nothing behind it. */

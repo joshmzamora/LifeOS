@@ -11,6 +11,7 @@ import { CalendarDays, Clock3, Dumbbell, Fish, House, ListChecks, Minus, Noteboo
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { DEFAULT_PREFERENCES, MAX_TABS, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
+import { createDockLens, type DockLens } from "@/lib/pwa/dock-lens";
 import { HOLD_MS } from "@/components/hold-menu";
 import { playHaptic } from "@/lib/haptics";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
@@ -115,6 +116,16 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
   const dragRef = useRef<Drag | null>(null);
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
   const [announcement, setAnnouncement] = useState("");
+  const lensRef = useRef<HTMLSpanElement>(null);
+  const lens = useRef<DockLens | null>(null);
+  /** A finger is sliding along the bar; the tab under it, if any, opens when it lifts. */
+  const sliding = useRef<{ over: HTMLElement | null } | null>(null);
+  const slots = () => [...navRef.current!.querySelectorAll<HTMLElement>("[data-slot], .lifeos-profile-avatar-item")];
+  const restLens = (flow = true) => {
+    const slot = active === "profile" ? navRef.current?.querySelector<HTMLElement>(".lifeos-profile-avatar-item")
+      : navRef.current?.querySelectorAll<HTMLElement>("[data-slot]")[tabs.indexOf(active)];
+    lens.current?.moveTo(slot ?? null, flow);
+  };
   const setDrag = (next: Drag | null) => { dragRef.current = next; setDragState(next); };
   /** The order on screen. The DOM order stays put during a drag, or the finger would lose its button. */
   const order = drag ? moveTab(tabs, drag.tab, drag.index) : tabs;
@@ -147,6 +158,39 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       document.removeEventListener("pointerdown", onOutside);
     };
   }, [editing]);
+
+  useLayoutEffect(() => {
+    if (!lensRef.current || !navRef.current) return;
+    lens.current ??= createDockLens(navRef.current, lensRef.current);
+    restLens();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the lens follows what is open and where its tab is
+  }, [active, tabs]);
+  useEffect(() => {
+    if (!lensRef.current || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => restLens(false));
+    observer.observe(navRef.current!);
+    return () => observer.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, tabs]);
+
+  function slideTo(x: number) {
+    const over = lens.current?.follow(x, slots()) ?? null;
+    if (over === sliding.current?.over) return;
+    sliding.current?.over?.removeAttribute("data-under");
+    over?.setAttribute("data-under", "");
+    if (sliding.current) playHaptic("selection");
+    sliding.current = { over };
+  }
+  function endSlide(open: boolean) {
+    const over = sliding.current?.over;
+    over?.removeAttribute("data-under");
+    sliding.current = null;
+    const index = over ? slots().indexOf(over) : -1;
+    restLens();
+    if (!open || index < 0) return;
+    if (index >= tabs.length) openProfiles();
+    else if (tabs[index] !== active) choose(tabs[index]);
+  }
 
   function changeTabs(next: TabKey[], message: string) {
     onTabsChange?.(next);
@@ -258,8 +302,16 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
 
   function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
     if (dragRef.current) { dragTo(event.clientX, event.clientY); return; }
-    // A finger that travels is swiping along the dock, not holding a tab.
+    // A finger that travels is sliding along the bar, not holding a tab.
     if (hold.current && Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > 10) cancelHold();
+    const origin = start.current;
+    if (!origin || origin.pointerId !== event.pointerId || !lens.current) return;
+    if (!sliding.current) {
+      const dx = Math.abs(event.clientX - origin.x);
+      if (dx < 8 || dx < Math.abs(event.clientY - origin.y)) return;
+      try { navRef.current!.setPointerCapture(event.pointerId); } catch { /* The pointer is already up. */ }
+    }
+    slideTo(event.clientX);
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
@@ -268,6 +320,12 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     const origin = start.current;
     start.current = null;
     if (!origin || origin.pointerId !== event.pointerId) return;
+    if (sliding.current) {
+      suppressClick.current = true;
+      endSlide(true);
+      window.setTimeout(() => { suppressClick.current = false; }, 350);
+      return;
+    }
     const dx = event.clientX - origin.x;
     const dy = event.clientY - origin.y;
     if (Math.abs(dx) <= 10 && Math.abs(dy) <= 10) {
@@ -279,14 +337,6 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       }
       return;
     }
-    // Horizontal swipes along the dock move one tab.
-    if (Math.abs(dx) < 48 || Math.abs(dy) > 30 || Math.abs(dy) > Math.abs(dx) * .55) return;
-    const from = origin.index >= 0 ? origin.index : tabs.findIndex((tab) => tab === active);
-    const next = tabs[from + (dx < 0 ? 1 : -1)];
-    if (!next) return;
-    suppressClick.current = true;
-    choose(next);
-    window.setTimeout(() => { suppressClick.current = false; }, 350);
   }
 
   function onClickCapture(event: ReactMouseEvent<HTMLElement>) {
@@ -350,13 +400,14 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       aria-label="Primary navigation" data-active-view={activeView} data-active-tab={active}
       data-swipe-navigation="true"
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-      onPointerCancel={() => { start.current = null; cancelHold(); setDrag(null); }}
+      onPointerCancel={() => { start.current = null; cancelHold(); setDrag(null); if (sliding.current) endSlide(false); }}
       onContextMenu={(event) => {
         if (!onTabsChange || !(event.target as Element).closest("button[data-index]")) return;
         event.preventDefault();
         setEditing(true);
       }}
       onClickCapture={onClickCapture} onKeyDown={onKeyDown}>
+      {!sidebar && <span ref={lensRef} className="nav-lens" aria-hidden="true" />}
       {sidebar && !editing && !tabs.includes("home") && extra("home")}
       {tabs.map((tab, index) => {
         const item = DESTINATIONS[tab];

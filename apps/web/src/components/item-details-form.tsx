@@ -87,10 +87,10 @@ export function ItemDetailsForm({
 
         {!editing && (
           <div className="kind-switch" aria-label="Item type">
-            <button type="button" data-active={kind === "event"} onClick={() => onSelectKind("event")}>
+            <button type="button" aria-pressed={kind === "event"} onClick={() => onSelectKind("event")}>
               <CalendarPlus aria-hidden="true" size={17} /> Event
             </button>
-            <button type="button" data-active={kind === "task"} onClick={() => onSelectKind("task")}>
+            <button type="button" aria-pressed={kind === "task"} onClick={() => onSelectKind("task")}>
               <CheckSquare2 aria-hidden="true" size={17} /> Task
             </button>
           </div>

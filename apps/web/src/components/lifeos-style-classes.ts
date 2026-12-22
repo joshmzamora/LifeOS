@@ -314,7 +314,6 @@ export const upcomingCalendarViewStyles = {
   "freeToggle": "upcoming-calendar-view_freeToggle",
   "headingRow": "upcoming-calendar-view_headingRow",
   "identity": "upcoming-calendar-view_identity",
-  "loadingState": "upcoming-calendar-view_loadingState",
   "message": "upcoming-calendar-view_message",
   "moreButton": "upcoming-calendar-view_moreButton",
   "nextSection": "upcoming-calendar-view_nextSection",

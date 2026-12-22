@@ -2,6 +2,7 @@
 
 import type { Task, WorkSession } from "@lifeos/core";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { prefersStill } from "@/lib/pwa/motion-tokens";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import {
   buildTodoTaskModel,
@@ -90,7 +91,7 @@ export function useSimpleTodoTaskActions(
           return next;
         }));
     };
-    window.setTimeout(save, COMPLETE_MS);
+    window.setTimeout(save, prefersStill() ? 0 : COMPLETE_MS);
     // Leaving the app must not lose the change to an animation.
     document.addEventListener("visibilitychange", save);
   }, [clearUndo, mutate, setMessage]);
