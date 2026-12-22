@@ -3,6 +3,7 @@ import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { NativeSheetGestures } from "./native-sheet-gestures";
+import { sheetSaved } from "@/lib/pwa/sheet-motion";
 import { useManagedModalKeyboard } from "./use-managed-modal-keyboard";
 
 let host: HTMLDivElement;
@@ -129,6 +130,59 @@ it("still closes after a search, which holds nothing to lose", async () => {
   pointer(sheet(), "pointerup", 310);
   await act(async () => { await Promise.resolve(); });
   expect(close).toHaveBeenCalledOnce();
+});
+
+const type = (field = sheet().querySelector("input")!) => field.dispatchEvent(new Event("input", { bubbles: true }));
+async function longPullCloses() {
+  pull(400);
+  pointer(sheet(), "pointerup", 410);
+  await settled();
+  return close.mock.calls.length > 0;
+}
+
+it("keeps typed text through the review step and back", async () => {
+  type();
+  await act(async () => { show("review"); });
+  expect(await longPullCloses()).toBe(false);
+  await act(async () => { show("details"); });
+  expect(await longPullCloses()).toBe(false);
+});
+
+it("keeps a draft restored into the form", async () => {
+  sheet().dataset.sheetEdited = "";
+  expect(await longPullCloses()).toBe(false);
+});
+
+it("closes again once the text is saved, or its field is gone", async () => {
+  type();
+  sheetSaved(sheet());
+  expect(await longPullCloses()).toBe(true);
+  close.mockReset();
+  await act(async () => { show("rename"); });
+  const field = sheet().querySelector(".list")!.appendChild(document.createElement("input"));
+  type(field);
+  field.remove();
+  expect(await longPullCloses()).toBe(true);
+});
+
+it("leaves a tap that drifts to the browser, and claims the touch once it is a pull", () => {
+  const header = sheet().querySelector(".sheet-header")!;
+  const touch = (y: number) => {
+    const event = new Event("touchmove", { bubbles: true, cancelable: true });
+    Object.assign(event, { touches: [{ clientX: 10, clientY: y }] });
+    header.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+  pointer(header, "pointerdown");
+  expect(touch(2)).toBe(false);
+  expect(touch(5)).toBe(false);
+  expect(touch(6)).toBe(true);
+});
+
+it("no longer counts as covering the page while it leaves", async () => {
+  sheet().setAttribute("aria-modal", "true");
+  await act(async () => { show(null); });
+  expect(exit()!.querySelector("[aria-modal]")).toBeNull();
 });
 
 it("springs back when the sheet declines to close, such as while saving", async () => {

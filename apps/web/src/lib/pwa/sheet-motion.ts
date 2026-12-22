@@ -43,6 +43,21 @@ interface Drag {
   samples: Sample[];
 }
 
+/** Typed-in fields, by sheet. A field that has left its sheet, such as a finished rename, no longer counts. */
+const typedIn = new WeakMap<HTMLElement, Set<Element>>();
+/** Sheets that took over from one with typed text, such as the review step of a form. */
+const carriesText = new WeakSet<HTMLElement>();
+
+/** A form showing a restored draft marks itself with data-sheet-edited; it was typed before this page loaded. */
+const hasTypedText = (sheet: HTMLElement) => carriesText.has(sheet) || sheet.matches("[data-sheet-edited]")
+  || Boolean(sheet.querySelector("[data-sheet-edited]")) || [...typedIn.get(sheet) ?? []].some((field) => sheet.contains(field));
+
+/** For a sheet that stays open after saving: nothing in it is unsaved any more. */
+export function sheetSaved(sheet: HTMLElement): void {
+  typedIn.delete(sheet);
+  carriesText.delete(sheet);
+}
+
 function sheetIn(node: Node): HTMLElement | null {
   if (!(node instanceof HTMLElement)) return null;
   if (node.matches(SHEETS)) return node;
@@ -72,7 +87,6 @@ function askToClose(sheet: HTMLElement): void {
 export function installSheetMotion(): () => void {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const scrolled = new WeakMap<Element, number>();
-  const edited = new WeakSet<HTMLElement>();
   const settling = new Map<HTMLElement, number>();
   const leaving = new Set<HTMLElement>();
   let drag: Drag | null = null;
@@ -118,6 +132,7 @@ export function installSheetMotion(): () => void {
       if (value) layer.style.setProperty(name, value);
     }
     sheet.style.removeProperty("transition");
+    sheet.removeAttribute("aria-modal"); // Shortcuts check for it to see whether something covers the page.
     layer.append(sheet);
     document.body.append(layer);
     // Leaving the page reset its scroll position and restarted the animations inside it.
@@ -137,12 +152,16 @@ export function installSheetMotion(): () => void {
   };
 
   const onTouchMove = (event: TouchEvent) => {
-    // Claim the touch before the browser starts scrolling or rubber-banding with it.
+    // Claim the touch before the browser starts scrolling or rubber-banding with it, but no sooner
+    // than the pull locks: on iPhone, claiming it also cancels the tap of a finger that drifted.
     if (!drag || !event.cancelable || event.touches.length > 1) return;
     const touch = event.touches[0];
     const down = touch.clientY - drag.startY;
-    if (drag.lockedAt !== null || (down > 0 && down > Math.abs(touch.clientX - drag.startX))) event.preventDefault();
+    if (drag.lockedAt !== null || (down >= LOCK_PX && down >= Math.abs(touch.clientX - drag.startX))) event.preventDefault();
   };
+
+  const claimTouches = (sheet: HTMLElement) => sheet.addEventListener("touchmove", onTouchMove, { passive: false });
+  document.querySelectorAll<HTMLElement>(SHEETS).forEach(claimTouches);
 
   const observer = new MutationObserver((records) => {
     const removed = new Set<HTMLElement>();
@@ -154,12 +173,17 @@ export function installSheetMotion(): () => void {
     if (!removed.size && !added.size) return;
     for (const sheet of added) {
       if (!sheet.isConnected || sheet.closest(".sheet-exit")) { added.delete(sheet); continue; }
-      sheet.addEventListener("touchmove", onTouchMove, { passive: false });
+      claimTouches(sheet);
     }
     for (const sheet of removed) if (sheet.isConnected) removed.delete(sheet);
     // One step of a flow replacing another is the same sheet to the person using it.
     if (removed.size && added.size) {
-      for (const sheet of added) { sheet.dataset.sheetSwap = ""; scrimOf(sheet).dataset.sheetSwap = ""; }
+      const typed = [...removed].some(hasTypedText);
+      for (const sheet of added) {
+        if (typed) carriesText.add(sheet);
+        sheet.dataset.sheetSwap = "";
+        scrimOf(sheet).dataset.sheetSwap = "";
+      }
       return;
     }
     for (const sheet of removed) leave(sheet);
@@ -174,7 +198,7 @@ export function installSheetMotion(): () => void {
   const onInput = (event: Event) => {
     if (!(event.target instanceof Element) || event.target.matches('[type="search"]')) return;
     const sheet = event.target.closest<HTMLElement>(SHEETS);
-    if (sheet) edited.add(sheet);
+    if (sheet) typedIn.set(sheet, (typedIn.get(sheet) ?? new Set()).add(event.target));
   };
 
   const onPointerDown = (event: PointerEvent) => {
@@ -191,7 +215,7 @@ export function installSheetMotion(): () => void {
     if (!sheet || isDesktop() || sheet.closest(".sheet-exit") || target.closest(NOT_DRAGGABLE) || !atTop(target, sheet)) return;
     drag = {
       sheet, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
-      lockedAt: null, offset: 0, edited: edited.has(sheet), height: 1, samples: [],
+      lockedAt: null, offset: 0, edited: hasTypedText(sheet), height: 1, samples: [],
     };
   };
 

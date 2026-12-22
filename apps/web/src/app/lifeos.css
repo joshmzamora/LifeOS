@@ -355,8 +355,8 @@ summary::-webkit-details-marker { display: none; }
   .gym-home-recent, .gym-programs-routine-top, .gym-program-card-heading, .gym-routine-exercise-name, .gym-surface_prList, .gym-surface_exerciseLibrary,
   .gym-surface_exerciseHeader, .suite-instance-copy, .suite-row-copy, .dhw-location-summary, .mobile-profiles-surface_copy
 ) strong { font-size: var(--fs-body); line-height: 1.28; overflow-wrap: anywhere; }
-:where(.app-shell, dialog, .sheet-backdrop, .sheet-exit) :where(small, p) { color: var(--text-2); }
-:where(.app-shell, dialog) :where(p) { font-size: var(--fs-sub); }
+:where(.app-shell, dialog, .sheet-backdrop, .sheet-exit, .confirm-action-sheet_backdrop) :where(small, p) { color: var(--text-2); }
+:where(.app-shell, dialog, .sheet-exit, .confirm-action-sheet_backdrop) :where(p) { font-size: var(--fs-sub); }
 
 /* Page header: title and one line on the left, one control on the right. */
 .lifeos-page-header, .upcoming-calendar-view_headingRow, .roommates-view_header {
