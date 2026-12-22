@@ -6,7 +6,7 @@ import type { Metadata, Viewport } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
 import { NativeAppChrome } from "@/components/native-app-chrome";
-import { NativeSheetGestures } from "@/components/native-sheet-gestures";
+import { NativeMotion } from "@/components/native-motion";
 import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
 import { dallasSolarTheme } from "@/lib/preferences/solar-appearance";
 import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
@@ -93,7 +93,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             desktop.addEventListener("change", syncDesktop);
           })();`}
         </Script>
-        <NativeSheetGestures />
+        <NativeMotion />
         <NativeAppChrome />
         {children}
       </body>

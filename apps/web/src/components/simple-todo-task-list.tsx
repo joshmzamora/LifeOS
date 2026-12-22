@@ -173,7 +173,7 @@ const TodoTaskRow = memo(function TodoTaskRow({
             }}
           >
             <button className={styles.check} data-lifeos-task-toggle="true" data-lifeos-haptic={task.completed ? "selection" : "success"} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? `Mark ${task.title} incomplete` : `Mark ${task.title} complete`} aria-pressed={task.completed}>
-              {task.completed ? <Check aria-hidden="true" size={12} strokeWidth={3} /> : null}
+              <Check aria-hidden="true" size={12} strokeWidth={3} />
             </button>
 
               <div className="todo-task-copy">

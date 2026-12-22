@@ -1,0 +1,113 @@
+/**
+ * Rows glide to their new places when one is added, finished, removed or moved.
+ *
+ * React changes a list at once. This remembers where its rows were, then plays them from there, so
+ * lists need no motion code and stay correct without it. The list's height moves with them, which
+ * carries along whatever is below.
+ */
+import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
+
+const LISTS = ".simple-list, .simple-todo-view_list, .chore-board_list, .suite-instances, .home-rows";
+/** More rows than this at once is a different list, not a change to this one. */
+const MOST_CHANGED = 3;
+/** To Do mounts and unmounts rows as it scrolls. */
+const SCROLL_QUIET_MS = 150;
+
+interface Layout { height: number; rows: Map<HTMLElement, number> }
+
+/** Where a row belongs, whatever is animating. To Do places its rows with an inline transform. */
+function rowTop(row: HTMLElement, list: HTMLElement): number {
+  const placed = /translate(?:3d\([^,]+,|Y\()\s*(-?[\d.]+)px/.exec(row.style.transform)?.[1];
+  return (row.offsetParent === list ? row.offsetTop : row.offsetTop - list.offsetTop) + Number(placed ?? 0);
+}
+
+function layoutOf(list: HTMLElement): Layout {
+  const rows = new Map<HTMLElement, number>();
+  for (const row of list.children) if (row instanceof HTMLElement) rows.set(row, rowTop(row, list));
+  return { height: list.offsetHeight, rows };
+}
+
+export function installListMotion(): () => void {
+  if (typeof ResizeObserver === "undefined") return () => undefined;
+  const layouts = new WeakMap<HTMLElement, Layout>();
+  const growing = new WeakMap<HTMLElement, Animation>();
+  const gliding = new WeakMap<HTMLElement, Animation>();
+  let scrolledAt = -Infinity;
+
+  const glide = (list: HTMLElement, before: Layout) => {
+    const box = list.getBoundingClientRect();
+    const height = growing.has(list) ? box.height : before.height;
+    // Rows still moving from an earlier change carry on from where they are.
+    const under = new Map<HTMLElement, number>();
+    for (const row of before.rows.keys()) {
+      if (row.isConnected && gliding.has(row)) under.set(row, row.getBoundingClientRect().top - box.top - list.clientTop - rowTop(row, list));
+    }
+    growing.get(list)?.cancel();
+    growing.delete(list);
+    const after = layoutOf(list);
+    layouts.set(list, after);
+
+    const added = [...after.rows.keys()].filter((row) => !before.rows.has(row));
+    const removed = [...before.rows.keys()].filter((row) => !after.rows.has(row));
+    const quiet = !before.rows.size || !before.height || !after.height || added.length > MOST_CHANGED || removed.length > MOST_CHANGED
+      || performance.now() - scrolledAt < SCROLL_QUIET_MS || prefersStill() || document.documentElement.dataset.lifeosMove;
+    if (quiet) return;
+
+    const moves = [...after.rows].flatMap(([row, top]) => {
+      const start = before.rows.get(row);
+      const from = start === undefined ? 0 : start - top + (under.get(row) ?? 0);
+      return Math.abs(from) < 2 ? [] : [{ row, from }];
+    });
+    const resized = Math.abs(height - after.height) >= 2;
+    if (!moves.length && !resized) return;
+
+    const timing = motionToken("--t-sheet");
+    for (const { row, from } of moves) {
+      gliding.get(row)?.cancel();
+      const animation = row.animate([{ transform: `translateY(${from}px)` }, { transform: "translateY(0)" }], { ...timing, composite: "add" });
+      gliding.set(row, animation);
+      animation.onfinish = () => { if (gliding.get(row) === animation) gliding.delete(row); };
+    }
+    for (const row of added) row.animate([{ opacity: 0 }, {}], timing);
+    if (resized) {
+      const animation = list.animate([{ height: `${height}px`, overflow: "clip" }, { height: `${after.height}px`, overflow: "clip" }], timing);
+      growing.set(list, animation);
+      animation.onfinish = () => { if (growing.get(list) === animation) { growing.delete(list); layouts.set(list, layoutOf(list)); } };
+    }
+  };
+
+  // Runs after layout, so remembering a list never forces one.
+  const sizes = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      if (target instanceof HTMLElement && target.isConnected && !growing.has(target)) layouts.set(target, layoutOf(target));
+    }
+  });
+  const watch = (root: ParentNode) => root.querySelectorAll<HTMLElement>(LISTS).forEach((list) => sizes.observe(list));
+  watch(document);
+
+  const observer = new MutationObserver((records) => {
+    const changed = new Set<HTMLElement>();
+    for (const { target, addedNodes, removedNodes } of records) {
+      if (target instanceof HTMLElement && target.matches(LISTS)) changed.add(target);
+      for (const node of addedNodes) if (node instanceof HTMLElement) { if (node.matches(LISTS)) sizes.observe(node); watch(node); }
+      for (const node of removedNodes) {
+        if (!(node instanceof HTMLElement) || node.isConnected) continue;
+        if (node.matches(LISTS)) sizes.unobserve(node);
+        node.querySelectorAll(LISTS).forEach((list) => sizes.unobserve(list));
+      }
+    }
+    for (const list of changed) {
+      const before = layouts.get(list);
+      if (before && list.isConnected && "animate" in list) glide(list, before);
+    }
+  });
+  observer.observe(document.body, { childList: true, subtree: true });
+
+  const onScroll = () => { scrolledAt = performance.now(); };
+  document.addEventListener("scroll", onScroll, { capture: true, passive: true });
+  return () => {
+    observer.disconnect();
+    sizes.disconnect();
+    document.removeEventListener("scroll", onScroll, { capture: true });
+  };
+}

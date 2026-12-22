@@ -2,7 +2,7 @@
 import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { NativeSheetGestures } from "./native-sheet-gestures";
+import { NativeMotion } from "./native-motion";
 import { sheetSaved } from "@/lib/pwa/sheet-motion";
 import { useManagedModalKeyboard } from "./use-managed-modal-keyboard";
 
@@ -23,7 +23,7 @@ function Editor({ stage }: { stage: string }) {
 function App() {
   const [stage, setStage] = useState<string | null>("details");
   useEffect(() => { show = setStage; }, []);
-  return <><NativeSheetGestures />{stage && <Editor key={stage} stage={stage} />}</>;
+  return <><NativeMotion />{stage && <Editor key={stage} stage={stage} />}</>;
 }
 
 const sheet = () => host.querySelector<HTMLElement>(".add-sheet")!;

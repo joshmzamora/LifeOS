@@ -480,8 +480,11 @@ summary::-webkit-details-marker { display: none; }
   padding: 3px;
   border-radius: var(--r-full);
   background: var(--fill-2);
+  isolation: isolate; /* The highlight slides between this and every label. */
 }
 .lifeos-segmented > button {
+  --press: none;
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -495,7 +498,10 @@ summary::-webkit-details-marker { display: none; }
   font-weight: 600;
   white-space: nowrap;
 }
-.lifeos-segmented > :is([data-active="true"], [aria-pressed="true"]) { background: var(--fill-3); color: var(--text); box-shadow: var(--edge); }
+.lifeos-segmented > button:active { opacity: 1; }
+.lifeos-segmented > :is([data-active="true"], [aria-pressed="true"]) { color: var(--text); }
+/* lib/pwa/segment-motion.ts slides it over from the last choice. */
+.lifeos-segmented > :is([data-active="true"], [aria-pressed="true"])::before { position: absolute; top: 0; left: 0; z-index: -1; width: 100%; height: 100%; border-radius: inherit; background: var(--segment, var(--fill-3)); box-shadow: var(--edge); content: ""; }
 .lifeos-segmented > :is([data-active="true"], [aria-pressed="true"]) svg { color: var(--accent); }
 
 /* Stepper: previous, Today, next */
@@ -604,10 +610,14 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
   font-weight: 600;
 }
 
-/* Round check: chores, gym sets */
-:where(.suite-instance-check, .chore-board_check) { position: relative; display: grid; flex: none; place-items: center; width: 26px; height: 26px; border: 2px solid var(--text-2); border-radius: 50%; color: transparent; }
+/* Round check: chores and To Do. Finishing fills it from the middle, then draws the tick. */
+:where(.suite-instance-check, .chore-board_check, .simple-todo-view_check) { position: relative; display: grid; flex: none; place-items: center; width: 26px; height: 26px; border: 2px solid var(--text-2); border-radius: 50%; color: transparent; }
 :where(.suite-instance-check, .chore-board_check)::after { position: absolute; inset: -11px; content: ""; }
-:where(.suite-instance-check[aria-pressed="true"], [data-done="true"] > .chore-board_check) { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
+:where(.suite-instance-check, .chore-board_check, .simple-todo-view_check) { --check: var(--accent); --check-fill: 0; --check-draw: -24; transition: border-color var(--t-state) var(--ease); }
+:where(.suite-instance-check) { --check: var(--good); }
+:is(.suite-instance-check, .chore-board_check, .simple-todo-view_check)::before { position: absolute; inset: -2px; border-radius: 50%; background: var(--check); content: ""; transform: scale(var(--check-fill)); transition: transform var(--t-state) var(--ease); }
+:is(.suite-instance-check, .chore-board_check, .simple-todo-view_check) > svg { position: relative; color: var(--on-accent); stroke-dasharray: 24; stroke-dashoffset: var(--check-draw); transition: stroke-dashoffset var(--t-state) var(--ease) var(--t-press); }
+:is([data-done="true"], [data-completing="true"], .simple-check[aria-pressed="true"]) > :is(.suite-instance-check, .chore-board_check, .simple-todo-view_check), .suite-instance-check[aria-pressed="true"] { --check-fill: 1; --check-draw: 0; border-color: var(--check); }
 
 /* Notices and empty states */
 :where(.simple-todo-view_message, .calendar-feed-settings_message, .upcoming-calendar-view_message, .utd-campus-alert, .gym-session-warning, .gym-undo-finish, .gym-program-notice, .chore-board_message, .roommates-view_message, .connection-banner, .error-banner) {
@@ -1152,10 +1162,11 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .simple-todo-view_section > ul:not(:empty) { overflow: hidden; }
 .simple-todo-view_item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 4px 4px 4px 14px; transition: opacity var(--t-state) var(--ease); }
 .simple-todo-view_item + .simple-todo-view_item { border-top: 1px solid var(--line); }
-.simple-todo-view_item:is([data-dragging="true"], [data-completing="true"]) { opacity: .45; }
-.simple-todo-view_check { position: relative; display: grid; flex: none; place-items: center; width: 24px; height: 24px; border: 2px solid var(--text-2); border-radius: 50%; color: var(--on-accent); }
+.simple-todo-view_item[data-dragging="true"] { opacity: .45; }
+/* The tick is drawn first, then the row leaves (use-simple-todo-task-actions.ts). */
+.simple-todo-view_item[data-completing="true"] { opacity: 0; transition-delay: var(--t-state); }
+.simple-todo-view_check { width: 24px; height: 24px; }
 .simple-todo-view_check::after { position: absolute; inset: -12px; content: ""; }
-[data-done="true"] > .simple-todo-view_check { border-color: var(--accent); background: var(--accent); }
 .todo-task-copy { display: grid; flex: 1; gap: 1px; min-width: 0; }
 .simple-todo-view_itemText { width: 100%; min-height: var(--tap); font-size: var(--fs-body); text-align: left; overflow-wrap: anywhere; }
 [data-done="true"] .simple-todo-view_itemText { color: var(--text-2); text-decoration: line-through; }
@@ -1371,7 +1382,7 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .gym-split { display: grid; grid-column: 1 / -1; gap: 8px; }
 .gym-split .lifeos-segmented { width: 100%; grid-template-columns: 1.55fr 1fr .85fr; }
 .gym-split .lifeos-segmented > button { padding-inline: 6px; font-size: var(--fs-note); }
-.gym-split .lifeos-segmented > [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.gym-split .lifeos-segmented > [aria-pressed="true"] { --segment: var(--accent); color: var(--on-accent); }
 .gym-split small { color: var(--text-2); font-size: var(--fs-note); padding-inline: 5px; }
 .rcw-plan-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .rcw-plan-grid > article { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 14px 16px; }
@@ -1657,7 +1668,6 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .simple-check > svg { color: var(--accent); }
 .simple-copy { display: grid; flex: 1; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
 .simple-copy > strong { font-size: var(--fs-h3); font-weight: 500; line-height: 1.28; }
-.simple-check[aria-pressed="true"] > .suite-instance-check { border-color: var(--good); background: var(--good); color: var(--on-accent); }
 .simple-row[data-done] strong { color: var(--text-2); text-decoration: line-through; text-decoration-thickness: 1px; }
 .simple-person > summary { --press: none; display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 16px; }
 .simple-person > summary > strong { flex: 1; font-size: var(--fs-h3); font-weight: 500; }
@@ -1715,8 +1725,6 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .activity-medal circle:last-child { transition: stroke-dasharray var(--t-sheet) var(--ease); }
 .suite-tools { display: grid; grid-column: 1 / -1; gap: 14px; margin-bottom: -10px; }
 .suite-instance[data-done] { background: color-mix(in oklab, var(--good) 6%, transparent); }
-.suite-instance-check[aria-pressed="true"] { background: var(--good); border-color: var(--good); }
-.suite-instance-check[aria-pressed="true"] svg { animation: quest-pop var(--t-sheet) var(--ease); }
 .activity-quest[data-won] .activity-medal { animation: quest-pop var(--t-sheet) var(--ease); }
 .suite-week { gap: 22px; }
 .suite-personal .suite-instances { border-color: var(--accent-line); }
