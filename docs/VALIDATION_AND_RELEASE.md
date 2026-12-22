@@ -46,7 +46,7 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - Tide (`orca.e2e.ts`): feeding, weekly rewards, reduced motion and the offline drawing.
 - Upcoming (stubbed feed, fixed clock): For You shows three recommendations on a phone, a term-long span is listed as Ongoing (not recommended, no Add), search filters the week, a failed full feed offers Retry events and keeps the preview's events.
 - App feel: long-press doesn't select controls but inputs stay selectable, re-tapping the active tab scrolls to the top, every profile gets the same tabs, and every iPhone launch image is linked and loads.
-- Screens (`screens.e2e.ts`): Settings opens over a tab, swiping back returns to it at the same scroll position, and swipes walk back through the tabs.
+- Screens (`screens.e2e.ts`): Settings opens over a tab, swiping back returns to it at the same scroll position, and swipes walk back through the tabs and can start on a text field.
 - Sheets (`sheets.e2e.ts`): they slide away when closed, follow a finger, spring back or close, and keep a form with typed text.
 - Tap targets: every visible, enabled control on Calendar, To Do, Dining, Profiles, Settings, both Chores layouts, Track, Campus hours, Tide, both Gym layouts, an active workout, the hold menu and the tab editor has a 44x44px hit area. It hit-tests from each control's centre, so `::after` touch rows count and hidden or covered controls don't. Prefer this over a CSS-string assertion when adding a phone control.
 

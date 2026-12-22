@@ -6,9 +6,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 /** One finger from the left edge to `to`, resting there before it lifts so only distance counts. */
-async function swipeFromEdge(page: Page, to: number) {
-  await page.evaluate(async (x) => {
-    const target = document.elementFromPoint(8, 400)!;
+async function swipeFromEdge(page: Page, to: number, start?: string) {
+  await page.evaluate(async ([x, selector]) => {
+    const target = selector ? document.querySelector(selector)! : document.elementFromPoint(8, 400)!;
     const send = (type: string, clientX: number) => target.dispatchEvent(new PointerEvent(type, {
       bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: "touch", clientX, clientY: 400,
     }));
@@ -17,7 +17,7 @@ async function swipeFromEdge(page: Page, to: number) {
     for (let step = 1; step <= 12; step += 1) { send("pointermove", 8 + (x - 8) * step / 12); await frame(); }
     await new Promise((resolve) => setTimeout(resolve, 150));
     send("pointerup", x);
-  }, to);
+  }, [to, start] as const);
 }
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, level: 1 });
 const settled = (page: Page) => expect(page.locator("html[data-lifeos-move]")).toHaveCount(0);
@@ -50,6 +50,15 @@ test("a full screen opens over the tab, and swiping back uncovers it where it wa
   await page.getByRole("button", { name: "Back" }).click();
   await settled(page);
   await expect(heading(page, "Chores")).toBeVisible();
+});
+
+test("a swipe can start on a text field, which reaches the edge in To Do", async ({ page }) => {
+  await page.goto("/");
+  await openMoreScreen(page, "To Do");
+  await expect(heading(page, "To Do")).toBeVisible();
+  await settled(page);
+  await swipeFromEdge(page, 280, ".workspace .lifeos-more-screen input");
+  await expect(heading(page, "Calendar")).toBeVisible();
 });
 
 test("swiping back walks through the tabs, Gym and Dining included", async ({ page }) => {

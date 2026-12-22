@@ -17,6 +17,8 @@ import { canSwipeBack, startSwipeBack, type SwipeBack } from "@/lib/pwa/screen-m
 
 const COMPACT_ENTER_PX = 18;
 const COMPACT_EXIT_PX = 8;
+/** Just before the browser would take a moving touch for a scroll. */
+const CLAIM_PX = 6;
 const KEYBOARD_ENTER_PX = 96;
 const KEYBOARD_EXIT_PX = 54;
 
@@ -155,7 +157,9 @@ export function installNativeAppChrome(): (() => void) | undefined {
     const claimTouch = (event: TouchEvent) => {
       if (!edgeBack || !event.cancelable) return;
       const touch = event.touches[0];
-      if (edgeBack.swipe || Math.abs(touch.clientX - edgeBack.startX) > Math.abs(touch.clientY - edgeBack.startY)) event.preventDefault();
+      const across = touch.clientX - edgeBack.startX;
+      // Sooner would cancel the tap of a finger that drifted a little.
+      if (edgeBack.swipe || (across >= CLAIM_PX && across > Math.abs(touch.clientY - edgeBack.startY))) event.preventDefault();
     };
     const handleTouchStart = (event: TouchEvent) => {
       const target = event.target;
@@ -172,13 +176,14 @@ export function installNativeAppChrome(): (() => void) | undefined {
 
     const handlePointerDown = (event: PointerEvent) => {
       // Safari owns its edge gestures; custom gestures only supplement the installed app.
-      if (!standalone || document.querySelector("dialog[open], .sheet-backdrop")) return;
+      if (!standalone || document.querySelector("dialog[open], .sheet-backdrop, [aria-modal='true']")) return;
       if (!event.isPrimary || (event.pointerType !== "touch" && event.pointerType !== "pen")) return;
       if (root.dataset.lifeosKeyboard === "true") return;
       const target = event.target;
       if (!(target instanceof Element)) return;
 
-      const edgeExcluded = target.closest(".mobile-nav-wrap, .gym-surface_shell, input, textarea, select, [contenteditable='true']");
+      // A closed text field is fine to start on: only a swipe is claimed, so a tap still opens it.
+      const edgeExcluded = target.closest(".mobile-nav-wrap, .gym-surface_shell, input[type='range']");
       if (event.clientX <= EDGE_BACK_START_PX && !edgeExcluded && !edgeBack && !taskSwipeGesture && canSwipeBack()) {
         edgeBack = {
           pointerId: event.pointerId,
