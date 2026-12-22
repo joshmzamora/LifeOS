@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 536 files in 39 sections (including this index).
+**Coverage:** 537 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -133,6 +133,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `apps/web/src/components/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/components.
 - `apps/web/src/components/add-item-sheet-defaults.test.ts` — Regression tests for add item sheet defaults.
+- `apps/web/src/components/add-item-sheet-drafts.test.tsx` — Checks that a new item keeps its typed-text protection when switching between Task and Event.
 - `apps/web/src/components/add-item-sheet.test.tsx` — Regression tests for add item sheet.
 - `apps/web/src/components/add-item-sheet.tsx` — UI module: add item sheet; style in app/lifeos.css.
 - `apps/web/src/components/appearance-controller.tsx` — UI module: appearance controller; style in app/lifeos.css.

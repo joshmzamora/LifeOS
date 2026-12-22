@@ -81,7 +81,10 @@ export function AddItemSheet({
   const [proposal, setProposal] = useState<LifeChangeProposal | null>(null);
   const [draft, setDraft] = useState<FormDraft | null>(null);
   const [draftVersion, setDraftVersion] = useState(0);
+  /** The other of Task and Event also holds text, which closing would clear too. */
+  const [otherDraft, setOtherDraft] = useState(false);
 
+  const isNew = !editing;
   const draftKey = itemDraftStorageKey(kind, editing?.id);
   const defaults = useMemo(() => {
     if (editingEvent) {
@@ -98,6 +101,7 @@ export function AddItemSheet({
   }, [editingEvent, initialDate, initialEndDate]);
 
   const clearDrafts = useCallback(() => {
+    setOtherDraft(false);
     clearFormDraft(draftKey);
     if (!editing) {
       clearFormDraft(itemDraftStorageKey("event"));
@@ -114,10 +118,11 @@ export function AddItemSheet({
     if (!open || !isStandaloneLifeOS()) return;
     const frame = window.requestAnimationFrame(() => {
       setDraft(readFormDraft(draftKey));
+      setOtherDraft(isNew && readFormDraft(itemDraftStorageKey(kind === "event" ? "task" : "event")) !== null);
       setDraftVersion((current) => current + 1);
     });
     return () => window.cancelAnimationFrame(frame);
-  }, [draftKey, open]);
+  }, [draftKey, isNew, kind, open]);
 
   useManagedModalKeyboard({
     open,
@@ -346,6 +351,7 @@ export function AddItemSheet({
         initialDate={initialDate}
         defaults={defaults}
         draft={draft}
+        hasText={draft !== null || otherDraft}
         draftVersion={draftVersion}
         fallbackSchedulingType={fallbackSchedulingType}
         busy={busy}

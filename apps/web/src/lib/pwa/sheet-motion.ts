@@ -20,6 +20,8 @@ const EDITABLE = "input, textarea, select, [contenteditable='true']";
 const NOT_DRAGGABLE = `${EDITABLE}, .confirm-action-sheet_panel`;
 
 const LOCK_PX = 6;
+/** Late enough for a tap that drifts, early enough that iPhone hasn't started scrolling with a flick. */
+const CLAIM_PX = 3;
 /** A sheet that is still here this long after being asked to close refused to. */
 const REFUSED_MS = 90;
 const FLICK_PX_PER_MS = .5;
@@ -152,12 +154,12 @@ export function installSheetMotion(): () => void {
   };
 
   const onTouchMove = (event: TouchEvent) => {
-    // Claim the touch before the browser starts scrolling or rubber-banding with it, but no sooner
-    // than the pull locks: on iPhone, claiming it also cancels the tap of a finger that drifted.
+    // Claim the touch before the browser starts scrolling or rubber-banding with it, but not at the
+    // first pixel: on iPhone, claiming it also cancels the tap of a finger that drifted.
     if (!drag || !event.cancelable || event.touches.length > 1) return;
     const touch = event.touches[0];
     const down = touch.clientY - drag.startY;
-    if (drag.lockedAt !== null || (down >= LOCK_PX && down >= Math.abs(touch.clientX - drag.startX))) event.preventDefault();
+    if (drag.lockedAt !== null || (down >= CLAIM_PX && down >= Math.abs(touch.clientX - drag.startX))) event.preventDefault();
   };
 
   const claimTouches = (sheet: HTMLElement) => sheet.addEventListener("touchmove", onTouchMove, { passive: false });

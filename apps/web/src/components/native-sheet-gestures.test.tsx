@@ -175,8 +175,7 @@ it("leaves a tap that drifts to the browser, and claims the touch once it is a p
   };
   pointer(header, "pointerdown");
   expect(touch(2)).toBe(false);
-  expect(touch(5)).toBe(false);
-  expect(touch(6)).toBe(true);
+  expect(touch(3)).toBe(true);
 });
 
 it("no longer counts as covering the page while it leaves", async () => {
