@@ -76,7 +76,7 @@ export function LifeOSApp() {
       window.removeEventListener("lifeos:utd-route", sync);
     };
   }, []);
-  const { selectedDate, weekAnchor, selectFromWeek } = useLifeOSCalendarSession();
+  const { selectedDate } = useLifeOSCalendarSession();
   const { preferences, preferencesReady, updatePreferences } = useLifeOSPreferences();
   const { tabs } = preferences;
   const isTab = useCallback((view: AppView, shownSection: UtdSection) =>
@@ -269,10 +269,8 @@ export function LifeOSApp() {
               navigationReady={navigationReady}
               store={store}
               sharedTodos={sharedTodos}
-              weekAnchor={weekAnchor}
               preferences={preferences}
               profileName={profileName}
-              onChangeWeekAnchor={selectFromWeek}
               onBack={goBack}
               onAddTask={addDetailedTask}
               onEditTask={editDetailedTask}

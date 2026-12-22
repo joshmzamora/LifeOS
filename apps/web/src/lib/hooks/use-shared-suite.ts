@@ -118,7 +118,7 @@ export function useSharedSuite(): SharedSuite {
     const storage = getStorage();
     const state = readSuiteQueue(storage).reduce<SuiteState>(
       (current, op) => projectSuite(current, op, new Date(op.at ?? Date.now()).toISOString()),
-      { instances: base.current.instances, xpEvents: base.current.xpEvents, pet: base.current.pet, chores: base.current.chores },
+      { instances: base.current.instances, xpEvents: base.current.xpEvents, pet: base.current.pet, chores: base.current.chores, plans: base.current.plans },
     );
     const next: SuiteSnapshot = { ...base.current, ...state };
     if (!sameSuiteSnapshot(rendered.current, next)) {

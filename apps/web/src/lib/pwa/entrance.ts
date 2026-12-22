@@ -134,7 +134,7 @@ export function enterAfter(control: Element, from: From): void {
 export function installEntrances(): () => void {
   const onClick = (event: MouseEvent) => {
     const button = event.target instanceof Element ? event.target.closest<HTMLButtonElement>(".lifeos-stepper > button") : null;
-    const header = button?.closest("header, .upcoming-calendar-view_headingRow");
+    const header = button?.closest("header");
     if (!button || !header || button.disabled) return;
     const from = button === button.parentElement!.firstElementChild ? "left" : button === button.parentElement!.lastElementChild ? "right" : "below";
     // React has queued its update by now; this runs right after it, still before the next paint.

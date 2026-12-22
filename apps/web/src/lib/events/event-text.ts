@@ -1,0 +1,51 @@
+/** How an event reads on screen. Times are Dallas times, whatever the phone's own zone is. */
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import { dallasDay, isRunning, priceLabel } from "@/lib/events/picks";
+
+const zone = { timeZone: "America/Chicago" } as const;
+const clock = new Intl.DateTimeFormat("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
+const weekday = new Intl.DateTimeFormat("en-US", { ...zone, weekday: "short" });
+const date = new Intl.DateTimeFormat("en-US", { ...zone, month: "short", day: "numeric" });
+const long = new Intl.DateTimeFormat("en-US", { ...zone, weekday: "long", month: "long", day: "numeric" });
+const DAY = 86_400_000;
+
+export const clockText = (time: string) => clock.format(new Date(time)).replace(":00", "");
+/** Noon keeps a plain date on its own day in every zone. */
+const fromDay = (day: string) => new Date(`${day}T18:00:00Z`);
+
+export function dayHeading(day: string, now: number): string {
+  if (day === dallasDay(now)) return "Today";
+  if (day === dallasDay(now + DAY)) return "Tomorrow";
+  return long.format(fromDay(day));
+}
+
+/** "Tonight · 7 PM", "Sat · 9 AM", "Jan 9 · All day", "Now · until 10 PM". */
+export function whenText(event: UtdEventCandidate, now: number): string {
+  const [start, end] = [Date.parse(event.start), Date.parse(event.end)];
+  if (isRunning(event)) return `Until ${date.format(event.lastDay ? fromDay(event.lastDay) : new Date(end - 1))}`;
+  if (start <= now && end > now && !event.allDay) return dallasDay(end) === dallasDay(now) || end - now < DAY / 2 ? `Now · until ${clockText(event.end)}` : "Now";
+  const day = dallasDay(start);
+  const today = day <= dallasDay(now);
+  const evening = Number(new Intl.DateTimeFormat("en-US", { ...zone, hour: "numeric", hourCycle: "h23" }).format(new Date(start))) >= 17;
+  const name = today ? evening && !event.allDay ? "Tonight" : "Today"
+    : day === dallasDay(now + DAY) ? "Tomorrow"
+      : start - now < 6 * DAY ? weekday.format(new Date(start)) : date.format(new Date(start));
+  return `${name} · ${event.allDay ? "All day" : clockText(event.start)}`;
+}
+
+/** The full line of the event's own sheet. */
+export function fullWhenText(event: UtdEventCandidate): string {
+  const start = new Date(event.start);
+  if (isRunning(event)) return `Until ${long.format(event.lastDay ? fromDay(event.lastDay) : new Date(Date.parse(event.end) - 1))}`;
+  if (event.allDay) return `${long.format(start)}, all day`;
+  const sameDay = dallasDay(event.start) === dallasDay(event.end) || Date.parse(event.end) - start.getTime() < DAY / 2;
+  return `${long.format(start)}, ${clockText(event.start)} – ${sameDay ? "" : `${weekday.format(new Date(event.end))} `}${clockText(event.end)}`;
+}
+
+export const repeatText = (event: UtdEventCandidate) => event.lastDay && !isRunning(event) ? `Comes back until ${date.format(fromDay(event.lastDay))}` : null;
+
+export const milesText = (event: UtdEventCandidate) =>
+  event.miles === undefined ? null : event.miles < 0.6 ? "On campus" : `${event.miles < 10 ? event.miles.toFixed(1).replace(".0", "") : Math.round(event.miles)} mi`;
+
+export const placeText = (event: UtdEventCandidate) => event.venue ?? event.location?.split(" · ")[0];
+export const metaText = (event: UtdEventCandidate) => [placeText(event), milesText(event), priceLabel(event)].filter(Boolean).join(" · ");

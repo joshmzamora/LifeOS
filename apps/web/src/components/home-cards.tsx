@@ -9,6 +9,9 @@ import { SimpleChores } from "@/components/simple-chores";
 import { orderedDiningCategories } from "@/components/utd-dining-panel";
 import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
+import { metaText, whenText } from "@/lib/events/event-text";
+import { buildSections, titleOf } from "@/lib/events/picks";
+import { loadAllEvents } from "@/lib/events/use-events";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import { allGymExercises, gymRotation, loadGymState, type GymState } from "@/lib/gym/gym-model";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
@@ -16,10 +19,8 @@ import { playHaptic } from "@/lib/haptics";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { dallasDate } from "@/lib/integrations/utd/campus-presentation";
-import { DHW_LOCATION_ID, UPCOMING_FULL_CACHE, diningMenuCache, fetchClientViewSnapshot, isCacheableDiningMenu, isCompleteUpcomingFeed, isUsableUpcomingFeed, readClientViewSnapshot, type UpcomingFeed } from "@/lib/integrations/utd/client-view-cache";
+import { DHW_LOCATION_ID, diningMenuCache, fetchClientViewSnapshot, isCacheableDiningMenu } from "@/lib/integrations/utd/client-view-cache";
 import { preferredDiningMenuPeriodId, type UtdDiningMenuPeriod } from "@/lib/integrations/utd/dining";
-import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import { isOngoingUpcomingEvent, mergeDiscoveryEvents, upcomingEventDay, upcomingEventTime } from "@/lib/planning/upcoming-calendar-presentation";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import { FISH_GOAL, HOOP_GOAL, orcaState } from "@/lib/suite/orca";
 import { isChore } from "@/lib/todos/chore-model";
@@ -176,35 +177,19 @@ export function GymCard() {
   );
 }
 
-export async function loadEvents(): Promise<UtdEventCandidate[]> {
-  const feed = await fetchClientViewSnapshot<UpcomingFeed>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.url,
-    { ...UPCOMING_FULL_CACHE, maxAgeMs: REFRESH_MS, shouldCache: isCompleteUpcomingFeed });
-  if (!isUsableUpcomingFeed(feed)) throw new Error("Events are unavailable");
-  // Part of the campus calendar is missing: the last full list is the better answer.
-  const saved = feed.incomplete ? readClientViewSnapshot<UpcomingFeed>(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.maxAgeMs) : null;
-  return mergeDiscoveryEvents(isUsableUpcomingFeed(saved) ? saved.events : feed.events, []);
-}
-
-/** Today's exhibitions run all day; list them after what starts at a certain time today. */
-function eventOrder(event: UtdEventCandidate, now: Date): number {
-  const start = Date.parse(event.start);
-  if (!event.allDay) return start;
-  return new Date(Math.max(start, now.getTime())).setHours(23, 59, 0, 0);
-}
-
 export function EventsCard() {
-  const { value, failed } = useLive(loadEvents);
+  const { value, failed } = useLive(loadAllEvents);
   const { now } = useSuite();
   if (!value) return <p className="home-note" role="status">{failed ? "Events couldn’t load. Pod will try again by itself." : "Loading events…"}</p>;
-  const events = value.filter((event) => !isOngoingUpcomingEvent(event) && Date.parse(event.end) > now.getTime())
-    .sort((left, right) => eventOrder(left, now) - eventOrder(right, now)).slice(0, 6);
-  if (!events.length) return <p className="home-note">No upcoming events.</p>;
+  const { top, today, weekend, later } = buildSections(value, { now: now.getTime() });
+  const events = [...(top ? [top] : []), ...today, ...weekend, ...later.flatMap(({ events: list }) => list)].slice(0, 6);
+  if (!events.length) return <p className="home-note">Nothing coming up.</p>;
   return (
     <ul className="home-rows">
       {events.map((event) => (
         <li key={event.externalId}>
           <a className="home-row-main" href={event.url} target="_blank" rel="noreferrer">
-            <strong>{event.title}</strong><small>{upcomingEventDay(event)} · {upcomingEventTime(event)}</small>
+            <strong>{titleOf(event)}</strong><small>{whenText(event, now.getTime())}{metaText(event) && ` · ${metaText(event)}`}</small>
           </a>
           <ArrowUpRight size={15} aria-hidden="true" />
         </li>

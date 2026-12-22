@@ -1,0 +1,233 @@
+/**
+ * Decides what the Events tab shows: what is worth leaving the house for, in what order. Pure, so every
+ * rule here is tested in picks.test.ts. Campus calendars are mostly notices for staff and applicants; those
+ * are dropped, and the few dates a student needs (last day to drop, a break) are kept apart.
+ */
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+
+export const KINDS = ["music", "comedy", "sports", "games", "party", "food", "outdoors", "arts", "clubs", "career", "campus"] as const;
+export type EventKind = (typeof KINDS)[number];
+export const KIND_LABELS: Record<EventKind, string> = {
+  music: "Music", comedy: "Comedy", sports: "Sports", games: "Games", party: "Party", food: "Food", outdoors: "Outside",
+  arts: "Arts", clubs: "Clubs", career: "Career", campus: "Campus",
+};
+/** The chips above the list. Everything else is still under All. */
+export const FILTERS = ["all", "free", "campus", "music", "comedy", "sports", "games", "food", "arts", "career"] as const;
+export type EventFilter = (typeof FILTERS)[number];
+export const FILTER_LABELS: Record<EventFilter, string> = {
+  all: "All", free: "Free", campus: "On campus", music: "Music", comedy: "Comedy", sports: "Sports", games: "Games",
+  food: "Food", arts: "Arts", career: "Career",
+};
+
+const DAY = 86_400_000;
+const OFF_CAMPUS = new Set(["visit-plano", "downtown-dallas", "grandscape", "stars", "rangers"]);
+export const isOnCampus = (event: UtdEventCandidate) => !event.sourceIds.some((source) => OFF_CAMPUS.has(source));
+
+const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" });
+const hourFormat = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" });
+const weekdayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", weekday: "short" });
+/** YYYY-MM-DD in Dallas, whatever the phone's own time zone. */
+export const dallasDay = (time: number | string) => dayFormat.format(new Date(time));
+
+const KIND_RULES: Array<[EventKind, RegExp]> = [
+  ["comedy", /\b(comedy|comedian|stand-?up|improv)\b|mic drop/i],
+  ["games", /\b(trivia|bingo|karaoke|game night|board games?|esports|gaming|putt-?putt|mahjong|escape room|smash bros|arcade)\b/i],
+  ["sports", /\b(basketball|soccer|volleyball|baseball|softball|football|hockey|stars vs|rangers vs|game day|watch party|run club|5k|pickleball|intramural|tournament|yoga|climbing|ncaaf|nfl|game central)\b/i],
+  ["party", /\b(party|new year'?s eve|nye|block party|bash|homecoming)\b/i],
+  ["music", /\b(live music|concert|band|dj|open mic|symphony|orchestra|jazz|recital|trio|quartet|sing-?along|live set)\b/i],
+  ["outdoors", /\b(farmers'? market|holiday lights|light display|ice rink|city rink|skating|festival|hike|park|bird count|garden)\b/i],
+  ["career", /\b(career|internships?|recruit(?:er|ing|ment)?|employer|job fair|networking|r[eé]sum[eé])\b/i],
+  ["arts", /\b(exhibit(?:ion)?|gallery|museum|theatre|theater|ballet|nutcracker|film|movie|screening|art|play|auditions?|paint(?:ing)?|workshop)\b/i],
+  ["food", /\b(brunch|dinner|dining|tasting|taco|pizza|happy hour|buffet|s'?mores|macarons|food truck|cocktails?|free lunch)\b/i],
+];
+
+/** "Marlowe's Christmas Light Display 2026" → without the year; the date is right below it. */
+export const titleOf = (event: UtdEventCandidate) =>
+  event.title.replace(/\s+/g, " ").replace(/\s*(?:\|\s*(?:january|february|march|april|may|june|july|august|september|october|november|december)|[-–,]?\s*\b20\d\d)$/i, "").trim() || event.title;
+
+export function kindOf(event: UtdEventCandidate): EventKind {
+  if (/\bcomedy\b/i.test(event.venue ?? "")) return "comedy";
+  // A title says what something is. Tags and descriptions also list what else the place offers.
+  const named = KIND_RULES.find(([, rule]) => rule.test(event.title));
+  if (named) return named[0];
+  if (event.tags?.includes("Music & Comedy") || event.tags?.some((tag) => /live music|concert/i.test(tag))) return "music";
+  if (event.sourceIds.includes("athletics-events") || event.sourceIds.includes("urec-events")) return "sports";
+  if (event.sourceIds.some((id) => id === "utd-clubs" || id === "acm-utd" || id === "student-organizations")) return "clubs";
+  if (event.tags?.some((tag) => /^(sports|sports & recreation)$/i.test(tag))) return "sports";
+  if (event.tags?.some((tag) => /arts|galleries/i.test(tag))) return "arts";
+  if (event.tags?.some((tag) => /food|dine/i.test(tag))) return "food";
+  if (event.sourceIds.includes("career-events")) return "career";
+  return "campus";
+}
+
+const NOTICE = /\b(canvas training|training:|turnitin|blackboard|info(?:rmation)? session|webinar|open house|mba\b|emba|master'?s degree|graduate certificate|dissertation|thesis|clery|re-?admission|orientation|f-1|immigration|driver license|human subjects|faculty|staff council|onboarding|payroll|virtual info|ifriend registration|campus tour|library tour|recreation tour|presentation for new|for new (?:graduate|international) students|cancell?ed|postponed)\b/i;
+const FOR_CHILDREN = /\b(kids?|toddler|preschool|storytime|story time|santa'?s portrait|photos? with santa|paw patrol|play street|elf on the shelf|family fun day|family day!|letters to santa|squishy|children'?s|ages? [2-9]\b)/i;
+/** A restaurant being open is not an event. */
+const ADVERT = /\b(dining at|adds .* for the|happy hour|wild hour|brunch|specials?|reservations|taco tuesday|industry night|locals night|paint your (?:pet|home)|lettering workshop|spoon ring|christmas at|wine down|feast of|course dinner)\b/i;
+const ACADEMIC = /\b(last day|classes begin|classes end|final exams?|census day|registration (?:opens|begins)|university closings?|spring break|winter break|fall break|thanksgiving|grades|commencement|reading day|add\/swap|drop a class)\b/i;
+const TERM_PART = /\b(1st|2nd|first|second)\s+(?:8|eight)[- ]week|\bsummer\b.*\bsession\b/i;
+
+/** A date a student needs, not something to go to. */
+export function isAcademicDate(event: UtdEventCandidate): boolean {
+  const academic = event.sourceIds.includes("academic-calendar") || (event.tags?.length === 1 && event.tags[0] === "Academic Calendar");
+  return academic && ACADEMIC.test(event.title) && !TERM_PART.test(event.title) && !/re-?admission|conferral/i.test(event.title);
+}
+
+/** Notices, children's events and staff training. */
+export function isForSomeoneElse(event: UtdEventCandidate): boolean {
+  if (event.priority === "skip") return true;
+  if (event.priority === "must_attend" || event.priority === "high_value") return false;
+  if (event.sourceIds.includes("academic-calendar") || event.tags?.includes("Academic Calendar")) return true;
+  const title = event.title;
+  if (NOTICE.test(title) || FOR_CHILDREN.test(title)) return true;
+  const audiences = event.tags?.filter((tag) => /students$|^faculty|^alumni$|^general public$/i.test(tag)) ?? [];
+  return isOnCampus(event) && audiences.length > 0 && !audiences.some((tag) => /undergraduate|general public/i.test(tag));
+}
+
+/** The lowest price in dollars; 0 for free; nothing when the source doesn't say. */
+export function priceOf(event: UtdEventCandidate): number | undefined {
+  // "Free" on a happy hour only means there is no ticket.
+  if (ADVERT.test(event.title)) return undefined;
+  const prices = [...(event.cost ?? "").matchAll(/\$\s?(\d+(?:\.\d+)?)/g)].map((match) => Number(match[1])).filter((price) => price > 0);
+  if (prices.length) return Math.min(...prices);
+  if (event.free || /\bfree\b|no cover/i.test(event.cost ?? "")) return 0;
+  return undefined;
+}
+
+export function priceLabel(event: UtdEventCandidate): string | null {
+  const price = priceOf(event);
+  if (price === undefined) return null;
+  return price === 0 ? "Free" : `From $${Math.round(price)}`;
+}
+
+export const hasFreeFood = (event: UtdEventCandidate) =>
+  /\bfree (?:food|pizza|lunch|dinner|breakfast|snacks?|tacos?|coffee|donuts?|boba)|(?:food|lunch|dinner|pizza|refreshments) (?:will be |is )?(?:provided|served)/i
+    .test(`${event.title} ${event.description?.slice(0, 400) ?? ""}`);
+
+const KIND_POINTS: Record<EventKind, number> = {
+  music: 16, comedy: 18, sports: 15, games: 17, party: 16, outdoors: 14, clubs: 12, food: 6, arts: 7, career: 6, campus: 5,
+};
+
+/** Open for weeks: an exhibition, or a term-long listing. */
+export function isRunning(event: UtdEventCandidate): boolean {
+  const length = Date.parse(event.end) - Date.parse(event.start);
+  if (length > 7 * DAY) return true;
+  return event.allDay && Boolean(event.lastDay) && Date.parse(event.lastDay!) - Date.parse(event.start) > 7 * DAY;
+}
+
+export function pickScore(event: UtdEventCandidate): number {
+  const kind = kindOf(event);
+  let score = KIND_POINTS[kind];
+  const price = priceOf(event);
+  if (price === 0) score += 10;
+  else if (price !== undefined) score += price > 60 ? -18 : price > 30 ? -8 : 0;
+  if (hasFreeFood(event)) score += 14;
+  if (event.image) score += 4;
+  if (isOnCampus(event)) score += 6;
+  else if (event.miles !== undefined) score += event.miles <= 12 ? 4 : event.miles > 25 ? -6 : 0;
+  // Something that comes back next week can wait; a one-off can't.
+  if (event.lastDay) score -= 5;
+  if (event.sourceIds.includes("stars") || event.sourceIds.includes("rangers")) score += 6;
+  if (ADVERT.test(event.title)) score -= 24;
+  const [hour, weekday] = [Number(hourFormat.format(new Date(event.start))), weekdayFormat.format(new Date(event.start))];
+  if (event.allDay) score -= 6;
+  else if (hour >= 17 || weekday === "Sat" || weekday === "Sun") score += 5;
+  if (event.priority === "must_attend") score += 30;
+  if (event.priority === "high_value") score += 16;
+  return score;
+}
+
+/** Best first, but never five in a row from one place or of one kind. */
+export function bestFirst(events: UtdEventCandidate[], limit = Infinity): UtdEventCandidate[] {
+  const left = events.map((event) => ({ event, kind: kindOf(event), place: event.venue ?? event.organizer ?? event.externalId, score: pickScore(event) }));
+  const [kinds, places] = [new Map<string, number>(), new Map<string, number>()];
+  const picked: UtdEventCandidate[] = [];
+  while (left.length && picked.length < limit) {
+    let best = 0;
+    const worth = (item: (typeof left)[number]) => item.score - 5 * (kinds.get(item.kind) ?? 0) - 9 * (places.get(item.place) ?? 0);
+    for (let index = 1; index < left.length; index += 1) if (worth(left[index]) > worth(left[best])) best = index;
+    const [{ event, kind, place }] = left.splice(best, 1);
+    kinds.set(kind, (kinds.get(kind) ?? 0) + 1);
+    places.set(place, (places.get(place) ?? 0) + 1);
+    picked.push(event);
+  }
+  return picked;
+}
+
+export function matchesFilter(event: UtdEventCandidate, filter: EventFilter): boolean {
+  if (filter === "all") return true;
+  if (filter === "free") return priceOf(event) === 0 || hasFreeFood(event);
+  if (filter === "campus") return isOnCampus(event);
+  if (filter === "music") return ["music", "party"].includes(kindOf(event));
+  if (filter === "food") return kindOf(event) === "food" || hasFreeFood(event);
+  return kindOf(event) === filter;
+}
+
+const normalized = (title: string) => title.toLowerCase().replace(/\b20\d\d\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+
+export interface EventSections {
+  /** The one big card. */
+  top: UtdEventCandidate | null;
+  /** Still to come today, best first. */
+  today: UtdEventCandidate[];
+  /** Friday evening to Sunday, best first. */
+  weekend: UtdEventCandidate[];
+  /** By day, each day best first. */
+  later: Array<{ day: string; events: UtdEventCandidate[] }>;
+  running: UtdEventCandidate[];
+  dates: UtdEventCandidate[];
+  count: number;
+}
+
+interface SectionOptions { now: number; filter?: EventFilter; query?: string; hidden?: ReadonlySet<string> }
+
+/** Days ahead, today first, that the list covers. */
+const HORIZON = 21;
+
+/** The Friday, Saturday and Sunday that are still ahead (or happening). */
+export function weekendDays(now: number): string[] {
+  const days = Array.from({ length: 7 }, (_, index) => now + index * DAY).map((time) => ({ day: dallasDay(time), name: weekdayFormat.format(new Date(time)) }));
+  const end = days.findIndex(({ name }) => name === "Sun");
+  return days.slice(0, end + 1).filter(({ name }) => ["Fri", "Sat", "Sun"].includes(name)).map(({ day }) => day);
+}
+
+export function buildSections(events: UtdEventCandidate[], { now, filter = "all", query = "", hidden }: SectionOptions): EventSections {
+  const today = dallasDay(now);
+  const last = dallasDay(now + HORIZON * DAY);
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (event: UtdEventCandidate) => {
+    const text = `${event.title} ${event.location ?? ""} ${event.organizer ?? ""} ${(event.tags ?? []).join(" ")} ${KIND_LABELS[kindOf(event)]}`.toLowerCase();
+    return words.every((word) => text.includes(word));
+  };
+  const seen = new Set<string>();
+  const upcoming = [...events].sort((left, right) => left.start.localeCompare(right.start)).filter((event) => {
+    if (!(Date.parse(event.end) > now) || hidden?.has(event.externalId)) return false;
+    const day = dallasDay(event.start);
+    // Something nightly or weekly is one event here: the next one. Home games share a title and are not.
+    const key = `${normalized(event.title)}|${isOnCampus(event) ? day : event.venue ?? ""}`;
+    if (day > last || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const dates = upcoming.filter(isAcademicDate).filter((event) => words.length === 0 || matches(event)).slice(0, 4);
+  // Searching finds adverts and children's events too; browsing doesn't bring them up.
+  const wanted = upcoming.filter((event) => !isAcademicDate(event) && (words.length ? matches(event) : !isForSomeoneElse(event)) && matchesFilter(event, filter));
+  const running = wanted.filter((event) => isRunning(event) && (isOnCampus(event) || words.length > 0 || pickScore(event) > 5)).slice(0, 6);
+  const things = wanted.filter((event) => !isRunning(event) && (words.length > 0 || filter === "food" || pickScore(event) > 4));
+  const dayOf = (event: UtdEventCandidate) => { const day = dallasDay(event.start); return day < today ? today : day; };
+  const weekend = weekendDays(now);
+  const isWeekend = (event: UtdEventCandidate) => {
+    const day = dayOf(event);
+    return day !== today && weekend.includes(day) && (weekdayFormat.format(new Date(event.start)) !== "Fri" || Number(hourFormat.format(new Date(event.start))) >= 16);
+  };
+  let forToday = bestFirst(things.filter((event) => dayOf(event) === today));
+  let forWeekend = bestFirst(things.filter(isWeekend));
+  const rest = things.filter((event) => dayOf(event) !== today && !isWeekend(event));
+  // Lead with today when it has something good, else with the best thing coming.
+  const lead = forToday.find((event) => pickScore(event) >= 20) ?? bestFirst(things, 1)[0] ?? null;
+  forToday = forToday.filter((event) => event !== lead);
+  forWeekend = forWeekend.filter((event) => event !== lead);
+  const days = [...new Set(rest.map(dayOf))].sort();
+  const later = days.map((day) => ({ day, events: bestFirst(rest.filter((event) => event !== lead && dayOf(event) === day)) })).filter(({ events: list }) => list.length);
+  return { top: lead, today: forToday, weekend: forWeekend, later, running, dates, count: things.length };
+}
