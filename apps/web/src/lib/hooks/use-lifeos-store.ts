@@ -18,6 +18,7 @@ import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   createManualCommand,
+  LifeChangeRequestError,
   requestApplyLifeChangeProposal,
   requestManualProposal,
   requestLifeChangeProposal,
@@ -116,6 +117,23 @@ function mutationErrorMessage(error: unknown): string {
   return error instanceof Error && error.message.trim()
     ? error.message
     : "LifeOS could not sync this saved change.";
+}
+
+function isStaleProposal(error: unknown): boolean {
+  return error instanceof LifeChangeRequestError && error.code === "stale_proposal";
+}
+
+/** Prepares and applies one change. Another screen or device can save between the two
+ * requests; the server then prepares the same command again from the newer workspace. */
+async function sendCommand(command: LifeOSCommand, workspaceId: string): Promise<ApplyLifeChangeProposalResponse> {
+  for (let attemptsLeft = 2; ; attemptsLeft -= 1) {
+    try {
+      const proposal = await requestLifeChangeProposal(command, { workspaceId });
+      return await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+    } catch (sendError) {
+      if (attemptsLeft === 0 || !isStaleProposal(sendError)) throw sendError;
+    }
+  }
 }
 
 export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSStore {
@@ -239,8 +257,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
           if (record.status === "synced") continue;
           if (record.status === "failed" && !retryFailed) continue;
           try {
-            const proposal = await requestLifeChangeProposal(record.command, { workspaceId });
-            const result = await requestApplyLifeChangeProposal(proposal.id, { workspaceId });
+            const result = await sendCommand(record.command, workspaceId);
             const syncedAt = new Date().toISOString();
             await writeOfflineMutation({
               ...record,
@@ -253,7 +270,8 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
             });
             offlineQueueVersion.current += 1;
           } catch (syncError) {
-            const transient = isTransientOfflineMutationError(syncError);
+            // A clash with newer edits is not a rejection: keep the change waiting.
+            const transient = isTransientOfflineMutationError(syncError) || isStaleProposal(syncError);
             await writeOfflineMutation({
               ...record,
               status: transient ? "pending" : "failed",
@@ -539,8 +557,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       if (hasWaitingMutations.current) return enqueueRoutineMutation(command);
     }
     try {
-      const proposal = await requestLifeChangeProposal(command);
-      const result = await requestApplyLifeChangeProposal(proposal.id);
+      const result = await sendCommand(command, getWorkspaceId());
       publishRefreshedSnapshot(await refreshAfterChange());
       return result;
     } catch (mutationError) {

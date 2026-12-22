@@ -181,6 +181,12 @@ export function LifeOSApp() {
 
         <div className="app-main">
           <OrcaBar visible={tideBar} onHide={() => updatePreferences({ tideBar: false })} />
+          {/* Outside the scrolling page, so it is seen wherever the page is scrolled. */}
+          {store.failedMutationCount > 0 && <div className="connection-banner lifeos-workspace-banner" role="status">
+            <span>{store.failedMutationCount === 1 ? "1 change didn’t save" : `${store.failedMutationCount} changes didn’t save`}</span>
+            <button type="button" disabled={store.syncingMutations} onClick={() => void store.retryFailedOfflineMutations()}>Retry</button>
+            <button type="button" disabled={store.syncingMutations} onClick={() => void store.discardFailedOfflineMutations()}>Discard</button>
+          </div>}
           <main id="lifeos-main-content" tabIndex={-1} className="workspace" aria-label="LifeOS workspace">
             {changeError && <div className="error-banner lifeos-workspace-banner" role="alert">
               <span>{changeError}</span>

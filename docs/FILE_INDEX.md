@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 531 files in 39 sections (including this index).
+**Coverage:** 532 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -40,6 +40,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
 - `apps/web/e2e/home.e2e.ts` — Desktop browser tests: Home cards, customizing, number keys and Ctrl+K.
+- `apps/web/e2e/offline-changes.e2e.ts` — iPhone e2e: a rejected offline change shows the bar; Retry saves it and Discard drops it.
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: the strip on every tab, feeding on chore completion, and name sync across profiles.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/simple.e2e.ts` — iPhone e2e: Simple Gym and Chores defaults, shared chore sync, tab bar editing, and Settings customization.

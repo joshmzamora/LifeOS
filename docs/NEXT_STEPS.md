@@ -39,14 +39,6 @@ If they want it changed, use `America/Chicago` dates there. The same function da
 
 ## Fixes, most important first
 
-### 4. Say so when an offline change is lost
-
-If the server rejects a change made offline, the screen goes back to the old value with no message. `lib/hooks/use-lifeos-store.ts` already records it (`failedMutationCount`, `failedMutationMessage`) and listens for retry and discard events (`lib/offline/offline-mutation-events.ts`), but no screen uses any of it.
-
-Show one quiet bar, "1 change didn't save", with Retry and Discard, using the existing parts in `docs/DESIGN_SYSTEM.md`.
-
-**Done when:** an e2e test rejects a queued change, sees the bar, and both buttons work.
-
 ### 6. Offer a reload when a screen can't load
 
 After an update, an app left open can ask for a file that no longer exists. There is no `app/error.tsx`, so nothing friendly appears.

@@ -742,6 +742,8 @@ html[data-lifeos-standalone="true"] .app-shell::after {
 .unified-campus-view:has(> .utd-hub_hub), .utd-hub_hub { flex: 1; min-height: 0; max-width: none; height: 100%; }
 .view, .lifeos-content-panel { width: 100%; max-width: 1240px; margin-inline: auto; }
 .lifeos-workspace-banner { flex: none; margin-bottom: 12px; }
+.app-main > .lifeos-workspace-banner { margin: var(--page-t) var(--gutter) 0; }
+.app-main > .lifeos-workspace-banner + .workspace { --page-t: 14px; }
 .app-shell[data-active-view="utd"] .lifeos-workspace-banner { margin: var(--page-t) var(--gutter) 0; }
 html[data-lifeos-keyboard="true"] { --page-b: 24px; }
 

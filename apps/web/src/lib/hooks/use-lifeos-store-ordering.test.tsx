@@ -26,6 +26,7 @@ vi.mock("@/lib/commands/life-change-client", async (original) => ({
   requestLifeChangeProposal: io.propose,
   requestApplyLifeChangeProposal: io.apply,
 }));
+import { LifeChangeRequestError } from "@/lib/commands/life-change-client";
 import { useLifeOSStore } from "./use-lifeos-store";
 
 const routine: Routine = {
@@ -127,5 +128,43 @@ it("retries a waiting change while the app stays open", async () => {
 
   await act(async () => { await vi.advanceTimersByTimeAsync(60_000); });
   expect(server.routines[0].active).toBe(false);
+  expect(host.textContent).toBe("false 0");
+});
+
+const clash = () => new LifeChangeRequestError("Your LifeOS workspace changed after this preview.", "stale_proposal", 409);
+
+it("sends an offline change again when another edit was saved in between", async () => {
+  setOnline(false);
+  await act(async () => { await store.setRoutineActive("gym", false); });
+  setOnline(true);
+  io.apply.mockRejectedValueOnce(clash());
+  await act(async () => { await store.syncOfflineMutations(); });
+  expect(server.routines[0].active).toBe(false);
+  expect(store.failedMutationCount).toBe(0);
+  expect(host.textContent).toBe("false 0");
+});
+
+it("keeps an offline change waiting, not failed, while other edits keep clashing", async () => {
+  setOnline(false);
+  await act(async () => { await store.setRoutineActive("gym", false); });
+  setOnline(true);
+  for (let attempt = 0; attempt < 3; attempt += 1) io.apply.mockRejectedValueOnce(clash());
+  await act(async () => { await store.syncOfflineMutations(); });
+  expect(store.failedMutationCount).toBe(0);
+  expect(host.textContent).toBe("false 1");
+  await act(async () => { await store.syncOfflineMutations(); });
+  expect(server.routines[0].active).toBe(false);
+});
+
+it("reports a rejected offline change until Retry saves it", async () => {
+  setOnline(false);
+  await act(async () => { await store.setRoutineActive("gym", false); });
+  setOnline(true);
+  io.propose.mockRejectedValueOnce(new LifeChangeRequestError("Rejected", "invalid_command", 400));
+  await act(async () => { await store.syncOfflineMutations(); });
+  expect(store.failedMutationCount).toBe(1);
+  expect(host.textContent).toBe("true 0");
+  await act(async () => { await store.retryFailedOfflineMutations(); });
+  expect(store.failedMutationCount).toBe(0);
   expect(host.textContent).toBe("false 0");
 });
