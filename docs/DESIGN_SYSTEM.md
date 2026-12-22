@@ -20,7 +20,7 @@ Owner: `apps/web/src/app/lifeos.css`, the only stylesheet. It styles phone and d
 2. **Join a part.** To make a new card, row or button, add its class to that part's selector list in section 3. Section 5 then only positions it. For new markup prefer the shared classes: `lifeos-page-header`, `lifeos-page-title`, `lifeos-stepper`, `lifeos-segmented`, `lifeos-filters`, `lifeos-action`, `lifeos-field`, `lifeos-panel`, `lifeos-toast`, `lifeos-empty`.
 3. **No `!important`.** Parts use `:where()`, so a plain class in section 5 already wins. If a rule doesn't apply, fix the order or the selector.
 4. **One stylesheet, one layout breakpoint.** Write for the phone first. Section 6 is the only place that rearranges for desktop.
-5. **Blur is for floating chrome** (dock, toast). Scrolling cards use `--fill`. Write unprefixed `backdrop-filter`; the build adds `-webkit-`.
+5. **Blur is for floating chrome** (dock, toast): `--chrome`, `--blur`, the lit edge `--chrome-edge`, and `--chrome-text` for quiet labels, because anything can pass below. Check labels at 4.5:1 over real content before making it clearer. Reduced transparency and increased contrast make it solid. Scrolling cards use `--fill`. Write unprefixed `backdrop-filter`; the build adds `-webkit-`.
 6. **44px targets on phones** (`--tap`). If a control looks smaller, extend it with a pseudo-element. `e2e/touch-targets.e2e.ts` hit-tests them.
 
 ## Color

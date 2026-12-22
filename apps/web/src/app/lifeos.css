@@ -43,7 +43,10 @@
   --line: rgb(255 255 255 / .1);
   --edge: inset 0 1px 0 rgb(255 255 255 / .07);
   --sheet: #1b1b20;
-  --chrome: rgb(27 27 32 / .82);
+  /* Glass, for what floats over a page. Its labels are stronger than --text-2, as anything can pass below. */
+  --chrome: rgb(27 27 32 / .62);
+  --chrome-text: color-mix(in srgb, var(--text) 50%, var(--text-2));
+  --chrome-edge: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 -1px 0 rgb(255 255 255 / .05);
   --scrim: rgb(0 0 0 / .56);
   --shadow: 0 16px 44px rgb(0 0 0 / .42);
   /* The installed app's status bar icons are always white, so the band behind them stays dark. */
@@ -90,7 +93,7 @@
   --page-t: calc(var(--safe-t) + 12px);
   --page-b: calc(var(--dock-h) + var(--dock-b) + 24px);
   --app-h: var(--lifeos-visual-viewport-height, 100dvh);
-  --blur: blur(26px) saturate(180%);
+  --blur: blur(22px) saturate(190%);
   --bar-h: 62px;
   --bar-h-compact: 46px;
 
@@ -125,7 +128,8 @@ html[data-lifeos-theme="light"] {
   --line: rgb(50 54 66 / .12);
   --edge: 0 1px 2px rgb(30 34 46 / .05);
   --sheet: #fbfbfd;
-  --chrome: rgb(252 252 254 / .84);
+  --chrome: rgb(252 252 254 / .64);
+  --chrome-edge: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -1px 0 rgb(255 255 255 / .4);
   --scrim: rgb(20 22 30 / .34);
   --shadow: 0 14px 38px rgb(30 34 46 / .16);
   --status-tint: rgb(20 22 30 / .6);
@@ -677,7 +681,7 @@ progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--ac
   border: 1px solid var(--line);
   border-radius: var(--r-full);
   background: var(--chrome);
-  box-shadow: var(--shadow);
+  box-shadow: var(--shadow), var(--chrome-edge);
   font-size: var(--fs-sub);
   pointer-events: none;
   backdrop-filter: var(--blur);
@@ -824,7 +828,7 @@ html[data-lifeos-move="swipe"]::view-transition-new(dock) { opacity: 0; }
   border: 1px solid var(--line);
   border-radius: var(--r-full);
   background: var(--chrome);
-  box-shadow: var(--shadow), var(--edge);
+  box-shadow: var(--shadow), var(--chrome-edge);
   backdrop-filter: var(--blur);
   transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease);
 }
@@ -842,7 +846,7 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
   min-width: 0;
   height: 100%;
   border-radius: var(--r-full);
-  color: var(--text-2);
+  color: var(--chrome-text);
   font-size: var(--fs-micro);
   font-weight: 600;
   line-height: 1.1;
@@ -949,7 +953,7 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .orca-sheet_rename { display: flex; gap: 4px; width: 100%; max-width: 320px; pointer-events: auto; }
 .orca-sheet_rename input { min-width: 0; background: var(--sheet); color: var(--text); }
 .orca-sheet_rename button { padding-inline: 10px; background: var(--sheet); color: var(--text); }
-.orca-sheet_close { position: absolute; top: 10px; right: 12px; background: var(--chrome); }
+.orca-sheet_close { position: absolute; top: 10px; right: 12px; background: color-mix(in srgb, var(--sheet) 84%, transparent); }
 .tide-toys { display: grid; grid-template-columns: 1fr 1.25fr 1fr; gap: 6px; margin: 12px -4px 0; }
 .tide-toys button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: var(--tap); border-radius: var(--r-full); font-size: var(--fs-note); font-weight: 650; background: var(--accent-soft); color: var(--accent); }
 .tide-toys button:first-child { color: var(--tide-heart); background: color-mix(in oklab, var(--tide-heart) 12%, transparent); }
@@ -1978,7 +1982,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .orca-scene[data-act="ball"] .tide-ball { animation: none; transform: translate(112px, -37px); }
 }
 
-@media (prefers-reduced-transparency: reduce) {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root { --fill: #17171b; --fill-2: #24242a; --fill-3: #34343c; --line: #34343c; --chrome: #1b1b20; --blur: none; --glow: 0%; }
   html[data-lifeos-theme="light"] { --fill: #fff; --fill-2: #e6e7ec; --fill-3: #fff; --line: #d8dae1; --chrome: #fff; }
 }

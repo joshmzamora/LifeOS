@@ -6,7 +6,7 @@ When a decision changes, add a new entry and update the contract. Never edit the
 
 ## 2026-12-22: motion first, glass only on what floats
 
-Josh wants the installed app to feel like a regular one, and asked whether glassmorphism is right for it. Glass stays on controls that float over content (the dock, toasts). Cards and lists sit on a nearly flat backdrop with nothing to blur, Apple advises against glass in the content layer, and the November glass layer had already been folded back. What felt like a website was motion: sheets rose smoothly but vanished in one frame and ignored a finger. So motion comes first: sheets, then full screens, then small moments, then slightly clearer glass on the dock. Tabs still switch instantly, as in iPhone apps.
+Josh wants the installed app to feel like a regular one, and asked whether glassmorphism is right for it. Glass stays on controls that float over content (the dock, toasts). Cards and lists sit on a nearly flat backdrop with nothing to blur, Apple advises against glass in the content layer, and the November glass layer had already been folded back. What felt like a website was motion: sheets rose smoothly but vanished in one frame and ignored a finger. So motion comes first: sheets, then full screens, then small moments, then slightly clearer glass on the dock (64% light, 62% dark, from 84% and 82%). Its quiet labels got stronger at the same time, so on every screen they read better than before: at worst 8.7:1 in light and 8.4:1 in dark, from 5.3 and 6.3. Tabs still switch instantly, as in iPhone apps.
 
 ## 2026-12-16: a desktop version of its own
 
