@@ -48,7 +48,7 @@ function ChoreRow({
   return (
     <li className={styles.chore} data-done={task.completed} data-due={isDueNow(task) || undefined} data-overdue={isOverdue(task) || undefined}>
       <button className={styles.check} type="button" disabled={busy} onClick={() => void onToggle(task)} aria-label={task.completed ? `Restore ${task.title}` : `Complete ${task.title}`}>
-        {task.completed ? <Check aria-hidden="true" size={13} strokeWidth={3} /> : null}
+        <Check aria-hidden="true" size={13} strokeWidth={3} />
       </button>
 
       <div className={styles.choreBody}>

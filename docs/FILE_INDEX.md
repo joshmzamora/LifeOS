@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 537 files in 39 sections (including this index).
+**Coverage:** 544 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -40,6 +40,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
 - `apps/web/e2e/home.e2e.ts` — Desktop browser tests: Home cards, customizing, number keys and Ctrl+K.
+- `apps/web/e2e/moments.e2e.ts` — iPhone e2e: finished tasks leave without gaps, and a segmented highlight ends on the last choice.
 - `apps/web/e2e/offline-changes.e2e.ts` — iPhone e2e: a rejected offline change shows the bar; Retry saves it and Discard drops it.
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: the strip on every tab, feeding on chore completion, and name sync across profiles.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
@@ -193,8 +194,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/modal-sheet.tsx` — UI module: modal sheet; style in app/lifeos.css.
 - `apps/web/src/components/native-app-chrome.tsx` — Mount visual-viewport and installed PWA native chrome runtime.
 - `apps/web/src/components/native-current-navigation-contract.test.ts` — Regression tests for native current navigation contract.
-- `apps/web/src/components/native-sheet-gestures.test.tsx` — Mobile sheet gesture regression tests for pointer ownership, interrupted animations, cleanup, and reduced motion.
-- `apps/web/src/components/native-sheet-gestures.tsx` — UI module: native sheet gestures; style in app/lifeos.css.
+- `apps/web/src/components/native-motion.test.tsx` — Checks pulling, closing, swapping and typed-text protection of sheets.
+- `apps/web/src/components/native-motion.tsx` — Installs the motion every screen shares: sheets, lists and segmented controls.
 - `apps/web/src/components/navigation-instant-density.test.ts` — Instant scroll restoration and idle screen prewarming regression checks.
 - `apps/web/src/components/navigation.test.tsx` — Regression tests for navigation.
 - `apps/web/src/components/navigation.tsx` — Customizable tabs (up to 5) plus profile button, `tabFor`, `tabKeyFor`, inline tab editor, touch-release and swipe navigation.
@@ -451,6 +452,10 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/pwa.
 - `apps/web/src/lib/pwa/editor-recovery.test.ts` — Regression tests for editor recovery.
 - `apps/web/src/lib/pwa/editor-recovery.ts` — Reusable pwa module: editor recovery.
+- `apps/web/src/lib/pwa/list-motion.test.ts` — Checks which rows glide, and when a list should change at once.
+- `apps/web/src/lib/pwa/list-motion.ts` — Glides list rows to their new places when one is added, finished, removed or moved.
+- `apps/web/src/lib/pwa/motion-tokens.test.ts` — Checks that speeds are read as written and as the build shortens them.
+- `apps/web/src/lib/pwa/motion-tokens.ts` — Reads the motion curve and speeds from lifeos.css for scripted motion.
 - `apps/web/src/lib/pwa/native-app-chrome-gestures.ts` — Reusable pwa module: native app chrome gestures.
 - `apps/web/src/lib/pwa/native-app-chrome-runtime.ts` — Installed app keyboard, viewport and native gesture lifecycle.
 - `apps/web/src/lib/pwa/native-touch-gestures.test.ts` — Regression tests for native touch gestures.
@@ -459,6 +464,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/reload-app.ts` — Reload that first asks the service worker to download the current app version.
 - `apps/web/src/lib/pwa/screen-motion.test.ts` — Checks screen slides, swiping back, abandoned swipes and the fallback without view transitions.
 - `apps/web/src/lib/pwa/screen-motion.ts` — How a full screen slides over a tab on phones and follows a swipe back.
+- `apps/web/src/lib/pwa/segment-motion.test.ts` — Checks where a segmented highlight starts, including mid-slide.
+- `apps/web/src/lib/pwa/segment-motion.ts` — Slides the highlight of a segmented control to the new choice.
 - `apps/web/src/lib/pwa/service-worker-contract.test.ts` — Regression tests for service worker contract.
 - `apps/web/src/lib/pwa/sheet-motion.ts` — How every sheet follows a finger and slides away when it closes.
 

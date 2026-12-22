@@ -11,6 +11,9 @@ import {
   type TodoList,
 } from "@/lib/todos/simple-todo-model";
 
+/** Long enough to see the tick drawn and the row fade (lifeos.css, "Round check"). */
+const COMPLETE_MS = 440;
+
 type TodoMutate = ReturnType<typeof useSharedTodos>["mutate"];
 
 export function useSimpleTodoTaskActions(
@@ -71,7 +74,11 @@ export function useSimpleTodoTaskActions(
       return next;
     });
 
-    window.setTimeout(() => {
+    let saved = false;
+    const save = () => {
+      if (saved) return;
+      saved = true;
+      document.removeEventListener("visibilitychange", save);
       void mutate("update", id, { completed: true })
         .catch((error) => {
           clearUndo();
@@ -82,7 +89,10 @@ export function useSimpleTodoTaskActions(
           next.delete(id);
           return next;
         }));
-    }, 170);
+    };
+    window.setTimeout(save, COMPLETE_MS);
+    // Leaving the app must not lose the change to an animation.
+    document.addEventListener("visibilitychange", save);
   }, [clearUndo, mutate, setMessage]);
 
   const onDeleteTask = useCallback(async (id: string, propagate = false) => {
