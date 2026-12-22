@@ -176,6 +176,21 @@ export function trackerNeedsAttention(tracker: Tracker, today: string): boolean 
   return tracker.goal !== undefined && trackerValue(tracker, today) < tracker.goal;
 }
 
+/** After combining two devices' logs, the last completion is the latest one either recorded. */
+export function withLatestCompletions(state: unknown): unknown {
+  const trackers = (state as { trackers?: unknown } | null)?.trackers;
+  if (!Array.isArray(trackers)) return state;
+  return {
+    ...state as object,
+    trackers: (trackers as Tracker[]).map((tracker) => {
+      if (tracker?.type !== "lastDone") return tracker;
+      const done = Object.entries(tracker.logs ?? {}).filter(([, value]) => value > 0).map(([date]) => date);
+      const latest = [...done, ...(tracker.lastDone ? [tracker.lastDone] : [])].sort().at(-1);
+      return latest === tracker.lastDone ? tracker : { ...tracker, lastDone: latest };
+    }),
+  };
+}
+
 export function lastDoneLabel(tracker: Tracker): string {
   const age = daysSince(tracker.lastDone);
   if (age === null) return "Not logged yet";

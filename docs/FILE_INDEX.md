@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 536 files in 39 sections (including this index).
+**Coverage:** 538 files in 39 sections (including this index).
 
 ## Repository root
 
@@ -473,6 +473,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/storage/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/storage.
 - `apps/web/src/lib/storage/device-link-code.ts` — Validates typed pairing codes and invitations opened from a URL fragment.
 - `apps/web/src/lib/storage/indexed-db-snapshot-cache.ts` — Offline entity snapshots and mutation cache backed by IndexedDB.
+- `apps/web/src/lib/storage/merge-state.test.ts` — Tests for merging edits, additions and deletions from two devices.
+- `apps/web/src/lib/storage/merge-state.ts` — Three-way merge of a synced state that two devices changed.
 - `apps/web/src/lib/storage/personal-state-client.ts` — Reusable storage module: personal state client.
 - `apps/web/src/lib/storage/personal-state-edit-safety.test.ts` — Regression tests preventing remote personal-state hydration from overwriting dirty local edits.
 - `apps/web/src/lib/storage/personal-state-reconnect.test.ts` — Regression tests for IndexedDB personal-state reconnection after iOS closes the database.

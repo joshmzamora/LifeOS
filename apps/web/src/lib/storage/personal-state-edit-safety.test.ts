@@ -30,9 +30,9 @@ const { flushPersonalState, gymPendingSync, hydratePersonalState, queuePersonalS
   await import("./personal-state-client");
 
 /** One workspace namespace on the server, with the Durable Object's revision check. */
-function cloud(payload: unknown, revision: number) {
+function cloud(payload: unknown, revision: number, namespace = "gym") {
   const state = { payload, revision, puts: [] as unknown[] };
-  const envelope = () => ({ namespace: "gym", payload: state.payload, revision: state.revision, updatedAt: "2026-12-01T00:00:00Z" });
+  const envelope = () => ({ namespace, payload: state.payload, revision: state.revision, updatedAt: "2026-12-01T00:00:00Z" });
   const commit = (body: string) => {
     const write = JSON.parse(body) as { baseRevision: number; payload: unknown };
     if (write.baseRevision !== state.revision) return Response.json({ current: envelope() }, { status: 409 });
@@ -95,6 +95,20 @@ describe("a saved edit that had not reached the sync queue when the app closed",
     const result = await hydratePersonalState("gym", gym(), false);
     expect(result).toMatchObject({ source: "cache", changed: true });
     expect(ids(result.payload)).toEqual(["monday"]);
+  });
+});
+
+describe("a browser that lost its Gym history", () => {
+  it("restores it from the server instead of uploading an empty one", async () => {
+    for (const cached of [true, false]) {
+      stores.clear();
+      if (cached) cache("gym", gym("monday"), 1);
+      const server = cloud(gym("monday"), 1);
+      const result = await hydratePersonalState("gym", gym(), false);
+      expect(result.changed).toBe(true);
+      expect(ids(result.payload)).toEqual(["monday"]);
+      expect(server.state.puts).toEqual([]);
+    }
   });
 });
 
@@ -221,5 +235,112 @@ describe("Gym conflicts", () => {
 
     expect((await resolveGymSyncConflict()).applied).toBe(true);
     expect(ids(server.state.payload)).toEqual(["just-now", "monday", "other-device", "tonight"]);
+  });
+});
+
+describe("trackers changed on two devices", () => {
+  const trackers = (...items: Array<{ id: string; logs: Record<string, number> }>) => ({ trackers: items, setupComplete: true, version: 2 });
+  const shared = trackers({ id: "water", logs: { "2026-12-01": 1 } });
+  const phone = trackers({ id: "water", logs: { "2026-12-01": 1, "2026-12-02": 1 } });
+  const laptop = trackers({ id: "water", logs: { "2026-12-01": 1, "2026-12-03": 1 } }, { id: "read", logs: {} });
+  const both = trackers({ id: "water", logs: { "2026-12-01": 1, "2026-12-02": 1, "2026-12-03": 1 } }, { id: "read", logs: {} });
+
+  it("keeps both devices' logs, on the server and then on this device", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(laptop, 2, "trackers");
+    await queuePersonalStateSync("trackers", phone);
+    expect(await flushPersonalState("trackers")).toBe("cloud");
+    expect(server.state.payload).toEqual(both);
+
+    const result = await hydratePersonalState("trackers", phone, true);
+    expect(result).toMatchObject({ changed: true, payload: both });
+    await result.accept?.();
+    expect(record("trackers")).toMatchObject({ dirty: false, revision: 3, payload: both });
+    expect(await hydratePersonalState("trackers", both, true)).toMatchObject({ changed: false });
+    expect(server.state.puts).toHaveLength(1);
+  });
+
+  it("merges an edit made before the first merge reached this device", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(laptop, 2, "trackers");
+    await queuePersonalStateSync("trackers", phone);
+    await flushPersonalState("trackers");
+    await queuePersonalStateSync("trackers", trackers({ id: "water", logs: { "2026-12-01": 1, "2026-12-02": 1, "2026-12-04": 1 } }));
+    await flushPersonalState("trackers");
+    expect((server.state.payload as typeof shared).trackers[0].logs).toEqual({ "2026-12-01": 1, "2026-12-02": 1, "2026-12-03": 1, "2026-12-04": 1 });
+    expect((server.state.payload as typeof shared).trackers.map((item) => item.id)).toEqual(["water", "read"]);
+  });
+
+  it("does not upload again when the reply to a merge was lost", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(laptop, 2, "trackers");
+    await queuePersonalStateSync("trackers", phone);
+    server.respond.mockImplementationOnce(async (_url, options) => server.commit(options?.body as string))
+      .mockImplementationOnce(async (_url, options) => { server.commit(options?.body as string); throw new TypeError("Failed to fetch"); });
+    expect(await flushPersonalState("trackers")).toBe("offline");
+    expect(await flushPersonalState("trackers")).toBe("cloud");
+    expect(server.state.payload).toEqual(both);
+    expect(server.state.puts).toHaveLength(1);
+  });
+
+  it("gives up on a request that never settles, so later syncs still run", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(shared, 1, "trackers");
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(AbortSignal.abort(new DOMException("Timed out", "TimeoutError")));
+    server.respond.mockImplementationOnce((_url, options) => new Promise((_resolve, reject) => {
+      if (options?.signal?.aborted) reject(options.signal.reason);
+    }));
+    await queuePersonalStateSync("trackers", phone);
+    expect(await flushPersonalState("trackers")).toBe("offline");
+    timeout.mockRestore();
+    expect(await flushPersonalState("trackers")).toBe("cloud");
+    expect(server.state.payload).toEqual(phone);
+  });
+
+  it("does not undo an undo when the reply to the merge was lost", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(laptop, 2, "trackers");
+    await queuePersonalStateSync("trackers", phone);
+    server.respond.mockImplementationOnce(async (_url, options) => server.commit(options?.body as string))
+      .mockImplementationOnce(async (_url, options) => { server.commit(options?.body as string); throw new TypeError("Failed to fetch"); });
+    await flushPersonalState("trackers");
+    await queuePersonalStateSync("trackers", shared);
+    expect(await flushPersonalState("trackers")).toBe("cloud");
+    expect(server.state.payload).toEqual(laptop);
+  });
+
+  it("shows the latest completion when each device finished a repeating chore", async () => {
+    const laundry = (lastDone: string, ...days: string[]) => ({
+      trackers: [{ id: "laundry", type: "lastDone", lastDone, logs: Object.fromEntries(days.map((day) => [day, 1])) }], setupComplete: true, version: 2,
+    });
+    cache("trackers", laundry("2026-12-01", "2026-12-01"), 1);
+    const server = cloud(laundry("2026-12-15", "2026-12-01", "2026-12-15"), 2, "trackers");
+    await queuePersonalStateSync("trackers", laundry("2026-12-08", "2026-12-01", "2026-12-08"));
+    await flushPersonalState("trackers");
+    expect(server.state.payload).toMatchObject({ trackers: [{ lastDone: "2026-12-15", logs: { "2026-12-08": 1, "2026-12-15": 1 } }] });
+  });
+
+  it("does not replace the real trackers with an edit from a device that never synced", async () => {
+    const server = cloud(laptop, 2, "trackers");
+    const empty = trackers();
+    server.respond.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    await hydratePersonalState("trackers", empty, false);
+    await queuePersonalStateSync("trackers", trackers({ id: "gym", logs: {} }), empty);
+    expect(await flushPersonalState("trackers")).toBe("cloud");
+    expect((server.state.payload as typeof shared).trackers.map((item) => item.id).sort()).toEqual(["gym", "read", "water"]);
+  });
+
+  it("does not count a new device's default settings as choices", async () => {
+    const server = cloud({ accent: "pink", textSize: "large" }, 2, "preferences");
+    await queuePersonalStateSync("preferences", { accent: "tab", textSize: "small" }, { accent: "tab", textSize: "standard" });
+    await flushPersonalState("preferences");
+    expect(server.state.payload).toEqual({ accent: "pink", textSize: "small" });
+  });
+
+  it("restores from the server when the browser lost its own copy", async () => {
+    cache("trackers", shared, 1);
+    const server = cloud(shared, 1, "trackers");
+    expect(await hydratePersonalState("trackers", trackers(), false)).toMatchObject({ changed: true, payload: shared });
+    expect(server.state.puts).toEqual([]);
   });
 });

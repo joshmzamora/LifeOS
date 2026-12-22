@@ -44,6 +44,8 @@ vi.mock("@/lib/academics/academic-workspace", () => ({
 vi.mock("@/lib/preferences/preferences", () => ({
   loadPreferences: (storage: Storage) => {
     const raw = storage.getItem("lifeos.preferences");
+    // Like the real one-time migration, reading missing preferences saves the defaults.
+    if (!raw) storage.setItem("lifeos.preferences", JSON.stringify({ theme: "system" }));
     return raw ? JSON.parse(raw) : { theme: "system" };
   },
   normalizePreferences: (payload: unknown) => payload,
@@ -199,6 +201,12 @@ describe("workspace personal-state sync coordinator", () => {
     ]);
   });
 
+  it("doesn't mistake defaults it just wrote for saved preferences", async () => {
+    window.localStorage.removeItem("lifeos.preferences");
+    await mount();
+    expect(io.hydrate).toHaveBeenCalledWith("preferences", { theme: "system" }, false, expect.any(Function));
+  });
+
   it("defers cache results while offline, ignores offline focus, and retries after reconnect", async () => {
     setOnline(false);
     io.hydrate.mockImplementation(async (_namespace: string, payload: unknown): Promise<Hydration> => ({
@@ -316,7 +324,7 @@ describe("workspace personal-state sync coordinator", () => {
         await settleMicrotasks();
       });
 
-      expect(io.queue).toHaveBeenCalledWith("todos", latest);
+      expect(io.queue).toHaveBeenCalledWith("todos", latest, expect.objectContaining({ personal: expect.any(Array) }));
       expect(hydrationCalls("todos")).toHaveLength(2);
       expect(order.indexOf("queue:todos")).toBeGreaterThanOrEqual(0);
       expect(order.indexOf("reconcile:todos")).toBeGreaterThan(order.indexOf("queue:todos"));
@@ -352,7 +360,7 @@ describe("workspace personal-state sync coordinator", () => {
         gate.resolve({ payload: remote, source: "cloud", changed: true });
         await settleMicrotasks();
       });
-      expect(io.queue).toHaveBeenCalledWith("todos", latest);
+      expect(io.queue).toHaveBeenCalledWith("todos", latest, expect.objectContaining({ personal: expect.any(Array) }));
       expect(readTodos()).toEqual(latest);
       expect(applied.mock.calls.some(([event]) => (event as CustomEvent).detail.namespace === "todos")).toBe(false);
     } finally {
@@ -410,7 +418,7 @@ describe("workspace personal-state sync coordinator", () => {
       await vi.advanceTimersByTimeAsync(5_000);
       await settleMicrotasks();
     });
-    expect(io.queue).toHaveBeenCalledWith("todos", latest);
+    expect(io.queue).toHaveBeenCalledWith("todos", latest, expect.objectContaining({ personal: expect.any(Array) }));
     window.dispatchEvent(new Event("online"));
     await act(async () => { await settleMicrotasks(); });
     expect(io.hydrate).toHaveBeenCalledTimes(6);

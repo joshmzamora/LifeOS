@@ -12,7 +12,7 @@ export type TodoOperation = {
 
 /** Compare all persisted data, including nested audit/source metadata and
  * future fields. Object key order is not part of the task's data. */
-function samePersistedValue(left: unknown, right: unknown): boolean {
+export function samePersistedValue(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
   if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
   if (Array.isArray(left) || Array.isArray(right)) {

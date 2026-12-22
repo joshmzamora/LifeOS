@@ -17,6 +17,10 @@ const SHARED_TODOS_MIGRATION_PATH = "/shared-todos/migration";
 const LEGACY_JOSH_MIGRATION_ID = "josh-v1";
 const LEGACY_JOSH_TODO_WORKSPACE = JOSH_SHARED_TODO_WORKSPACE;
 
+/** Above the longest valid change: 20,000 characters of notes can each take six in JSON. A device
+ * sends its changes in order, so refusing one it accepted would block every later one. */
+const MAX_TODO_OPERATION_LENGTH = 200_000;
+
 /** A recovery that takes longer than this counts as failed, so it can't hold up the list. */
 const DEVICE_RECOVERY_TIMEOUT_MS = 3000;
 
@@ -337,7 +341,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     }
     if (request.method !== "POST") return new Response(null, { status: 405 });
     const text = await request.text();
-    if (text.length > 30000) return Response.json({ error: "Task is too large." }, { status: 413 });
+    if (text.length > MAX_TODO_OPERATION_LENGTH) return Response.json({ error: "Task is too large." }, { status: 413 });
     let operation;
     try { operation = parseTodoOperation(JSON.parse(text)); } catch { /* Invalid JSON. */ }
     if (!operation) return Response.json({ error: "Invalid task change." }, { status: 400 });

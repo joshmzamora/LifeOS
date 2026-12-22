@@ -1,6 +1,8 @@
 import { mountedDeviceLink, profileLocalStorage } from "./profile-storage";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { getWorkspaceId, WORKSPACE_HEADER } from "./workspace";
+import { mergeState } from "./merge-state";
+import { withLatestCompletions } from "@/lib/trackers/tracker-model";
 import { isGymState, loadGymState, mergeGymStates, type GymState } from "@/lib/gym/gym-model";
 
 export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos", "trackers", "upcoming"] as const;
@@ -19,6 +21,8 @@ interface CachedPersonalState {
   fingerprint: string;
   revision: number;
   dirty: boolean;
+  /** While dirty: the last copy shared with the server, so a conflict can be merged. */
+  base?: { payload: unknown };
 }
 
 interface WorkspaceCachedPersonalState extends CachedPersonalState {
@@ -62,9 +66,15 @@ interface PersonalStateDB extends DBSchema {
   };
 }
 
+/** A request that never settles would hold up every later sync. Gym history can be megabytes. */
+const REQUEST_TIMEOUT_MS = 30_000;
+
 let databasePromise: Promise<IDBPDatabase<PersonalStateDB>> | null = null;
 const pendingFlushes = new Map<string, number>();
 const inFlightFlushes = new Map<string, Promise<"cloud" | "offline">>();
+/** The last merge sent per state, and the local copy that went into it. If its reply is lost, that
+ * copy, not the older base, is what this device last shared. */
+const sentMerges = new Map<string, { fingerprint: string; payload: unknown }>();
 /** Recent unconfirmed payloads per state. The server may have saved one even if its reply was lost. */
 const unconfirmedUploads = new Map<string, string[]>();
 
@@ -121,6 +131,7 @@ async function getRemote(
 ): Promise<PersonalStateEnvelope | null> {
   const response = await fetch(`/api/personal-state/${encodeURIComponent(namespace)}`, {
     cache: "no-store",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: { [WORKSPACE_HEADER]: workspaceId },
   });
   if (response.status === 404) return null;
@@ -140,6 +151,7 @@ async function putRemote(
 ): Promise<PersonalStateEnvelope> {
   const response = await fetch(`/api/personal-state/${encodeURIComponent(namespace)}`, {
     method: "PUT",
+    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     headers: headers(workspaceId),
     body: JSON.stringify({ baseRevision, payload }),
   });
@@ -200,7 +212,10 @@ async function saveAcknowledged(
   unconfirmedUploads.delete(id);
   const changedDuringUpload = Boolean(latest?.dirty && latest.fingerprint !== uploaded.fingerprint);
   if (changedDuringUpload && latest) {
-    await transaction.store.put({ ...latest, revision: envelope.revision });
+    await transaction.store.put({
+      ...latest, revision: envelope.revision,
+      ...(envelope.namespace === "gym" ? {} : { base: { payload: envelope.payload } }),
+    });
   } else {
     await transaction.store.put({
       id, workspaceId, namespace: envelope.namespace,
@@ -210,6 +225,21 @@ async function saveAcknowledged(
   }
   await transaction.done;
   if (changedDuringUpload) scheduleFlush(workspaceId, envelope.namespace);
+}
+
+/** The server now holds a merge this device has not applied. Keep the uploaded copy and its old
+ * revision as synced, so the next read sees the merge as newer and applies it here. */
+async function saveMerged(workspaceId: string, uploaded: WorkspaceCachedPersonalState): Promise<void> {
+  const db = await database();
+  const transaction = db.transaction("workspaceStates", "readwrite");
+  const latest = await transaction.store.get(uploaded.id);
+  unconfirmedUploads.delete(uploaded.id);
+  const changedDuringUpload = Boolean(latest?.dirty && latest.fingerprint !== uploaded.fingerprint);
+  await transaction.store.put(changedDuringUpload && latest
+    ? { ...latest, base: { payload: uploaded.payload } }
+    : { ...uploaded, dirty: false, base: undefined });
+  await transaction.done;
+  if (changedDuringUpload) scheduleFlush(workspaceId, uploaded.namespace);
 }
 
 async function readState(
@@ -280,8 +310,17 @@ async function flushPersonalStateForWorkspaceOnce(
     }
     try {
       await archiveConflict(workspaceId, conflict.current);
-      const saved = await putRemote(workspaceId, namespace, record.payload, conflict.current.revision);
-      await saveAcknowledged(workspaceId, record, saved);
+      const sentMerge = sentMerges.get(record.id);
+      const base = sentMerge?.fingerprint === currentFingerprint ? sentMerge.payload : record.base?.payload;
+      const combined = mergeState(base, record.payload, conflict.current.payload);
+      const merged = namespace === "trackers" ? withLatestCompletions(combined) : combined;
+      const mergedFingerprint = fingerprint(merged);
+      if (mergedFingerprint !== currentFingerprint) {
+        sentMerges.set(record.id, { fingerprint: mergedFingerprint, payload: record.payload });
+        await putRemote(workspaceId, namespace, merged, conflict.current.revision);
+      }
+      sentMerges.delete(record.id);
+      await saveMerged(workspaceId, record);
       return "cloud";
     } catch {
       return "offline";
@@ -375,6 +414,7 @@ async function queuePersonalStateSyncForWorkspace(
   workspaceId: string,
   namespace: PersonalStateNamespace,
   payload: unknown,
+  before?: unknown,
 ): Promise<void> {
   const db = await database();
   const id = stateId(workspaceId, namespace);
@@ -393,17 +433,22 @@ async function queuePersonalStateSyncForWorkspace(
     fingerprint: nextFingerprint,
     revision: current?.revision ?? 0,
     dirty: true,
+    // Gym never merges by itself, and its history is too large to keep twice.
+    ...(namespace === "gym" ? {} : { base: current?.dirty ? current.base : { payload: current ? current.payload : before } }),
   });
   await transaction.done;
   scheduleFlush(workspaceId, namespace);
 }
 
+/** `before` is the copy the edit was made to. It is only needed until this device has synced once:
+ * without it, a new device's defaults would count as choices and replace the real ones. */
 export async function queuePersonalStateSync(
   namespace: PersonalStateNamespace,
   payload: unknown,
+  before?: unknown,
 ): Promise<void> {
   if (typeof window === "undefined") return;
-  await queuePersonalStateSyncForWorkspace(getWorkspaceId(), namespace, payload);
+  await queuePersonalStateSyncForWorkspace(getWorkspaceId(), namespace, payload, before);
 }
 
 export interface PersonalStateHydration<T> {
@@ -486,14 +531,9 @@ export async function hydratePersonalState<T>(
       return { payload: localPayload, source: "local", changed: false };
     }
 
-    // If the Gym browser snapshot is missing or corrupt, the Durable Object
-    // (or a verified cached copy when offline) wins. A manufactured default
-    // must never overwrite a real historical workout.
-    if ((namespace === "gym" || linked) && !hasPersistedLocalValue) {
-      return await settleRemote<T>(workspaceId, remote, localFingerprint);
-    }
-
-    if (!cached) {
+    // With nothing saved in the browser, the local payload is a manufactured default. It must
+    // never overwrite real history, so the Durable Object wins.
+    if (!hasPersistedLocalValue || !cached) {
       return await settleRemote<T>(workspaceId, remote, localFingerprint);
     }
 
