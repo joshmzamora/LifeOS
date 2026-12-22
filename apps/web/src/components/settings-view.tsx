@@ -1,5 +1,6 @@
 "use client";
 
+import { prefersStill } from "@/lib/pwa/motion-tokens";
 import type { Routine } from "@lifeos/core";
 import { ChevronLeft, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { type RefObject, useEffect, useRef, useState } from "react";
@@ -73,7 +74,7 @@ function useCurrentSettingsSection(navRef: RefObject<HTMLElement | null>): Setti
     // Keep the current chip in view on a phone, where the row of sections scrolls sideways.
     const nav = navRef.current;
     const chip = nav?.querySelector<HTMLElement>('[aria-current="location"]');
-    if (nav && chip) nav.scrollTo?.({ left: chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+    if (nav && chip) nav.scrollTo?.({ left: chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2, behavior: prefersStill() ? "auto" : "smooth" });
   }, [current, navRef]);
   return current;
 }

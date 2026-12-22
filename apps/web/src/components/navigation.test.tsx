@@ -138,6 +138,20 @@ describe("navigation", () => {
       } finally { nav.cleanup(); vi.useRealTimers(); }
     });
 
+    it("slides or edits, never both, when a resting thumb drifts a little", () => {
+      vi.useFakeTimers();
+      const nav = editable();
+      try {
+        const gym = nav.button("Gym");
+        press(gym, "pointerdown", 90);
+        press(gym, "pointermove", 99);
+        act(() => { vi.advanceTimersByTime(600); });
+        press(gym, "pointerup", 99);
+        expect(nav.host.querySelector(".nav-editor")).toBeNull();
+        expect(nav.host.querySelector("[data-held], [data-under]")).toBeNull();
+      } finally { nav.cleanup(); vi.useRealTimers(); }
+    });
+
     it("does not start editing when the finger swipes or lifts early", () => {
       vi.useFakeTimers();
       const nav = editable();

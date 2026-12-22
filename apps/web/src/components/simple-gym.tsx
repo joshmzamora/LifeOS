@@ -5,6 +5,7 @@
  * workout to look at it, hold one to change it. The Detailed layout in
  * utd-gym-panel.tsx adds splits, estimates, XP and the facility card.
  */
+import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { MoreButton, useHoldMenu, type HoldMenu } from "@/components/hold-menu";
@@ -93,7 +94,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours }: Si
                     onClick={() => {
                       playHaptic("selection");
                       setPicked({ id: routine.id, after: latestLog });
-                      document.querySelector(".utd-hub_content")?.scrollTo({ top: 0, behavior: "smooth" });
+                      document.querySelector(".utd-hub_content")?.scrollTo({ top: 0, behavior: prefersStill() ? "auto" : "smooth" });
                     }}>
                     <span className="simple-copy"><strong>{routine.name}</strong><small>{last ? `Last done ${formatGymDate(last.endedAt)}` : "Not done yet"}</small></span>
                     {current && <Check size={18} aria-hidden="true" />}

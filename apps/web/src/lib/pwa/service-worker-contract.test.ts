@@ -165,7 +165,7 @@ describe("offline launch after an update", () => {
   type WorkerEvent = { waitUntil(work: Promise<unknown>): void; request?: Request; respondWith?(response: Promise<Response>): void };
 
   /** A worker with a real in-memory cache and a network that can drop individual files. */
-  function startWorker(offline: string[] = [], missing: string[] = []) {
+  function startWorker(offline: string[] = [], missing: string[] = [], older = new Map<string, Response>()) {
     const saved = new Map<string, Response>();
     const listeners = new Map<string, (event: WorkerEvent) => void>();
     const path = (key: Request | string) => new URL(typeof key === "string" ? key : key.url, "https://lifeos.example").pathname;
@@ -187,7 +187,7 @@ describe("offline launch after an update", () => {
       },
       URL,
       fetch: network,
-      caches: { open: async () => cache, match: cache.match },
+      caches: { open: async () => cache, match: async (key: Request | string) => await cache.match(key) ?? older.get(path(key))?.clone() },
     });
     const dispatch = async (name: string, event: Partial<WorkerEvent> = {}) => {
       const work: Promise<unknown>[] = [];
@@ -213,6 +213,14 @@ describe("offline launch after an update", () => {
     await open();
     expect(await saved.get("/")!.text()).toContain("new.js");
     expect([...saved.keys()]).toEqual(expect.arrayContaining(["/_next/static/new.js", "/_next/static/new.css"]));
+  });
+
+  it("copies files the version before had already saved, because its cache is deleted next", async () => {
+    const { saved, open } = startWorker(["/_next/static/new.js"], [], new Map([["/_next/static/new.js", new Response("kept")]]));
+    saved.set("/", new Response(html("old")));
+    await open();
+    expect(await saved.get("/_next/static/new.js")?.text()).toBe("kept");
+    expect(await saved.get("/")!.text()).toContain("new.js");
   });
 
   it("keeps the working shell when the new one cannot be downloaded completely", async () => {

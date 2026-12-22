@@ -1067,7 +1067,7 @@ function buildChanges(
         title: "Protected free time",
         start: protectedWindow.start,
         end: protectedWindow.end,
-        category: "Pod",
+        category: "LifeOS",
         schedulingType: "fixed",
         createdAt: command.receivedAt,
         updatedAt: command.receivedAt,

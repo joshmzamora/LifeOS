@@ -1,5 +1,6 @@
 "use client";
 
+import { onStillChange, prefersStill } from "@/lib/pwa/motion-tokens";
 import { useEffect, useId, useRef, useSyncExternalStore } from "react";
 import type { OrcaTrickId } from "@/lib/suite/orca";
 
@@ -50,12 +51,7 @@ function silhouette({ lift, tip }: typeof stroke[number]) {
 }
 const outlines = stroke.map(silhouette).join(";");
 
-function subscribeMotionPolicy(listener: () => void) {
-  const policy = window.matchMedia("(prefers-reduced-motion: reduce)");
-  policy.addEventListener("change", listener);
-  return () => policy.removeEventListener("change", listener);
-}
-const allowsMotion = () => !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const allowsMotion = () => !prefersStill();
 
 // Keep the tiny portrait uncluttered. Only the larger habitat gets a shoal.
 const shoal = [[17,170,.6],[45,177,.86],[69,172,.48],[29,186,.45],[77,190,.76],[57,197,.35],[101,182,.45]];
@@ -71,7 +67,7 @@ export function OrcaScene({ act, scale = 1, size = "bar", replay = 0 }: {
   const href = (name: string) => `#${key(name)}`;
   const paint = (name: string) => `url(${href(name)})`;
   const motion = useOceanMotion();
-  const allowsAmbientMotion = useSyncExternalStore(subscribeMotionPolicy, allowsMotion, () => false);
+  const allowsAmbientMotion = useSyncExternalStore(onStillChange, allowsMotion, () => false);
   const animated = allowsAmbientMotion && motion;
   const small = size === "bar";
   const bodyScale = .54 + scale * .46;

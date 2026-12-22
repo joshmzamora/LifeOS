@@ -2,6 +2,7 @@ import { mountedDeviceLink, profileLocalStorage } from "./profile-storage";
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 import { getWorkspaceId, WORKSPACE_HEADER } from "./workspace";
 import { mergeState } from "./merge-state";
+import { withLook, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import { withLatestCompletions } from "@/lib/trackers/tracker-model";
 import { isGymState, loadGymState, mergeGymStates, type GymState } from "@/lib/gym/gym-model";
 
@@ -312,7 +313,9 @@ async function flushPersonalStateForWorkspaceOnce(
       await archiveConflict(workspaceId, conflict.current);
       const sentMerge = sentMerges.get(record.id);
       const base = sentMerge?.fingerprint === currentFingerprint ? sentMerge.payload : record.base?.payload;
-      const combined = mergeState(base, record.payload, conflict.current.payload);
+      const combined = namespace === "preferences"
+        ? mergeState(withLook(base), withLook(record.payload), withLook(conflict.current.payload, withLook(record.payload) as Partial<LifeOSPreferences>))
+        : mergeState(base, record.payload, conflict.current.payload);
       const merged = namespace === "trackers" ? withLatestCompletions(combined) : combined;
       const mergedFingerprint = fingerprint(merged);
       if (mergedFingerprint !== currentFingerprint) {

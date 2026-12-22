@@ -53,6 +53,7 @@ describe("Mobile PWA launch screen", () => {
     document.documentElement.dataset.lifeosStandalone = "true";
     document.documentElement.style.setProperty("--t-open", "1200ms");
     vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("innerWidth", 393);
     const open = async () => {
       await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: true })));
       await act(async () => { vi.advanceTimersByTime(0); });
@@ -71,7 +72,7 @@ describe("Mobile PWA launch screen", () => {
       sessionStorage.clear();
       await act(async () => root.render(null));
       splash = await open();
-      await act(async () => { splash.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
+      await act(async () => { splash.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
       expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
     } finally {
       delete document.documentElement.dataset.lifeosStandalone;

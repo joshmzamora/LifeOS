@@ -95,4 +95,22 @@ test.describe("iPhone app feel", () => {
     await expect(page.getByRole("heading", { name: "Dining", level: 1 })).toBeVisible();
     await expect.poll(async () => Math.abs(await lens() - to.x)).toBeLessThan(3);
   });
+
+  test("the highlight glides to a tapped tab instead of jumping", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
+    await expect(page.locator(".mobile-nav-wrap .nav-lens")).toBeVisible();
+    const seen = await page.evaluate(async () => {
+      const bar = document.querySelector<HTMLElement>(".mobile-nav-wrap")!;
+      const lens = bar.querySelector<HTMLElement>(".nav-lens")!;
+      const left = () => lens.getBoundingClientRect().left;
+      const from = left();
+      bar.querySelector<HTMLElement>('[data-section="dining"]')!.click();
+      const places: number[] = [];
+      for (let frame = 0; frame < 60; frame += 1) { await new Promise(requestAnimationFrame); places.push(left()); }
+      const to = places.at(-1)!;
+      return places.filter((x) => x > from + (to - from) * .1 && x < from + (to - from) * .9).length;
+    });
+    expect(seen).toBeGreaterThan(1);
+  });
 });

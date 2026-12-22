@@ -12,6 +12,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import { DEFAULT_PREFERENCES, MAX_TABS, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { createDockLens, type DockLens } from "@/lib/pwa/dock-lens";
+import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { HOLD_MS } from "@/components/hold-menu";
 import { playHaptic } from "@/lib/haptics";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
@@ -94,7 +95,7 @@ interface NavigationProps {
 interface Drag { tab: TabKey; index: number; x: number; y: number; dx: number; dy: number; centers: Array<{ x: number; y: number }> }
 
 function scrollActiveToTop() {
-  const behavior: ScrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  const behavior: ScrollBehavior = prefersStill() ? "auto" : "smooth";
   // Gym and Dining scroll inside the UTD hub; the other tabs scroll the workspace.
   document.querySelectorAll(".workspace, .utd-hub_content").forEach((element) => element.scrollTo({ top: 0, behavior }));
 }
@@ -126,6 +127,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       : navRef.current?.querySelectorAll<HTMLElement>("[data-slot]")[tabs.indexOf(active)];
     lens.current?.moveTo(slot ?? null, flow);
   };
+  const latestRest = useRef(restLens);
   const setDrag = (next: Drag | null) => { dragRef.current = next; setDragState(next); };
   /** The order on screen. The DOM order stays put during a drag, or the finger would lose its button. */
   const order = drag ? moveTab(tabs, drag.tab, drag.index) : tabs;
@@ -162,16 +164,22 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
   useLayoutEffect(() => {
     if (!lensRef.current || !navRef.current) return;
     lens.current ??= createDockLens(navRef.current, lensRef.current);
+    latestRest.current = restLens;
     restLens();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the lens follows what is open and where its tab is
   }, [active, tabs]);
   useEffect(() => {
     if (!lensRef.current || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => restLens(false));
+    // Only for a bar that changed size. A new observer always reports once, which would stop the flow.
+    let width = -1;
+    const observer = new ResizeObserver(() => {
+      if (navRef.current?.offsetWidth === width) return;
+      width = navRef.current?.offsetWidth ?? -1;
+      latestRest.current(false);
+    });
     observer.observe(navRef.current!);
     return () => observer.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active, tabs]);
+  }, []);
 
   function slideTo(x: number) {
     const over = lens.current?.follow(x, slots()) ?? null;
@@ -309,6 +317,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     if (!sliding.current) {
       const dx = Math.abs(event.clientX - origin.x);
       if (dx < 8 || dx < Math.abs(event.clientY - origin.y)) return;
+      cancelHold();
       try { navRef.current!.setPointerCapture(event.pointerId); } catch { /* The pointer is already up. */ }
     }
     slideTo(event.clientX);

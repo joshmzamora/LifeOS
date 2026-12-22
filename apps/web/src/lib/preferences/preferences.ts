@@ -58,8 +58,6 @@ export interface PreferenceStorage {
 
 export const PREFERENCES_STORAGE_KEY = "lifeos.preferences";
 const SUNDAY_WEEK_START_MIGRATION_KEY = "lifeos.preferences.sunday-week-start.v1";
-/** "By tab" was the old default, so it moved to Pod's own colors once. It can be chosen again after that. */
-const POD_ACCENT_MIGRATION_KEY = "lifeos.preferences.pod-accent.v1";
 
 export const DEFAULT_PREFERENCES: LifeOSPreferences = {
   weekStartsOn: 0,
@@ -102,6 +100,18 @@ export function normalizeTabs(value: unknown): TabKey[] {
 
 function homeCards(value: unknown, fallback: HomeCardId[]): HomeCardId[] {
   return Array.isArray(value) ? [...new Set(value)].filter((card): card is HomeCardId => HOME_CARDS.includes(card as HomeCardId)) : [...fallback];
+}
+
+/**
+ * A copy without lettering was saved by a version from before looks. "By tab" was only its default (and what
+ * it made of colors it didn't know), so it says nothing: keep what this device knows, or Pod's own look.
+ * Every device reads such a copy the same way, so none can undo a look another one chose.
+ */
+export function withLook(value: unknown, known: Partial<LifeOSPreferences> = DEFAULT_PREFERENCES): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value) || "lettering" in value) return value;
+  const { accent, lettering, corners, motion } = { ...DEFAULT_PREFERENCES, ...known };
+  const saved = (value as { accent?: unknown }).accent;
+  return { ...value, accent: saved === undefined || saved === "tab" ? accent : saved, lettering, corners, motion };
 }
 
 export function normalizePreferences(value: unknown): LifeOSPreferences {
@@ -160,18 +170,6 @@ function migrateWeekStartPreference(
   return migrated;
 }
 
-function migrateAccent(storage: PreferenceStorage, preferences: LifeOSPreferences): LifeOSPreferences {
-  try {
-    if (storage.getItem(POD_ACCENT_MIGRATION_KEY) === "true") return preferences;
-  } catch { return preferences; }
-  const migrated = preferences.accent === "tab" ? { ...preferences, accent: "pod" as const } : preferences;
-  try {
-    if (migrated !== preferences) storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(migrated));
-    storage.setItem(POD_ACCENT_MIGRATION_KEY, "true");
-  } catch { /* Still used in memory when browser storage is unavailable. */ }
-  return migrated;
-}
-
 export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
   let serialized: string | null;
   try {
@@ -182,7 +180,7 @@ export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
 
   if (!serialized) return migrateWeekStartPreference(storage, { ...DEFAULT_PREFERENCES });
   try {
-    return migrateAccent(storage, migrateWeekStartPreference(storage, normalizePreferences(JSON.parse(serialized))));
+    return migrateWeekStartPreference(storage, normalizePreferences(withLook(JSON.parse(serialized))));
   } catch {
     return migrateWeekStartPreference(storage, { ...DEFAULT_PREFERENCES });
   }
@@ -195,7 +193,6 @@ export function savePreferences(storage: PreferenceStorage, preferences: LifeOSP
     // partially initialized store cannot later overwrite the user's chosen
     // Monday week start with the one-time Sunday migration.
     storage.setItem(SUNDAY_WEEK_START_MIGRATION_KEY, "true");
-    storage.setItem(POD_ACCENT_MIGRATION_KEY, "true");
   } catch {
     // The active preferences still live in React state even when persistence is blocked.
   }

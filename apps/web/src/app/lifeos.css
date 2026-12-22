@@ -90,12 +90,13 @@
 
   /* Motion: one curve and two springs. --spring is for small things that arrive (tabs, icons, checks,
      rows), --glide for big ones (sheets). lib/pwa/motion-tokens.ts gives them to scripts. */
-  --spring: linear(0, 0.063, 0.211, 0.395, 0.58, 0.744, 0.875, 0.971, 1.034, 1.069, 1.083, 1.081, 1.071, 1.057, 1.041, 1.026, 1.014, 1.005, 0.999, 0.995, 0.993, 0.993, 0.994, 0.995, 0.996, 0.997, 1);
-  --glide: linear(0, 0.033, 0.112, 0.216, 0.328, 0.438, 0.541, 0.633, 0.712, 0.779, 0.833, 0.878, 0.913, 0.939, 0.96, 0.975, 0.986, 0.993, 0.999, 1.002, 1.004, 1.005, 1.005, 1.005, 1.005, 1.004, 1);
+  --spring: cubic-bezier(.3, 1.35, .5, 1);
+  --glide: cubic-bezier(.22, .9, .3, 1);
   --even: linear;
   --fall: cubic-bezier(.6, 0, .85, .55); /* Picking up speed. */
   --sway: cubic-bezier(.45, 0, .55, 1); /* Water, and things in the air. */
   --t-spring: 620ms;
+  --t-give-up: 12s;
   --t-open: 1250ms;
   --ease: cubic-bezier(.32, .72, 0, 1);
   --t-press: 120ms;
@@ -201,6 +202,14 @@ html[data-lifeos-accent="purple"] { --hue: 295; }
 html[data-lifeos-accent="orange"] { --hue: 60; }
 html[data-lifeos-accent="pink"] { --hue: 355; }
 html[data-lifeos-accent="teal"] { --hue: 195; }
+/* The real springs. iPhones before 17.2 keep the plain curves above. */
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.063, 0.211, 0.395, 0.58, 0.744, 0.875, 0.971, 1.034, 1.069, 1.083, 1.081, 1.071, 1.057, 1.041, 1.026, 1.014, 1.005, 0.999, 0.995, 0.993, 0.993, 0.994, 0.995, 0.996, 0.997, 1);
+    --glide: linear(0, 0.033, 0.112, 0.216, 0.328, 0.438, 0.541, 0.633, 0.712, 0.779, 0.833, 0.878, 0.913, 0.939, 0.96, 0.975, 0.986, 0.993, 0.999, 1.002, 1.004, 1.005, 1.005, 1.005, 1.005, 1.004, 1);
+  }
+}
+
 /* Settings → Look: lettering. Every face is already on the phone, so nothing is downloaded. */
 html[data-lifeos-lettering="clean"], [data-lettering="clean"] { --font-voice: var(--font); }
 html[data-lifeos-lettering="bookish"], [data-lettering="bookish"] { --font-voice: ui-serif, "New York", Georgia, serif; }
@@ -295,6 +304,8 @@ summary::-webkit-details-marker { display: none; }
 @keyframes nav-draw { from { stroke-dasharray: 80; stroke-dashoffset: 80; } to { stroke-dasharray: 80; stroke-dashoffset: 0; } }
 @keyframes nav-arrive { from { transform: translateY(140px); } }
 /* The opening, on one clock. --hole starts as the inside of the middle ring. */
+/* If the app's own code never arrives, nothing else would take the opening away. */
+@keyframes launch-give-up { to { visibility: hidden; } }
 @keyframes launch-idle { from { transform: translateY(1.6px); } to { transform: translateY(-1.6px); } }
 @keyframes launch-turn {
   0% { transform: none; animation-timing-function: var(--ease); }
@@ -303,7 +314,7 @@ summary::-webkit-details-marker { display: none; }
   56% { transform: rotate(177deg) scale(.98); }
   62%, 100% { transform: rotate(180deg); }
 }
-@keyframes launch-open { 0%, 61% { --hole: -2px; pointer-events: auto; } 62% { --hole: 18.5px; pointer-events: none; animation-timing-function: var(--fall); } 100% { --hole: 556px; pointer-events: none; } }
+@keyframes launch-open { 0%, 61% { --hole: -2px; pointer-events: auto; } 62% { --hole: 18.5px; pointer-events: none; animation-timing-function: var(--fall); } 100% { --hole: max(600px, 75vmax); pointer-events: none; } }
 /* Tide's own entrance (tide-arrival.tsx) */
 @keyframes tide-drain { 0%, 26% { transform: none; animation-timing-function: var(--sway); } 100% { transform: translateY(116%); } }
 @keyframes tide-across { from { transform: translateX(-330px); } to { transform: translateX(330px); } }
@@ -1000,7 +1011,7 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
    phone may start the page below its status bar but always ends it there. Its first frame is also the
    launch image: run scripts/generate-brand-images.mjs after changing it. */
 .lifeos-launch-screen { --mark: 232px; --mark-y: calc(100% - 436px); display: none; }
-html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: block; overflow: clip; background: var(--brand-ground); color: var(--brand-letter); transition: opacity var(--t-state) var(--ease); }
+html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: block; overflow: clip; background: var(--brand-ground); color: var(--brand-letter); transition: opacity var(--t-state) var(--ease); animation: launch-give-up var(--t-press) var(--t-give-up) forwards; }
 .lifeos-launch-screen[data-leaving] { opacity: 0; pointer-events: none; }
 .lifeos-launch-screen[data-opening] { mask: radial-gradient(circle at 50% var(--mark-y), transparent var(--hole), #000 calc(var(--hole) + 1px)); animation: launch-open var(--t-open) var(--ease) both; }
 .launch-mark { position: absolute; top: calc(var(--mark-y) - var(--mark) / 2); left: calc(50% - var(--mark) / 2); width: var(--mark); }
@@ -1235,6 +1246,7 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .calendar-feed-settings_heading > div:last-child { display: grid; gap: 2px; }
 .calendar-feed-settings_actions, .calendar-feed-settings_linkRow, .calendar-feed-settings_enableRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .calendar-feed-settings_linkRow > input { flex: 1 1 180px; }
+:is(.settings-section .lifeos-action, .calendar-feed-settings_actions > button) { white-space: normal; }
 .calendar-feed-settings_card code { padding: 1px 5px; border-radius: var(--r-sm); background: var(--fill-2); font-size: var(--fs-note); }
 .lifeos-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lifeos-inline-summary { color: var(--text-2); font-size: var(--fs-note); }
