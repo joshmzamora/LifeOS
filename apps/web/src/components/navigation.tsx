@@ -3,7 +3,8 @@
 /**
  * The one navigation, used twice: the phone dock and the desktop sidebar.
  * Tabs come from preferences, so each profile picks and orders its own. The
- * profile button is always last and opens Profiles, so no screen can be lost.
+ * profile button opens Profiles, so no screen can be lost: last in the sidebar,
+ * and at the top right of every screen on a phone (ProfileCorner).
  * Press and hold a tab (or right-click it) to move, remove or add tabs.
  * The dock commits taps on touch release so it feels immediate in Safari.
  */
@@ -122,10 +123,10 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
   const lens = useRef<DockLens | null>(null);
   /** A finger is sliding along the bar; the tab under it, if any, opens when it lifts. */
   const sliding = useRef<{ over: HTMLElement | null } | null>(null);
-  const slots = () => [...navRef.current!.querySelectorAll<HTMLElement>("[data-slot], .lifeos-profile-avatar-item")];
+  const slots = () => [...navRef.current!.querySelectorAll<HTMLElement>("[data-slot]")];
   const restLens = (flow = true) => {
-    const slot = active === "profile" ? navRef.current?.querySelector<HTMLElement>(".lifeos-profile-avatar-item")
-      : navRef.current?.querySelectorAll<HTMLElement>("[data-slot]")[tabs.indexOf(active)];
+    // A screen that isn't a tab has no place in the bar, so nothing is lit.
+    const slot = active === "profile" ? null : navRef.current?.querySelectorAll<HTMLElement>("[data-slot]")[tabs.indexOf(active)];
     lens.current?.moveTo(slot ?? null, flow);
   };
   const latestRest = useRef(restLens);
@@ -197,8 +198,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     const index = over ? slots().indexOf(over) : -1;
     restLens();
     if (!open || index < 0) return;
-    if (index >= tabs.length) openProfiles();
-    else if (tabs[index] !== active) choose(tabs[index]);
+    if (tabs[index] !== active) choose(tabs[index]);
   }
 
   function changeTabs(next: TabKey[], message: string) {
@@ -446,11 +446,11 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
         );
       })}
       {sidebar && !editing && rest.length > 0 && <><hr aria-hidden="true" />{rest.map(extra)}</>}
-      <button type="button" className={styles.item + " nav-item lifeos-profile-avatar-item"} data-active={active === "profile"}
+      {sidebar && <button type="button" className={styles.item + " nav-item lifeos-profile-avatar-item"} data-active={active === "profile"}
         aria-label={`Profile and more, current profile ${profileName}`} onClick={openProfiles}>
         <span className="lifeos-profile-avatar-dot" aria-hidden="true">{profileName.charAt(0)}</span>
         <span className={styles.label}>{profileName}</span>
-      </button>
+      </button>}
       {editing && (
         <section className="nav-editor" aria-label="Edit tabs">
           <header>
@@ -475,6 +475,18 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       )}
       <span className="lifeos-visually-hidden" aria-live="polite">{announcement}</span>
     </nav>
+  );
+}
+
+/** Who you are, at the top right of a phone's screens. It leaves with the page when that scrolls. */
+export function ProfileCorner({ profileName, current }: { profileName: string; /** The screen isn't a tab: it was opened from here. */ current: boolean }) {
+  return (
+    <div className="profile-corner">
+      <button type="button" data-active={current || undefined} aria-label={`Profile and more, current profile ${profileName}`}
+        onClick={() => { playHaptic("selection"); window.dispatchEvent(new Event("lifeos:open-profiles")); }}>
+        <span aria-hidden="true">{profileName.charAt(0)}</span>
+      </button>
+    </div>
   );
 }
 

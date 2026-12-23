@@ -61,9 +61,9 @@ export async function openDockTab(page: Page, name: "Events" | "Gym" | "Chores" 
   await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).click();
 }
 
-/** Opens a screen from the More section of the profile sheet (the last dock button). */
+/** Opens a screen from the More section of the profile sheet. */
 export async function openMoreScreen(page: Page, name: "To Do" | "Campus hours" | "Settings"): Promise<void> {
-  await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+  await page.locator(".profile-corner").getByRole("button").click();
   await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
 }
 

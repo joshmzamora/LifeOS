@@ -65,7 +65,8 @@ it("selects the tab that browser Back returns to", async () => {
 it("selects Dining after View menu in Campus hours", async () => {
   window.history.replaceState({}, "", "/?view=utd#hours");
   await act(async () => root.render(<Shell />));
-  expect(selectedTab()).toContain("Profile and more");
+  // Not a tab, so the bar lights none.
+  expect(selectedTab()).toBeUndefined();
 
   await act(async () => host.querySelector<HTMLButtonElement>("[data-panel='hours']")!.click());
   expect(window.location.hash).toBe("#dining");

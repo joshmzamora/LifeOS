@@ -223,6 +223,8 @@ it("keeps the visible row in place when an earlier list changes the scroll margi
     }
     return originalRect.call(this);
   });
+  // The layout, which a slide into place doesn't change.
+  const offsetSpy = vi.spyOn(HTMLElement.prototype, "offsetTop", "get").mockImplementation(function (this: HTMLElement) { return this.matches("ul.simple-todo-view_list") ? listTop : 0; });
   const scrollTo = vi.fn();
   host.scrollTo = scrollTo;
   const root = createRoot(host);
@@ -241,6 +243,7 @@ it("keeps the visible row in place when an earlier list changes the scroll margi
   } finally {
     act(() => root.unmount());
     rectSpy.mockRestore();
+    offsetSpy.mockRestore();
     host.remove();
   }
 });

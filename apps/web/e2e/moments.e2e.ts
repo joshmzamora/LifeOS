@@ -23,7 +23,7 @@ test("finished tasks leave one after another, and the rest close the gap", async
 
 test("the highlight of a segmented control ends on the last choice, however fast they come", async ({ page }) => {
   await page.goto("/");
-  await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+  await page.locator(".profile-corner").getByRole("button").click();
   const views = page.getByRole("group", { name: "Appearance mode" });
   for (const name of ["Light", "Dark", "Sunset", "Dark"]) await views.getByRole("button", { name, exact: true }).click();
   await expect(views.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");

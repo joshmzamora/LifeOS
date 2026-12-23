@@ -27,6 +27,12 @@ function dueLabel(task: Task, dueState: ReturnType<typeof todoDueState>, today: 
   return displayDate(due, today);
 }
 
+function layoutTop(element: HTMLElement): number {
+  let top = 0;
+  for (let node: HTMLElement | null = element; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop + (node === element ? 0 : node.clientTop);
+  return top;
+}
+
 /** Search the persisted task, including rows that are outside the virtual DOM window. */
 export function taskMatchesFullSearch(task: Task, terms: readonly string[]): boolean {
   if (terms.length === 0) return true;
@@ -249,7 +255,8 @@ export function SimpleTodoTaskList({ items, completingIds, ...props }: SimpleTod
     const scroller = element.closest<HTMLElement>(".workspace");
     if (!scroller) return;
     if (scroller !== scrollElement) setScrollElement(scroller);
-    const update = () => setScrollMargin(element.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop);
+    // Where it is laid out, not where it is painted: it may still be sliding into place.
+    const update = () => setScrollMargin(layoutTop(element) - layoutTop(scroller));
     update();
     const content = element.closest<HTMLElement>(".simple-todo-view_tasksDocument");
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);

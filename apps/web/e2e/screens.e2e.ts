@@ -33,7 +33,8 @@ test("a full screen opens over the tab, and swiping back uncovers it where it wa
   const depth = await workspace.evaluate((element) => element.scrollTop);
   expect(depth).toBeGreaterThan(0);
 
-  await openMoreScreen(page, "Settings");
+  // The profile button leaves with the top of the page, so this is how a link in the page opens one.
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view: "settings" } })));
   await expect(heading(page, "Settings")).toBeVisible();
   await settled(page);
 
@@ -46,7 +47,8 @@ test("a full screen opens over the tab, and swiping back uncovers it where it wa
   await expect(heading(page, "Chores")).toBeVisible();
   expect(await workspace.evaluate((element) => element.scrollTop)).toBe(depth);
 
-  // Every slide ends, so the page keeps taking taps.
+  // Every slide ends, so the page keeps taking taps. At the top, the button is back.
+  await workspace.evaluate((element) => element.scrollTo(0, 0));
   await openMoreScreen(page, "Settings");
   await settled(page);
   await page.getByRole("button", { name: "Back" }).click();
