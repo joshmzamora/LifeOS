@@ -170,6 +170,12 @@ describe("Upcoming radar", () => {
     expect(learnedUpcomingPreferenceScore(target, { feedbackByEventId, learningEvents: samples })).toBeLessThanOrEqual(45);
   });
 
+  it("keeps same-named parties at different places apart", () => {
+    const party = (externalId: string, venue?: string) => candidate({ externalId, title: "New Year's Eve Party", ...(venue ? { venue } : {}) });
+    expect(dedupeUpcomingEvents([party("a", "Bar One"), party("b", "Bar Two")])).toHaveLength(2);
+    expect(dedupeUpcomingEvents([party("a", "Legacy Hall"), party("b", "Lexus Box Garden at Legacy Hall"), party("c")])).toHaveLength(1);
+  });
+
   it("keeps same-named meetings of different clubs in one feed apart", () => {
     const meetings = ["Chess Club", "Robotics Club"].map((organizer, index) => candidate({
       externalId: `utd-clubs:${index}`, title: "General Meeting", organizer, sourceIds: ["utd-clubs"],

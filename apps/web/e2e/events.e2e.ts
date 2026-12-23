@@ -59,7 +59,7 @@ test("I'm in reaches the roommates, and the event goes to the calendar someone a
   await page.locator(".event-poster[data-lead]").click();
   const sheet = page.getByRole("dialog", { name: title });
   await sheet.getByRole("button", { name: "I’m in" }).click();
-  await expect(sheet.getByRole("button", { name: "You’re in" })).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet.getByRole("button", { name: "You’re in" })).toBeVisible();
   const file = await page.request.get(await sheet.getByRole("link", { name: "Apple Calendar" }).getAttribute("href") ?? "");
   expect(await file.text()).toContain("BEGIN:VEVENT");
   await expect(sheet.getByRole("link", { name: "Google Calendar" })).toHaveAttribute("href", /calendar\.google\.com/);
@@ -90,6 +90,8 @@ test("something not for you goes away and stays away", async ({ page }) => {
   await page.reload();
   await expect(page.locator(".event-poster[data-lead]")).toBeVisible();
   await expect(page.getByText("E2E Movie Trivia Night")).toHaveCount(0);
+  await page.getByRole("button", { name: "Bring back 1 hidden" }).click();
+  await expect(page.getByText("E2E Movie Trivia Night")).not.toHaveCount(0);
 });
 
 test("one calendar being down still shows the other, and Try again brings it back", async ({ page }) => {

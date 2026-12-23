@@ -123,6 +123,12 @@ function separateHosts(left: UtdEventCandidate, right: UtdEventCandidate): boole
     && organizerKey(left) !== organizerKey(right) && feed(left) === feed(right);
 }
 
+/** "New Year's Eve Party" at two bars is two parties. */
+function separatePlaces(left: UtdEventCandidate, right: UtdEventCandidate): boolean {
+  const [one, other] = [left.venue, right.venue].map((venue) => normalizedTitle(venue ?? ""));
+  return one !== "" && other !== "" && !one.includes(other) && !other.includes(one);
+}
+
 /**
  * Multiple UTD feeds sometimes surface the same event with different external IDs.
  * Keep the richer copy instead of making the user dismiss near-identical cards twice.
@@ -135,8 +141,8 @@ export function dedupeUpcomingEvents(events: UtdEventCandidate[]): UtdEventCandi
     const key = title && start !== null ? `${title}:${start}` : event.externalId;
     const matches = byKey.get(key) ?? [];
     if (matches.length === 0) byKey.set(key, matches);
-    let index = matches.findIndex((match) => organizerKey(match) !== "" && organizerKey(match) === organizerKey(event));
-    if (index < 0) index = matches.findIndex((match) => !separateHosts(match, event));
+    let index = matches.findIndex((match) => organizerKey(match) !== "" && organizerKey(match) === organizerKey(event) && !separatePlaces(match, event));
+    if (index < 0) index = matches.findIndex((match) => !separateHosts(match, event) && !separatePlaces(match, event));
     const existing = matches[index];
     if (!existing) {
       matches.push(event);

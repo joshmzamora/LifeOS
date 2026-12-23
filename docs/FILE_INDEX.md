@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 530 files in 41 sections (including this index).
+**Coverage:** 533 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -45,7 +45,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/offline-changes.e2e.ts` — iPhone e2e: a rejected offline change shows the bar; Retry saves it and Discard drops it.
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: the strip on every tab, feeding on chore completion, and name sync across profiles.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
-- `apps/web/e2e/screen-load-error.e2e.ts` — iPhone e2e: a screen whose file is missing shows the message; Reload opens it and Open Calendar leaves it.
+- `apps/web/e2e/screen-load-error.e2e.ts` — iPhone e2e: a screen whose file is missing shows the message; Reload opens it and Open Events leaves it.
 - `apps/web/e2e/screens.e2e.ts` — iPhone e2e: a full screen slides over its tab, and swiping back returns through the tabs.
 - `apps/web/e2e/sheets.e2e.ts` — iPhone e2e: sheets slide away when closed, follow a finger, and keep a form with typed text.
 - `apps/web/e2e/simple.e2e.ts` — iPhone e2e: Simple Gym and Chores defaults, shared chore sync, tab bar editing, and Settings customization.
@@ -92,7 +92,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `apps/web/src/app/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/app.
 - `apps/web/src/app/apple-startup-images.ts` — Generated list of iOS launch images and their device media queries, used by `layout.tsx` metadata.
-- `apps/web/src/app/error.tsx` — Message, Reload and Open Calendar shown when a screen can’t load or crashes.
+- `apps/web/src/app/error.tsx` — Message, Reload and Open Events shown when a screen can’t load or crashes.
 - `apps/web/src/app/layout.tsx` — Root metadata, early theme/PWA mode, and canonical CSS import.
 - `apps/web/src/app/lifeos.css` — Root stylesheet entrypoint; imports ordered application style layers.
 - `apps/web/src/app/manifest.ts` — Installed PWA name, scope, appearance, and icons.
@@ -101,7 +101,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/app/api
 
 - `apps/web/src/app/api/calendar-feed/route.ts` — API route for calendar feed; inspect forwarding/scope.
-- `apps/web/src/app/api/calendar/availability/route.ts` — API route for calendar/availability; inspect forwarding/scope.
 - `apps/web/src/app/api/change-sets/[id]/undo/route.ts` — API route for change sets/[id]/undo; inspect forwarding/scope.
 - `apps/web/src/app/api/commands/proposals/route.ts` — API route for commands/proposals; inspect forwarding/scope.
 - `apps/web/src/app/api/data/route.ts` — API route for data; inspect forwarding/scope.
@@ -191,7 +190,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/navigation.test.tsx` — Regression tests for navigation.
 - `apps/web/src/components/navigation.tsx` — Customizable tabs (up to 5) plus profile button, `tabFor`, `tabKeyFor`, inline tab editor, touch-release and swipe navigation.
 - `apps/web/src/components/orca-bar.test.tsx` — Tests for Tide's strip celebrations, hidden-strip queueing, and hold menu.
-- `apps/web/src/components/orca-bar.tsx` — Tide's strip (visible on Calendar, Dining, and Detailed Gym/Chores when enabled) with hold-to-hide menu and sheet trigger.
+- `apps/web/src/components/orca-bar.tsx` — Tide's strip (visible on Events, Dining, and Detailed Gym/Chores when enabled) with hold-to-hide menu and sheet trigger.
 - `apps/web/src/components/orca-renderer.ts` — WebGL 2 renderer for Tide with swimming, turns, tricks and motion controls.
 - `apps/web/src/components/orca-scene.tsx` — SVG orca, water, hoop, fish and splash; `data-act` picks the CSS animation in lifeos.css.
 - `apps/web/src/components/orca-sheet.tsx` — Tide's sheet: shared rename, weekly goals, growth, pod leaderboard, quests, tricks, badges and recent moments.
@@ -235,7 +234,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/tracker-dashboard-v2.tsx` — UI module: tracker dashboard v2; style in app/lifeos.css.
 - `apps/web/src/components/unified-lifeos-shell.test.ts` — Regression tests for unified lifeos shell.
 - `apps/web/src/components/use-managed-modal-keyboard.test.tsx` — Web accessibility regression for modal focus transfer, Tab wrapping, Escape and opener restoration.
-- `apps/web/src/components/use-managed-modal-keyboard.ts` — Web UI keyboard/focus owner for the non-native event editor and Calendar comparison modal.
+- `apps/web/src/components/use-managed-modal-keyboard.ts` — Web UI keyboard/focus owner for the non-native event editor.
 - `apps/web/src/components/utd-campus-loading.tsx` — UI module: utd campus loading; style in app/lifeos.css.
 - `apps/web/src/components/utd-campus-panel.tsx` — Independent UTD source loading, campus and dining composition.
 - `apps/web/src/components/utd-campus-refresh.test.tsx` — Regression tests for hidden-tab polling, cache-aware resume, and campus refresh cleanup.
@@ -284,6 +283,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## apps/web/src/lib/events
 
+- `apps/web/src/lib/events/dallas-feed.test.ts` — Paging, missing pages and odd entries.
+- `apps/web/src/lib/events/dallas-feed.ts` — Fetches every page of each Dallas source, or none of it.
 - `apps/web/src/lib/events/dallas-sources.test.ts` — Checks those parsers on real shapes and on nonsense.
 - `apps/web/src/lib/events/dallas-sources.ts` — Parsers for Visit Plano, Downtown Dallas, Grandscape and home games.
 - `apps/web/src/lib/events/event-links.test.ts` — Calendar files and links, refused input, and wording.
@@ -580,6 +581,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/calendar-feed.test.ts` — Worker tests for calendar feed token storage, ICS rendering and regeneration.
 - `apps/web/src/worker/dining-menu-store.test.ts` — Sharing, freshness, back-off and cleanup of saved menus.
 - `apps/web/src/worker/dining-menu-store.ts` — Shared saved copy of each day's menu, with back-off when the provider refuses.
+- `apps/web/src/worker/events-store.test.ts` — Asks once, refreshes only what is old, survives a failing source.
+- `apps/web/src/worker/events-store.ts` — One saved copy of each Dallas calendar for everyone, refreshed behind the answer.
 - `apps/web/src/worker/lifeos-calendar-feed.ts` — Cloudflare Worker module: lifeos calendar feed; data compatible.
 - `apps/web/src/worker/lifeos-device-link.ts` — Issues and redeems expiring, profile-bound device invitations.
 - `apps/web/src/worker/lifeos-user-with-calendar-feed.ts` — Inherited Durable Object calendar feeds, availability and upcoming event source handling.

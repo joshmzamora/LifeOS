@@ -66,7 +66,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 - **There is no floating + and no global create action.** Editors open from the screen that owns them (Settings → Add routine, To Do task options).
 - **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. A hidden retained Gym never hides the dock on other screens.
 - **Retained screens:** `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state. Events loads eagerly; others lazy-load on first visit, and editors load when opened. Chores and Dining bundles warm after five quiet seconds (`lib/navigation/view-preload.ts`); a navigation touch starts its import immediately.
-- **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the callout, and taps have no grey flash. Inputs, editors and Upcoming event descriptions stay selectable. `:hover` styles apply only on devices that really hover.
+- **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the callout, and taps have no grey flash. Inputs, editors and event descriptions stay selectable. `:hover` styles apply only on devices that really hover.
 - **Consistent press-and-hold menus (`hold-menu.tsx`):** press and hold (450ms) or right-click opens a shared `ModalSheet` action menu across events (I'm in, Share, Official page), the Tide bar (Open, Hide this bar), Simple Gym workouts (Start now, Edit workout, All my workouts), Simple Chores rows (Mark done/not done, Edit, Give to roommate / I'll do it, Remove for everyone, or Share/Remove on private chores), active workout exercise headers (exercise actions), and Gym history rows (Do it again, Edit, Delete). On hover-capable pointers, Simple Gym and Simple Chores rows also reveal a `More` (`⋯`) button for the same menu.
 - **One `<main className="workspace">` landmark.** A skip link jumps straight to it.
 - **First-use loading never drops a request:** Gym start/resume taps are kept until the lazily loaded screen mounts, then run once.
@@ -85,7 +85,7 @@ Events answers one question: what is worth leaving the house for, on campus and 
 
 **What it shows**, top to bottom:
 
-- **You're going:** events someone in the suite is in for, with their initials. These aren't suggested again below. An event that left its source still shows here until it is over.
+- **You're going:** events someone in the suite is in for, with their initials. These, and their next nights, aren't suggested again below. An event that left its source still shows here until it is over.
 - One big card: the best thing tonight, or the best thing coming when tonight has nothing good.
 - **Also tonight** (Also today before 4 PM), **This weekend** as a rail of posters (Friday from 4 PM to Sunday), then day by day for three weeks.
 - **Open for a while:** exhibitions and term-long listings. **Dates to know:** the few academic dates a student needs, such as breaks and the last day to drop.
@@ -97,13 +97,13 @@ Events answers one question: what is worth leaving the house for, on campus and 
 - Something nightly or weekly shows once, as its next time. Home games each show.
 - An assistant's `priority` on a saved event still counts.
 
-**Controls:** chips narrow by kind, price or campus; the search button finds by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event on this device.
+**Controls:** chips narrow by kind, price or campus; the search button finds by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event and its other nights on this device; **Bring back** at the end of the list undoes it. On a computer, `/` searches.
 
 **An event's sheet** has **I'm in**, which the roommates see at once, plus Apple Calendar, Google Calendar, Directions and the event's own page. Profiles outside the suite don't get I'm in.
 
 **Photos** come straight from the organizers' servers, without a referrer. An event without one shows its kind on the profile's deep color.
 
-**Failures:** campus and Dallas load apart. When one is down the other still shows, with **Try again**. Half a list never replaces a saved whole one, and an unavailable source is never shown as "nothing on".
+**Failures:** campus and Dallas load apart; a first launch waits up to three seconds for both, so the big card doesn't change under a finger. When one is down the other still shows, with **Try again**. Half a list never replaces a saved whole one, and an unavailable source is never shown as "nothing on".
 
 Times are Dallas times whatever the phone's own zone.
 
@@ -290,7 +290,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
   - **Tabs:** reorder, remove or add up to five tabs, choose which tab Pod opens on (`startTab`), or jump to inline editing on the tab bar.
   - **Gym and Chores:** switch Gym layout and Chores layout between Simple and Detailed, change Workout split (`Upper / Lower`, `Push / Pull / Legs`, `All my workouts`) and switch Weights in (`Pounds`/`Kilograms`).
   - **Tide:** toggle **Show Tide above Events and Dining**, toggle **Ocean motion** (device-local) and open Tide.
-  - **Calendar and devices:** Week starts, Planning day, Time format, subscription feed create/copy/regenerate/disable, ICS import, Link devices and the private workspace key for the optional local Canvas bridge.
+  - **Calendar and devices:** Planning day, Time format, subscription feed create/copy/regenerate/disable, ICS import, Link devices and the private workspace key for the optional local Canvas bridge.
     - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times.
     - Link devices lets a second device join the same profile's private workspace with a single-use code. Returning to the original workspace restores that device's separate data.
   - **Routines:** add, edit, activate/deactivate and delete routines.

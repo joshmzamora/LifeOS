@@ -283,7 +283,7 @@ summary::-webkit-details-marker { display: none; }
 
 @media (hover: none) and (pointer: coarse) {
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+  input, textarea, select, [contenteditable="true"], .event-sheet_text { -webkit-user-select: text; user-select: text; }
   /* iOS rings whatever a sheet focuses on open; fingers don't need it. */
   :where(button, a, summary):focus-visible { outline: none; }
 }
@@ -1487,7 +1487,7 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .event-dates li + li { border-top: 1px solid var(--line); }
 .event-dates small { flex: none; }
 
-.event-sheet { gap: 14px; }
+.event-sheet { gap: 14px; overflow-wrap: anywhere; }
 .event-sheet[open] { display: grid; grid-template-columns: minmax(0, 1fr); }
 .event-sheet_art { position: relative; }
 .event-sheet_art > .event-art { width: 100%; height: 190px; border-radius: var(--r-lg); }
@@ -1497,7 +1497,7 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .event-facts { display: flex; flex-wrap: wrap; gap: 6px; }
 .event-facts > li { padding: 5px 11px; border-radius: var(--r-full); background: var(--fill-2); font-size: var(--fs-note); font-weight: 600; }
 .event-join { width: 100%; }
-.event-join[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+.event-join[data-complete="true"] { background: var(--accent-soft); color: var(--accent); }
 .event-sheet_going { display: flex; align-items: center; gap: 10px; }
 .event-sheet_text { white-space: pre-line; overflow-wrap: anywhere; }
 .event-sheet_links { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
