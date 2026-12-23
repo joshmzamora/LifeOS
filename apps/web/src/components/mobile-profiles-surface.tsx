@@ -33,14 +33,6 @@ export function MobileProfilesSurface() {
   const me = PROFILES.find(({ id }) => id === activeProfile);
   const screens = SCREENS.filter((tab) => !tabs.includes(tab));
 
-  // The screens listed here slide in, so have them ready before one is tapped.
-  useEffect(() => {
-    if (!open || asking) return;
-    for (const tab of SCREENS) {
-      if (!tabs.includes(tab)) preloadLifeOSView(DESTINATIONS[tab].view, DESTINATIONS[tab].section);
-    }
-  }, [open, asking, tabs]);
-
   useEffect(() => {
     if (!open) return;
     const surface = surfaceRef.current;
@@ -111,8 +103,9 @@ export function MobileProfilesSurface() {
             <nav className="lifeos-profile-links" aria-label="More screens">
               {screens.map((tab) => {
                 const { icon: Icon, label } = DESTINATIONS[tab];
+                const warm = () => preloadLifeOSView(DESTINATIONS[tab].view, DESTINATIONS[tab].section);
                 return (
-                  <button key={tab} type="button" onClick={() => openDestination(tab)}>
+                  <button key={tab} type="button" onPointerEnter={warm} onFocus={warm} onClick={() => openDestination(tab)}>
                     <Icon size={20} aria-hidden="true" /><strong>{LABELS[tab] ?? label}</strong><ChevronRight size={17} aria-hidden="true" />
                   </button>
                 );

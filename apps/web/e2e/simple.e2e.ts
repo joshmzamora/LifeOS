@@ -35,12 +35,24 @@ test.describe("Simple Gym and Chores on iPhone", () => {
     await expect(log.getByRole("heading", { name: "Smith Bench Press" })).toBeVisible();
     expect(await log.innerText()).not.toMatch(points);
     await log.getByRole("button", { name: "Finish early" }).click();
+    // Send the stray second click as the recap mounts. Waiting for Playwright's
+    // stability checks and text assertions can outlast the 600 ms guard.
+    await page.evaluate(() => {
+      const observer = new MutationObserver(() => {
+        const undo = Array.from(document.querySelectorAll<HTMLButtonElement>(".gym-recap button"))
+          .find(button => button.textContent === "Undo finish");
+        if (!undo) return;
+        observer.disconnect();
+        undo.click();
+        undo.dataset.earlyClick = "sent";
+      });
+      observer.observe(document.body, { childList: true, subtree: true });
+    });
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();
     const recap = page.locator(".gym-recap");
     await expect(recap).toContainText("That’s done.");
     await expect(recap).toContainText("sets");
-    // Too soon to have been meant for this screen.
-    await recap.getByRole("button", { name: "Undo finish" }).click({ noWaitAfter: true });
+    await expect(recap.getByRole("button", { name: "Undo finish" })).toHaveAttribute("data-early-click", "sent");
     await expect(recap).toBeVisible();
     await page.waitForTimeout(700);
     await recap.getByRole("button", { name: "Done" }).click();

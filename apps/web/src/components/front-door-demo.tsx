@@ -2,7 +2,7 @@
 
 /** A small phone with the app's own tab bar, cards and rows in it. Nothing here is saved. */
 import { Check, CircleDot, Heart, Sparkles } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { EventPoster, EventRow } from "@/components/events-view";
 import { DESTINATIONS, Navigation, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
 import type { OrcaAct } from "@/components/orca-scene";
@@ -125,7 +125,11 @@ const SCREENS: Partial<Record<TabKey, () => ReactNode>> = {
 };
 const NOTES: Partial<Record<TabKey, string>> = { calendar: "Real ones, near campus", gym: "Rec center open until 11 PM", chores: "4 left", dining: "Dinner · open until 9 PM" };
 
+// The static page has no knowledge of the visitor's local date or time zone.
+const subscribe = () => () => {};
+
 export function FrontDoorDemo({ tab, onTab }: { tab: TabKey; onTab(tab: TabKey): void }) {
+  const mounted = useSyncExternalStore(subscribe, () => true, () => false);
   const { view, section = "dining" } = DESTINATIONS[tab];
   const change = (next: AppView, part: UtdSection) => {
     const chosen = tabKeyFor(next, part);
@@ -138,7 +142,7 @@ export function FrontDoorDemo({ tab, onTab }: { tab: TabKey; onTab(tab: TabKey):
     <div className="demo-phone" role="group" aria-label="Demo">
       <div className="demo-screen" key="screen">
         <header className="lifeos-page-header"><div><h3 className="lifeos-page-title">{DESTINATIONS[tab].label}</h3><p>{NOTES[tab]}</p></div></header>
-        <div className="demo-content" key={tab}>{SCREENS[tab]?.()}</div>
+        <div className="demo-content" key={tab}>{mounted && SCREENS[tab]?.()}</div>
       </div>
       {tab === "tide" && <DemoTide />}
       <div className="mobile-nav-wrap">
