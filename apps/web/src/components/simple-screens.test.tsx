@@ -5,6 +5,7 @@ import type { Task } from "@lifeos/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { projectSuite, type SuiteOperation, type SuiteSnapshot } from "@/lib/storage/shared-suite";
 import { generateInstances, mondayKeyOf, monthKeyOf } from "@/lib/suite/suite-model";
+import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { buildChoreNotes } from "@/lib/todos/chore-model";
 
 const NOW = new Date("2026-12-16T18:00:00Z");
@@ -22,6 +23,8 @@ let root: Root;
 let snapshot: SuiteSnapshot;
 const remove = vi.fn(async () => undefined);
 const togglePrivate = vi.fn(async () => undefined);
+const createPrivate = vi.fn(async (input: NewTaskInput) => { void input; });
+const updatePrivate = vi.fn(async (id: string, input: NewTaskInput) => { void id; void input; });
 let privateTasks: Task[] = [];
 
 /** The real projection, so a tap here does what it does on the server. */
@@ -37,7 +40,7 @@ const draw = () => act(async () => {
     uncompleteInstance: (instanceId: string, actor: string) => apply({ kind: "uncomplete-instance", instanceId, actor }),
     reassignInstance: (instanceId: string, assignee: string) => apply({ kind: "reassign-instance", instanceId, assignee }),
   };
-  root.render(<SimpleChores privateTasks={[...privateTasks]} onTogglePrivate={togglePrivate} onDeletePrivate={remove} />);
+  root.render(<SimpleChores privateTasks={[...privateTasks]} onTogglePrivate={togglePrivate} onDeletePrivate={remove} onCreatePrivate={createPrivate} onUpdatePrivate={updatePrivate} />);
 });
 const section = (name: string) => host.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
 const row = (title: string) => [...host.querySelectorAll<HTMLButtonElement>(".simple-check")].find((item) => item.textContent?.startsWith(title))!;
@@ -123,6 +126,51 @@ describe("simple Chores", () => {
     await press("click");
     expect(suite.operations).toEqual([]);
     vi.useRealTimers();
+  });
+
+  it("shows a private chore on its day and keeps the next round out of the way", async () => {
+    const own = (id: string, days: number, completed = false): Task => {
+      const due = new Date(NOW);
+      due.setDate(due.getDate() + days);
+      return {
+        id, title: id, due: due.toISOString(), completed, ...(completed ? { completedAt: NOW.toISOString() } : {}), priority: "normal", schedulingType: "flexible",
+        createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z", notes: buildChoreNotes({ scope: "personal", frequency: "weekly", assignee: "joel" }),
+      };
+    };
+    privateTasks = [own("Laundry", 0), own("Water plants", 7), own("Change sheets", 0, true)];
+    await draw();
+    expect(section("Just you").querySelector("header span")?.textContent).toBe("1 left");
+    expect([...section("Private chores for today").querySelectorAll("strong")].map((item) => item.textContent)).toEqual(["Laundry", "Change sheets"]);
+    expect(section("Private chores for later").textContent).toContain("Water plants");
+
+    // It is checked at once, however long saving takes.
+    let saved = () => undefined as void;
+    togglePrivate.mockImplementationOnce(() => new Promise((resolve) => { saved = () => resolve(undefined); }));
+    await act(async () => row("Laundry").click());
+    expect(row("Laundry").getAttribute("aria-pressed")).toBe("true");
+    expect(section("Just you").querySelector("header span")?.textContent).toBe("All done");
+    await act(async () => saved());
+
+    await rightClick(row("Laundry"));
+    await tap(button("Do it tomorrow"));
+    const [id, input] = updatePrivate.mock.calls[0];
+    expect([id, new Date(input.due!).getDate()]).toEqual(["Laundry", new Date(NOW.getTime() + 86_400_000).getDate()]);
+  });
+
+  it("adds one just for you, starting today", async () => {
+    await act(async () => button("Add a chore").click());
+    const name = host.querySelector<HTMLInputElement>('[aria-label="Chore name"]')!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, "Call home");
+      name.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    await act(async () => button("Just me").click());
+    await act(async () => button("Weekly").click());
+    await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(suite.operations).toEqual([]);
+    const input = createPrivate.mock.calls[0][0];
+    expect(input).toMatchObject({ title: "Call home", notes: buildChoreNotes({ scope: "personal", frequency: "weekly", assignee: "joel" }) });
+    expect(new Date(input.due!).toDateString()).toBe(NOW.toDateString());
   });
 
   it("offers to share older chores that only this profile can see", async () => {

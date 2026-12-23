@@ -54,6 +54,38 @@ test.describe("Simple Gym and Chores on iPhone", () => {
     await expect(next.getByRole("heading", { name: "Lower A" })).toBeVisible();
   });
 
+  test("a chore just for you leaves when it is done and comes back when it is due", async ({ page }) => {
+    const title = uniqueTitle("Wash sheets");
+    await page.goto("/", { waitUntil: "networkidle" });
+    await openDockTab(page, "Chores");
+    await page.getByRole("button", { name: "Add a chore" }).click();
+    const form = page.getByRole("dialog", { name: "Add a chore" });
+    await form.getByLabel("Chore name").fill(title);
+    await form.getByRole("button", { name: "Just me" }).click();
+    await form.getByRole("button", { name: "Weekly", exact: true }).click();
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+
+    const today = page.getByRole("list", { name: "Private chores for today" });
+    const chore = today.getByRole("button", { name: title });
+    await expect(chore).toHaveAttribute("aria-pressed", "false");
+    await chore.click();
+    await expect(chore).toHaveAttribute("aria-pressed", "true");
+    // The next round exists, folded away, and today's stays checked.
+    const later = page.getByRole("region", { name: "Just you" }).locator("summary");
+    await expect(later).toContainText("Later");
+    await expect(today.getByText(title)).toHaveCount(1);
+    await later.click();
+    const next = page.getByRole("list", { name: "Private chores for later" });
+    await expect(next.getByText(title)).toHaveCount(1);
+
+    await page.reload({ waitUntil: "networkidle" });
+    await expect(chore).toHaveAttribute("aria-pressed", "true");
+    // Taking it back also takes back the next round.
+    await chore.click();
+    await expect(chore).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByRole("region", { name: "Just you" }).getByText(title)).toHaveCount(1);
+  });
+
   test("a chore added on one phone can be checked off on a roommate's", async ({ browser, page }) => {
     const title = uniqueTitle("Buy sponges");
     await page.goto("/", { waitUntil: "networkidle" });

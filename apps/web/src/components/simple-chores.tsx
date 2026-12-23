@@ -6,8 +6,9 @@
  * the Detailed layout (suite-chores-board.tsx) has those.
  */
 import type { Task } from "@lifeos/core";
-import { ArrowLeftRight, Check, ChevronRight, Pencil, Plus, Trash2, Undo2, Users } from "lucide-react";
-import { useState } from "react";
+import { ArrowLeftRight, CalendarClock, Check, ChevronRight, Lock, Pencil, Plus, Trash2, Undo2, Users } from "lucide-react";
+import { useRef, useState } from "react";
+import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { MoreButton, useHoldMenu, type HoldAction, type HoldMenu } from "@/components/hold-menu";
 import { ModalSheet } from "@/components/modal-sheet";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
@@ -15,7 +16,7 @@ import { playHaptic } from "@/lib/haptics";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 import { SHARED_CHORE_LIMIT, parseChoreTitle, sharedChoreDone, type SharedChore, type SharedChoreRepeat } from "@/lib/storage/shared-suite";
 import { SUITE_PEOPLE, isSuitePersonId, mondayKeyOf, monthKeyOf, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
-import { choreMeta, dueText, isChore } from "@/lib/todos/chore-model";
+import { buildChoreNotes, choreMeta, choreTaskInput, choresForToday, dayAhead, firstChoreDue, isChore, nextChoreDue, todayNote } from "@/lib/todos/chore-model";
 
 const REPEATS: Array<{ id: SharedChoreRepeat; label: string }> = [
   { id: "once", label: "Once" },
@@ -35,18 +36,22 @@ interface Row {
   menu(): HoldMenu;
 }
 
-type ChoreDraft = Pick<SharedChore, "title" | "assignee" | "repeat"> & { id: string | null };
+/** `private`: only on this side. The task being edited, or null for a new one. */
+type ChoreDraft = Pick<SharedChore, "title" | "assignee" | "repeat"> & { id: string | null; private?: { task: Task | null } };
 
 interface SimpleChoresProps {
   /** Chores saved in this profile's private workspace, before adding one shared it. */
   privateTasks: Task[];
   onTogglePrivate(task: Task): Promise<void>;
   onDeletePrivate(id: string): Promise<void>;
+  /** Without these, nobody can add or change a private one here. */
+  onCreatePrivate?(input: NewTaskInput): Promise<void>;
+  onUpdatePrivate?(id: string, input: NewTaskInput): Promise<void>;
   /** Only the chores roommates added (Detailed layout), or only yours (Home). */
   show?: "added" | "mine";
 }
 
-export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, show }: SimpleChoresProps) {
+export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, onCreatePrivate, onUpdatePrivate, show }: SimpleChoresProps) {
   const [me] = useState<SuitePersonId>(() => {
     const active = browserActiveProfileId();
     return isSuitePersonId(active) ? active : "josh";
@@ -55,6 +60,9 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, s
   const [draft, setDraft] = useState<ChoreDraft | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Private chores tapped but not saved yet, shown as they will be. */
+  const [flipped, setFlipped] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const saving = useRef<Promise<void>>(Promise.resolve());
   const { bind, open, sheet } = useHoldMenu();
   const roommates = SUITE_PEOPLE.filter((person) => person !== me);
 
@@ -112,22 +120,42 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, s
   const mine = rows.filter((row) => row.assignee === me);
   const anyone = rows.filter((row) => row.assignee === null);
 
-  const older = privateTasks.filter((task) => isChore(task) && !task.completed);
-  const unshared = older.filter((task) => choreMeta(task).scope === "shared");
-  const personal: Row[] = older.filter((task) => choreMeta(task).scope === "personal").map((task) => {
-    const toggle = () => void runPrivate(() => onTogglePrivate(task));
+  const older = privateTasks.filter(isChore);
+  const unshared = older.filter((task) => !task.completed && choreMeta(task).scope === "shared");
+  const { today, later } = choresForToday(older.filter((task) => choreMeta(task).scope === "personal"), now);
+  const personalRow = (task: Task, note: string): Row => {
+    const done = flipped.get(task.id) ?? task.completed;
+    const toggle = () => togglePrivate(task);
+    const move = (due: string) => void runPrivate(() => onUpdatePrivate!(task.id, choreTaskInput(task, choreMeta(task), due)));
     return {
-      key: task.id, title: task.title, note: dueText(task), done: false, assignee: me, toggle,
+      key: task.id, title: task.title, note, done, assignee: me, toggle,
       menu: () => ({
         title: task.title, detail: "Only you can see this one.",
         actions: [
-          checkAction(false, toggle),
-          { label: "Share with roommates", icon: Users, onSelect: () => void share([task]) },
+          checkAction(done, toggle),
+          ...(done || !onUpdatePrivate ? [] : [
+            { label: "Edit", icon: Pencil, onSelect: () => setDraft({ id: task.id, title: task.title, assignee: me, repeat: choreMeta(task).frequency, private: { task } }) },
+            ...(later.includes(task) ? [] : [{ label: "Do it tomorrow", icon: CalendarClock, onSelect: () => move(nextChoreDue("daily", now)) }]),
+          ]),
+          ...(done ? [] : [{ label: "Share with roommates", icon: Users, onSelect: () => void share([task]) }]),
           { label: "Remove", icon: Trash2, destructive: true, onSelect: () => void runPrivate(() => onDeletePrivate(task.id)) },
         ],
       }),
     };
-  });
+  };
+  const personal = today.map((task) => personalRow(task, todayNote(task, now)));
+  const waiting = later.map((task) => personalRow(task, dayAhead(task, now)));
+
+  /** The row changes under the finger; saving follows, one after another, so none is lost. */
+  function togglePrivate(task: Task) {
+    if (flipped.has(task.id)) return;
+    setMessage(null);
+    setFlipped((current) => new Map(current).set(task.id, !task.completed));
+    saving.current = saving.current
+      .then(() => onTogglePrivate(task))
+      .catch((error) => setMessage(error instanceof Error ? error.message : "That chore could not be changed."))
+      .finally(() => setFlipped((current) => { const next = new Map(current); next.delete(task.id); return next; }));
+  }
 
   async function runPrivate(action: () => Promise<void>) {
     if (busy) return;
@@ -149,6 +177,15 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, s
   }
 
   function saveDraft(next: ChoreDraft) {
+    if (next.private) {
+      const { task } = next.private;
+      const meta = { scope: "personal" as const, frequency: next.repeat, assignee: me };
+      void runPrivate(() => task
+        ? onUpdatePrivate!(task.id, { ...choreTaskInput(task, { ...choreMeta(task), ...meta }), title: next.title })
+        : onCreatePrivate!({ title: next.title, due: firstChoreDue(now), priority: "normal", schedulingType: "flexible", notes: buildChoreNotes(meta) }));
+      setDraft(null);
+      return;
+    }
     if (!next.id && (snapshot.chores?.length ?? 0) >= SHARED_CHORE_LIMIT) {
       setMessage("The list is full. Remove a chore you no longer need first.");
     } else {
@@ -158,7 +195,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, s
   }
 
   const overlays = <>
-    {draft && <ChoreForm key={draft.id ?? "new"} draft={draft} me={me} onSave={saveDraft} onClose={() => setDraft(null)} />}
+    {draft && <ChoreForm key={draft.id ?? "new"} draft={draft} me={me} allowPrivate={onCreatePrivate !== undefined} onSave={saveDraft} onClose={() => setDraft(null)} />}
     {sheet}
   </>;
   const addButton = (
@@ -217,9 +254,23 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, s
       <section className="simple-group" aria-label="Your chores">
         <header><h2>Yours</h2><span data-done={left(mine) === 0 || undefined}>{progress(mine)}</span></header>
         {mine.length > 0 && list(mine, "Your chores")}
-        {personal.length > 0 && <><h3>Just you</h3>{list(personal, "Private chores")}</>}
         {addButton}
       </section>
+
+      {personal.length + waiting.length > 0 && (
+        <section className="simple-group" aria-label="Just you">
+          <header><h2>Just you</h2><span data-done={left(personal) === 0 || undefined}>{personal.length ? progress(personal) : "Nothing today"}</span></header>
+          {personal.length > 0 && list(personal, "Private chores for today")}
+          {waiting.length > 0 && (
+            <div className="simple-list">
+              <details className="simple-person">
+                <summary><strong>Later</strong><span>{waiting.length}</span><ChevronRight size={17} aria-hidden="true" /></summary>
+                {list(waiting, "Private chores for later")}
+              </details>
+            </div>
+          )}
+        </section>
+      )}
 
       {anyone.length > 0 && (
         <section className="simple-group" aria-label="Anyone can do">
@@ -276,34 +327,36 @@ function progress(rows: Row[]): string {
   return left(rows) === 0 ? "All done" : `${left(rows)} left`;
 }
 
-function ChoreForm({ draft, me, onSave, onClose }: { draft: ChoreDraft; me: SuitePersonId; onSave(draft: ChoreDraft): void; onClose(): void }) {
+function ChoreForm({ draft, me, allowPrivate, onSave, onClose }: { draft: ChoreDraft; me: SuitePersonId; allowPrivate: boolean; onSave(draft: ChoreDraft): void; onClose(): void }) {
   const [title, setTitle] = useState(draft.title);
   const [assignee, setAssignee] = useState(draft.assignee);
   const [repeat, setRepeat] = useState(draft.repeat);
+  const [secret, setSecret] = useState(draft.private !== undefined);
   const name = parseChoreTitle(title);
   return (
     <ModalSheet label={draft.id ? "Edit chore" : "Add a chore"} className="chore-form" onClose={onClose}>
-      <form onSubmit={(event) => { event.preventDefault(); if (name) onSave({ id: draft.id, title: name, assignee, repeat }); }}>
+      <form onSubmit={(event) => { event.preventDefault(); if (name) onSave({ id: draft.id, title: name, assignee, repeat, ...(secret ? { private: draft.private ?? { task: null } } : {}) }); }}>
         <h2>{draft.id ? "Edit chore" : "Add a chore"}</h2>
         <input className="lifeos-field" autoFocus value={title} maxLength={120} enterKeyHint="done" placeholder="Take out the trash"
           aria-label="Chore name" onChange={(event) => setTitle(event.target.value)} />
-        <fieldset>
+        {!draft.private && <fieldset>
           <legend>Who</legend>
           <div className="simple-choices">
             {[...SUITE_PEOPLE, null].map((person) => (
-              <button type="button" key={person ?? "anyone"} aria-pressed={assignee === person} onClick={() => setAssignee(person)}>
+              <button type="button" key={person ?? "anyone"} aria-pressed={!secret && assignee === person} onClick={() => { setAssignee(person); setSecret(false); }}>
                 {person === null ? "Anyone" : person === me ? "Me" : personLabel(person)}
               </button>
             ))}
+            {allowPrivate && !draft.id && <button type="button" aria-pressed={secret} onClick={() => setSecret(true)}><Lock size={14} aria-hidden="true" /> Just me</button>}
           </div>
-        </fieldset>
+        </fieldset>}
         <fieldset>
           <legend>How often</legend>
           <div className="simple-choices">
             {REPEATS.map((item) => <button type="button" key={item.id} aria-pressed={repeat === item.id} onClick={() => setRepeat(item.id)}>{item.label}</button>)}
           </div>
         </fieldset>
-        <p>Everyone in the suite sees this.</p>
+        <p>{secret ? repeat === "once" ? "Only you see this." : "Only you see this. It comes back when it’s due again." : "Everyone in the suite sees this."}</p>
         <div className="chore-form_actions">
           <button type="button" className="lifeos-action" onClick={onClose}>Cancel</button>
           <button type="submit" className="lifeos-action button-primary" disabled={!name}>{draft.id ? "Save" : "Add"}</button>
