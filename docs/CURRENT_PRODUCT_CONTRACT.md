@@ -18,7 +18,7 @@ Pod is for the people who share a suite: what there is to eat, what is open, the
 
 Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are each profile's To Do list, which opens on any device that picks that profile (see [To Do](#to-do)), and the shared suite (see [Chores and Tide](#chores-and-tide)), which is shared across all three profiles for suite chores, XP summaries and Tide's name only.
 
-Every profile starts with the same five tabs — **Events**, **Gym**, **Chores**, **Dining** and **Tide** — and can customize which destinations sit in the bar (up to five, from Events, Gym, Chores, Dining, Tide, Hours, To Do and Settings), their order, the launch tab, the accent color, text size and Simple vs Detailed layouts. The profile button stays last and opens Profiles with the **More** screens (Tide, Campus hours, Settings), UT Dallas links and Appearance. Switching profiles keeps the open tab.
+Every profile starts with the same five tabs — **Events**, **Gym**, **Chores**, **Dining** and **Tide** — and can customize which destinations sit in the bar (up to five, from Events, Gym, Chores, Dining, Tide, Hours, To Do and Settings), their order, the launch tab, the accent color, text size and Simple vs Detailed layouts. The round profile button at the top right of every screen (last in the computer's sidebar) opens Profiles with the **More** screens (Tide, Campus hours, Settings), UT Dallas links and Appearance. Switching profiles keeps the open tab.
 
 Deterministic domain commands and the scheduler own real commitments. Events never write to the calendar by themselves.
 
@@ -48,7 +48,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 
 ## Navigation and shell
 
-- **Dock (phone) and sidebar (desktop)** hold up to five customizable tabs (`tabs` preference; default Events `upcoming`, Gym `utd#gym`, Chores `roommates`, Dining `utd#dining`, Tide `tide`) plus the current profile button last. `navigation.tsx` owns both.
+- **Dock (phone) and sidebar (desktop)** hold up to five customizable tabs (`tabs` preference; default Events `upcoming`, Gym `utd#gym`, Chores `roommates`, Dining `utd#dining`, Tide `tide`), and nothing else on a phone. The profile button is at the top right of every phone screen (`ProfileCorner`), leaves while the page is scrolled and returns at the top; the sidebar keeps it last. `navigation.tsx` owns both.
   - The dock is a floating blurred glass capsule. Its highlight flows to the tab you open, whose icon draws itself. Tabs open on touch release. A finger sliding along the bar carries the highlight with it, and letting go opens what is under it. Arrow/Home/End keys move between tabs.
   - Tapping the tab you're already on scrolls it back to the top. The tab opens at once; only its paint is behind.
   - A screen that isn't a tab slides in over the tab it opened from, on phones, and **Back** slides it away. In the installed app a swipe from the left edge does the same under the finger, showing the last screen behind it, and can be abandoned. On a tab it goes back through the tabs used before, Gym, Dining and Campus hours included.
@@ -58,7 +58,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 - **Tide** (`tide-view.tsx`) is the last tab: one screen of water, edge to edge, with the dock floating on it. It never scrolls. A saved bar that still had the old four tabs gets it once; someone who arranged their tabs or hid Tide keeps what they had. A bar without the tab can show Tide in a strip instead, above Events and Dining, and above Gym and Chores in Detailed (`tideBar` preference); holding it offers Open or Hide. Tide is always in Profiles → More. See [Chores and Tide](#chores-and-tide) and [`ORCA.md`](./ORCA.md).
 - **Profiles** (`mobile-profiles-surface.tsx`) opens from the profile button as the shared sheet:
   - Josh, Joel and Arav, with a check on the current one. Switching reloads the app and keeps the open tab.
-  - **More:** Tide, Campus hours, Settings. Screens open full screen with a **Back** link to the last tab unless that screen has been added to the tab bar; the profile button shows as selected when on a screen not in the tab bar.
+  - **More:** Tide, Campus hours, Settings. Screens open full screen with a **Back** link to the last tab unless that screen has been added to the tab bar; the profile button is filled, and no tab is lit, on a screen that is not in the bar.
   - **UT Dallas:** Galaxy, eLearning, CourseBook, Comet Card and Library open in a new tab.
   - **Appearance:** Sunset, Light, Dark, System.
   - Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener.

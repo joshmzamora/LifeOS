@@ -11,6 +11,12 @@ Josh: "we have two competing UIs", and "the weakness of the new UI is that the u
 - **The list is gone, in Detailed too.** Two ways to log the same set meant two places to look and two sets of bugs. What only the list could do moved into two sheets.
 - **Guess in order, ask out of order.** Moving on by itself saves a tap for whoever follows the plan. After a skip any guess is wrong about half the time, so the screen asks once per exercise and offers the skipped one first, because the taken machine may be free by then.
 - Simple and Detailed still differ in what surrounds the workout: home, programs, quests and charts.
+## 2026-12-23: the profile button leaves the tab bar
+
+Josh: "bottom bar is too crowded". Tide's tab had made it six buttons.
+
+- **Your profile isn't a place you go five times a day.** It is a round button at the top right, where many apps keep the account. The five tabs got a fifth more room.
+- It leaves while a page is scrolled, so it never covers what you read.
 
 ## 2026-12-23: private chores wait for their day
 

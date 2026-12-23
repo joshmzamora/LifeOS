@@ -140,7 +140,7 @@ test.describe("Tide's strip, for a bar without its tab", () => {
       await expect(bar).toBeVisible();
     }
     // Profile screens leave the bar out.
-    await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+    await page.locator(".profile-corner").getByRole("button").click();
     await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: /^Settings/ }).click();
     await expect(bar).toBeHidden();
 

@@ -19,7 +19,7 @@ app/page.tsx
             └─ settings-view.tsx        Settings (More screen; settings-customize.tsx)
 ```
 
-The last dock button is the current profile. It opens `mobile-profiles-surface.tsx`: switch profile, the **More** links (Tide, Campus hours, Settings), UT Dallas links and Appearance. Screens not in the tab bar open full screen with a Back link to the last tab.
+The current profile is a round button at the top right of every phone screen (`ProfileCorner` in `navigation.tsx`) and last in the sidebar. It opens `mobile-profiles-surface.tsx`: switch profile, the **More** links (Tide, Campus hours, Settings), UT Dallas links and Appearance. Screens not in the tab bar open full screen with a Back link to the last tab.
 
 ## Navigation
 

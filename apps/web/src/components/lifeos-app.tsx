@@ -17,7 +17,7 @@ import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { CommandPalette } from "@/components/command-palette";
 import { OrcaBar } from "@/components/orca-bar";
-import { sidebarOrder, tabFor, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
+import { ProfileCorner, sidebarOrder, tabFor, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
 import { requestManualProposal } from "@/lib/commands/life-change-client";
 import { planningWindowForDate } from "@/lib/planning/planning-window";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
@@ -252,6 +252,7 @@ export function LifeOSApp() {
 
         <div className="app-main">
           <OrcaBar visible={celebrates} strip={celebrates && !tabs.includes("tide")} onHide={() => updatePreferences({ tideBar: false })} />
+          <ProfileCorner profileName={profileName} current={!tabs.includes(tabKeyFor(activeView, section))} />
           {/* Outside the scrolling page, so it is seen wherever the page is scrolled. */}
           {store.failedMutationCount > 0 && <div className="connection-banner lifeos-workspace-banner" role="status">
             <span>{store.failedMutationCount === 1 ? `1 change didn’t save: ${store.failedMutationSummary}` : `${store.failedMutationCount} changes didn’t save`}</span>

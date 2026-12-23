@@ -96,12 +96,12 @@ test.describe("iPhone tap targets", () => {
 
     await openDockTab(page, "Dining");
     await expectTouchSafe(page, "Dining");
-    await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+    await page.locator(".profile-corner").getByRole("button").click();
     await expectTouchSafe(page, "Profiles");
 
     for (const [link, screen] of [["To Do", "To Do"], ["Campus hours", "Campus hours"], ["Settings", "Settings"]] as const) {
       if (!(await page.getByRole("dialog", { name: "Profiles" }).isVisible())) {
-        await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+        await page.locator(".profile-corner").getByRole("button").click();
       }
       await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${link}`) }).click();
       await expect(page.getByRole("button", { name: "Back", exact: true }).filter({ visible: true })).toBeVisible();

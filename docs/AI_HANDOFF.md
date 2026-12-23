@@ -19,7 +19,7 @@ Pod is a personal scheduling, tasks, routines, and campus companion: Next.js 16 
 Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons behind it are in `docs/DECISIONS.md`. The rules most often broken by accident:
 
 - **Look:** one stylesheet, one set of tokens, the same parts on every screen (`docs/DESIGN_SYSTEM.md`). Blur is only for floating chrome. Write unprefixed `backdrop-filter` only.
-- **Dock:** up to five tabs each profile chooses (Events, Gym, Chores and Dining by default) and the profile button (Profiles + More). The sidebar lists Home, those tabs, then every other screen. No floating +.
+- **Dock:** up to five tabs each profile chooses (Events, Gym, Chores and Dining by default) . The profile button (Profiles + More) is at the top right, not in the bar. The sidebar lists Home, those tabs, then every other screen. No floating +.
 - **Tide:** never punishes absence, weekly goals only, one celebration per moment (`docs/ORCA.md`).
 - **To Do:** opens on the profile's shared task lists with their flat phone picker. Open document opens the private rich-text document. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.

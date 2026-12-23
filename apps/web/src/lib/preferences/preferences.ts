@@ -1,10 +1,10 @@
 export type WeekStartsOn = 0 | 1;
 export type TimeFormat = "12-hour" | "24-hour";
 
-/** Everything that can sit in the tab bar. The profile button is always last and can't be removed. */
+/** Everything that can sit in the tab bar. The profile button is not one of them: it is in the corner. */
 export const TAB_KEYS = ["home", "calendar", "gym", "chores", "dining", "tide", "hours", "todo", "settings"] as const;
 export type TabKey = typeof TAB_KEYS[number];
-/** Six buttons with the profile button, the most a 320px phone fits at full tap size. */
+/** The most a phone's bar holds without feeling crowded. */
 export const MAX_TABS = 5;
 
 /** Simple shows only what to do next. Detailed adds XP, quests, programs and filters. */

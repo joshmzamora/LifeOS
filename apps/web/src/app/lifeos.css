@@ -987,6 +987,14 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 .nav-editor > header strong { font-size: var(--fs-h3); }
 .nav-editor_reset { justify-self: start; min-height: var(--tap); color: var(--text-2); font-size: var(--fs-note); font-weight: 600; }
 .navigation-simple_glyph { display: grid; place-items: center; height: 22px; }
+/* Your profile, beside the title. The bar keeps its room for tabs. */
+.profile-corner { position: relative; z-index: 20; flex: none; height: 0; }
+.profile-corner > button { --press: scale(.88); position: absolute; top: calc(var(--page-t) + 7px); right: calc(max(var(--gutter), env(safe-area-inset-right)) - 4px); display: grid; place-items: center; width: 44px; height: 44px; transition: opacity var(--t-state) var(--ease), transform var(--t-press) var(--ease), visibility var(--t-state); }
+.profile-corner span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-body); font-weight: 750; }
+.profile-corner > [data-active] > span { background: var(--accent); color: var(--on-accent); }
+html[data-lifeos-scrolled="true"] .profile-corner > button { opacity: 0; visibility: hidden; transform: translateY(-14px); }
+.app-shell[data-active-view="tide"] .profile-corner span { background: var(--tide-glass); box-shadow: var(--tide-edge); color: var(--on-photo); }
+.app-main :is(.lifeos-page-header, .roommates-view_header, .tide-name) { padding-right: 54px; }
 .lifeos-profile-avatar-dot { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--text-2); color: var(--bg); font-size: 12px; font-weight: 700; }
 .sidebar { display: none; }
 
@@ -2177,6 +2185,8 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .sidebar .nav-editor { position: static; order: 1; margin-top: 8px; padding: 12px; border-radius: var(--r-lg); }
   .sidebar .nav-editor > header { display: grid; }
   .sidebar .nav-remove { top: 10px; right: 8px; left: auto; }
+  .profile-corner { display: none; }
+  .app-main :is(.lifeos-page-header, .roommates-view_header, .tide-name) { padding-right: 0; }
   .sidebar .lifeos-profile-avatar-item { order: 2; }
   .simple-hint_touch { display: none; }
   .simple-screen { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 26px 32px; max-width: 1040px; }
