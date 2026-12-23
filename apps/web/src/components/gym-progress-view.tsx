@@ -52,6 +52,8 @@ export function GymProgressView({
   const selectedExerciseId = records.some((record) => record.exerciseId === exerciseId) ? exerciseId : records[0]?.exerciseId ?? "";
   const selectedRecord = records.find((record) => record.exerciseId === selectedExerciseId);
   const points = useMemo(() => exerciseStrengthTrend(state.history, selectedExerciseId, 8), [state.history, selectedExerciseId]);
+  const change = points.length < 2 ? null : Math.round((points.at(-1)![metric] - points.at(-2)![metric]) * 100) / 100;
+  const measure = metric === "bestWeight" ? state.unit : `${state.unit} × reps`;
   const peak = Math.max(1, ...points.map((point) => point[metric]));
   const latestWeights = state.bodyweight.slice(0, 8).reverse();
   const weightValues = latestWeights.map((entry) => entry.weight);
@@ -83,11 +85,12 @@ export function GymProgressView({
               <button type="button" aria-pressed={metric === "bestWeight"} onClick={() => setMetric("bestWeight")}>Best weight</button>
               <button type="button" aria-pressed={metric === "totalVolume"} onClick={() => setMetric("totalVolume")}>Total volume</button>
             </div>
+            {change !== null && <p role="status">{change === 0 ? "Same as last time" : `${Math.abs(change).toLocaleString()} ${measure} ${change > 0 ? "more" : "less"} than last time`}</p>}
             <p className="gym-trend-context">{selectedRecord?.name} · Last {points.length} workouts · {state.unit}{metric === "totalVolume" ? " × reps" : ""}</p>
             <ol className="gym-trend-bars" aria-label={`${selectedRecord?.name} ${metric === "bestWeight" ? "top weight" : "workout volume"} history`}>
               {points.map((point) => (
-                <li key={point.workoutId} aria-label={`${formatGymDate(point.date)}: ${Math.round(point[metric])} ${state.unit}`}>
-                  <strong>{Math.round(point[metric]).toLocaleString()}</strong>
+                <li key={point.workoutId} aria-label={`${formatGymDate(point.date)}: ${point[metric].toLocaleString()} ${measure}`}>
+                  <strong>{point[metric].toLocaleString(undefined, { maximumFractionDigits: 2 })}</strong>
                   <span className="gym-trend-track"><span style={{ height: `${Math.max(6, Math.round(point[metric] / peak * 100))}%` }} /></span>
                   <small>{formatGymDate(point.date)}</small>
                 </li>

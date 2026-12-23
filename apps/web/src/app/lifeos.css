@@ -1512,14 +1512,38 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 
 .front-door { --door: color-mix(in oklab, var(--brand-ground) 78%, var(--ink-dark)); overflow-x: clip; }
 .front-door > section { display: grid; justify-items: center; gap: 14px; max-width: 1080px; margin-inline: auto; padding: 64px 22px; }
-:is(.door-hero, .door-words, .door-inside, .door-end) > :is(h1, h2) { max-width: 15ch; font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-align: center; text-wrap: balance; }
-.door-hero > h1 { font-size: clamp(38px, 10.5vw, 68px); }
+:is(.door-words, .door-inside, .door-end) > :is(h1, h2) { max-width: 15ch; font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-align: center; text-wrap: balance; }
 :is(.door-words, .door-inside, .door-end) > h2 { font-size: clamp(31px, 8vw, 48px); }
 /* Color runs edge to edge while the words stay in the column. */
-.front-door > :is(.door-hero, .door-end) { position: relative; color: var(--brand-letter); isolation: isolate; }
-.front-door > :is(.door-hero, .door-end)::before { position: absolute; inset: 0 -50vw; z-index: -1; background: var(--door); transition: background-color var(--t-sheet) var(--ease); content: ""; }
-.door-hero { min-height: 100svh; padding-top: calc(env(safe-area-inset-top) + 34px); align-content: center; }
-:is(.door-hero, .door-end) > p { max-width: 34ch; color: var(--brand-letter); font-size: var(--fs-h3); text-align: center; text-wrap: balance; }
+.front-door > .door-end { position: relative; color: var(--brand-letter); isolation: isolate; }
+.front-door > .door-end::before { position: absolute; inset: 0 -50vw; z-index: -1; background: var(--door); transition: background-color var(--t-sheet) var(--ease); content: ""; }
+.door-end > p { max-width: 34ch; color: var(--brand-letter); font-size: var(--fs-h3); text-align: center; text-wrap: balance; }
+.door-mast, .door-mast > div, .door-actions, .door-jump { display: flex; align-items: center; gap: 10px; }
+.door-mast { max-width: 1080px; margin: auto; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 16px) 22px 0; }
+.door-mast > div { font-size: 26px; font-weight: 850; letter-spacing: -.05em; }
+.door-mast .pod-icon { width: 40px; }
+.door-mast .door-look { padding: 0; color: var(--accent); }
+.front-door > .door-demo { position: relative; isolation: isolate; padding: 30px 16px 44px; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.door-demo::before { pointer-events: none; content: ""; position: absolute; inset: -120px -50vw 0; z-index: -1; background: radial-gradient(ellipse 32% 58% at 61% 56%, color-mix(in oklab, var(--brand-ground) 24%, transparent), transparent); }
+.door-intro { display: grid; justify-items: center; text-align: center; gap: 12px; }
+.door-intro h1 { font-size: clamp(46px, 13vw, 76px); line-height: .98; font-weight: 850; letter-spacing: -.055em; }
+.door-intro p { color: var(--text-2); font-size: var(--fs-h3); max-width: 37ch; text-wrap: balance; }
+.door-actions { justify-content: center; flex-wrap: wrap; gap: 2px 16px; }
+.door-actions .door-add { margin: 0; background: var(--door); color: var(--brand-letter); padding-inline: clamp(10px, 5vw, 20px); font-size: clamp(14px, 4vw, var(--fs-body)); }
+.door-actions .door-tour-link { font-size: clamp(14px, 4vw, var(--fs-body)); gap: 4px; }
+.door-custom { display: grid; place-items: center; min-height: var(--tap); color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; }
+.door-jump { gap: 4px; width: 100%; justify-content: center; }
+.door-jump button { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 4px; padding-block: 9px; border-radius: var(--r-md); font-weight: 600; font-size: clamp(11px, 3.4vw, 14px); }
+.door-jump [aria-pressed=true] { color: var(--brand-letter); background: var(--door); }
+.door-demo .door-words { width: 100%; max-width: 460px; scroll-margin-top: 10px; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
+.door-words > :is(.door-jump, .door-caption, small:last-child) { grid-column: 1 / -1; }
+.door-words > :is(h2,small) { justify-self: start; text-align: left; }
+.door-words .door-caption { justify-self: start; text-align: left; font-size: var(--fs-body); max-width: 100%; }
+.door-words .door-caption span { margin-top: 4px; }
+.door-words .door-controls { grid-column: 2; grid-row: 3; justify-self: end; }
+.door-words .door-controls button { min-width: 64px; padding-inline: 12px; }
+.door-words #door-demo-title { font-size: clamp(23px, 6vw, 30px); overflow-wrap: anywhere; }
+.door-demo .demo-phone { height: clamp(434px, 60svh, 600px); }
 .door-end a { text-decoration: underline; text-underline-offset: 3px; }
 .door-icon { width: 124px; margin-bottom: 8px; }
 .door-icon > .pod-icon { box-shadow: 0 0 0 1px var(--line-deep), var(--shadow); transition: background-color var(--t-sheet) var(--ease), color var(--t-sheet) var(--ease); }
@@ -1533,12 +1557,11 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 .door-tour-link { display: flex; gap: 8px; align-items: center; min-height: var(--tap); color: inherit; font-weight: 600; }
 .door-controls { display: flex; flex-wrap: wrap; gap: 10px; }
 .door-controls button { min-width: 92px; }
-.door-words progress { width: min(100%, 224px); height: 8px; accent-color: var(--accent); }
+.door-words progress { width: min(34vw, 145px); height: 8px; accent-color: var(--accent); }
 .door-caption > span { display: block; margin-top: 12px; color: var(--text); font-weight: 600; }
 .door-tip { display: grid; align-content: center; gap: 16px; width: min(100%, 360px); padding: 28px; background: var(--fill); border-radius: var(--r-lg); }
 .door-tip > svg { color: var(--accent); }
 .door-tip h3 { font-size: var(--fs-h2); }
-.door-more { animation: launch-idle var(--t-spring) var(--sway) alternate infinite; }
 
 .door-words { display: grid; justify-items: center; gap: 10px; }
 .door-caption { min-height: 4.2em; max-width: 36ch; color: var(--text-2); font-size: var(--fs-h3); text-align: center; text-wrap: balance; animation: lifeos-fade var(--t-sheet) var(--ease); }
@@ -1562,11 +1585,14 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 
 .door-steps > header { display: flex; align-items: center; gap: 12px; }
 .door-steps > header > .pod-icon { width: 46px; }
-.door-steps > header > h2 { flex: 1; font-size: var(--fs-title); letter-spacing: -.026em; text-align: left; }
+.door-steps > header > h2 { flex: 1; font-size: clamp(22px, 7vw, 32px); letter-spacing: -.026em; text-align: left; }
 .door-steps > header > button { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--fill-2); }
-.door-steps > ol { display: grid; gap: 18px; margin-block: 22px; }
-.door-steps li { display: flex; align-items: center; gap: 14px; }
-.door-steps li > i { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.door-steps > .lifeos-segmented { margin-top: 16px; }
+.door-steps > .lifeos-segmented button { min-height: 44px; white-space: normal; padding-inline: 3px; font-size: var(--fs-note); }
+.door-steps > ol { display: grid; gap: clamp(10px, 2svh, 18px); margin-block: clamp(12px, 2.5svh, 22px); }
+.door-steps > p { font-size: var(--fs-note); }
+.door-steps li { display: flex; align-items: center; gap: clamp(0px, 30vw - 96px, 14px); }
+.door-steps li > i { display: grid; overflow: clip; flex: none; place-items: center; width: clamp(0px, 100vw - 320px, 46px); aspect-ratio: 1; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
 .door-steps li strong { display: block; font-size: var(--fs-h3); }
 .door-steps li small { color: var(--text-2); font-size: var(--fs-sub); }
 
@@ -1844,6 +1870,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .focus-log[data-done] { background: var(--line-deep); color: var(--on-deep); }
 .focus-finish { min-height: var(--tap); padding-inline: 18px; color: var(--on-deep-2); font-size: var(--fs-sub); font-weight: 600; }
 .focus-more { display: flex; justify-content: center; gap: 4px; }
+.focus-more:has(> :nth-child(3)) > button { padding-inline: 5px; justify-content: center; flex: 1; }
 .focus-more > button { display: inline-flex; align-items: center; gap: 6px; }
 .focus-place { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-height: 44px; margin-block: -7px; padding-inline: 14px; color: var(--on-deep-2); font-size: var(--fs-note); }
 .focus-coach button { min-height: 44px; margin-block: -10px; padding-inline: 8px; color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
@@ -2131,6 +2158,10 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .dhw-item-list > article { justify-content: space-between; min-height: 52px; flex-wrap: wrap; gap: 6px 12px; }
 .dhw-item-list > article > div:first-child { flex: 1 1 140px; overflow-wrap: anywhere; }
 
+.dish-heart { display: grid; place-items: center; width: var(--tap); height: var(--tap); }
+.dhw-loved, .dish-heart[aria-pressed=true] { color: var(--accent); }
+.dish-heart[aria-pressed=true] svg { fill: currentColor; }
+.dhw-item-list [data-liked] strong { color: var(--accent); font-weight: 750; }
 .dhw-item-list strong { font-weight: 500; }
 .dhw-item-list p { font-size: var(--fs-note); }
 .dhw-item-list > article > div:last-child { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 6px; max-width: 100%; color: var(--text-2); font-size: var(--fs-note); }
@@ -2160,8 +2191,12 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   html[data-lifeos-text="small"] { --fs-title: 27px; --fs-h2: 17px; --fs-h3: 15px; --fs-body: 14px; --fs-sub: 13px; --fs-note: 12px; }
   html[data-lifeos-text="large"] { --fs-title: 34px; --fs-h2: 22px; --fs-h3: 18px; --fs-body: 17px; --fs-sub: 16px; --fs-note: 14px; }
 
-  .front-door > .door-demo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; column-gap: 72px; padding-block: 90px; }
-  .door-demo > .door-words { justify-items: start; }
+  .front-door > .door-demo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; column-gap: 56px; padding: 40px 44px 60px 22px; }
+  .door-intro h1 { font-size: clamp(44px, 7vw, 84px); }
+  .door-intro { justify-items: start; text-align: left; }
+  .door-actions { justify-content: start; }
+  .door-demo > :is(.demo-phone, .door-tip) { grid-column: 2; grid-row: 1 / 3; }
+  .door-demo .demo-phone { height: 672px; }
   .door-words > h2, .door-caption { text-align: left; }
   .door-demo > :is(.demo-phone, .door-tip) { width: min(360px, 42vw); }
   .door-inside > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }

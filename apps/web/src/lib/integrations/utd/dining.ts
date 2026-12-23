@@ -36,6 +36,7 @@ export interface UtdDiningMenuItem {
   name: string;
   description?: string;
   calories?: string;
+  proteinGrams?: number;
   labels: string[];
 }
 
@@ -521,6 +522,8 @@ function normalizeMenuItem(value: unknown): UtdDiningMenuItem | null {
     name?: unknown;
     desc?: unknown;
     calories?: unknown;
+    proteinGrams?: unknown;
+    protein?: unknown;
     filters?: unknown;
   };
   const id = text(item.id);
@@ -537,6 +540,9 @@ function normalizeMenuItem(value: unknown): UtdDiningMenuItem | null {
   const labels = [...filters.filter((filter) => !filter.allergen), ...filters.filter((filter) => filter.allergen)]
     .map((filter) => filter.label);
   const description = text(item.desc);
+  // Never infer protein from calories or assume a unit for a bare protein field.
+  const grams = typeof item.protein === "string" ? /^(\d+(?:\.\d+)?)\s*g$/i.exec(item.protein.trim()) : null;
+  const protein = grams ? Number(grams[1]) : item.proteinGrams;
   const calories = typeof item.calories === "number" && Number.isFinite(item.calories)
     ? String(item.calories)
     : text(item.calories);
@@ -545,6 +551,7 @@ function normalizeMenuItem(value: unknown): UtdDiningMenuItem | null {
     name,
     ...(description ? { description } : {}),
     ...(calories ? { calories } : {}),
+    ...(typeof protein === "number" && Number.isFinite(protein) && protein >= 0 ? { proteinGrams: protein } : {}),
     labels,
   };
 }

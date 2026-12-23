@@ -30,9 +30,33 @@ function lookAround(): void {
   } catch { /* Without storage the app still opens; the website just comes first again next time. */ }
 }
 
+const directions = {
+  "iPhone / iPad": [
+    ["Tap Share in Safari", "If you don’t see the share button, open the page menu or ••• first."],
+    ["Choose Add to Home Screen", "Scroll down. If it’s missing, choose Edit Actions and add it."],
+    ["Tap Add", "Turn on Open as Web App if shown. Launch Pod from your Home Screen."],
+  ],
+  "Android": [
+    ["Open this page in Chrome", "Tap ⋮ beside the address bar."],
+    ["Choose Install and create shortcut", "Some versions call this Add to Home screen."],
+    ["Choose Install", "Confirm the prompt, then find Pod in your apps."],
+  ],
+  "Computer": [
+    ["Chrome", "Open ⋮ → Cast, save, and share → Install page as app."],
+    ["Edge", "Open … → More tools → Apps → Install this site as an app."],
+    ["Safari on Mac", "Choose File → Add to Dock, then Add. Requires macOS Sonoma or later."],
+  ],
+};
+type Device = keyof typeof directions;
+function currentDevice(): Device {
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return "iPhone / iPad";
+  return /Android/.test(navigator.userAgent) ? "Android" : "Computer";
+}
+
 export function FrontDoor({ served }: { served: IconLook }) {
   const [look, setLook] = useState(served);
   const [tab, setTab] = useState<TabKey>(TOUR[0]);
+  const [device, setDevice] = useState<Device>("iPhone / iPad");
   const [steps, setSteps] = useState(false);
   const [install, setInstall] = useState<InstallPrompt | null>(null);
   const icon = useRef<HTMLDivElement>(null);
@@ -50,7 +74,13 @@ export function FrontDoor({ served }: { served: IconLook }) {
 
   useEffect(() => {
     // Arriving with ?add: the page was loaded again so that its head carries the chosen icon.
-    const timer = window.setTimeout(() => { if (new URLSearchParams(location.search).has("add")) setSteps(true); }, 0);
+    const timer = window.setTimeout(() => {
+      setDevice(currentDevice());
+      if (new URLSearchParams(location.search).has("add")) {
+        window.history.replaceState(null, "", location.pathname);
+        setSteps(true);
+      }
+    }, 0);
     // Chrome and Edge can install by themselves.
     const offer = (event: Event) => { event.preventDefault(); setInstall(event as InstallPrompt); };
     window.addEventListener("beforeinstallprompt", offer);
@@ -72,44 +102,57 @@ export function FrontDoor({ served }: { served: IconLook }) {
     // iPhone takes the icon from the page as it was loaded, so another choice needs its own page.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full load on purpose
     if (iconId(look) !== iconId(served)) { window.location.assign(`/get/${iconId(look)}?add`); return; }
-    if (install) { await install.prompt(); setInstall(null); return; }
+    if (install) {
+      setInstall(null);
+      try {
+        await install.prompt();
+        if ((await install.userChoice).outcome === "accepted") setSteps(false);
+        return;
+      } catch { /* An expired prompt still has a manual path. */ }
+    }
     setSteps(true);
   }
 
+  const action = device === "Computer" ? "Install Pod" : "Add to Home Screen";
   const step = TOUR.indexOf(tab);
   const { label, icon: StepIcon } = DESTINATIONS[tab];
 
   function show(next: TabKey) {
     setTab(next);
     demo.current?.focus({ preventScroll: true });
-    demo.current?.scrollIntoView({ block: "start", behavior: prefersStill() ? "auto" : "smooth" });
+    const target = window.matchMedia("(min-width: 721px) and (min-height: 501px), (min-width: 1025px)").matches
+      ? demo.current?.parentElement : demo.current;
+    target?.scrollIntoView({ block: "start", behavior: prefersStill() ? "auto" : "smooth" });
   }
 
   return (
     <main className="front-door" data-icon={look.color}>
-      <section className="door-hero">
-        <div ref={icon} className="door-icon"><PodIcon {...look} /></div>
-        <h1>Everything for your suite. One app.</h1>
-        <p>What’s for dinner, whose turn it is, today’s workout, and something good to do tonight.</p>
-        <div className="door-choice" role="radiogroup" aria-label="Color">
-          {ICON_COLOR_IDS.map((color) => (
-            <button key={color} type="button" role="radio" aria-checked={look.color === color} aria-label={VIBES.find(({ id }) => id === color)!.label} onClick={() => choose({ ...look, color })}><PodIcon color={color} style={look.style} /></button>
-          ))}
-        </div>
-        <div className="door-choice" role="radiogroup" aria-label="Icon">
-          {ICON_STYLE_IDS.map((style) => (
-            <button key={style} type="button" role="radio" aria-checked={look.style === style} aria-label={ICON_STYLES[style].label} onClick={() => choose({ ...look, style })}><PodIcon color={look.color} style={style} /></button>
-          ))}
-        </div>
-        <button type="button" className="door-add" onClick={() => void add()}>Add to Home Screen</button>
+      <header className="door-mast">
+        <div><PodIcon {...look} />Pod</div>
         {/* A plain link: the app loads fresh, with the profile chosen just before. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a className="door-look" href="/" onClick={lookAround}>Just look around</a>
-        <button type="button" className="door-tour-link" onClick={() => show(TOUR[0])}>Take the tour <ArrowDown className="door-more" size={18} aria-hidden="true" /></button>
-      </section>
-
-      <section className="door-demo" ref={demo} tabIndex={-1} aria-labelledby="door-demo-title">
-        <div className="door-words">
+      </header>
+      <section className="door-demo" aria-labelledby="door-title">
+        <div className="door-intro">
+          <h1 id="door-title">One suite.<br />One Pod.</h1>
+          <p>What’s for dinner at UT Dallas? Whose turn is it to clean? What’s everyone doing tonight?</p>
+          <div className="door-actions">
+            <button type="button" className="door-add" onClick={() => void add()}>{action}</button>
+            <button type="button" className="door-tour-link" onClick={() => show(TOUR[0])}>Take the tour <ArrowDown size={17} aria-hidden="true" /></button>
+          </div>
+          <a className="door-custom" href="#choose-icon" onClick={(event) => {
+            event.preventDefault();
+            document.getElementById("choose-icon")?.scrollIntoView({ behavior: prefersStill() ? "auto" : "smooth" });
+          }}>Customize my icon</a>
+        </div>
+        <section className="door-words" ref={demo} tabIndex={-1} aria-labelledby="door-demo-title">
+          <div className="door-jump" aria-label="Try a screen" role="group">
+            {TOUR.filter(isInDemo).map(key => {
+              const { icon: Icon, label } = DESTINATIONS[key];
+              return <button key={key} type="button" aria-pressed={key === tab} onClick={() => setTab(key)}><Icon size={18} aria-hidden="true" />{label}</button>;
+            })}
+          </div>
           <small>Pod tour · {step + 1} of {TOUR.length}</small>
           <progress aria-label="Tour progress" max={TOUR.length} value={step + 1} />
           <h2 id="door-demo-title">{label}</h2>
@@ -118,8 +161,8 @@ export function FrontDoor({ served }: { served: IconLook }) {
             <button type="button" className="lifeos-action" disabled={!step} onClick={() => setTab(TOUR[step - 1])}>Back</button>
             <button type="button" className="lifeos-action button-primary" onClick={() => setTab(TOUR[(step + 1) % TOUR.length])}>{step + 1 === TOUR.length ? "Start over" : "Next"}</button>
           </div>
-          <small>{isInDemo(tab) ? "Try the demo. Nothing you do here is saved." : "Try this step inside Pod."}</small>
-        </div>
+          <small>{isInDemo(tab) ? "Practice only · Nothing is saved." : "Try this step inside Pod."}</small>
+        </section>
         {isInDemo(tab) ? <FrontDoorDemo tab={tab} onTab={setTab} /> : (
           <div className="door-tip">
             <StepIcon size={40} aria-hidden="true" />
@@ -141,22 +184,38 @@ export function FrontDoor({ served }: { served: IconLook }) {
         </ul>
       </section>
 
-      <section className="door-end">
-        <div className="door-icon"><PodIcon {...look} /></div>
-        <h2>Three phones, three icons, one Pod.</h2>
-        <button type="button" className="door-add" onClick={() => void add()}>Add to Home Screen</button>
+      <section className="door-end" id="choose-icon">
+        <h2>Make Pod yours.</h2>
+        <p>Pick a color and a mark for your Home Screen.</p>
+        <div ref={icon} className="door-icon"><PodIcon {...look} /></div>
+        <div className="door-choice" role="radiogroup" aria-label="Color">
+          {ICON_COLOR_IDS.map((color) => (
+            <button key={color} type="button" role="radio" aria-checked={look.color === color} aria-label={VIBES.find(({ id }) => id === color)!.label} onClick={() => choose({ ...look, color })}><PodIcon color={color} style={look.style} /></button>
+          ))}
+        </div>
+        <div className="door-choice" role="radiogroup" aria-label="Icon">
+          {ICON_STYLE_IDS.map((style) => (
+            <button key={style} type="button" role="radio" aria-checked={look.style === style} aria-label={ICON_STYLES[style].label} onClick={() => choose({ ...look, style })}><PodIcon color={look.color} style={style} /></button>
+          ))}
+        </div>
+        <button type="button" className="door-add" onClick={() => void add()}>{action}</button>
         <p>Free, no sign-up. <a href={REPOSITORY} target="_blank" rel="noreferrer">Built in the open on GitHub</a>.</p>
       </section>
 
       {steps && (
-        <ModalSheet label="Add to Home Screen" onClose={() => setSteps(false)} className="door-steps">
+        <ModalSheet label={action} onClose={() => setSteps(false)} className="door-steps">
           <header><PodIcon {...look} /><h2>Add Pod</h2><button type="button" aria-label="Close" onClick={() => setSteps(false)}><X size={18} aria-hidden="true" /></button></header>
+          {install && <button className="lifeos-action button-primary" type="button" onClick={() => void add()}>Install now</button>}
+          <div className="lifeos-segmented" role="group" aria-label="Installation instructions">
+            {(Object.keys(directions) as Device[]).map(name => <button key={name} type="button" data-active={device === name} aria-pressed={device === name} onClick={() => setDevice(name)}>{name}</button>)}
+          </div>
           <ol>
-            <li><i aria-hidden="true"><Share size={19} /></i><span><strong>Tap Share</strong><small>In Safari’s bar. On newer iPhones it’s behind the ••• button.</small></span></li>
-            <li><i aria-hidden="true"><Plus size={19} /></i><span><strong>Choose Add to Home Screen</strong><small>Scroll down a little. Keep “Open as Web App” on.</small></span></li>
-            <li><i aria-hidden="true"><Check size={19} /></i><span><strong>Tap Add</strong><small>Pod opens in the same colors as its icon.</small></span></li>
+            {directions[device].map(([title, detail], index) => {
+              const Icon = [Share, Plus, Check][index];
+              return <li key={title}><i aria-hidden="true"><Icon size={19} /></i><span><strong>{title}</strong><small>{detail}</small></span></li>;
+            })}
           </ol>
-          <p>On Android, use Chrome’s ⋮ menu. The icon can’t change later without adding Pod again; the colors inside can, any time.</p>
+          <p>You can change colors inside Pod anytime. To pick another Home Screen icon, add Pod again.</p>
         </ModalSheet>
       )}
     </main>

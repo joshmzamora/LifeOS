@@ -5,8 +5,10 @@
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { playHaptic } from "@/lib/haptics";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Heart, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
   diningMenuCache,
   isCacheableDiningMenu,
@@ -87,7 +89,47 @@ const isClosedToday = (hours?: string) => /^closed\.?$/i.test(hours?.trim() ?? "
 /** "11:00 a.m. – 9:00 p.m." is long for a row. */
 const shortHours = (hours: string) => hours.replace(/:00/g, "").replace(/\s*([ap])\.?m\.?/gi, (_, half: string) => ` ${half.toUpperCase()}M`).replace(/\s*[–-]\s*/g, "–");
 
+const isExtra = (name: string) => /^(?:(?:dinner|bread|wheat|white) rolls?|ketchup|mustard|mayonnaise|salt|pepper|butter|ranch dressing|soy sauce|hot sauce)$/i.test(name.trim());
+// The provider changes IDs between menus. Only exact normalized dish names carry over.
+const dishKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
+function favoriteKey() {
+  return "pod.dining.favorites.v1." + (resolvePersonalProfile(localStorage)?.id ?? "none");
+}
+function savedDishes() {
+  try { return localStorage.getItem(favoriteKey()) || "[]"; } catch { return "[]"; }
+}
+function subscribeDishes(update: () => void) {
+  window.addEventListener("storage", update);
+  window.addEventListener("pod-dishes", update);
+  return () => {
+    window.removeEventListener("storage", update);
+    window.removeEventListener("pod-dishes", update);
+  };
+}
+function readDishes(raw: string): Set<string> {
+  try {
+    const names: unknown = JSON.parse(raw);
+    if (Array.isArray(names)) return new Set(names.filter(name => typeof name === "string"));
+  } catch { /* Ignore a damaged device preference. */ }
+  return new Set();
+}
+
 export function DhwMenuPanel({ location, places = [], loadingLocations }: { location?: UtdDiningLocation; /** Every place on campus, for a day the hall is closed. */ places?: UtdDiningLocation[]; loadingLocations: boolean }) {
+  const stored = useSyncExternalStore(subscribeDishes, savedDishes, () => "[]");
+  const favorites = useMemo(() => readDishes(stored), [stored]);
+  const [favoriteError, setFavoriteError] = useState(false);
+  const swipe = useRef<{ x: number; y: number } | null>(null);
+  function toggleDish(name: string) {
+    const next = readDishes(savedDishes());
+    const key = dishKey(name);
+    if (!next.delete(key)) next.add(key);
+    try {
+      localStorage.setItem(favoriteKey(), JSON.stringify([...next]));
+    } catch { setFavoriteError(true); return; }
+    setFavoriteError(false);
+    window.dispatchEvent(new Event("pod-dishes"));
+    playHaptic("selection");
+  }
   const [date, setDate] = useState(() => dallasDate());
   const [followToday, setFollowToday] = useState(true);
   const [initialMenu] = useState(() => {
@@ -298,6 +340,8 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
   };
 
   const narrowed = Boolean(menuQuery || dietFilter !== "all");
+  const returning = [...new Set(filteredCategories.flatMap(category => category.items
+    .filter(item => favorites.has(dishKey(item.name))).map(item => item.name)))];
   const foods = filteredCategories.filter((category) => !isSideStation(category.name));
   const sides = foods.length && !narrowed ? filteredCategories.filter((category) => isSideStation(category.name)) : [];
   const clearFilters = () => { setMenuQuery(""); setDietFilter("all"); };
@@ -311,6 +355,9 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
   const elsewhere = places.filter((place) => place.open === true || /\d/.test(place.hours));
 
   const station = (category: UtdDiningMenuCategory) => {
+    const liked = category.items.filter(item => favorites.has(dishKey(item.name)));
+    const other = category.items.filter(item => !favorites.has(dishKey(item.name)));
+    const preview = [...liked, ...other.sort((a, b) => Number(isExtra(a.name)) - Number(isExtra(b.name)))].slice(0, PREVIEW);
     const collapsed = !narrowed && collapsedCategories.has(category.id);
     return (
       <section key={category.id} data-collapsed={collapsed || undefined}>
@@ -320,13 +367,15 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
           else next.add(category.id);
           return next;
         })}>
-          <span><h3>{category.name}</h3>{collapsed && <small>{category.items.slice(0, PREVIEW).map((item) => item.name).join(", ")}</small>}</span>
+          <span><h3>{category.name}</h3>{collapsed && <small>{preview.map((item, index) => <span key={item.id}>{index > 0 && ", "}{favorites.has(dishKey(item.name)) ? <b className="dhw-loved">♥ {item.name}</b> : item.name}</span>)}</small>}</span>
           <ChevronDown size={16} aria-hidden data-open={!collapsed || undefined} />
         </button>
         {!collapsed && <div className="dhw-item-list">{category.items.map((item) => (
-          <article key={item.id}>
+          <article key={item.id} data-liked={favorites.has(dishKey(item.name)) || undefined}>
             <div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div>
-            <div>{item.calories && <span>{item.calories} cal</span>}{dietMarks(item.labels).map(([, mark, name]) => <em key={mark} title={name}><span aria-hidden="true">{mark}</span><span className="lifeos-visually-hidden">{name}</span></em>)}</div>
+            <div>{item.calories && <span>{item.calories} cal</span>}{typeof item.proteinGrams === "number" && <span>{item.proteinGrams} g protein</span>}{dietMarks(item.labels).map(([, mark, name]) => <em key={mark} title={name}><span aria-hidden="true">{mark}</span><span className="lifeos-visually-hidden">{name}</span></em>)}
+              <button type="button" className="dish-heart" aria-label={`Favorite ${item.name}`} aria-pressed={favorites.has(dishKey(item.name))} onClick={() => toggleDish(item.name)}><Heart size={19} aria-hidden="true" /></button>
+            </div>
           </article>
         ))}</div>}
       </section>
@@ -362,6 +411,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
             <nav data-switches-content="" className="lifeos-segmented dhw-period-tabs" aria-label="Meal periods">{menu.periods.map((period) => <button type="button" key={period.id} aria-pressed={activePeriod?.id === period.id} data-active={activePeriod?.id === period.id} onClick={() => choosePeriod(period.id)}>{period.name}</button>)}</nav>
             <button className="dhw-mobile-options-toggle" type="button" aria-label={narrowed ? "Search and filters, on" : "Search and filters"} aria-expanded={showMenuOptions} aria-controls="dhw-search-filters" onClick={() => setShowMenuOptions(value => !value)}><SlidersHorizontal size={18} aria-hidden="true" /></button>
           </div>
+          {favoriteError && <p role="alert">This device couldn’t save your favorites. Try again.</p>}
           {refreshError && <div className="utd-campus-alert" role="status"><span>{refreshError}</span><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button></div>}
           <div id="dhw-search-filters" className="dhw-search-filters">
             <section className="dhw-menu-tools">
@@ -372,12 +422,27 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
               {availableDietFilters.map((filter) => <button type="button" key={filter.id} aria-pressed={dietFilter === filter.id} data-active={dietFilter === filter.id} onClick={() => setDietFilter(filter.id)}>{filter.label}</button>)}
             </nav>}
           </div>
+          {returning.length > 0 && <p className="dhw-loved" role="status">♥ On the menu · {returning.join(" · ")}</p>}
           {refreshing && <span className="lifeos-visually-hidden" role="status">Updating menu</span>}
           {narrowed && filteredCategories.length > 0 && !showMenuOptions && <div className="dhw-results-note"><span>Showing matches only</span><button type="button" onClick={clearFilters}>Clear</button></div>}
           {filteredCategories.length === 0 ? (
             <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No dishes match</strong><button type="button" onClick={clearFilters}>Show the full menu</button></div>
           ) : (
-            <div className="dhw-menu-grid">
+            <div className="dhw-menu-grid"
+              onTouchStart={({ touches }) => {
+                const touch = touches[0];
+                swipe.current = touches.length === 1 && touch.clientX > 32 && touch.clientX < window.innerWidth - 32 ? { x: touch.clientX, y: touch.clientY } : null;
+              }}
+              onTouchCancel={() => { swipe.current = null; }}
+              onTouchEnd={({ changedTouches }) => {
+                const start = swipe.current;
+                swipe.current = null;
+                if (!start || !activePeriod) return;
+                const dx = changedTouches[0].clientX - start.x;
+                if (Math.abs(dx) < 64 || Math.abs(dx) < Math.abs(changedTouches[0].clientY - start.y) * 2) return;
+                const next = menu.periods[menu.periods.indexOf(activePeriod) + (dx < 0 ? 1 : -1)];
+                if (next) { choosePeriod(next.id); playHaptic("selection"); }
+              }}>
               {(sides.length ? foods : filteredCategories).map(station)}
               {sides.length > 0 && (showSides ? sides.map(station)
                 : <button type="button" className="event-more dhw-sides" onClick={() => setShowSides(true)}>{sides.length === 1 ? sides[0].name : "Salad bar, sauces and drinks"}</button>)}

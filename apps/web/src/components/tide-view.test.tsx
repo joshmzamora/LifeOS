@@ -144,3 +144,13 @@ it("plays, opens one panel at a time and changes the shared name", async () => {
   await tap("Save");
   expect(renamePet).toHaveBeenCalledExactlyOnceWith("Willow");
 });
+
+it("greets the viewer on a quiet visit and plays after a second pet without awarding XP", async () => {
+  await show([]);
+  await wait(1_400);
+  expect(line()).toContain("Josh");
+  await tap("Pet");
+  await tap("Pet");
+  expect(water.play).toHaveBeenLastCalledWith("ball");
+  expect(postXp).not.toHaveBeenCalled();
+});

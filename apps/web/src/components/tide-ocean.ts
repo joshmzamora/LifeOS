@@ -24,6 +24,7 @@ export interface Ocean {
   set(options: OceanOptions): void;
   play(act: Exclude<OrcaAct, "swim" | null>): void;
   /** Follow a finger, in CSS pixels from the top left. Null lets go. */
+  touchAt(x: number, y: number): "head" | "belly" | null;
   follow(point: { x: number; y: number } | null): void;
   /** Draws both pictures onto a canvas for the postcard. */
   paint(context: CanvasRenderingContext2D, width: number, height: number): void;
@@ -380,7 +381,10 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     const swing = clamp(turn * quick, -4.2, 4.2) * (options.asleep ? .5 : 1);
     tide.yaw = near(tide.yaw + swing * dt);
     tide.bend = ease(tide.bend, clamp(swing * .16, -.5, .5), 5, dt);
-    tide.bank = ease(tide.bank, clamp(-swing * .22 * Math.sign(Math.cos(tide.yaw) || 1), -.6, .6) + .1 * Math.sin(now * .9), 4, dt);
+    // A curious sideways float while watching the visitor. Steering takes over on contact.
+    const resting = goal.look && arrived && !show && !finger && !options.asleep;
+    const lean = resting ? 1.15 * smooth(0, 1.2, goal.until - now) : 0;
+    tide.bank = ease(tide.bank, lean + clamp(-swing * .22 * Math.sign(Math.cos(tide.yaw) || 1), -.6, .6) + .1 * Math.sin(now * .9), 4, dt);
     const speed = options.asleep ? .08 : finger ? 2.6 : show ? 2.4 : arrived ? .05 : clamp(far * .8, .22, .85);
     tide.speed = ease(tide.speed, speed, 2.4, dt);
     const move = Math.min(far, tide.speed * dt) / (far || 1);
@@ -531,6 +535,16 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
       window.clearTimeout(letGo);
       letGo = window.setTimeout(() => { held = null; wake(); }, 1_700);
       wake();
+    },
+    touchAt(x, y) {
+      const distance = (along: number, up: number) => {
+        const point = on(along, up);
+        const [cx, cy] = clip(point.x, point.y, point.z);
+        return Math.hypot(x - (cx + 1) * width / 2, y - (1 - cy) * height / 2);
+      };
+      const head = distance(.61, .1), belly = distance(.04, -.18);
+      if (Math.min(head, belly) > unit * .42) return null;
+      return head < belly ? "head" : "belly";
     },
     follow(point) {
       if (options.still) return;

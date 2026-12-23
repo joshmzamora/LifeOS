@@ -10,6 +10,7 @@ import type { WorldThingId } from "@/lib/suite/orca";
 
 export interface TideWaterHandle {
   play(act: Exclude<OrcaAct, "swim" | null>): void;
+  touchAt(x: number, y: number): "head" | "belly" | null;
   follow(point: { x: number; y: number } | null): void;
   paint(context: CanvasRenderingContext2D, width: number, height: number): boolean;
 }
@@ -78,6 +79,7 @@ export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, wo
 
   useImperativeHandle(ref, () => ({
     play(next) { if (ocean.current) ocean.current.play(next); else wanted.current = next; },
+    touchAt(x, y) { return ocean.current?.touchAt(x, y) ?? null; },
     follow(point) { ocean.current?.follow(point); },
     paint(context, width, height) { ocean.current?.paint(context, width, height); return ocean.current !== null; },
   }), []);

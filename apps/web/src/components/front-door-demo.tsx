@@ -32,9 +32,9 @@ export const TOUR = [...TABS, ...TAB_KEYS.filter(key => !TABS.includes(key))];
 // Each destination needs a concrete action. Labels, icons and order come from Pod.
 export const GUIDE: Record<TabKey, string> = {
   calendar: "Open an event and tap I’m in. In Pod, your suite can see who’s going.",
-  gym: "Tap Start, then check off Bench press. In Pod you can enter your weight and reps for each set.",
-  chores: "Check off Take out the trash. Tap again to undo it. In Pod, hold a chore to change it.",
-  dining: "Find the Global kitchen dish. In Pod, choose a meal and open a station for details.",
+  gym: "Tap Start, then check off Bench press. Equipment taken? Use Do later in Pod to circle back.",
+  chores: "Check off Take out the trash to feed Tide. Tap again to undo it.",
+  dining: "Heart a dish. In Pod, open a station to save a favorite on this device. Swipe the menu to change meals.",
   tide: "Tap Ball to play with Tide, then try Backflip.",
   home: "On your computer, open Home and choose Customize. Drag a card to the top and select Done.",
   hours: "Open Campus hours from your profile. Choose Open now, then search for a place.",
@@ -84,6 +84,9 @@ function DemoEvents() {
 function Checklist({ items, label }: { items: Array<[string, string]>; label: string }) {
   const [done, setDone] = useState<ReadonlySet<string>>(new Set());
   return (
+    <>
+    <p role="status">{label === "Workout" ? (done.size === items.length ? "Workout complete · Tide trained!" : `${done.size} of ${items.length} exercises`)
+      : done.size ? `You fed Tide · ${done.size} fish` : "Each chore feeds Tide a fish."}</p>
     <ul className="simple-list" aria-label={label}>
       {items.map(([title, note]) => (
         <li key={title} className="simple-row" data-done={done.has(title) || undefined}>
@@ -97,6 +100,7 @@ function Checklist({ items, label }: { items: Array<[string, string]>; label: st
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
@@ -133,14 +137,26 @@ function DemoTide() {
 }
 const DEMO_WORLD = ["kelp", "coral", "shoal", "shells"] as const;
 
+function DemoDining() {
+  const [saved, setSaved] = useState<string[]>([]);
+  return <>
+    <p role="status">{saved.length ? "Your favorites stand out when they’re back." : "Try saving a favorite."}</p>
+    <div className="event-list">{[["Smash burger", "Grill"], ["Margherita pizza", "Oven"], ["Chicken tikka masala", "Global kitchen"], ["Soft serve", "Sweets"]].map(([dish, place]) => (
+      <div key={dish} className="event-row">
+        <span className="event-row_copy"><strong>{dish}</strong><small>{place}</small></span>
+        <button className="dish-heart" type="button" aria-label={`Favorite ${dish}`} aria-pressed={saved.includes(dish)} onClick={() => {
+          playHaptic("selection");
+          setSaved(list => list.includes(dish) ? list.filter(name => name !== dish) : [...list, dish]);
+        }}><Heart size={19} aria-hidden="true" /></button>
+      </div>))}</div>
+  </>;
+}
+
 const SCREENS: Partial<Record<TabKey, () => ReactNode>> = {
   calendar: () => <DemoEvents />,
   gym: () => <DemoGym />,
   chores: () => <Checklist label="Your chores" items={[["Take out the trash", "Today"], ["Vacuum the living room", "This week"], ["Clean the bathroom", "Your turn until Sunday"], ["Buy dish soap", "Added by a roommate"]]} />,
-  dining: () => (
-    <div className="event-list">{[["Smash burger", "Grill"], ["Margherita pizza", "Oven"], ["Chicken tikka masala", "Global kitchen"], ["Soft serve", "Sweets, obviously"], ["Garlic green beans", "Vegan"]].map(([dish, place]) => (
-      <div key={dish} className="event-row"><span className="event-row_copy"><strong>{dish}</strong><small>{place}</small></span></div>))}</div>
-  ),
+  dining: () => <DemoDining />,
 };
 const NOTES: Partial<Record<TabKey, string>> = { calendar: "Around campus and Dallas", gym: "Sample workout", chores: "This week", dining: "Sample dinner menu" };
 
