@@ -76,6 +76,7 @@ afterEach(async () => {
   host.remove();
   vi.useRealTimers();
   vi.clearAllMocks();
+  sync.gymPendingSync.mockResolvedValue(false);
 });
 
 const logged = () => loadGymState().activeWorkout!.exercises[0].sets.map(({ completed }) => completed);
@@ -125,10 +126,56 @@ describe("changing the workout from its sheets", () => {
     act(() => button("Undo").click());
     expect(loadGymState().activeWorkout!.exercises[0].sets.map(({ id }) => id)).toEqual(["s1", "s2"]);
 
+    // Logging on makes the offer go away.
+    act(() => button("More").click());
+    act(() => button("Remove this set").click());
+    act(() => button("Log set 1").click());
+    expect([...host.querySelectorAll("button")].some((node) => node.textContent === "Undo")).toBe(false);
+
     act(() => button("More").click());
     act(() => button("Remove exercise").click());
     expect(host.textContent).toContain("What are you starting with?");
     expect(button("Add an exercise")).toBeTruthy();
+  });
+});
+
+describe("the screen after something is taken out", () => {
+  const three = () => active([], { exercises: ["a", "b", "c"].map((id, index) => ({ ...bench([set(`${id}1`, { completed: index === 0 })], id), name: `Lift ${id}` })) });
+  const title = () => host.querySelector(".focus-title h2")?.textContent;
+
+  it("shows the exercise that took a removed one's place, never one that is done", async () => {
+    saveGymState(gymState({ activeWorkout: three() }));
+    await mount();
+    await openGym();
+    expect(title()).toBe("Lift b");
+    act(() => button("More").click());
+    act(() => button("Remove exercise").click());
+    expect(title()).toBe("Lift c");
+    expect(button("Log set 1")).toBeTruthy();
+    // Another device replaces the workout.
+    await applyRemote(gymState({ activeWorkout: active([set("n1", { completed: true }), set("n2")], { id: "w2" }) }));
+    expect(button("Log set 2")).toBeTruthy();
+  });
+
+  it("moves on when the last open set is left out", async () => {
+    saveGymState(gymState({ activeWorkout: active([], { exercises: [{ ...bench([set("a1", { completed: true }), set("a2")], "a"), name: "Lift a" }, { ...bench([set("b1")], "b"), name: "Lift b" }] }) }));
+    await mount();
+    await openGym();
+    act(() => button("More").click());
+    act(() => button("Remove this set").click());
+    await pause();
+    expect(title()).toBe("Lift b");
+  });
+
+  it("carries a weight from the plate calculator to the later sets that had the same one", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1"), set("s2"), set("s3", { weight: 95 })]) }));
+    await mount();
+    await openGym();
+    act(() => button("More").click());
+    act(() => button("Plate calculator").click());
+    type([...document.querySelectorAll("label")].find((label) => label.textContent === "Total")!.querySelector("input")!, "185");
+    act(() => button("Use 185 lb").click());
+    expect(loadGymState().activeWorkout!.exercises[0].sets.map(({ weight }) => weight)).toEqual([185, 185, 95]);
   });
 });
 

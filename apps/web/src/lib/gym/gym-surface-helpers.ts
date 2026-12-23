@@ -135,12 +135,21 @@ export function previousSet(history: GymWorkoutLog[], exerciseId: string, setInd
 }
 
 export function previousSetDisplayLabel(set: GymSet | undefined): string {
-  if (!set || set.weight === null || set.reps === null) return "—";
+  if (!set || set.reps === null) return "—";
+  if (set.weight === null) return `${set.reps} reps`;
   return `${set.weight} × ${set.reps}`;
 }
 
 export function setType(set: GymSet): GymSetType {
   return set.type ?? "working";
+}
+
+/** A new weight is meant for the sets after this one too, except ones that were already different. */
+export function setsToCarryTo(exercise: GymWorkoutExercise, setId: string): string[] {
+  const at = exercise.sets.findIndex((set) => set.id === setId);
+  const set = exercise.sets[at];
+  if (!set) return [];
+  return exercise.sets.slice(at + 1).filter((later) => !later.completed && later.weight === set.weight && setType(later) === setType(set)).map(({ id }) => id);
 }
 
 export function setBadge(set: GymSet, index: number): string {

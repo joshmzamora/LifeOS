@@ -1798,13 +1798,14 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .focus-title h2 { display: -webkit-box; overflow: hidden; padding-bottom: .08em; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: clamp(22px, min(8vw, 4.6vh), 38px); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; overflow-wrap: anywhere; text-wrap: balance; }
 .focus-coach { display: grid; justify-items: center; gap: 7px; text-align: center; }
 .focus-coach > p { padding: 7px 15px; border-radius: var(--r-full); background: var(--line-deep); color: var(--on-deep); font-weight: 600; text-wrap: balance; }
+.focus-note { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .focus-coach > [data-kind="warning"] { border-radius: var(--r-md); background: var(--on-deep); color: var(--deep-3); }
 .focus-coach > [data-kind="up"] { background: var(--pop); color: var(--deep-3); }
-.focus-dials { display: grid; align-content: space-evenly; min-height: 0; gap: clamp(4px, 1.2vh, 14px); }
-.focus-dial { display: grid; --side-button: clamp(46px, 8.6vh, 66px); grid-template-columns: var(--side-button) minmax(0, 1fr) var(--side-button); align-items: center; }
+.focus-dials { container-type: size; display: grid; align-content: space-evenly; min-height: 0; gap: clamp(4px, 1.2vh, 14px); }
+.focus-dial { display: grid; --side-button: clamp(44px, 34cqh, 66px); grid-template-columns: var(--side-button) minmax(0, 1fr) var(--side-button); align-items: center; }
 .focus-dial > button { --press: scale(.88); display: grid; place-items: center; width: var(--side-button); height: var(--side-button); border-radius: 50%; background: var(--line-deep); touch-action: none; }
 .focus-dial > label { position: relative; display: grid; justify-items: center; }
-.focus-dial > label > .roll { font-family: var(--font-voice); font-size: clamp(34px, 9.4vh, 88px); font-weight: 800; line-height: 1; letter-spacing: -.045em; }
+.focus-dial > label > .roll { font-family: var(--font-voice); font-size: clamp(24px, 33cqh, 82px); font-weight: 800; line-height: 1; letter-spacing: -.045em; }
 .focus-dial > [data-empty] > .roll { opacity: .45; }
 .focus-dial small { font-size: var(--fs-note); line-height: 1.2; font-weight: 600; }
 .focus-dial input { position: absolute; inset: 0; width: 100%; border: 0; background: none; color: transparent; font-family: var(--font-voice); font-size: 50px; font-weight: 800; text-align: center; caret-color: var(--pop); outline: none; }

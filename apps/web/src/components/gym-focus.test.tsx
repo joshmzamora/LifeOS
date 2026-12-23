@@ -112,6 +112,10 @@ it("does things in any order, and then asks what is next with the skipped one fi
   expect(title()).toBe("Exercise 2");
   await tap(log());
   await wait(500);
+  // Too soon to be an answer.
+  await tap(button(/^4Exercise 3/));
+  expect(title()).toBe("Exercise 2");
+  await wait(400);
   const next = host.querySelector('dialog[aria-label="What’s next?"]')!;
   expect([...next.querySelectorAll("strong")].map((item) => item.textContent)).toEqual(["Exercise 1", "Exercise 3"]);
   expect(next.querySelector("small")!.textContent).toContain("Skipped earlier");

@@ -5,7 +5,9 @@
  * else you can change about one exercise and one set.
  */
 import { Calculator, Check, ChevronDown, ChevronUp, Ellipsis, History, Link2, Plus, Trash2, Unlink } from "lucide-react";
+import { useEffect, useRef, type ChangeEvent } from "react";
 import { ModalSheet } from "@/components/modal-sheet";
+import { sheetSaved } from "@/lib/pwa/sheet-motion";
 import { isCardioWorkoutExercise, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymSetType, type GymWorkoutLog } from "@/lib/gym/gym-model";
 import { numberFromInput, previousSet, previousSetDisplayLabel, setType, supersetLabel } from "@/lib/gym/gym-surface-helpers";
 
@@ -23,6 +25,9 @@ export interface WorkoutEdits {
   onUpdateSet(exerciseId: string, setId: string, patch: Partial<GymSet>): void;
 }
 
+/** These fields save as you type, so the sheet may be swiped away. */
+const saved = (event: ChangeEvent<HTMLElement>) => { const sheet = event.currentTarget.closest("dialog"); if (sheet) window.setTimeout(() => sheetSaved(sheet)); };
+
 interface GymWorkoutListProps {
   active: ActiveGymWorkout;
   currentId: string | null;
@@ -35,21 +40,27 @@ interface GymWorkoutListProps {
 }
 
 export function GymWorkoutList({ active, currentId, suggested, edits, onPick, onOptions, onClose }: GymWorkoutListProps) {
+  // A question that comes by itself must not be answered by a tap meant for the button under it.
+  const settled = useRef(suggested === null);
+  useEffect(() => {
+    const timer = window.setTimeout(() => { settled.current = true; }, 300);
+    return () => window.clearTimeout(timer);
+  }, []);
   const done = (sets: GymSet[]) => sets.filter((set) => set.completed).length;
   // Asking what is next, what is finished only gets in the way.
   const rows = active.exercises.map((exercise, index) => ({ exercise, index })).filter(({ exercise }) => !suggested || done(exercise.sets) < exercise.sets.length)
     .sort((left, right) => Number(right.exercise.id === suggested) - Number(left.exercise.id === suggested) || left.index - right.index);
   return (
-    <ModalSheet label={suggested ? "What’s next?" : "Your workout"} className="workout-list" onClose={onClose}>
+    <ModalSheet label={suggested ? "What’s next?" : "Your workout"} className="workout-list" calm onClose={onClose}>
       {suggested ? <h2>What’s next?</h2>
-        : <input className="workout-list_name" aria-label="Workout name" value={active.name} enterKeyHint="done" onChange={(event) => edits.onRename(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />}
+        : <input className="workout-list_name" aria-label="Workout name" value={active.name} enterKeyHint="done" onChange={(event) => { edits.onRename(event.target.value); saved(event); }} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />}
       <ul aria-label="Exercises">
         {rows.map(({ exercise, index }) => {
           const logged = done(exercise.sets), total = exercise.sets.length, group = supersetLabel(active, exercise.supersetGroup);
           const note = [logged === total ? "Done" : logged ? `${logged} of ${total} sets` : `${total} ${total === 1 ? "set" : "sets"}`, group, exercise.id === suggested && index < active.exercises.findIndex(({ id }) => id === currentId) ? "Skipped earlier" : null].filter(Boolean).join(" · ");
           return (
             <li key={exercise.id} data-current={!suggested && exercise.id === currentId || undefined} data-first={exercise.id === suggested || undefined}>
-              <button type="button" onClick={() => onPick(exercise.id)}>
+              <button type="button" onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }} onClick={() => { if (settled.current) onPick(exercise.id); }}>
                 <i data-done={logged === total || undefined} style={{ "--part": logged / total } as React.CSSProperties} aria-hidden="true">{logged === total ? <Check size={16} strokeWidth={3} /> : index + 1}</i>
                 <span><strong>{exercise.name}</strong><small>{note}</small></span>
               </button>
@@ -60,7 +71,7 @@ export function GymWorkoutList({ active, currentId, suggested, edits, onPick, on
       </ul>
       {!suggested && <>
         <button type="button" className="lifeos-action workout-list_add" onClick={edits.onAddExercise}><Plus size={18} aria-hidden="true" />Add an exercise</button>
-        <textarea className="lifeos-field" aria-label="Workout notes" rows={1} placeholder="Notes about this workout" value={active.notes} onChange={(event) => edits.onWorkoutNotes(event.target.value)} />
+        <textarea className="lifeos-field" aria-label="Workout notes" rows={1} placeholder="Notes about this workout" value={active.notes} onChange={(event) => { edits.onWorkoutNotes(event.target.value); saved(event); }} />
         <button type="button" className="workout-list_discard" onClick={edits.onDiscard}>Discard workout</button>
       </>}
     </ModalSheet>
@@ -92,15 +103,15 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
   const metrics = { durationSeconds: null, distanceKm: null, ...set?.cardio };
   const last = index === active.exercises.length - 1;
   return (
-    <ModalSheet label={`Change ${exercise.name}`} className="hold-menu workout-options" onClose={onClose}>
+    <ModalSheet label={`Change ${exercise.name}`} className="hold-menu workout-options" calm onClose={onClose}>
       <header><h2>{exercise.name}</h2></header>
       {set && (
         <section aria-label={`Set ${setIndex + 1}`}>
           <h3>Set {setIndex + 1}</h3>
           {cardio ? (
             <div className="workout-options_fields">
-              <label><span>Incline %</span><input className="lifeos-field" inputMode="decimal" defaultValue={metrics.inclinePercent ?? ""} onChange={(event) => change({ cardio: { ...metrics, inclinePercent: numberFromInput(event.target.value) } })} /></label>
-              <label><span>Calories</span><input className="lifeos-field" inputMode="numeric" defaultValue={metrics.calories ?? ""} onChange={(event) => change({ cardio: { ...metrics, calories: numberFromInput(event.target.value) } })} /></label>
+              <label><span>Incline %</span><input className="lifeos-field" inputMode="decimal" defaultValue={metrics.inclinePercent ?? ""} onChange={(event) => { change({ cardio: { ...metrics, inclinePercent: numberFromInput(event.target.value) } }); saved(event); }} /></label>
+              <label><span>Calories</span><input className="lifeos-field" inputMode="numeric" defaultValue={metrics.calories ?? ""} onChange={(event) => { change({ cardio: { ...metrics, calories: numberFromInput(event.target.value) } }); saved(event); }} /></label>
             </div>
           ) : (
             <div className="simple-choices" role="group" aria-label="Kind of set">
@@ -116,7 +127,7 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
       )}
       <section aria-label="Exercise">
         {set && <h3>Exercise</h3>}
-        <textarea className="lifeos-field" rows={1} aria-label={`Notes for ${exercise.name}`} placeholder="Notes, like seat height 4" value={exercise.notes} onChange={(event) => edits.onExerciseNotes(exercise.id, event.target.value)} />
+        <textarea className="lifeos-field" rows={1} aria-label={`Notes for ${exercise.name}`} placeholder="Notes, like seat height 4" value={exercise.notes} onChange={(event) => { edits.onExerciseNotes(exercise.id, event.target.value); saved(event); }} />
         <div className="hold-menu_actions">
           <button type="button" disabled={index === 0} onClick={() => edits.onMoveExercise(exercise.id, -1)}><ChevronUp size={19} aria-hidden="true" />Move earlier</button>
           <button type="button" disabled={last} onClick={() => edits.onMoveExercise(exercise.id, 1)}><ChevronDown size={19} aria-hidden="true" />Move later</button>

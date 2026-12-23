@@ -65,6 +65,7 @@ import {
   roundWeight,
   recordFinishedWorkout,
   setType,
+  setsToCarryTo,
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { useLocalDay } from "@/lib/dates/use-local-day";
@@ -237,6 +238,13 @@ export function GymSurface({
     const timer = window.setTimeout(() => setPrToast(null), 2400);
     return () => window.clearTimeout(timer);
   }, [prToast]);
+
+  // Long enough to notice; then the advice is worth more than the offer.
+  useEffect(() => {
+    if (!deletedSet) return;
+    const timer = window.setTimeout(() => setDeletedSet(null), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [deletedSet]);
 
   const updateActive = (change: (workout: ActiveGymWorkout) => ActiveGymWorkout) => {
     setState((current) => current.activeWorkout
@@ -461,6 +469,7 @@ export function GymSurface({
       restEndsAt: undefined, // Rest timers are retired.
     }));
     setSessionWarning(null);
+    setDeletedSet(null);
     refreshClock();
     if (message) setPrToast(message);
     playHaptic(message ? "celebration" : "success");
@@ -852,8 +861,8 @@ export function GymSurface({
       <>
         <GymFocus active={active} state={state} library={library} clock={clock} weightStep={weightStep} record={prToast}
           stop={focusStop} onStop={setFocusStop}
-          warning={sessionWarning ?? (saveFailed ? "This isn’t saving. Your phone may be out of storage." : null)}
-          offer={syncConflict ? { text: "Another device changed this workout.", action: recovering ? "Merging…" : "Merge", busy: recovering, onAction: () => void recoverCloudHistory() }
+          warning={sessionWarning ?? (saveFailed && !syncConflict ? "This isn’t saving. Your phone may be out of storage." : null)}
+          offer={syncConflict ? { text: recoveryStatus ?? (saveFailed ? "This isn’t saving, and another device changed this workout." : "Another device changed this workout."), action: recovering ? "Merging…" : "Merge", busy: recovering, onAction: () => void recoverCloudHistory() }
             : undoRemoval ? { text: "Set removed.", action: "Undo", onAction: restoreDeletedSet } : null}
           edits={{
             onRename: (name) => updateActive((workout) => ({ ...workout, name })),
@@ -878,7 +887,12 @@ export function GymSurface({
             onTarget={(target) => setPlateCalc((current) => current ? { ...current, target } : current)}
             onBar={(bar) => setPlateCalc((current) => current ? { ...current, bar } : current)}
             onClose={() => setPlateCalc(null)}
-            onUse={() => { updateSet(plateCalc.exerciseId, plateCalc.setId, { weight: roundWeight(plateCalc.target) }); setPlateCalc(null); }} />
+            onUse={() => {
+              const exercise = active.exercises.find(({ id }) => id === plateCalc.exerciseId);
+              const weight = roundWeight(plateCalc.target);
+              for (const id of [plateCalc.setId, ...exercise ? setsToCarryTo(exercise, plateCalc.setId) : []]) updateSet(plateCalc.exerciseId, id, { weight });
+              setPlateCalc(null);
+            }} />
         )}
         {confirmationSheet}
       </>

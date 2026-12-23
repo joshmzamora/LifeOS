@@ -173,6 +173,29 @@ describe("simple Chores", () => {
     expect(new Date(input.due!).toDateString()).toBe(NOW.toDateString());
   });
 
+  it("saves a second one while the first is still on its way, and gives a failed one back", async () => {
+    const add = async (title: string) => {
+      await act(async () => button("Add a chore").click());
+      const name = host.querySelector<HTMLInputElement>('[aria-label="Chore name"]')!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, title);
+        name.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await act(async () => button("Just me").click());
+      await act(async () => host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    };
+    let saved = () => undefined as void;
+    createPrivate.mockImplementationOnce(() => new Promise((resolve) => { saved = () => resolve(undefined); }));
+    await add("Laundry");
+    await add("Vitamins");
+    await act(async () => saved());
+    expect(createPrivate.mock.calls.map(([input]) => input.title)).toEqual(["Laundry", "Vitamins"]);
+    createPrivate.mockImplementationOnce(async () => { throw new Error("You’re offline."); });
+    await add("Call home");
+    expect(host.querySelector('[role="alert"]')!.textContent).toBe("You’re offline.");
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Chore name"]')!.value).toBe("Call home");
+  });
+
   it("offers to share older chores that only this profile can see", async () => {
     privateTasks = [{
       id: "old", title: "Water plants", completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-11-01T00:00:00Z", updatedAt: "2026-11-01T00:00:00Z",

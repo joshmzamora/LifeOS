@@ -17,7 +17,7 @@ Josh: "we have two competing UIs", and "the weakness of the new UI is that the u
 Josh about "Just you": "the dates are gonna weird, I shouldn't be seeing stuff ahead of time".
 
 - Finishing a repeating private chore saves its next round at once, and the list showed it in the same place with a date a week away. It looked as if checking did nothing.
-- The next round is still saved at once, so nothing is lost offline. It is only shown on its day, and **Later** has it for whoever wants to get ahead.
+- The next round is still saved at once. It is only shown on its day, and **Later** has it for whoever wants to get ahead.
 - Shared chores work differently on purpose: they reset for everyone on the same day.
 
 ## 2026-12-23: Tide gets its own place
