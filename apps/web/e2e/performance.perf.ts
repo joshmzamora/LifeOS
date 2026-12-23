@@ -1,4 +1,5 @@
-import { expect, openTaskLists, test } from "./fixtures";
+import { getPersonalProfile } from "../src/lib/personalization/personal-profile";
+import { expect, openDockTab, openMoreScreen, openTaskLists, test } from "./fixtures";
 
 test("profiles personal-state hydration during focus and warm reload", async ({ page }) => {
   const requests: { method: string; path: string; start: number; end?: number }[] = [];
@@ -49,7 +50,8 @@ test("profiles personal-state hydration during focus and warm reload", async ({ 
   const seededProposals = requests.filter(r => r.path === "/api/commands/proposals").length;
   expect(beforeFocus).toBe(6);
   expect(duringFocus).toBe(6);
-  expect(seededProposals).toBe(34);
+  const profile = getPersonalProfile("josh");
+  expect(seededProposals).toBe(profile.events.length + profile.routines.length);
   // Observe past the local scan and upload debounce, before the minute poll.
   await page.waitForTimeout(5_500);
   expect(reads()).toHaveLength(6);
@@ -66,8 +68,8 @@ test("profiles personal-state hydration during focus and warm reload", async ({ 
   const warmMs = Date.now() - warmStart;
   await expect.poll(() => reads().filter(r => r.end !== undefined).length).toBeGreaterThanOrEqual(6);
   const warmReads = reads().length;
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("navigation", { name: "More sections" }).getByRole("button", { name: /Track/ }).click();
+  await page.getByLabel("Task options").click();
+  await page.getByRole("button", { name: "Track", exact: true }).click();
   await expect(page.locator(".tracker-app")).toBeVisible();
   console.log("PERF_SYNC_WARM", JSON.stringify({ seededProposals, warmMs, warmReads, afterNavigationReads: reads().length, proposals: requests.filter(r => r.path === "/api/commands/proposals").length }));
   expect(warmReads).toBe(6);
@@ -96,26 +98,27 @@ test("profiles cold launch and first mobile destination interactions", async ({ 
   await expect(page.getByRole("button", { name: "Clear", exact: true })).toBeVisible();
   const search = Date.now() - interaction;
   await page.getByRole("button", { name: "Clear", exact: true }).click();
-  await page.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByLabel("Task options").click();
   const trackStart = Date.now();
-  await page.getByRole("navigation", { name: "More sections" }).getByRole("button", { name: /Track/ }).click();
-  await expect(page.getByRole("button", { name: "Back to tasks", exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Track", exact: true }).click();
   await expect(page.locator(".tracker-app")).toBeVisible();
   const track = Date.now() - trackStart;
-  await page.getByRole("button", { name: "More", exact: true }).click();
+
   const gymStart = Date.now();
-  await page.getByRole("navigation", { name: "More sections" }).getByRole("button", { name: /Gym/ }).click();
-  await expect(page.getByRole("button", { name: "Workout log", exact: true })).toBeVisible();
+  await openDockTab(page, "Gym");
+  await expect(page.getByRole("button", { name: /^Past workouts/ })).toBeVisible();
   const gym = Date.now() - gymStart;
-  await page.getByRole("button", { name: "Workout log", exact: true }).click();
+
   const historyStart = Date.now();
-  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page.getByRole("button", { name: /^Past workouts/ }).click();
   await expect(page.getByRole("searchbox", { name: "Search workout history" })).toBeVisible();
   const history = Date.now() - historyStart;
   await page.getByRole("button", { name: "Close Gym", exact: true }).click();
-  await page.getByRole("button", { name: "More", exact: true }).click();
+
+  // The corner button retreats when Gym scrolls down to Past workouts.
+  await page.locator(".utd-hub_content:visible").evaluate(element => element.scrollTo(0, 0));
   const hoursStart = Date.now();
-  await page.getByRole("button", { name: /Campus hours/ }).click();
+  await openMoreScreen(page, "Campus hours");
   await expect(page.getByLabel("Search UTD places")).toBeVisible();
   const hours = Date.now() - hoursStart;
   const navigation = await page.evaluate(() => {
@@ -248,11 +251,9 @@ test(`profiles production Gym History virtualization with ${count} workouts`, as
   const envelope = { namespace: "gym", payload: state, revision: 1, updatedAt: "2026-11-01T13:00:00.000Z" };
   await page.route("**/api/personal-state/gym**", route => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(envelope) }));
   await page.goto("/");
-  await page.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("button", { name: "Gym", exact: true }).click();
-  await page.getByRole("button", { name: "Workout log", exact: true }).click();
+  await openDockTab(page, "Gym");
   const historyStarted = Date.now();
-  await page.getByRole("button", { name: "History", exact: true }).click();
+  await page.getByRole("button", { name: /^Past workouts/ }).click();
   await expect(page.getByText("Benchmark workout 0000", { exact: true })).toBeVisible();
   const firstWorkoutMs = Date.now() - historyStarted;
   const topCount = await page.locator(".gym-surface_historyCard").count();

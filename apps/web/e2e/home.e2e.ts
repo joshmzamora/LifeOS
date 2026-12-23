@@ -1,4 +1,4 @@
-import { expect, expectTodoSaved, openTaskLists, test, uniqueTitle } from "./fixtures";
+import { expect, expectTodoSaved, openTaskLists, savePreferences, test, uniqueTitle } from "./fixtures";
 
 /** Home and the keyboard: what a computer gets that a phone doesn't. */
 test.describe("Home on a computer", () => {
@@ -65,4 +65,11 @@ test.describe("Home on a computer", () => {
     await expect(palette).toHaveCount(0);
     await expect(todo.getByRole("button", { name: `Complete ${title}` })).toBeVisible();
   });
+});
+
+test("Home keeps Customize on a narrow phone with larger text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await savePreferences(page, { textSize: "large" });
+  await page.goto("/?view=home");
+  await expect(page.getByRole("button", { name: "Customize", exact: true })).toBeInViewport({ ratio: 1 });
 });

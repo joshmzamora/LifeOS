@@ -10,11 +10,15 @@ const test = base.extend<{ quiet: void }>({
 const icon = (page: Page) => page.locator('head link[rel="apple-touch-icon"]').getAttribute("href");
 
 test("a phone's browser opens the website, where the chosen icon is the one iPhone would add", async ({ page, request }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
   await expect(page).toHaveURL(/\/get$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await icon(page)).toBe("/icons/pod-word-180.png");
 
+  await expect(page.locator(".demo-screen .event-poster")).toBeVisible();
+  expect(errors).toEqual([]);
   await page.getByRole("radio", { name: "Varsity" }).click();
   await page.getByRole("radio", { name: "One ring" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-lifeos-corners", "sharp");

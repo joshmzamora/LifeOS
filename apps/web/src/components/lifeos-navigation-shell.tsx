@@ -38,8 +38,8 @@ export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loa
           <span className="brand-mark" aria-hidden="true"><PodMark /></span>
           <strong>Pod</strong>
         </div>
-        <button type="button" className="sidebar-search" onClick={() => window.dispatchEvent(new Event(OPEN_COMMANDS_EVENT))}>
-          <Search size={15} aria-hidden="true" /><span>Go to or add</span><kbd aria-hidden="true">Ctrl K</kbd>
+        <button type="button" className="sidebar-search" aria-label="Go to or add" onClick={() => window.dispatchEvent(new Event(OPEN_COMMANDS_EVENT))}>
+          <Search size={15} aria-hidden="true" /><span>Search</span><kbd aria-hidden="true">Ctrl K</kbd>
         </button>
         <CometLinks />
         {navigation(true)}
