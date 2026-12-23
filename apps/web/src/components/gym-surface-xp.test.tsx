@@ -38,6 +38,8 @@ let firstRevision = 0;
 
 const total = () => server.xpEvents.reduce((sum, event) => sum + event.xp, 0);
 const click = (name: string) => act(async () => {
+  // The finish screen ignores taps that come right after it opens.
+  if (name === "Undo finish") await new Promise((resolve) => setTimeout(resolve, 650));
   const found = [...document.querySelectorAll<HTMLButtonElement>("button")]
     .find((node) => (node.getAttribute("aria-label") ?? node.textContent ?? "").trim() === name);
   if (!found) throw new Error(`Missing button ${name}`);

@@ -1,8 +1,6 @@
 import type {
   GymRoutine,
   GymState,
-  GymUnit,
-  GymWorkoutExercise,
   GymWorkoutLog,
 } from "./gym-model";
 import { gymRotation, workoutDurationMinutes } from "./gym-model";
@@ -13,14 +11,6 @@ export interface GymRoutineRecommendation {
   estimatedMinutes: number;
   ready: boolean;
   recoveryHours: number;
-  reason: string;
-}
-
-export interface ExerciseProgressionSuggestion {
-  exerciseId: string;
-  kind: "increase" | "hold" | "recover";
-  increment: number;
-  targetWeight?: number;
   reason: string;
 }
 
@@ -89,65 +79,6 @@ export function recommendNextGymRoutine(
         ? `Next in rotation · ${Math.floor(hours)}h since your last workout`
         : "Ready"
       : `Recovery first · about ${Math.ceil(minimumRecoveryHours - hours)}h to go`,
-  };
-}
-
-function workingSets(exercise: GymWorkoutExercise) {
-  return exercise.sets.filter((set) => set.completed && set.type !== "warmup" && (set.reps ?? 0) > 0);
-}
-
-function latestExerciseLog(history: GymWorkoutLog[], exerciseId: string): GymWorkoutExercise | undefined {
-  let latest: GymWorkoutExercise | undefined;
-  let latestTime = -Infinity;
-  for (const workout of history) {
-    const time = timestamp(workout.endedAt);
-    if (time <= latestTime) continue;
-    const exercise = workout.exercises.find(item => item.exerciseId === exerciseId);
-    if (exercise) { latest = exercise; latestTime = time; }
-  }
-  return latest;
-}
-
-export function suggestExerciseProgression(
-  history: GymWorkoutLog[],
-  exerciseId: string,
-  unit: GymUnit,
-  targetRepCeiling = 10,
-): ExerciseProgressionSuggestion | null {
-  const latest = latestExerciseLog(history, exerciseId);
-  if (!latest) return null;
-  const sets = workingSets(latest);
-  if (sets.length === 0) return null;
-  const increment = unit === "kg" ? 2.5 : 5;
-  const weights = sets.map((set) => set.weight ?? 0).filter((weight) => weight > 0);
-  const maxWeight = weights.length > 0 ? Math.max(...weights) : 0;
-  const allAtCeiling = sets.every((set) => (set.reps ?? 0) >= targetRepCeiling && set.type !== "failure");
-  const failure = sets.some((set) => set.type === "failure" || (set.rpe ?? 0) >= 10);
-
-  if (failure) {
-    return {
-      exerciseId,
-      kind: "recover",
-      increment: 0,
-      targetWeight: maxWeight || undefined,
-      reason: "A recent working set reached failure. Repeat the load before adding weight.",
-    };
-  }
-  if (allAtCeiling && maxWeight > 0) {
-    return {
-      exerciseId,
-      kind: "increase",
-      increment,
-      targetWeight: Math.round((maxWeight + increment) * 10) / 10,
-      reason: `All working sets reached ${targetRepCeiling}+ reps. Add ${increment} ${unit}.`,
-    };
-  }
-  return {
-    exerciseId,
-    kind: "hold",
-    increment: 0,
-    targetWeight: maxWeight || undefined,
-    reason: `Keep the current load until your working sets reach ${targetRepCeiling} reps cleanly.`,
   };
 }
 

@@ -8,7 +8,7 @@
 import { Check, ChevronLeft, ChevronRight, LayoutList, Minus, Plus, Trophy, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { RollingNumber } from "@/components/rolling-number";
-import { coachPlan, nextStop, type Stop } from "@/lib/gym/gym-coach";
+import { coachPlan, nextStop, planFor, workingIndex, type Stop } from "@/lib/gym/gym-coach";
 import { formatWorkoutDuration, isCardioWorkoutExercise, workoutDurationMinutes, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymState } from "@/lib/gym/gym-model";
 import { cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput } from "@/lib/gym/gym-surface-helpers";
 import { playHaptic } from "@/lib/haptics";
@@ -23,6 +23,9 @@ interface GymFocusProps {
   /** "Weight PR · 105 lb × 8", for a moment after it happened. */
   record: string | null;
   warning: string | null;
+  /** The set on screen, or null for the first open one. */
+  stop: Stop | null;
+  onStop(stop: Stop | null): void;
   onClose(): void;
   onList(): void;
   onFinish(): void;
@@ -34,43 +37,46 @@ interface GymFocusProps {
 /** Long enough to see the set land before the next one slides in. */
 const LAND_MS = 420;
 
-interface DialProps { label: string; name: string; value: number | null; step: number; unit?: string; onChange(value: number): void }
+interface DialProps { /** The set being changed. A held button never carries over to the next one. */ owner: string; disabled?: boolean; label: string; name: string; value: number | null; step: number; unit?: string; onChange(value: number): void }
 
 /** Tap the sides, hold them to go on, or tap the number to type. */
-function Dial({ label, name, value, step, unit, onChange }: DialProps) {
+function Dial({ owner, disabled, label, name, value, step, unit, onChange }: DialProps) {
   const [typing, setTyping] = useState<string | null>(null);
   const repeat = useRef<number | null>(null);
   const latest = useRef(value ?? 0);
   useLayoutEffect(() => { latest.current = value ?? 0; }, [value]);
   const shown = `${Math.round((value ?? 0) * 100) / 100}`;
   const stop = () => { if (repeat.current !== null) window.clearTimeout(repeat.current); repeat.current = null; };
-  useLayoutEffect(() => stop, []);
+  useLayoutEffect(() => stop, [owner, disabled]);
   const nudge = (direction: 1 | -1) => {
     const next = Math.max(0, Math.round((latest.current + direction * step) * 100) / 100);
     if (next === latest.current && value !== null) return;
     latest.current = next;
     playHaptic("selection");
+    if (typing !== null) setTyping(`${next}`);
     onChange(next);
   };
+  const press = useRef(nudge);
+  useLayoutEffect(() => { press.current = nudge; });
   const side = (direction: 1 | -1) => ({
     onPointerDown(event: ReactPointerEvent) {
-      if (event.button !== 0) return;
+      if (event.button !== 0 || disabled) return;
       stop();
       nudge(direction);
       let wait = 380;
-      const again = () => { nudge(direction); wait = Math.max(55, wait * .8); repeat.current = window.setTimeout(again, wait); };
+      const again = () => { press.current(direction); wait = Math.max(55, wait * .8); repeat.current = window.setTimeout(again, wait); };
       repeat.current = window.setTimeout(again, wait);
     },
     onPointerUp: stop, onPointerLeave: stop, onPointerCancel: stop,
     // The keyboard and screen readers click without a pointer.
-    onClick(event: { detail: number }) { if (event.detail === 0) nudge(direction); },
+    onClick(event: { detail: number }) { if (event.detail === 0 && !disabled) nudge(direction); },
   });
   return (
     <div className="focus-dial" role="group" aria-label={label}>
       <button type="button" aria-label={`Less ${label.toLowerCase()}`} {...side(-1)}><Minus size={24} strokeWidth={2.6} aria-hidden="true" /></button>
       <label data-typing={typing !== null || undefined} data-empty={value === null || undefined}>
         <RollingNumber value={shown} />
-        <input aria-label={name} inputMode="decimal" enterKeyHint="done" value={typing ?? (value === null ? "" : shown)}
+        <input aria-label={name} inputMode="decimal" enterKeyHint="done" readOnly={disabled} value={typing ?? (value === null ? "" : shown)}
           onFocus={(event) => { setTyping(value === null ? "" : shown); const input = event.currentTarget; requestAnimationFrame(() => input.select()); }}
           onChange={(event) => { setTyping(event.currentTarget.value); const typed = numberFromInput(event.currentTarget.value); if (typed !== null) onChange(typed); }}
           onBlur={() => setTyping(null)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
@@ -81,12 +87,15 @@ function Dial({ label, name, value, step, unit, onChange }: DialProps) {
   );
 }
 
-const setText = (set: GymSet) => set.cardio ? `${cardioMinutesInputValue(set.cardio.durationSeconds) ?? "–"} min` : set.weight ? `${Math.round(set.weight * 100) / 100} × ${set.reps ?? "–"}` : `${set.reps ?? 0} reps`;
+const setText = (set: GymSet, cardio: boolean) => cardio ? `${cardioMinutesInputValue(set.cardio?.durationSeconds ?? null) ?? 0} min` : set.weight ? `${Math.round(set.weight * 100) / 100} × ${set.reps ?? "–"}` : `${set.reps ?? 0} reps`;
 
-export function GymFocus({ active, state, library, clock, weightStep, record, warning, onClose, onList, onFinish, onAddSet, onUpdateSet, onCompleteSet }: GymFocusProps) {
+export function GymFocus({ active, state, library, clock, weightStep, record, warning, stop: picked, onStop: setPicked, onClose, onList, onFinish, onAddSet, onUpdateSet, onCompleteSet }: GymFocusProps) {
   const { exercises } = active;
-  const [picked, setPicked] = useState<Stop | null>(null);
   const [landing, setLanding] = useState<string | null>(null);
+  /** Still showing the exercise that was just finished. */
+  const [leaving, setLeaving] = useState(false);
+  const pressedAt = useRef(0);
+  const follows = useRef<{ setId: string; sets: string[] } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
   const moving = useRef<1 | -1>(1);
@@ -116,36 +125,55 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
   const cardio = isCardioWorkoutExercise(exercise, definition);
   const plan = cardio ? null : coachPlan(state.history, exercise.exerciseId, state.unit, exercise.targetReps && { minReps: exercise.targetReps.min, maxReps: exercise.targetReps.max });
   const patch = (change: Partial<GymSet>) => onUpdateSet(exercise.id, set.id, change);
-  /** A new weight is meant for the sets after this one too, unless they were set apart. */
+  /** A new weight is meant for the sets after this one too, except ones that were already different. */
   const setWeight = (weight: number) => {
-    patch({ weight });
-    for (const later of exercise.sets.slice(setIndex + 1)) {
-      if (!later.completed && later.weight === set.weight && (later.type ?? "working") === (set.type ?? "working")) onUpdateSet(exercise.id, later.id, { weight });
+    if (follows.current?.setId !== set.id) {
+      follows.current = { setId: set.id, sets: exercise.sets.slice(setIndex + 1).filter((later) => !later.completed && later.weight === set.weight && (later.type ?? "working") === (set.type ?? "working")).map(({ id }) => id) };
     }
+    patch({ weight });
+    for (const id of follows.current.sets) onUpdateSet(exercise.id, id, { weight });
   };
+  // The advice is about these numbers. Once they are yours, it has nothing to add.
+  const advice = plan && workingIndex(exercise, set.id) >= 0 ? planFor(plan, workingIndex(exercise, set.id)) : null;
+  const agrees = plan?.kind === "first" ? !set.completed : advice && advice.reps === set.reps && (advice.weight ?? 0) === (set.weight ?? 0);
 
   function go(to: number, stop?: Stop | null) {
     if (to < 0 || to >= exercises.length) return;
+    window.clearTimeout(timer.current);
+    setLanding(null);
+    setLeaving(false);
+    follows.current = null;
     moving.current = to >= index ? 1 : -1;
     setPicked(stop ?? { exerciseId: exercises[to].id, setId: exercises[to].sets.find((item) => !item.completed)?.id ?? exercises[to].sets[0].id });
   }
 
   function press() {
-    if (landing) return;
-    if (everything && set.completed) { onFinish(); return; }
+    // A second tap means the same set, whether or not anything moves on this phone.
+    if (Date.now() - pressedAt.current < 400) return;
+    pressedAt.current = Date.now();
+    if (everything) { onFinish(); return; }
     const here = { exerciseId: exercise.id, setId: set.id };
-    if (set.completed) { onCompleteSet(exercise.id, set.id, setIndex); setPicked(here); return; }
-    if (!onCompleteSet(exercise.id, set.id, setIndex)) return;
+    if (set.completed) { undo(); return; }
+    if (!onCompleteSet(exercise.id, set.id, setIndex)) { pressedAt.current = 0; return; }
     // As it will be once this set counts.
     const after = { exercises: exercises.map((item) => item.id !== exercise.id ? item : { ...item, sets: item.sets.map((entry) => entry.id === set.id ? { ...entry, completed: true } : entry) }) };
     const next = nextStop(after, here);
-    setPicked(here);
+    const stays = !next || next.exerciseId === exercise.id;
+    follows.current = null;
+    // The next set of the same exercise is ready at once. Another exercise waits until this one has landed.
+    setPicked(stays ? next ?? here : here);
     setLanding(set.id);
+    setLeaving(!stays);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       setLanding(null);
-      if (next) go(exercises.findIndex((item) => item.id === next.exerciseId), next);
+      setLeaving(false);
+      if (!stays) go(exercises.findIndex((item) => item.id === next.exerciseId), next);
     }, prefersStill() ? 0 : LAND_MS);
+  }
+  function undo() {
+    onCompleteSet(exercise.id, set.id, setIndex);
+    setPicked({ exerciseId: exercise.id, setId: set.id });
   }
 
   return (
@@ -178,40 +206,42 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
           <button type="button" className="focus-icon" disabled={index === exercises.length - 1} onClick={() => go(index + 1)} aria-label="Next exercise"><ChevronRight size={22} aria-hidden="true" /></button>
         </div>
         <div className="focus-coach">
-          {plan && <p data-kind={plan.kind}>{plan.line}</p>}
+          {warning ? <p data-kind="warning" role="alert">{warning}</p>
+            : record && prefersStill() ? <p data-kind="up" role="status">New record: {record.split(" · ")[1] ?? record}</p> : agrees && <p data-kind={plan!.kind}>{plan!.line}</p>}
           {plan?.last && <small>Last time {plan.last}</small>}
         </div>
         <div className="focus-dials">
           {cardio ? <>
-            <Dial label="Minutes" name={`${exercise.name} minutes`} value={cardioMinutesInputValue(set.cardio?.durationSeconds ?? null)} step={1}
+            <Dial owner={set.id} disabled={leaving} label="Minutes" name={`${exercise.name} minutes`} value={cardioMinutesInputValue(set.cardio?.durationSeconds ?? null)} step={1}
               onChange={(minutes) => patch({ cardio: { distanceKm: null, ...set.cardio, durationSeconds: cardioSecondsFromMinutes(minutes) } })} />
-            <Dial label="Distance" name={`${exercise.name} distance`} value={set.cardio?.distanceKm ?? null} step={.25} unit="km"
+            <Dial owner={set.id} disabled={leaving} label="Distance" name={`${exercise.name} distance`} value={set.cardio?.distanceKm ?? null} step={.25} unit="km"
               onChange={(distanceKm) => patch({ cardio: { durationSeconds: null, ...set.cardio, distanceKm } })} />
           </> : <>
-            <Dial label="Weight" name={`${exercise.name} weight`} value={set.weight} step={weightStep} unit={state.unit} onChange={setWeight} />
-            <Dial label="Reps" name={`${exercise.name} reps`} value={set.reps} step={1} onChange={(reps) => patch({ reps: Math.round(reps) })} />
+            <Dial owner={set.id} disabled={leaving} label="Weight" name={`${exercise.name} weight`} value={set.weight} step={weightStep} unit={state.unit} onChange={setWeight} />
+            <Dial owner={set.id} disabled={leaving} label="Reps" name={`${exercise.name} reps`} value={set.reps} step={1} onChange={(reps) => patch({ reps: Math.round(reps) })} />
           </>}
         </div>
         <div className="focus-sets" role="group" aria-label="Sets">
           {exercise.sets.map((item, at) => (
             <button key={item.id} type="button" aria-pressed={item.id === set.id} data-done={item.completed || undefined} data-landing={landing === item.id || undefined}
-              aria-label={`Set ${at + 1}, ${setText(item)}${item.completed ? ", done" : ""}`} onClick={() => { playHaptic("selection"); setPicked({ exerciseId: exercise.id, setId: item.id }); }}>
-              {item.completed ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <span>{at + 1}</span>}{setText(item)}
+              aria-label={`Set ${at + 1}, ${setText(item, cardio)}${item.completed ? ", done" : ""}`} onClick={() => { playHaptic("selection"); go(index, { exerciseId: exercise.id, setId: item.id }); }}>
+              {item.completed ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <span>{at + 1}</span>}{setText(item, cardio)}
             </button>
           ))}
-          <button type="button" aria-label="Add a set" onClick={() => onAddSet(exercise.id)}><Plus size={17} aria-hidden="true" /></button>
+          <button type="button" aria-label="Add a set" onClick={() => { onAddSet(exercise.id); setPicked({ exerciseId: exercise.id, setId: "" }); }}><Plus size={17} aria-hidden="true" /></button>
         </div>
       </div>
 
       <footer className="focus-foot">
-        {warning && <p className="focus-warning" role="alert">{warning}</p>}
-        <button type="button" className="focus-log" data-landing={landing ? "" : undefined} data-done={set.completed && !everything && !landing ? "" : undefined} onClick={press}>
-          {landing ? <><Check size={24} strokeWidth={3} aria-hidden="true" />Logged</> : everything && set.completed ? "Finish workout" : set.completed ? "Undo this set" : `Log set ${setIndex + 1}`}
+          <button type="button" className="focus-log" data-landing={landing ? "" : undefined} data-done={set.completed && !everything && !landing ? "" : undefined} onClick={press}
+          onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }}>
+          {landing ? <><Check size={24} strokeWidth={3} aria-hidden="true" />Logged</> : everything ? "Finish workout" : set.completed ? "Undo this set" : `Log set ${setIndex + 1}`}
         </button>
-        {!everything && <button type="button" className="focus-finish" onClick={onFinish}>Finish early</button>}
+        {everything ? <button type="button" className="focus-finish" onClick={undo}>Undo set {setIndex + 1}</button>
+          : <button type="button" className="focus-finish" onClick={onFinish}>Finish early</button>}
       </footer>
 
-      {record && (
+      {record && !prefersStill() && (
         <div className="focus-record" role="status" key={record}>
           <i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" />
           <p><Trophy size={34} aria-hidden="true" /><strong>New record</strong><span>{record.split(" · ")[1] ?? record}</span></p>

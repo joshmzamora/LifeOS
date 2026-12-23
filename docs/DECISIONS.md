@@ -4,6 +4,15 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-23: Gym tells you what to lift
+
+Josh agreed to a plan for Gym and asked for clean animations and a look at other gym apps. Reviews of Hevy, Strong, Alpha Progression and others complain most about taps per set, and praise last time's numbers beside the set and a target for the next one.
+
+- **The next weight was already in the code, tested and never shown.** `gym-coach.ts` replaces it. Its rules are cautious because a set is one tap: it never raises a lift after an unfinished workout, and never puts the heaviest weight on the sets that led up to it.
+- **One exercise at a time, in Simple only.** Detailed keeps the full list, and Simple can open it.
+- **Still no rest timer.** It was removed on purpose.
+- **Simple Gym's one mention of Tide is the finish screen**, where the XP is earned.
+
 ## 2026-12-23: a website in front of the app
 
 Josh asked for a way to choose the Home Screen icon before adding it, liked that the website once looked different from the app, and wanted "a little demo" that explains all the tabs.

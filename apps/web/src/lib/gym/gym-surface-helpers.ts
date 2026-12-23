@@ -11,7 +11,8 @@ import {
 
 export function numberFromInput(value: string): number | null {
   if (!value.trim()) return null;
-  const parsed = Number(value);
+  // Many keyboards type a comma for the decimal point.
+  const parsed = Number(/^\s*\d*,\d*\s*$/.test(value) ? value.replace(",", ".") : value);
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 

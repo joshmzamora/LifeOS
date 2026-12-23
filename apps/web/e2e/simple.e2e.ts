@@ -19,13 +19,32 @@ test.describe("Simple Gym and Chores on iPhone", () => {
     await next.getByRole("button", { name: "Start Upper A" }).click();
 
     const log = page.locator(".gym-surface_shell");
-    await page.getByLabel("Smith Bench Press set 1 weight").fill("95");
-    await page.getByLabel("Smith Bench Press set 1 reps").fill("8");
-    await page.getByRole("button", { name: "Smith Bench Press, set 1: complete set" }).click();
-    await page.getByRole("button", { name: /^Finish workout/ }).filter({ visible: true }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();
-    await expect(page.locator(".gym-surface_historySummary", { hasText: "Upper A" }).filter({ visible: true })).toHaveCount(1);
+    // One exercise at a time: the set is filled in, so one tap logs it.
+    await expect(log.getByRole("heading", { name: "Smith Bench Press" })).toBeVisible();
+    await log.getByLabel("Smith Bench Press weight").fill("95");
+    await log.getByLabel("Smith Bench Press weight").press("Enter");
+    await log.getByRole("button", { name: "Log set 1" }).click();
+    await expect(log.getByRole("button", { name: "Set 1, 95 × 8, done" })).toBeVisible();
+    await expect(log.getByRole("button", { name: "Log set 2" })).toBeVisible();
+    await log.getByRole("button", { name: "Next exercise" }).click();
+    await expect(log.getByRole("heading", { name: "Lat Pulldown" })).toBeVisible();
+    // The whole workout is one button away, and so is the way back.
+    await log.getByRole("button", { name: "All exercises" }).click();
+    await expect(page.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("95");
+    await page.getByRole("button", { name: "One at a time" }).click();
     expect(await log.innerText()).not.toMatch(points);
+    await log.getByRole("button", { name: "Finish early" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();
+    const recap = page.locator(".gym-recap");
+    await expect(recap).toContainText("That’s done.");
+    await expect(recap).toContainText("sets");
+    // Too soon to have been meant for this screen.
+    await recap.getByRole("button", { name: "Undo finish" }).click({ noWaitAfter: true });
+    await expect(recap).toBeVisible();
+    await page.waitForTimeout(700);
+    await recap.getByRole("button", { name: "Done" }).click();
+    await page.getByRole("button", { name: /^Past workouts/ }).click();
+    await expect(page.locator(".gym-surface_historySummary", { hasText: "Upper A" }).filter({ visible: true })).toHaveCount(1);
 
     // The same hold works on a past workout.
     await hold(page, page.locator(".gym-surface_historySummary").first());

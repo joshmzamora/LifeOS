@@ -8,6 +8,7 @@ import {
   type SetStateAction,
 } from "react";
 import {
+  allGymExercises,
   createQuickWorkout,
   createWorkoutFromRoutine,
   distanceMeters,
@@ -140,7 +141,7 @@ export function useGymRuntime({
           nextState,
           previousRoutineLog(nextState, requestedRoutine.id),
         );
-        nextState.activeWorkout = coachedRef.current ? withPlan(workout, nextState.history, nextState.unit) : workout;
+        nextState.activeWorkout = coachedRef.current ? withPlan(workout, nextState.history, nextState.unit, allGymExercises(nextState)) : workout;
       }
       if (quick && !nextState.activeWorkout) nextState.activeWorkout = createQuickWorkout();
       setState(nextState);
