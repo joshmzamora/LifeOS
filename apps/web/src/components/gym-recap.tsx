@@ -18,6 +18,7 @@ interface GymRecapProps {
   unit: GymUnit;
   /** Nothing for a profile outside the suite. */
   xp: number | null;
+  warning?: string | null;
   onDone(): void;
   onUndo(): void;
 }
@@ -33,13 +34,22 @@ function useCountUp(parts: number): number {
   return shown;
 }
 
+/** As many as fit above Tide on most phones; a short one shows fewer. */
+const SHOWN = 4;
 const zeros = (text: string) => text.replace(/\d/g, "0");
 
-export function GymRecap({ log, history, unit, xp, onDone, onUndo }: GymRecapProps) {
+export function GymRecap({ log, history, unit, xp, warning, onDone, onUndo }: GymRecapProps) {
   const { snapshot, now } = useSuite();
   const tide = orcaState(snapshot, now);
   const footer = useRef<HTMLButtonElement>(null);
-  useEffect(() => footer.current?.focus({ preventScroll: true }), []);
+  // A second tap or a held Enter was still meant for the button that finished the workout.
+  const settled = useRef(false);
+  useEffect(() => {
+    footer.current?.focus({ preventScroll: true });
+    const timer = window.setTimeout(() => { settled.current = true; }, 600);
+    return () => window.clearTimeout(timer);
+  }, []);
+  const once = (action: () => void) => () => { if (settled.current) action(); };
   const gains = useMemo(() => workoutGains(log, history), [log, history]);
   const volume = Math.round(workoutVolume(log));
   const stats = [
@@ -54,17 +64,17 @@ export function GymRecap({ log, history, unit, xp, onDone, onUndo }: GymRecapPro
       <div className="recap-ring" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40" pathLength={1} /><path d="M33 51.5 45 63 68 38" pathLength={1} /></svg></div>
       <header>
         <h2 id="gym-recap-title">{records ? records === 1 ? "New record!" : `${records} new records!` : gains.length ? "Stronger than last time." : "That’s done."}</h2>
-        <p>{log.name}</p>
+        <p>{gains.length > SHOWN ? `Up on ${gains.length} exercises` : log.name}</p>
       </header>
       <dl className="recap-stats">
         {stats.map(([value, label], index) => <div key={label}><dt>{label}</dt><dd><RollingNumber value={index < shown ? value : zeros(value)} /></dd></div>)}
       </dl>
-      {gains.length > 0 && (
+      {warning && <p className="recap-warning" role="alert">{warning}</p>}
+      {gains.length > 0 && !warning && (
         <ul className="recap-gains" aria-label="Up since last time">
-          {gains.slice(0, 3).map(({ name, from, to, record }) => (
-            <li key={name}>{record ? <Trophy size={18} aria-label="Record" /> : <ArrowUp size={18} aria-hidden="true" />}<span><strong>{name}</strong><small>{from}</small></span><b>{to}</b></li>
+          {gains.slice(0, SHOWN).map(({ name, from, to, record }, index) => (
+            <li key={index}>{record ? <Trophy size={18} aria-label="Record" /> : <ArrowUp size={18} aria-hidden="true" />}<span><strong>{name}</strong><small>{from}</small></span><b>{to}</b></li>
           ))}
-          {gains.length > 3 && <li className="recap-more">and {gains.length - 3} more</li>}
         </ul>
       )}
       {xp !== null && (
@@ -74,8 +84,8 @@ export function GymRecap({ log, history, unit, xp, onDone, onUndo }: GymRecapPro
         </div>
       )}
       <footer className="focus-foot">
-        <button type="button" className="focus-log" ref={footer} onClick={onDone}>Done</button>
-        <button type="button" className="focus-finish" onClick={onUndo}>Undo finish</button>
+        <button type="button" className="focus-log" ref={footer} onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }} onClick={once(onDone)}>Done</button>
+        <button type="button" className="focus-finish" onClick={once(onUndo)}>Undo finish</button>
       </footer>
     </section>
   );

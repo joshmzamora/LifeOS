@@ -2,15 +2,14 @@
  * What to lift next, and how it went. Double progression: reps climb to the top of the range, then the
  * weight goes up and the reps start over. Pure; gym-coach.test.ts has every rule.
  */
-import { createGymSet } from "./gym-model";
-import type { ActiveGymWorkout, GymExerciseTarget, GymSet, GymUnit, GymWorkoutExercise, GymWorkoutLog } from "./gym-model";
+import { createGymSet, isCardioWorkoutExercise } from "./gym-model";
+import type { ActiveGymWorkout, GymExerciseDefinition, GymExerciseTarget, GymSet, GymUnit, GymWorkoutExercise, GymWorkoutLog } from "./gym-model";
 
 export interface CoachPlan {
-  /** up: more weight. reps: same weight, more reps. again: the same. first: nothing to go by. */
-  kind: "up" | "reps" | "again" | "first";
-  weight: number | null;
-  /** One per set of last time; the last one stands for any further set. */
-  reps: number[];
+  /** up: more weight. reps: same weight, more reps. down: lighter. again: the same. first: nothing to go by. */
+  kind: "up" | "reps" | "down" | "again" | "first";
+  /** One per working set of last time; the last one stands for any further set. */
+  sets: Array<{ weight: number | null; reps: number }>;
   /** Said to the person, under the exercise. */
   line: string;
   /** Last time's working sets, "100 × 10, 10, 9". */
@@ -20,64 +19,87 @@ export interface CoachPlan {
 const USUAL = { min: 8, max: 12 };
 /** Adding more than this at once is too much; two extra reps come first. */
 const BIG_JUMP = .1;
+/** After this long, start where you were instead of adding. */
+const LONG_BREAK_MS = 28 * 86_400_000;
 
-const isWorking = (set: GymSet) => set.completed && !set.cardio && (!set.type || set.type === "working" || set.type === "failure") && (set.reps ?? 0) > 0;
+const isWorkingType = (set: GymSet) => !set.cardio && (!set.type || set.type === "working" || set.type === "failure");
+const isWorking = (set: GymSet) => set.completed && isWorkingType(set) && (set.reps ?? 0) > 0;
 const number = (value: number) => `${Math.round(value * 100) / 100}`;
 
-function lastTime(history: GymWorkoutLog[], exerciseId: string): GymWorkoutExercise | undefined {
-  let found: GymWorkoutExercise | undefined;
-  let at = -Infinity;
+function lastTime(history: GymWorkoutLog[], exerciseId: string): { exercise: GymWorkoutExercise; at: number } | undefined {
+  let found: { exercise: GymWorkoutExercise; at: number } | undefined;
   for (const log of history) {
-    const time = Date.parse(log.endedAt);
-    if (!(time > at)) continue;
+    const at = Date.parse(log.endedAt);
+    if (!(at > (found?.at ?? -Infinity))) continue;
     const exercise = log.exercises.find((item) => item.exerciseId === exerciseId && item.sets.some(isWorking));
-    if (exercise) { found = exercise; at = time; }
+    if (exercise) found = { exercise, at };
   }
   return found;
 }
 
-export function coachPlan(history: GymWorkoutLog[], exerciseId: string, unit: GymUnit, target?: Pick<GymExerciseTarget, "minReps" | "maxReps">): CoachPlan {
+export function coachPlan(history: GymWorkoutLog[], exerciseId: string, unit: GymUnit, target?: Pick<GymExerciseTarget, "minReps" | "maxReps">, now = Date.now()): CoachPlan {
   const range = target ? { min: target.minReps, max: target.maxReps } : USUAL;
-  const sets = lastTime(history, exerciseId)?.sets.filter(isWorking) ?? [];
-  if (!sets.length) return { kind: "first", weight: null, reps: [range.min], line: "First time. Pick a weight you could lift twice more.", last: null };
+  const previous = lastTime(history, exerciseId);
+  if (!previous) return { kind: "first", sets: [{ weight: null, reps: range.min }], line: "First time. Pick a weight you could lift twice more.", last: null };
 
-  const weight = Math.max(...sets.map((set) => set.weight ?? 0)) || null;
-  const reps = sets.map((set) => set.reps!);
-  const last = weight ? `${number(weight)} × ${reps.join(", ")}` : `${reps.join(", ")} reps`;
-  // Lighter sets don't say the heavy ones are ready.
-  const steady = sets.every((set) => (set.weight ?? 0) === (weight ?? 0));
-  if (sets.some((set) => set.type === "failure" || (set.rpe ?? 0) >= 10)) return { kind: "again", weight, reps, line: "You gave it everything last time. Same again, cleaner.", last };
+  const sets = previous.exercise.sets.filter(isWorking).map((set) => ({ weight: set.weight || null, reps: set.reps!, failed: set.type === "failure" || (set.rpe ?? 0) >= 10 }));
+  const [{ weight }] = sets;
+  const steady = sets.every((set) => set.weight === weight);
+  const reps = sets.map((set) => set.reps);
+  const last = !steady ? sets.map((set) => `${set.weight ? number(set.weight) : "0"} × ${set.reps}`).join(", ")
+    : weight ? `${number(weight)} × ${reps.join(", ")}` : `${reps.join(", ")} reps`;
+  const same = sets.map(({ weight: each, reps: count }) => ({ weight: each, reps: count }));
+  if (now - previous.at > LONG_BREAK_MS) return { kind: "again", sets: same, line: "It’s been a while. Start where you were.", last };
+  if (sets.some(({ failed }) => failed)) return { kind: "again", sets: same, line: "You gave it everything last time. Same again, cleaner.", last };
 
   const step = unit === "kg" ? 2.5 : 5;
-  const top = weight && step / weight > BIG_JUMP ? range.max + 2 : range.max;
-  if (weight && steady && reps.every((count) => count >= top)) {
-    return { kind: "up", weight: weight + step, reps: [range.min], line: `Up ${number(step)} ${unit}. You hit ${Math.min(...reps)} on every set.`, last };
+  if (weight && steady) {
+    if (reps.every((count) => count < range.min - 2) && weight > step * 2) {
+      const lighter = Math.max(step, Math.floor(weight * .9 / step) * step);
+      return { kind: "down", sets: reps.map(() => ({ weight: lighter, reps: range.min })), line: `Down ${number(weight - lighter)} ${unit}, so you can get to ${range.min}.`, last };
+    }
+    const top = step / weight > BIG_JUMP ? range.max + 2 : range.max;
+    // A set left out says nothing about being ready for more.
+    const all = previous.exercise.sets.every((set) => set.completed || !isWorkingType(set));
+    if (all && reps.every((count) => count >= top)) {
+      return { kind: "up", sets: reps.map(() => ({ weight: weight + step, reps: range.min })), line: `Up ${number(step)} ${unit}. You hit ${Math.min(...reps)} on every set.`, last };
+    }
+    return { kind: "reps", sets: reps.map((count) => ({ weight, reps: count >= top ? count : count + 1 })), line: reps.every((count) => count >= top) ? "Same weight. Do every set this time." : "Same weight. One more rep than last time.", last };
   }
-  const next = reps.map((count) => count >= top ? count : count + 1);
-  return { kind: "reps", weight, reps: next, line: weight ? "Same weight. One more rep than last time." : "One more rep than last time.", last };
+  // Without weight, reps are the only way up. Different weights each keep their own.
+  return { kind: "reps", sets: same.map((set) => ({ ...set, reps: set.weight && set.reps >= range.max ? set.reps : set.reps + 1 })), line: weight || !steady ? "Same weights. One more rep than last time." : "One more rep than last time.", last };
+}
+
+/** The plan for one working set, counted from zero. */
+export const planFor = (plan: CoachPlan, index: number) => plan.sets[Math.min(Math.max(index, 0), plan.sets.length - 1)];
+/** Which working set this is; -1 for a warm-up or drop set, which the plan leaves alone. */
+export function workingIndex(exercise: GymWorkoutExercise, setId: string): number {
+  const working = exercise.sets.filter((set) => !set.type || set.type === "working");
+  return working.findIndex((set) => set.id === setId);
+}
+
+export function planExercise(exercise: GymWorkoutExercise, history: GymWorkoutLog[], unit: GymUnit, definition?: GymExerciseDefinition): GymWorkoutExercise {
+  if (isCardioWorkoutExercise(exercise, definition)) return exercise;
+  const plan = coachPlan(history, exercise.exerciseId, unit, exercise.targetReps && { minReps: exercise.targetReps.min, maxReps: exercise.targetReps.max });
+  // A routine that doesn't say how many sets gets as many as last time, wherever that was, or three.
+  const count = plan.last ? plan.sets.length : 3;
+  const sets = !exercise.targetReps && exercise.sets.length === 1 && !exercise.sets[0].completed
+    ? [exercise.sets[0], ...Array.from({ length: count - 1 }, () => createGymSet(exercise.sets[0]))] : exercise.sets;
+  const planned = { ...exercise, sets };
+  return {
+    ...planned,
+    sets: sets.map((set) => {
+      const index = workingIndex(planned, set.id);
+      if (index < 0 || set.completed) return set;
+      const { weight, reps } = planFor(plan, index);
+      return { ...set, weight: plan.last ? weight : set.weight, reps };
+    }),
+  };
 }
 
 /** Fills a new workout with the plan, so a set done as planned is one tap. */
-export function withPlan(workout: ActiveGymWorkout, history: GymWorkoutLog[], unit: GymUnit): ActiveGymWorkout {
-  return {
-    ...workout,
-    exercises: workout.exercises.map((exercise) => {
-      if (exercise.sets.some((set) => set.cardio)) return exercise;
-      const plan = coachPlan(history, exercise.exerciseId, unit, exercise.targetReps && { minReps: exercise.targetReps.min, maxReps: exercise.targetReps.max });
-      let working = -1;
-      // A new exercise without a prescription gets three sets instead of a single blank one.
-      const sets = plan.kind === "first" && !exercise.targetReps && exercise.sets.length === 1 && !exercise.sets[0].completed
-        ? [exercise.sets[0], createGymSet(exercise.sets[0]), createGymSet(exercise.sets[0])] : exercise.sets;
-      return {
-        ...exercise,
-        sets: sets.map((set) => {
-          if (set.type && set.type !== "working") return set;
-          working += 1;
-          return { ...set, weight: plan.weight ?? set.weight, reps: plan.reps[Math.min(working, plan.reps.length - 1)] };
-        }),
-      };
-    }),
-  };
+export function withPlan(workout: ActiveGymWorkout, history: GymWorkoutLog[], unit: GymUnit, library: GymExerciseDefinition[]): ActiveGymWorkout {
+  return { ...workout, exercises: workout.exercises.map((exercise) => planExercise(exercise, history, unit, library.find(({ id }) => id === exercise.exerciseId))) };
 }
 
 export interface Stop { exerciseId: string; setId: string }
@@ -94,8 +116,9 @@ export function nextStop(workout: Pick<ActiveGymWorkout, "exercises">, after: St
   const done = (exercise: GymWorkoutExercise) => exercise.sets.filter((set) => set.completed).length;
   const current = exercises[at];
   if (current.supersetGroup) {
-    const partners = [...exercises.slice(at + 1), ...exercises.slice(0, at)].filter((exercise) => exercise.supersetGroup === current.supersetGroup && open(exercise) && done(exercise) < done(current));
-    if (partners.length) return open(partners[0]);
+    // The one that is furthest behind; the first of the group when they are level.
+    const group = exercises.filter((exercise) => exercise.supersetGroup === current.supersetGroup && open(exercise)).sort((left, right) => done(left) - done(right));
+    if (group.length) return open(group[0]);
   }
   return open(current) ?? [...exercises.slice(at + 1), ...exercises.slice(0, at)].map(open).find(Boolean) ?? null;
 }
@@ -111,7 +134,7 @@ export function workoutGains(log: Pick<GymWorkoutLog, "id" | "exercises">, histo
   const before = history.filter((item) => item.id !== log.id);
   return log.exercises.flatMap((exercise): Gain[] => {
     const now = best(exercise.sets);
-    const then = best(lastTime(before, exercise.exerciseId)?.sets ?? []);
+    const then = best(lastTime(before, exercise.exerciseId)?.exercise.sets ?? []);
     if (!now || !then) return [];
     const heavier = (now.weight ?? 0) - (then.weight ?? 0);
     if (heavier < 0 || (heavier === 0 && now.reps! <= then.reps!)) return [];

@@ -9,7 +9,7 @@ import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { ArrowUp, Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { MoreButton, useHoldMenu, type HoldMenu } from "@/components/hold-menu";
-import { coachPlan } from "@/lib/gym/gym-coach";
+import { coachPlan, planFor, type CoachPlan } from "@/lib/gym/gym-coach";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { completedSetCount, formatGymDate, type GymExerciseDefinition, type GymRoutine, type GymState } from "@/lib/gym/gym-model";
 import { playHaptic } from "@/lib/haptics";
@@ -22,6 +22,8 @@ interface SimpleGymProps {
   /** One line such as "Open until 11 PM". */
   hours: string;
 }
+
+const heaviest = (plan: CoachPlan) => Math.max(...plan.sets.map(({ weight }) => weight ?? 0));
 
 export function SimpleGym({ state, library, rotation, nextRoutineId, hours }: SimpleGymProps) {
   // A look at another workout ends once something is logged, so the next one shows again.
@@ -65,7 +67,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours }: Si
               return (
                 <li key={`${id}-${index}`}>
                   <span>{library.find((exercise) => exercise.id === id)?.name ?? "Exercise"}</span>
-                  {plan.weight ? <small className="simple-plan" data-kind={plan.kind}>{plan.kind === "up" && <ArrowUp size={14} strokeWidth={3} aria-label="Heavier than last time" />}{plan.weight} {state.unit} × {Math.min(...plan.reps)}</small>
+                  {plan.sets[0].weight ? <small className="simple-plan" data-kind={plan.kind}>{plan.kind === "up" && <ArrowUp size={14} strokeWidth={3} aria-label="Heavier than last time" />}{heaviest(plan)} {state.unit} × {planFor(plan, plan.sets.length - 1).reps}</small>
                     : target && <small>{target.sets} × {target.minReps}{target.maxReps !== target.minReps && `–${target.maxReps}`}</small>}
                 </li>
               );
