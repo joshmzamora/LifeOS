@@ -994,7 +994,7 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 .lifeos-launch-screen { --mark: 232px; --mark-y: calc(100% - 436px); display: none; }
 html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: block; overflow: clip; background: var(--brand-ground); color: var(--brand-letter); transition: opacity var(--t-state) var(--ease); animation: launch-give-up var(--t-press) var(--t-give-up) forwards; }
 .lifeos-launch-screen[data-leaving] { opacity: 0; pointer-events: none; }
-.lifeos-launch-screen[data-opening] { mask: radial-gradient(circle at 50% var(--mark-y), transparent var(--hole), #000 calc(var(--hole) + 1px)); animation: launch-open var(--t-open) var(--ease) both; }
+html[data-lifeos-standalone="true"] .lifeos-launch-screen[data-opening] { mask: radial-gradient(circle at 50% var(--mark-y), transparent var(--hole), #000 calc(var(--hole) + 1px)); animation: launch-open var(--t-open) var(--ease) both; }
 .launch-mark { position: absolute; top: calc(var(--mark-y) - var(--mark) / 2); left: calc(50% - var(--mark) / 2); width: var(--mark); }
 .launch-mark > svg { overflow: visible; }
 .launch-mark > svg > * { transform-box: fill-box; transform-origin: 50% 50%; animation: launch-idle var(--t-spring) var(--sway) alternate infinite; }
@@ -1227,7 +1227,7 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .calendar-feed-settings_heading > div:last-child { display: grid; gap: 2px; }
 .calendar-feed-settings_actions, .calendar-feed-settings_linkRow, .calendar-feed-settings_enableRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .calendar-feed-settings_linkRow > input { flex: 1 1 180px; }
-:is(.settings-section .lifeos-action, .calendar-feed-settings_actions > button) { white-space: normal; }
+:is(.settings-section .lifeos-action, .settings-reset > button, .calendar-feed-settings_actions > button) { max-width: 100%; white-space: normal; }
 .calendar-feed-settings_card code { padding: 1px 5px; border-radius: var(--r-sm); background: var(--fill-2); font-size: var(--fs-note); }
 .lifeos-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lifeos-inline-summary { color: var(--text-2); font-size: var(--fs-note); }

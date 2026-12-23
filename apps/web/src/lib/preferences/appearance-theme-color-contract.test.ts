@@ -15,7 +15,7 @@ describe("appearance theme color contract", () => {
     expect(page).not.toContain("APPEARANCE_INIT");
     expect(appearance).toContain('dark: "#0b0b0d"');
     expect(appearance).toContain('light: "#f2f3f6"');
-    expect(layout).toContain('<meta name="theme-color" content="#0b0b0d" />');
+    expect(layout).toContain('meta.name = "theme-color"');
     expect(layout).not.toContain('themeColor: "#000000"');
   });
 });

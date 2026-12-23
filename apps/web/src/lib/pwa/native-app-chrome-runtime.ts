@@ -106,6 +106,8 @@ export function installNativeAppChrome(): (() => void) | undefined {
     // Newer iPhone software can start an installed app below the status bar, reports no safe area for
     // it (WebKit bugs 301994 and 313800) and blurs the top of the page. lifeos.css makes the room.
     const syncLetterbox = () => {
+      // The keyboard may shrink the window too, and the page must not jump while someone types.
+      if (keyboardOpen) return;
       const probe = document.body.appendChild(document.createElement("i"));
       probe.style.cssText = "position:fixed;visibility:hidden;height:env(safe-area-inset-top)";
       const inset = probe.offsetHeight;
