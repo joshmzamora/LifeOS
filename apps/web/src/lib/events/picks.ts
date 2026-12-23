@@ -45,9 +45,14 @@ const KIND_RULES: Array<[EventKind, RegExp]> = [
   ["food", /\b(brunch|dinner|dining|tasting|taco|pizza|happy hour|buffet|s'?mores|macarons|food truck|cocktails?|free lunch)\b/i],
 ];
 
+const SPORT = /\b(basketball|volleyball|soccer|baseball|softball|tennis|golf)\b/i;
+
 /** Without a year or month at the end, which the date below it says; and a club's "General Meeting" says whose. */
 export function titleOf(event: UtdEventCandidate): string {
   const title = event.title.replace(/\s+/g, " ").replace(/\s*(?:\|\s*(?:january|february|march|april|may|june|july|august|september|october|november|december)|[-–,]?\s*\b20\d\d)$/i, "").trim() || event.title;
+  // "Comet Men's Basketball" only names the rival in its description.
+  const rival = /^comets?\b/i.test(title) && SPORT.test(title) && !/\bvs\b/i.test(title) ? /\bvs\.?\s+((?:(?:St\.|[A-Z][\w&'’-]*)(?:\s(?=[A-Z]))?){1,5})/.exec(event.description?.slice(0, 200) ?? "")?.[1].trim() : undefined;
+  if (rival) return `${title} vs ${rival}`;
   return event.organizer && /^(?:first |general |weekly |officer |body |club |interest )*(?:meeting|social)s?$/i.test(title) ? `${event.organizer}: ${title}` : title;
 }
 
@@ -99,9 +104,11 @@ export function priceOf(event: UtdEventCandidate): number | undefined {
   if (ADVERT.test(event.title)) return undefined;
   const cost = event.cost ?? "";
   if (/\bfree for (?:utd|ut dallas|students|comets?)\b/i.test(cost)) return 0;
-  // Fees and other people's prices aren't what a student pays.
-  const mine = cost.replace(/\+\s?\$\s?\d+(?:\.\d+)?/g, "").replace(/\b(?:child(?:ren)?|kids?|youth|toddlers?|seniors?|military|under \d+)\b[^$;,|]*\$\s?\d+(?:\.\d+)?/gi, "");
-  const prices = [...mine.matchAll(/\$\s?(\d+(?:\.\d+)?)/g)].map((match) => Number(match[1])).filter((price) => price > 0);
+  // Fees and other people's prices aren't what a student pays. Some lists write the price first, some last.
+  const prices = cost.replace(/(?:\+|\bplus\b|\band\b)\s*\$\s?\d+(?:\.\d+)?(?=[^$;,|]*\bfees?\b)|\+\s*\$\s?\d+(?:\.\d+)?/gi, "").split(/[;,|]/)
+    .flatMap((part) => part.trimStart().startsWith("$") ? part.split(/(?=\$)/) : part.match(/[^$]*\$\s?\d+(?:\.\d+)?/g) ?? [])
+    .filter((part) => !/\b(?:child(?:ren)?|kids?|youth|toddlers?|seniors?|military|under \d+)\b/i.test(part))
+    .flatMap((part) => [...part.matchAll(/\$\s?(\d+(?:\.\d+)?)/g)].map((match) => Number(match[1]))).filter((price) => price > 0);
   if (prices.length) return Math.min(...prices);
   if (event.free || /\bfree\b|no cover/i.test(event.cost ?? "")) return 0;
   return undefined;
@@ -176,18 +183,21 @@ export function matchesFilter(event: UtdEventCandidate, filter: EventFilter): bo
   return kindOf(event) === filter;
 }
 
-const SPORT = /\b(basketball|volleyball|soccer|baseball|softball|tennis|golf)\b/i;
-/** Comet Calendar lists "Comet Men's Basketball"; the Comets' own page names the rival. One game, one card. */
+/** The Comets' own page and Comet Calendar list the same games. Comet Calendar's card has the photo, the price
+ * and the place, and one card can stand for the women's and the men's game, so that one stays. */
 function withoutDoubles(events: UtdEventCandidate[]): UtdEventCandidate[] {
   const game = (event: UtdEventCandidate) => `${SPORT.exec(event.title)?.[1].toLowerCase()}|${dallasDay(event.start)}`;
-  const listed = new Set(events.filter((event) => isFrom(event, "athletics-events") && SPORT.test(event.title)).map(game));
-  return events.filter((event) => !(event.externalId.startsWith("localist:") && /^comets?\b/i.test(event.title) && SPORT.test(event.title) && listed.has(game(event))));
+  const listed = new Set(events.filter((event) => event.externalId.startsWith("localist:") && /^comets?\b/i.test(event.title) && SPORT.test(event.title)).map(game));
+  return events.filter((event) => !(isFrom(event, "athletics-events") && SPORT.test(event.title) && listed.has(game(event))));
 }
 
 const normalized = (title: string) => title.toLowerCase().replace(/\b20\d\d\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 
 /** The same thing on another night. Calendars give each night its own id, so an id can't say so. */
 export const seriesOf = (event: UtdEventCandidate) => `${normalized(event.title)}|${normalized(event.venue ?? event.organizer ?? "")}`.slice(0, 240);
+
+/** An id the suite accepts for a plan. */
+export const planId = (event: UtdEventCandidate) => event.externalId.replace(/[\s<>"']+/g, "-").slice(0, 200);
 
 export interface EventSections {
   /** The one big card. */
@@ -209,7 +219,7 @@ interface SectionOptions {
   query?: string;
   /** Series someone doesn't want to see (seriesOf). */
   hidden?: ReadonlySet<string>;
-  /** Events already shown under "You're going". */
+  /** Plans already shown under "You're going" (planId). */
   going?: ReadonlySet<string>;
 }
 
@@ -242,7 +252,7 @@ export function buildSections(events: UtdEventCandidate[], { now, filter = "all"
     const key = `${normalized(event.title)}|${isOnCampus(event) ? day : event.venue ?? ""}`;
     if (day > last || seen.has(key)) return false;
     seen.add(key);
-    return !going?.has(event.externalId);
+    return !going?.has(planId(event));
   });
   const dates = upcoming.filter(isAcademicDate).filter((event) => words.length === 0 || matches(event)).slice(0, 4);
   // Searching finds adverts and children's events too; browsing doesn't bring them up.

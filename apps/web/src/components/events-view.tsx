@@ -11,7 +11,7 @@ import { useHold, useHoldMenu } from "@/components/hold-menu";
 import { ModalSheet } from "@/components/modal-sheet";
 import { appleCalendarPath, canExport, directionsUrl, googleCalendarUrl } from "@/lib/events/event-links";
 import { clockText, dayHeading, descriptionText, fullWhenText, metaText, milesText, placeText, repeatText, whenText } from "@/lib/events/event-text";
-import { FILTERS, FILTER_LABELS, KIND_LABELS, buildSections, hasFreeFood, kindOf, priceLabel, seriesOf, titleOf, type EventFilter, type EventKind } from "@/lib/events/picks";
+import { FILTERS, FILTER_LABELS, KIND_LABELS, buildSections, hasFreeFood, kindOf, planId, priceLabel, seriesOf, titleOf, type EventFilter, type EventKind } from "@/lib/events/picks";
 import { useEvents } from "@/lib/events/use-events";
 import { playHaptic } from "@/lib/haptics";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
@@ -146,7 +146,6 @@ async function shareEvent(event: UtdEventCandidate): Promise<void> {
 const planOf = (event: UtdEventCandidate) => parsePlan({
   id: planId(event), title: titleOf(event), start: event.start, end: event.end, url: event.url, venue: placeText(event), image: event.image, allDay: event.allDay, source: event.sourceIds[0],
 });
-const planId = (event: UtdEventCandidate) => event.externalId.replace(/[\s<>"']+/g, "-").slice(0, 200);
 /** A plan whose event has left its calendar still opens. */
 const eventOf = (plan: SharedPlan): UtdEventCandidate => ({
   externalId: plan.id, title: plan.title, start: plan.start, end: plan.end, url: plan.url, allDay: plan.allDay === true, sourceIds: plan.source ? [plan.source] : [],

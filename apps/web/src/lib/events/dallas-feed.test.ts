@@ -16,6 +16,10 @@ it("fails as a whole when a page is missing or the answer is no list, but not ov
   await expect(loadDallasSource("grandscape")).rejects.toThrow("500");
   answer(() => Response.json({ message: "maintenance" }));
   await expect(loadDallasSource("visit-plano")).rejects.toThrow("No list");
+  answer(() => Response.json({ events: [{ renamed: 1 }], total_pages: 1 }));
+  await expect(loadDallasSource("grandscape")).rejects.toThrow("could be read");
+  answer(() => Response.json({ events: [], total_pages: 0 }));
+  expect(await loadDallasSource("grandscape")).toEqual([]);
   answer(() => Response.json({ events: [{ ...tribe(1), categories: [null] }, tribe(2)], total_pages: 1 }));
   expect(await loadDallasSource("grandscape")).toHaveLength(1);
 });

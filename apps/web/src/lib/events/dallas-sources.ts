@@ -112,7 +112,7 @@ const game = (source: DallasSource, id: number, start: number, title: string, ve
 /** The Stars' home games, from the NHL's schedule. */
 export function parseStars(value: unknown, from: number, until: number): UtdEventCandidate[] {
   const games = (value as { games?: unknown } | null)?.games;
-  if (!Array.isArray(games)) return [];
+  if (!Array.isArray(games)) throw new Error("No games in the answer");
   return games.flatMap((raw) => {
     const match = (raw ?? {}) as { id?: number; startTimeUTC?: string; homeTeam?: { abbrev?: string }; awayTeam?: { commonName?: { default?: string } }; venue?: { default?: string }; gameScheduleState?: string };
     const start = Date.parse(match.startTimeUTC ?? "");
@@ -125,7 +125,7 @@ export function parseStars(value: unknown, from: number, until: number): UtdEven
 /** The Rangers' home games, from MLB's schedule. */
 export function parseRangers(value: unknown, from: number, until: number): UtdEventCandidate[] {
   const dates = (value as { dates?: unknown } | null)?.dates;
-  if (!Array.isArray(dates)) return [];
+  if (!Array.isArray(dates)) throw new Error("No dates in the answer");
   return dates.flatMap((day) => (day as { games?: unknown[] })?.games ?? []).flatMap((raw) => {
     const match = (raw ?? {}) as { gamePk?: number; gameDate?: string; status?: { detailedState?: string }; venue?: { name?: string }; teams?: Record<"home" | "away", { team?: { id?: number; name?: string } }> };
     const start = Date.parse(match.gameDate ?? "");

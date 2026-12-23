@@ -14,7 +14,13 @@ const HOUR = 60 * MINUTE;
 const FRESH_MS: Record<DallasSource, number> = { "visit-plano": HOUR, "downtown-dallas": 2 * HOUR, grandscape: 2 * HOUR, stars: 12 * HOUR, rangers: 12 * HOUR };
 /** After this a saved list is too old to show without a new look. */
 const TOO_OLD_MS = 48 * HOUR;
+/** How long an answer waits for a source: with nothing saved, and with a copy from another day. */
+const FIRST_MS = 10_000;
+const OLD_MS = 4_000;
+const STALE_MS = 6 * HOUR;
 const BACKOFF_MS = [2 * MINUTE, 10 * MINUTE, 30 * MINUTE];
+
+const dallasDay = (time: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(time));
 
 type Row = { source: string; payload: string | null; saved_at: number; failures: number; retry_at: number };
 
@@ -39,9 +45,15 @@ export class EventsStore {
     if (saved && age < FRESH_MS[source]) return saved;
     if (row && now < row.retry_at) return saved;
     const refresh = this.refresh(source, row);
-    if (!saved) return refresh;
     this.state.waitUntil(refresh);
-    return saved;
+    // Calendars list only the next night of what repeats, so yesterday's copy misses most of today.
+    const patience = !saved ? FIRST_MS : dallasDay(row!.saved_at) !== dallasDay(now) || age > STALE_MS ? OLD_MS : 0;
+    if (!patience) return saved;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const enough = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), patience); });
+    const fresh = await Promise.race([refresh, enough]);
+    clearTimeout(timer);
+    return fresh ?? saved;
   }
 
   private refresh(source: DallasSource, row: Row | undefined): Promise<UtdEventCandidate[] | null> {
