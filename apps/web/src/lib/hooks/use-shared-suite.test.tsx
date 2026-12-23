@@ -64,6 +64,24 @@ afterEach(async () => {
 });
 
 describe("shared suite sync", () => {
+  it("queues one completion for two rapid taps and warns when storage is full", async () => {
+    const trash = server.instances.find(item => item.templateId === "trash-mon")!;
+    online = false;
+    const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+    try {
+      await act(async () => {
+        suite.completeInstance(trash.id, "josh");
+        suite.completeInstance(trash.id, "josh");
+      });
+      expect(suite.status).toContain("Keep Pod open");
+    } finally { full.mockRestore(); }
+    online = true;
+    vi.mocked(fetch).mockClear();
+    await act(async () => suite.retry());
+    expect(vi.mocked(fetch).mock.calls.filter(([, init]) => init?.method === "POST")).toHaveLength(1);
+    expect(suite.status).toBe("All changes saved");
+  });
+
   it("keeps a roommate's completion when an offline tap and its undo replay late", async () => {
     const trash = server.instances.find((item) => item.templateId === "trash-mon")!;
     online = false;

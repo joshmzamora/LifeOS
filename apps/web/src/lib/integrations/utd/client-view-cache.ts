@@ -131,7 +131,7 @@ function isFreshEntry<T>(entry: CacheEntry<T> | null | undefined, maxAgeMs: numb
 export function readClientViewSnapshot<T>(key: string, maxAgeMs: number): T | null {
   const now = Date.now();
   const memoryEntry = memoryCache.get(key) as CacheEntry<T> | undefined;
-  if (isFreshEntry(memoryEntry, maxAgeMs, now)) return memoryEntry.value;
+  if (isFreshEntry(memoryEntry, maxAgeMs, now) && validStatus(key, memoryEntry.value)) return memoryEntry.value;
 
   // Another tab may have persisted a newer snapshot after this tab's memory copy expired.
   let storedEntry: CacheEntry<T> | null = null;
@@ -145,7 +145,7 @@ export function readClientViewSnapshot<T>(key: string, maxAgeMs: number): T | nu
     return null;
   }
   memoryCache.set(key, storedEntry);
-  return storedEntry.value;
+  return validStatus(key, storedEntry.value) ? storedEntry.value : null;
 }
 
 function writeClientViewSnapshot<T>(key: string, value: T): void {
@@ -180,6 +180,19 @@ function writeClientViewSnapshot<T>(key: string, value: T): void {
   }, 0);
 }
 
+// Status services can return an HTTP success with an error body. Never
+// replace working hours or hand unusable arrays to the campus screens.
+function validStatus(key: string, value: unknown): boolean {
+  if (key !== CAMPUS_STATUS_CACHE.key && key !== DINING_STATUS_CACHE.key) return true;
+  if (!isMenuRecord(value) || value.unavailable === true) return false;
+  if (key === DINING_STATUS_CACHE.key) {
+    return Array.isArray(value.locations) && value.locations.every(place => typeof place?.venue === "string")
+      && Array.isArray(value.openNow) && Array.isArray(value.schedule);
+  }
+  return Array.isArray(value.recreation) && value.recreation.every(place => typeof place?.name === "string")
+    && isMenuRecord(value.sources) && (value.recreation.length > 0 || Boolean(value.library));
+}
+
 export async function fetchClientViewSnapshot<T>(
   key: string,
   url: string,
@@ -193,10 +206,11 @@ export async function fetchClientViewSnapshot<T>(
   const existing = inFlight.get(key) as Promise<T> | undefined;
   if (existing) return existing;
 
-  const request = fetch(url, { cache: force ? "no-cache" : "default" })
+  const request = fetch(url, { cache: force ? "no-cache" : "default", signal: AbortSignal.timeout(15_000) })
     .then(async (response) => {
       if (!response.ok) throw new Error(`Data request failed (${response.status}).`);
       const value = await response.json() as T;
+      if (!validStatus(key, value)) throw new Error("Hours unavailable.");
       if (!shouldCache || shouldCache(value)) writeClientViewSnapshot(key, value);
       return value;
     })
@@ -224,7 +238,7 @@ export function diningMenuCache(locationId: string, date: string) {
   } as const;
 }
 
-export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all"): void {
+export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "hours" | "all" = "all"): void {
   if (view === "upcoming" || view === "all") {
     // Apart, so a slow or failed one never holds back the other.
     for (const cache of [UPCOMING_FULL_CACHE, DALLAS_EVENTS_CACHE]) {
@@ -232,7 +246,7 @@ export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all")
     }
   }
 
-  if (view === "gym" || view === "all") {
+  if (view === "gym" || view === "hours" || view === "all") {
     void fetchClientViewSnapshot(CAMPUS_STATUS_CACHE.key, CAMPUS_STATUS_CACHE.url, CAMPUS_STATUS_CACHE)
       .catch(() => undefined);
   }
@@ -245,6 +259,8 @@ export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all")
       ...menu,
       shouldCache: (value) => isCacheableDiningMenu(value, dallasDate()),
     }).catch(() => undefined);
+  }
+  if (view === "utd" || view === "hours" || view === "all") {
     void fetchClientViewSnapshot(
       DINING_STATUS_CACHE.key, DINING_STATUS_CACHE.url, DINING_STATUS_CACHE,
     ).catch(() => undefined);

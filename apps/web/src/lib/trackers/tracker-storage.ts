@@ -35,6 +35,7 @@ export function markTrackerDoneForDate(trackerId: string, date: string): void {
   const state = readTrackerState();
   const template = DEFAULT_TRACKERS.find((tracker) => tracker.id === trackerId);
   const hasTracker = state.trackers.some((tracker) => tracker.id === trackerId);
+  if (!hasTracker && (state.setupComplete || !template)) return;
   const trackers = state.trackers.map((tracker) => (
     tracker.id === trackerId
       ? { ...tracker, logs: { ...tracker.logs, [date]: 1 } }

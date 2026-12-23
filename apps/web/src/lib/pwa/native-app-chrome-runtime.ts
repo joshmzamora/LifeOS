@@ -79,6 +79,20 @@ export function installNativeAppChrome(): (() => void) | undefined {
       if (target instanceof Element && target.matches(".workspace, .utd-hub_content")) queueScrollSync();
     };
 
+    let revealTimer = 0;
+    const revealField = () => {
+      window.clearTimeout(revealTimer);
+      const target = document.activeElement;
+      if (!(target instanceof HTMLElement) || !target.matches("input, textarea, select, [contenteditable='true']")) return;
+      revealTimer = window.setTimeout(() => {
+        if (document.activeElement !== target || !keyboardOpen) return;
+        const rect = target.getBoundingClientRect();
+        const top = window.visualViewport?.offsetTop ?? 0;
+        if (rect.top < top || rect.bottom > top + lastViewportHeight) {
+          target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
+        }
+      }, 120);
+    };
     const syncViewport = () => {
       viewportFrame = 0;
       const viewport = window.visualViewport;
@@ -91,6 +105,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
 
       if (Math.abs(viewportHeight - lastViewportHeight) >= 1) {
         lastViewportHeight = viewportHeight;
+        if (nextKeyboardOpen) revealField();
         root.style.setProperty("--lifeos-visual-viewport-height", `${viewportHeight}px`);
       }
       if (Math.abs(rawInset - lastKeyboardInset) >= 1) {
@@ -98,6 +113,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
         root.style.setProperty("--lifeos-keyboard-inset", `${rawInset}px`);
       }
       if (nextKeyboardOpen !== keyboardOpen || !root.dataset.lifeosKeyboard) {
+        if (nextKeyboardOpen && !keyboardOpen) revealField();
         keyboardOpen = nextKeyboardOpen;
         root.dataset.lifeosKeyboard = String(keyboardOpen);
       }
@@ -153,17 +169,6 @@ export function installNativeAppChrome(): (() => void) | undefined {
       if (!target.closest(".view-header")) return;
       if (target.closest("button, a, input, select, textarea, [role='button'], [contenteditable='true']")) return;
       workspace.scrollTo({ top: 0, behavior: prefersStill() ? "auto" : "smooth" });
-    };
-
-    const handleFocusIn = (event: FocusEvent) => {
-      const target = event.target;
-      if (!(target instanceof HTMLElement)) return;
-      if (!target.matches("input, textarea, select, [contenteditable='true']")) return;
-
-      window.setTimeout(() => {
-        if (document.activeElement !== target || root.dataset.lifeosKeyboard !== "true") return;
-        target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" });
-      }, 120);
     };
 
     // Without this the browser takes over the touch as a scroll and cancels the swipe. A listener
@@ -334,7 +339,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
     window.visualViewport?.addEventListener("scroll", queueViewportSync, { passive: true });
     document.addEventListener("click", handleHeaderTap);
     document.addEventListener("scroll", handleScroll, { passive: true, capture: true });
-    document.addEventListener("focusin", handleFocusIn);
+    document.addEventListener("focusin", revealField);
     window.addEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, queueScrollSync);
     window.addEventListener("lifeos:utd-route", queueScrollSync);
     document.addEventListener("touchstart", handleTouchStart, { passive: true, capture: true });
@@ -366,7 +371,8 @@ export function installNativeAppChrome(): (() => void) | undefined {
       window.visualViewport?.removeEventListener("resize", queueViewportSync);
       window.visualViewport?.removeEventListener("scroll", queueViewportSync);
       document.removeEventListener("click", handleHeaderTap);
-      document.removeEventListener("focusin", handleFocusIn);
+      window.clearTimeout(revealTimer);
+      document.removeEventListener("focusin", revealField);
       window.removeEventListener(LIFEOS_CORE_VIEW_CHANGED_EVENT, queueScrollSync);
       window.removeEventListener("lifeos:utd-route", queueScrollSync);
       document.removeEventListener("touchstart", handleTouchStart, true);

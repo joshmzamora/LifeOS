@@ -138,7 +138,7 @@ export function GymHistoryView({
     getScrollElement,
     initialRect: VIRTUAL_INITIAL_RECT,
     estimateSize: estimateGymHistoryRowSize,
-    overscan: 8,
+    overscan: 4,
     gap: columns === 2 ? 12 : 9,
     scrollMargin,
     getItemKey,
@@ -183,7 +183,7 @@ export function GymHistoryView({
       if (firstVisible && workout) scrollAnchor.current = {
         id: workout.id,
         index: firstVisible.index,
-        offset: scrollElement.scrollTop - firstVisible.start,
+        offset: viewportStart - firstVisible.start,
       };
       else scrollAnchor.current = null;
     };

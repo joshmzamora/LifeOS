@@ -2,7 +2,9 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { GymState } from "@/lib/gym/gym-model";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
+import { OPEN_GYM_EVENT } from "./gym-open-request";
+import { loadGymState, saveGymState, type GymState } from "@/lib/gym/gym-model";
 import { useGymRuntime } from "./use-gym-runtime";
 
 vi.mock("@/lib/gym/gym-model", () => ({
@@ -32,9 +34,9 @@ let container: HTMLDivElement;
 let root: Root;
 let originalGeolocation: Geolocation | undefined;
 
-function Harness({ enabled }: { enabled: boolean }) {
+function Harness({ enabled, value = state }: { enabled: boolean; value?: GymState }) {
   useGymRuntime({
-    state,
+    state: value,
     prefs,
     open: false,
     locationAutoOpenEnabled: enabled,
@@ -45,6 +47,29 @@ function Harness({ enabled }: { enabled: boolean }) {
   });
   return null;
 }
+
+it("keeps unsaved sets on screen across a cloud refresh", async () => {
+  vi.mocked(loadGymState).mockReturnValueOnce(state);
+  await act(async () => root.render(<Harness enabled={false} />));
+  vi.mocked(saveGymState).mockReturnValueOnce(false);
+  await act(async () => root.render(<Harness enabled={false} value={{ ...state, unit: "kg" }} />));
+  expect(saveGymState).toHaveBeenCalledOnce();
+  await act(async () => {
+    window.dispatchEvent(new CustomEvent(PERSONAL_STATE_APPLIED_EVENT, { detail: { namespace: "gym" } }));
+  });
+  expect(loadGymState).toHaveBeenCalledOnce();
+  expect(setState).not.toHaveBeenCalled();
+});
+
+it("opens history without resaving a freshly loaded archive", async () => {
+  const loaded = { ...state, routines: [] };
+  vi.mocked(loadGymState).mockReturnValueOnce(state).mockReturnValueOnce(loaded);
+  await act(async () => root.render(<Harness enabled={false} />));
+  await act(async () => { window.dispatchEvent(new CustomEvent(OPEN_GYM_EVENT, { detail: { view: "history" } })); });
+  expect(setState).toHaveBeenCalledWith(loaded);
+  await act(async () => root.render(<Harness enabled={false} value={loaded} />));
+  expect(saveGymState).not.toHaveBeenCalled();
+});
 
 async function startLocationCheck() {
   await act(async () => { vi.advanceTimersByTime(251); });

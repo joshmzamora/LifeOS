@@ -17,6 +17,12 @@ const render = (mode: "visible" | "hidden" = "visible") =>
   act(async () => root.render(<Activity mode={mode}><Probe /></Activity>));
 const saved = (id: string) => readTrackerState().trackers.find(tracker => tracker.id === id);
 
+it("does not restore Gym after it was removed during setup", () => {
+  saveTrackerState({ trackers: [], setupComplete: true, version: 2 });
+  markTrackerDoneForDate("gym", "2026-12-23");
+  expect(readTrackerState().trackers).toEqual([]);
+});
+
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   // Frames run after effects settle, as they do in a browser.

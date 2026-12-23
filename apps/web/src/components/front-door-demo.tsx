@@ -3,7 +3,7 @@
 /** A small phone with the app's own tab bar, cards and rows in it. Nothing here is saved. */
 import { Check, CircleDot, Heart, Sparkles } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { EventPoster, EventRow } from "@/components/events-view";
+import { EventPoster, EventRow, EventSheet } from "@/components/events-view";
 import { DESTINATIONS, Navigation, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
 import type { OrcaAct } from "@/components/orca-scene";
 import { TideWater, type TideWaterHandle } from "@/components/tide-water";
@@ -11,22 +11,36 @@ import { buildSections } from "@/lib/events/picks";
 import { playHaptic } from "@/lib/haptics";
 import { DALLAS_EVENTS_CACHE, isUsableUpcomingFeed, type UpcomingFeed } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import type { TabKey } from "@/lib/preferences/preferences";
+import { DEFAULT_PREFERENCES, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
 import { enterAfter } from "@/lib/pwa/entrance";
 
 /** One line for every screen Pod has. A new destination doesn't compile until it has one. */
 export const INSIDE: Record<TabKey, string> = {
-  calendar: "What’s worth going to, on campus and around Dallas. Tap I’m in and your roommates see it.",
+  calendar: "Find something to do on campus or around Dallas.",
   gym: "Your next workout, ready to go. Log sets, see your progress, check if the rec center is open.",
   chores: "Whose turn it is, without the group chat. Everyone’s list in one place.",
   dining: "Tonight’s dining hall menu, and whether it’s open.",
   tide: "An orca you raise together. Chores feed it, workouts teach it tricks.",
   hours: "What’s open on campus right now.",
   todo: "Your own lists and notes, on every device.",
-  settings: "Six vibes, or your own mix of color, lettering, corners and motion.",
-  home: "On a computer: everything at a glance, in the order you like.",
+  settings: "Pick a vibe or your own mix of color, lettering, corners and motion.",
+  home: "Arrange the cards on your computer in the order you like.",
 };
-const TABS: TabKey[] = ["calendar", "gym", "chores", "dining", "tide"];
+const TABS = DEFAULT_PREFERENCES.tabs;
+export const TOUR = [...TABS, ...TAB_KEYS.filter(key => !TABS.includes(key))];
+
+// Each destination needs a concrete action. Labels, icons and order come from Pod.
+export const GUIDE: Record<TabKey, string> = {
+  calendar: "Open an event and tap I’m in. In Pod, your suite can see who’s going.",
+  gym: "Tap Start, then check off Bench press. In Pod you can enter your weight and reps for each set.",
+  chores: "Check off Take out the trash. Tap again to undo it. In Pod, hold a chore to change it.",
+  dining: "Find the Global kitchen dish. In Pod, choose a meal and open a station for details.",
+  tide: "Tap Ball to play with Tide, then try Backflip.",
+  home: "On your computer, open Home and choose Customize. Drag a card to the top and select Done.",
+  hours: "Open Campus hours from your profile. Choose Open now, then search for a place.",
+  todo: "Choose To Do from your profile. Enter a task under Personal, then press Return. Tap its circle to finish it.",
+  settings: "Open Settings from your profile and choose Tabs. Use the arrows to move a tab earlier or later.",
+};
 export const isInDemo = (tab: TabKey) => TABS.includes(tab);
 
 const soon = (days: number, hour: number) => { const date = new Date(); date.setDate(date.getDate() + days); date.setHours(hour, 0, 0, 0); return date; };
@@ -53,9 +67,14 @@ function DemoEvents() {
     const sections = buildSections(events, { now });
     return { top: sections.top, rest: [...sections.today, ...sections.weekend, ...sections.later.flatMap(({ events: list }) => list)].slice(0, 4) };
   }, [events, now]);
-  const open = (event: UtdEventCandidate) => { if (event.url) window.open(event.url, "_blank", "noopener"); };
+  const [selected, open] = useState<UtdEventCandidate | null>(null);
+  const [joined, setJoined] = useState<string[]>([]);
   return (
     <>
+      {selected && <EventSheet event={selected} me={null} going={[]} demoJoined={joined.includes(selected.externalId)}
+        onToggle={() => setJoined(ids => ids.includes(selected.externalId)
+          ? ids.filter(id => id !== selected.externalId) : [...ids, selected.externalId])}
+        onClose={() => open(null)} />}
       {top && <EventPoster lead event={top} now={now} going={[]} hold={{}} onOpen={() => open(top)} />}
       <div className="event-list">{rest.map((event) => <EventRow key={event.externalId} event={event} now={now} going={[]} hold={{}} onOpen={() => open(event)} />)}</div>
     </>
@@ -123,7 +142,7 @@ const SCREENS: Partial<Record<TabKey, () => ReactNode>> = {
       <div key={dish} className="event-row"><span className="event-row_copy"><strong>{dish}</strong><small>{place}</small></span></div>))}</div>
   ),
 };
-const NOTES: Partial<Record<TabKey, string>> = { calendar: "Real ones, near campus", gym: "Rec center open until 11 PM", chores: "4 left", dining: "Dinner · open until 9 PM" };
+const NOTES: Partial<Record<TabKey, string>> = { calendar: "Around campus and Dallas", gym: "Sample workout", chores: "This week", dining: "Sample dinner menu" };
 
 // The static page has no knowledge of the visitor's local date or time zone.
 const subscribe = () => () => {};
@@ -133,16 +152,18 @@ export function FrontDoorDemo({ tab, onTab }: { tab: TabKey; onTab(tab: TabKey):
   const { view, section = "dining" } = DESTINATIONS[tab];
   const change = (next: AppView, part: UtdSection) => {
     const chosen = tabKeyFor(next, part);
-    const screen = document.querySelector(".demo-screen > header");
     const from = TABS.indexOf(chosen) > TABS.indexOf(tab) ? "right" : "left";
     onTab(chosen);
-    if (screen) requestAnimationFrame(() => enterAfter(screen, from));
+    requestAnimationFrame(() => {
+      const header = document.querySelector(".demo-screen > header");
+      if (header) enterAfter(header, from);
+    });
   };
   return (
     <div className="demo-phone" role="group" aria-label="Demo">
-      <div className="demo-screen" key="screen">
+      <div className="demo-screen" key={tab}>
         <header className="lifeos-page-header"><div><h3 className="lifeos-page-title">{DESTINATIONS[tab].label}</h3><p>{NOTES[tab]}</p></div></header>
-        <div className="demo-content" key={tab}>{mounted && SCREENS[tab]?.()}</div>
+        <div className="demo-content">{mounted && SCREENS[tab]?.()}</div>
       </div>
       {tab === "tide" && <DemoTide />}
       <div className="mobile-nav-wrap">

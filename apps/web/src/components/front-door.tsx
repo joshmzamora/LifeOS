@@ -6,7 +6,7 @@
  */
 import { ArrowDown, Check, Plus, Share, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { FrontDoorDemo, INSIDE, isInDemo } from "@/components/front-door-demo";
+import { FrontDoorDemo, GUIDE, INSIDE, TOUR, isInDemo } from "@/components/front-door-demo";
 import { ModalSheet } from "@/components/modal-sheet";
 import { DESTINATIONS } from "@/components/navigation";
 import { PodIcon } from "@/components/pod-icon";
@@ -32,7 +32,7 @@ function lookAround(): void {
 
 export function FrontDoor({ served }: { served: IconLook }) {
   const [look, setLook] = useState(served);
-  const [tab, setTab] = useState<TabKey>("calendar");
+  const [tab, setTab] = useState<TabKey>(TOUR[0]);
   const [steps, setSteps] = useState(false);
   const [install, setInstall] = useState<InstallPrompt | null>(null);
   const icon = useRef<HTMLDivElement>(null);
@@ -76,10 +76,13 @@ export function FrontDoor({ served }: { served: IconLook }) {
     setSteps(true);
   }
 
+  const step = TOUR.indexOf(tab);
+  const { label, icon: StepIcon } = DESTINATIONS[tab];
+
   function show(next: TabKey) {
-    if (!isInDemo(next)) return;
     setTab(next);
-    demo.current?.scrollIntoView({ block: "center", behavior: prefersStill() ? "auto" : "smooth" });
+    demo.current?.focus({ preventScroll: true });
+    demo.current?.scrollIntoView({ block: "start", behavior: prefersStill() ? "auto" : "smooth" });
   }
 
   return (
@@ -102,25 +105,38 @@ export function FrontDoor({ served }: { served: IconLook }) {
         {/* A plain link: the app loads fresh, with the profile chosen just before. */}
         {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
         <a className="door-look" href="/" onClick={lookAround}>Just look around</a>
-        <ArrowDown className="door-more" size={22} aria-hidden="true" />
+        <button type="button" className="door-tour-link" onClick={() => show(TOUR[0])}>Take the tour <ArrowDown className="door-more" size={18} aria-hidden="true" /></button>
       </section>
 
-      <section className="door-demo" ref={demo} aria-labelledby="door-demo-title">
+      <section className="door-demo" ref={demo} tabIndex={-1} aria-labelledby="door-demo-title">
         <div className="door-words">
-          <h2 id="door-demo-title">Go on, tap around.</h2>
-          <p key={tab} className="door-caption" aria-live="polite"><strong>{DESTINATIONS[tab].label}.</strong> {INSIDE[tab]}</p>
-          <small>The events are real. The rest is made up.</small>
+          <small>Pod tour · {step + 1} of {TOUR.length}</small>
+          <progress aria-label="Tour progress" max={TOUR.length} value={step + 1} />
+          <h2 id="door-demo-title">{label}</h2>
+          <p className="door-caption" aria-live="polite" aria-atomic="true"><strong className="lifeos-visually-hidden">{label}.</strong> {INSIDE[tab]} <span>{GUIDE[tab]}</span></p>
+          <div className="door-controls">
+            <button type="button" className="lifeos-action" disabled={!step} onClick={() => setTab(TOUR[step - 1])}>Back</button>
+            <button type="button" className="lifeos-action button-primary" onClick={() => setTab(TOUR[(step + 1) % TOUR.length])}>{step + 1 === TOUR.length ? "Start over" : "Next"}</button>
+          </div>
+          <small>{isInDemo(tab) ? "Try the demo. Nothing you do here is saved." : "Try this step inside Pod."}</small>
         </div>
-        <FrontDoorDemo tab={tab} onTab={setTab} />
+        {isInDemo(tab) ? <FrontDoorDemo tab={tab} onTab={setTab} /> : (
+          <div className="door-tip">
+            <StepIcon size={40} aria-hidden="true" />
+            <h3>Find {label}</h3>
+            <p>{tab === "home" ? "On a computer, choose Home in the sidebar." : "Choose the tab if it’s on your bar. Otherwise, tap your initial at the top of the screen."}</p>
+            <p>On a computer, press Ctrl + K and type {label}.</p>
+          </div>
+        )}
       </section>
 
       <section className="door-inside" aria-labelledby="door-inside-title">
         <h2 id="door-inside-title">What’s inside</h2>
         <ul>
-          {(Object.keys(INSIDE) as TabKey[]).map((key) => {
+          {TOUR.map((key) => {
             const { icon: Icon, label } = DESTINATIONS[key];
             const words = <><span className="door-glyph" aria-hidden="true"><Icon size={21} /></span><span><strong>{label}</strong><small>{INSIDE[key]}</small></span></>;
-            return <li key={key}>{isInDemo(key) ? <button type="button" onClick={() => show(key)}>{words}</button> : <div>{words}</div>}</li>;
+            return <li key={key}><button type="button" onClick={() => show(key)}>{words}</button></li>;
           })}
         </ul>
       </section>

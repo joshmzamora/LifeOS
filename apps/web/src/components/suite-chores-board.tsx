@@ -35,7 +35,7 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
   });
   const [mineOnly, setMineOnly] = useState(false);
   const suite = useSuite();
-  const { snapshot, status, ready, now } = suite;
+  const { snapshot, status, issue, ready, now } = suite;
   const weekKey = mondayKeyOf(now);
   const monthKey = monthKeyOf(now);
 
@@ -95,7 +95,9 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
 
   return (
     <section className="suite-board" aria-label="Suite chores and XP">
-      {loading ? (
+      {loading && issue === "load" ? (
+        <div className="simple-notice" role="status">{status}<button type="button" className="lifeos-action" onClick={() => void suite.retry()}>Try again</button></div>
+      ) : loading ? (
         <div className="suite-skeleton" role="status" aria-label="Loading suite chores">
           <span /><span /><span /><span />
         </div>
@@ -125,6 +127,7 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
             <div className="suite-section-title"><h3>{mineOnly ? "Yours this month" : "Suite this month"}</h3>{month.length > 0 && count(month)}</div>
             {month.length ? <ul className="suite-instances">{month.map(renderInstance)}</ul> : <p>No chores assigned this month.</p>}
           </div>
+          {issue === "storage" && <button type="button" className="lifeos-action" onClick={() => void suite.retry()}>Retry</button>}
           <small className="suite-sync" role="status" data-saved={status === "All changes saved" || undefined}>{status}</small>
         </>
       )}

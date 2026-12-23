@@ -102,10 +102,12 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
       if (document.visibilityState === "visible") void loadCampus(true, false);
     };
     const timer = window.setInterval(refresh, 5 * 60_000);
+    window.addEventListener("online", refresh);
     window.addEventListener("focus", refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener("online", refresh);
       window.removeEventListener("focus", refresh);
       document.removeEventListener("visibilitychange", refresh);
     };

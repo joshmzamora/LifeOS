@@ -1,3 +1,4 @@
+import { TAB_KEYS } from "../src/lib/preferences/preferences";
 import { expect, test as base, type Page } from "@playwright/test";
 
 // Not the shared fixture: that one skips the website.
@@ -36,6 +37,17 @@ test("the demo plays: tabs, a checked chore, a started workout and Tide", async 
   await page.goto("/get");
   const phone = page.getByRole("group", { name: "Demo" });
   await expect(phone.locator(".event-poster")).toBeVisible();
+  const writes: string[] = [];
+  page.on("request", request => {
+    if (request.method() !== "GET" && request.url().includes("/api/")) writes.push(request.url());
+  });
+  await phone.locator(".event-poster").click();
+  const preview = page.getByRole("dialog");
+  await preview.getByRole("button", { name: "I’m in" }).click();
+  await expect(preview.getByRole("button", { name: "You’re in" })).toBeVisible();
+  await expect(preview.getByRole("status")).toContainText("Practice only");
+  await preview.getByRole("button", { name: "Close", exact: true }).click();
+  expect(writes).toEqual([]);
   await phone.getByRole("button", { name: "Chores", exact: true }).click();
   await expect(page.locator(".door-caption")).toContainText("Whose turn it is");
   const chore = phone.getByRole("button", { name: /Take out the trash/ });
@@ -121,4 +133,27 @@ test("an interrupted install still asks before accepting a profile", async ({ pa
   await question.getByRole("button", { name: "Josh" }).click();
   await expect(question).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("lifeos.personal-profile.v1"))).toBe("josh");
+});
+
+test("the guided tour matches every destination and lets visitors go back or start over", async ({ page }) => {
+  await page.goto("/get");
+  await page.getByRole("button", { name: "Take the tour" }).click();
+  const tour = page.locator(".door-demo");
+  const entries = page.locator(".door-inside li button");
+  const labels = await entries.locator("strong").allTextContents();
+  expect(labels).toHaveLength(TAB_KEYS.length);
+  expect(new Set(labels).size).toBe(TAB_KEYS.length);
+  await expect(tour.getByRole("button", { name: "Back", exact: true })).toBeDisabled();
+  for (const [index, label] of labels.entries()) {
+    await expect(tour.locator("h2#door-demo-title")).toHaveText(label);
+    await expect(tour.locator("progress")).toHaveAttribute("value", String(index + 1));
+    await expect(tour.locator(".door-caption span")).not.toBeEmpty();
+    if (index + 1 < labels.length) await tour.getByRole("button", { name: "Next", exact: true }).click();
+  }
+  await tour.getByRole("button", { name: "Start over" }).click();
+  await expect(tour.locator("#door-demo-title")).toHaveText(labels[0]);
+  await entries.last().click();
+  await tour.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(tour.locator("#door-demo-title")).toHaveText(labels.at(-2)!);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });

@@ -56,7 +56,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
     const active = browserActiveProfileId();
     return isSuitePersonId(active) ? active : "josh";
   });
-  const { snapshot, ready, now, status, mutate, completeInstance, uncompleteInstance, reassignInstance } = useSuite();
+  const { snapshot, ready, now, status, issue, retry, mutate, completeInstance, uncompleteInstance, reassignInstance } = useSuite();
   const [draft, setDraft] = useState<ChoreDraft | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -227,6 +227,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
   }
 
   if (!ready && !snapshot.instances.length) {
+    if (issue === "load") return <div className="simple-notice" role="status">{status}<button type="button" className="lifeos-action" onClick={() => void retry()}>Try again</button></div>;
     return <div className="suite-skeleton" role="status" aria-label="Loading chores"><span /><span /><span /></div>;
   }
 
@@ -313,6 +314,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
       <p className="simple-hint">
         <span className="simple-hint_touch">Press and hold a chore to swap or change it.</span>
         {status !== "All changes saved" && ready && <span role="status">{status}</span>}
+        {issue === "storage" && <button type="button" className="lifeos-action" onClick={() => void retry()}>Retry</button>}
       </p>
       </div>
 
