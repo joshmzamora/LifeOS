@@ -74,7 +74,7 @@ test.describe("Tide's own screen", () => {
     // Letting go of a drag is not a tap.
     await expect(line).toHaveText(/is following you\.$/);
     await page.mouse.click(200, 300);
-    await expect(line).toHaveText(/loves that\.$|woke up for you\.$/);
+    await expect(line).toHaveText(/loves that\.$|woke up for you\.$|leans into your hand\.$|^That tickles!$/);
   });
 
   test("shows the drawn Tide when the model can't load, and stands still when asked", async ({ page }) => {

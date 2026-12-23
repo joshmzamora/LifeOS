@@ -6,7 +6,7 @@
  */
 
 import { playHaptic } from "@/lib/haptics";
-import { PERSONAL_PROFILE_STORAGE_KEY } from "@/lib/personalization/personal-profile";
+import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Heart, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -89,11 +89,11 @@ const isClosedToday = (hours?: string) => /^closed\.?$/i.test(hours?.trim() ?? "
 /** "11:00 a.m. – 9:00 p.m." is long for a row. */
 const shortHours = (hours: string) => hours.replace(/:00/g, "").replace(/\s*([ap])\.?m\.?/gi, (_, half: string) => ` ${half.toUpperCase()}M`).replace(/\s*[–-]\s*/g, "–");
 
-// The provider changes IDs between menus. Only exact normalized dish names carry over.
 const isExtra = (name: string) => /^(?:(?:dinner|bread|wheat|white) rolls?|ketchup|mustard|mayonnaise|salt|pepper|butter|ranch dressing|soy sauce|hot sauce)$/i.test(name.trim());
+// The provider changes IDs between menus. Only exact normalized dish names carry over.
 const dishKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 function favoriteKey() {
-  return "pod.dining.favorites.v1." + (localStorage.getItem(PERSONAL_PROFILE_STORAGE_KEY) || "none");
+  return "pod.dining.favorites.v1." + (resolvePersonalProfile(localStorage)?.id ?? "none");
 }
 function savedDishes() {
   try { return localStorage.getItem(favoriteKey()) || "[]"; } catch { return "[]"; }

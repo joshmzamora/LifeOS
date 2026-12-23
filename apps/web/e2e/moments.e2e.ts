@@ -1,4 +1,4 @@
-import { expect, openMoreScreen, test, uniqueTitle } from "./fixtures";
+import { expect, openMoreScreen, openSettingsGroup, test, uniqueTitle } from "./fixtures";
 
 test("finished tasks leave one after another, and the rest close the gap", async ({ page }) => {
   await page.goto("/");
@@ -23,10 +23,11 @@ test("finished tasks leave one after another, and the rest close the gap", async
 
 test("the highlight of a segmented control ends on the last choice, however fast they come", async ({ page }) => {
   await page.goto("/");
-  await page.locator(".profile-corner").getByRole("button").click();
-  const views = page.getByRole("group", { name: "Appearance mode" });
-  for (const name of ["Light", "Dark", "Sunset", "Dark"]) await views.getByRole("button", { name, exact: true }).click();
-  await expect(views.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
+  await openMoreScreen(page, "Settings");
+  await openSettingsGroup(page, "Customize the look");
+  const views = page.getByRole("radiogroup", { name: "Appearance" });
+  for (const name of ["Light", "Dark", "Auto", "Dark"]) await views.getByRole("radio", { name, exact: true }).click();
+  await expect(views.getByRole("radio", { name: "Dark" })).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => views.evaluate((nav) => nav.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running").length)).toBe(0);
-  expect(await views.evaluate((nav) => [...nav.children].map((option) => getComputedStyle(option, "::before").content !== "none"))).toEqual([false, false, true, false]);
+  expect(await views.evaluate((nav) => [...nav.children].map((option) => getComputedStyle(option, "::before").content !== "none"))).toEqual([false, false, false, true]);
 });

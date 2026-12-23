@@ -1529,7 +1529,8 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 .door-intro h1 { font-size: clamp(46px, 13vw, 76px); line-height: .98; font-weight: 850; letter-spacing: -.055em; }
 .door-intro p { color: var(--text-2); font-size: var(--fs-h3); max-width: 37ch; text-wrap: balance; }
 .door-actions { justify-content: center; flex-wrap: wrap; gap: 2px 16px; }
-.door-actions .door-add { margin: 0; background: var(--door); color: var(--brand-letter); padding-inline: 20px; font-size: var(--fs-body); }
+.door-actions .door-add { margin: 0; background: var(--door); color: var(--brand-letter); padding-inline: clamp(10px, 5vw, 20px); font-size: clamp(14px, 4vw, var(--fs-body)); }
+.door-actions .door-tour-link { font-size: clamp(14px, 4vw, var(--fs-body)); gap: 4px; }
 .door-custom { display: grid; place-items: center; min-height: var(--tap); color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; }
 .door-jump { gap: 4px; width: 100%; justify-content: center; }
 .door-jump button { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 4px; padding-block: 9px; border-radius: var(--r-md); font-weight: 600; font-size: clamp(11px, 3.4vw, 14px); }
@@ -1588,16 +1589,10 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 .door-steps > header > button { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--fill-2); }
 .door-steps > .lifeos-segmented { margin-top: 16px; }
 .door-steps > .lifeos-segmented button { min-height: 44px; white-space: normal; padding-inline: 3px; font-size: var(--fs-note); }
-@media (max-width: 359px), (max-height: 500px) {
-  .door-steps > ol > li > i { display: none; }
-  .door-steps > ol { gap: 10px; margin-block: 12px; }
-  .door-steps > p { font-size: var(--fs-note); }
-  .door-actions .door-add { padding-inline: 12px; font-size: 14px; }
-  .door-actions .door-tour-link { font-size: 14px; gap: 4px; }
-}
-.door-steps > ol { display: grid; gap: 18px; margin-block: 22px; }
-.door-steps li { display: flex; align-items: center; gap: 14px; }
-.door-steps li > i { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.door-steps > ol { display: grid; gap: clamp(10px, 2svh, 18px); margin-block: clamp(12px, 2.5svh, 22px); }
+.door-steps > p { font-size: var(--fs-note); }
+.door-steps li { display: flex; align-items: center; gap: clamp(0px, 30vw - 96px, 14px); }
+.door-steps li > i { display: grid; overflow: clip; flex: none; place-items: center; width: clamp(0px, 100vw - 320px, 46px); aspect-ratio: 1; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
 .door-steps li strong { display: block; font-size: var(--fs-h3); }
 .door-steps li small { color: var(--text-2); font-size: var(--fs-sub); }
 
