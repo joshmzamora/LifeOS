@@ -2319,6 +2319,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .dhw-search-filters, .dhw-panel[data-options-open="false"] .dhw-search-filters { display: flex; flex-wrap: wrap; gap: 10px; }
   .dhw-menu-tools { width: 300px; }
   /* Columns, not a grid: a short station leaves no hole beside a long one. */
+  .dhw-favorites { flex-wrap: wrap; }
   .dhw-menu-grid { display: block; columns: 360px; column-gap: 12px; }
   .dhw-menu-grid > section { display: inline-block; width: 100%; margin-bottom: 12px; vertical-align: top; }
 }

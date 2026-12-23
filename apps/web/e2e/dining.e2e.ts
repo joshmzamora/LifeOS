@@ -52,7 +52,7 @@ test("a favorite follows the same dish across days and meal swipes stay inside D
   await page.route("**/api/integrations/utd/dining/menu**", menuFor);
   await page.goto("/?view=utd#dining");
   await page.getByRole("button", { name: "Breakfast", exact: true }).click();
-  const grill = page.getByRole("button", { name: /Grill/ }).first();
+  const grill = page.getByRole("button", { name: /^Grill/ });
   await grill.click();
   await page.getByRole("button", { name: "Favorite E2E Breakfast Dish" }).click();
   await page.getByRole("button", { name: "Next day" }).click();
@@ -85,6 +85,7 @@ test("a favorite opens the right meal and station even when sides are hidden", a
   await expect(shortcuts.getByRole("button")).toHaveCount(3);
   await shortcuts.getByRole("button", { name: "Show E2E Ketchup at Condiments for Dinner" }).click();
   await expect(meal("Dinner")).toHaveAttribute("aria-pressed", "true");
+  await expect(shortcuts.getByRole("button").first()).toContainText("Dinner · Condiments");
   await expect(heart).toBeFocused();
   await expect(heart).toBeInViewport();
   await heart.click();

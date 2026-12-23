@@ -343,13 +343,18 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
 
   const narrowed = Boolean(menuQuery || dietFilter !== "all");
   // Look only in the selected day's menu. During a search keep the same scope as the results.
-  const returning = useMemo(() => favorites.size && menu ? menu.periods.flatMap(period => {
-    if (narrowed && period !== activePeriod) return [];
-    const categories = period === activePeriod ? filteredCategories : period.categories;
-    return categories.flatMap(category => category.items
-      .filter(item => favorites.has(dishKey(item.name)))
-      .map(item => ({ period, category, item })));
-  }) : [], [menu, favorites, narrowed, activePeriod, filteredCategories]);
+  const returning = useMemo(() => {
+    if (!favorites.size || !menu || !activePeriod) return [];
+    // Start with the selected meal, then later meals, then the rest of the day.
+    const index = menu.periods.indexOf(activePeriod);
+    const periods = narrowed ? [activePeriod] : [...menu.periods.slice(index), ...menu.periods.slice(0, index)];
+    return periods.flatMap(period => {
+      const categories = period === activePeriod ? filteredCategories : period.categories;
+      return categories.flatMap(category => category.items
+        .filter(item => favorites.has(dishKey(item.name)))
+        .map(item => ({ period, category, item })));
+    });
+  }, [menu, favorites, narrowed, activePeriod, filteredCategories]);
 
   function revealFavorite({ period, category, item }: typeof returning[number]) {
     jump.current = { scope: `${date}:${period.id}`, station: category.id, dish: item.id };
@@ -454,7 +459,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
             </nav>}
           </div>
           {returning.length > 0 && (
-            <div className="dhw-favorites" role="group" aria-label="Favorites on the menu" key={date}>
+            <div className="dhw-favorites" role="group" aria-label="Favorites on the menu" key={collapseScope}>
               {returning.map(match => {
                 const { period, category, item } = match;
                 return (
