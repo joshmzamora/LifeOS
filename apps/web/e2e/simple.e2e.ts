@@ -1,4 +1,4 @@
-import { expect, hold, openDockTab, openMoreScreen, test, uniqueTitle } from "./fixtures";
+import { expect, hold, openDockTab, openMoreScreen, test, uniqueTitle, startInApp } from "./fixtures";
 
 /** The default Gym and Chores: what to do next, and nothing else. */
 test.describe("Simple Gym and Chores on iPhone", () => {
@@ -51,6 +51,7 @@ test.describe("Simple Gym and Chores on iPhone", () => {
     expect(await page.locator(".workspace").innerText()).not.toMatch(points);
 
     const joel = await browser.newPage();
+    await startInApp(joel);
     await joel.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "joel"));
     await joel.goto(new URL("/?view=roommates", page.url()).href);
     const mine = joel.getByRole("region", { name: "Your chores" }).getByRole("button", { name: title });
@@ -106,6 +107,7 @@ test.describe("Customizing Pod on iPhone", () => {
     // A fresh launch: saved settings, but no open session.
     const launch = await browser.newContext({ storageState: state, baseURL: page.url(), serviceWorkers: "block" });
     const app = await launch.newPage();
+    await startInApp(app);
     await app.goto("/");
     await expect(app.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
     await expect(app.getByRole("group", { name: "Workout split" })).toBeVisible();

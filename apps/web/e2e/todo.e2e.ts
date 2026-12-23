@@ -1,5 +1,5 @@
 import { devices } from "@playwright/test";
-import { expect, openMoreScreen, openTaskLists, expectTodoSaved, test, uniqueTitle } from "./fixtures";
+import { expect, openMoreScreen, openTaskLists, expectTodoSaved, test, uniqueTitle, startInApp } from "./fixtures";
 
 test.describe("To Do on iPhone", () => {
   test("adds a task inline, completes it, and keeps it after a reload", async ({ page }) => {
@@ -74,6 +74,7 @@ test.describe("To Do on iPhone", () => {
     // A second device (a fresh browser context) sees the synced task.
     const otherDevice = await browser.newContext({ ...devices["iPhone 15"], baseURL });
     const other = await otherDevice.newPage();
+    await startInApp(other);
     await other.goto("/?view=todo");
     await openTaskLists(other);
     await expect(other.locator('[data-lifeos-task-row="true"]', { hasText: title })).toBeVisible({ timeout: 15_000 });
@@ -93,6 +94,7 @@ test.describe("To Do on iPhone", () => {
     // A computer that has never opened LifeOS: it starts on Josh, then picks Joel.
     const device = await browser.newContext({ ...devices["iPhone 15"], baseURL, serviceWorkers: "block" });
     const other = await device.newPage();
+    await startInApp(other);
     await other.goto("/", { waitUntil: "networkidle" });
     await openMoreScreen(other, "To Do");
     await expectTodoSaved(other);

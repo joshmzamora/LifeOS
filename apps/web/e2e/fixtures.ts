@@ -9,6 +9,7 @@ import { test as base, expect, type Locator, type Page, type Route } from "@play
  */
 export const test = base.extend<{ stubCampusFeeds: void }>({
   stubCampusFeeds: [async ({ page }, use) => {
+    await startInApp(page);
     const unavailable = (route: Route) => route.fulfill({ status: 503, json: { error: "stubbed in e2e" } });
     await page.route("**/api/upcoming/events**", unavailable);
     await page.route("**/api/events/dallas", unavailable);
@@ -22,6 +23,14 @@ export const test = base.extend<{ stubCampusFeeds: void }>({
 });
 
 export { expect };
+
+/** A phone's browser opens the website first, and a new install asks who it is for (front-door.e2e.ts tests both). */
+export async function startInApp(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    localStorage.setItem("pod.front-door.v1", "1");
+    localStorage.setItem("lifeos.e2e", "1");
+  });
+}
 
 /** Unique per test run, because Josh's To Do list is one shared workspace across tests. */
 export function uniqueTitle(label: string): string {

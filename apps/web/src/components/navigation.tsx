@@ -88,6 +88,8 @@ interface NavigationProps {
   profileName: string;
   tabs?: TabKey[];
   onTabsChange?(tabs: TabKey[]): void;
+  /** Which UTD section is open, for a bar that doesn't follow the address (the website's demo). */
+  section?: UtdSection;
   /** The sidebar also lists the screens that are not tabs. */
   sidebar?: boolean;
 }
@@ -100,11 +102,12 @@ function scrollActiveToTop() {
   document.querySelectorAll(".workspace, .utd-hub_content").forEach((element) => element.scrollTo({ top: 0, behavior }));
 }
 
-export function Navigation({ activeView, onChange, onUtdShortcut, profileName, tabs = DEFAULT_PREFERENCES.tabs, onTabsChange, sidebar = false }: NavigationProps) {
+export function Navigation({ activeView, onChange, onUtdShortcut, profileName, tabs = DEFAULT_PREFERENCES.tabs, onTabsChange, section: given, sidebar = false }: NavigationProps) {
   const start = useRef<{ x: number; y: number; pointerId: number; index: number } | null>(null);
   const suppressClick = useRef(false);
   const earlyTouchButton = useRef<HTMLButtonElement | null>(null);
-  const [section, setSection] = useState<UtdSection>("dining");
+  const [followed, setSection] = useState<UtdSection>("dining");
+  const section = given ?? followed;
   const accentTab = tabFor(activeView, section);
   const current = tabKeyFor(activeView, section);
   const { main, rest } = sidebarOrder(tabs);

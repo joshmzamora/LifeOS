@@ -96,7 +96,7 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
         <p className={styles.preferenceNote}>Pick a vibe, then change any part of it below. It’s only for you.</p>
         <div className="settings-vibes" role="radiogroup" aria-label="Vibe">
           {VIBES.map(({ id, label, look }) => (
-            <button type="button" role="radio" key={id} aria-checked={vibe === id} data-color={look.accent} data-lettering={look.lettering} data-corners={look.corners}
+            <button type="button" role="radio" key={id} aria-checked={vibe === id} data-icon={id} data-lettering={look.lettering} data-corners={look.corners}
               onClick={() => {
                 onChange(look);
                 // The screen arrives again, so a vibe is felt and not only seen.

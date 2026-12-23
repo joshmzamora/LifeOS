@@ -28,6 +28,7 @@ import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import { schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 import { isDesktop } from "@/lib/hooks/use-desktop";
+import { motionToken } from "@/lib/pwa/motion-tokens";
 import { enterScreen } from "@/lib/pwa/entrance";
 import { moveScreen, setBackSource, settleScreenMotion } from "@/lib/pwa/screen-motion";
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
@@ -89,6 +90,15 @@ export function LifeOSApp() {
     document.documentElement.dataset.lifeosCorners = preferences.corners;
     document.documentElement.dataset.lifeosMotion = preferences.motion;
   }, [preferences.accent, preferences.corners, preferences.lettering, preferences.motion, preferences.textSize]);
+  // A brand-new install asks who it is for, once the opening is over.
+  useEffect(() => {
+    if (!preferencesReady || !document.documentElement.hasAttribute("data-lifeos-new")) return;
+    const timer = window.setTimeout(() => {
+      document.documentElement.removeAttribute("data-lifeos-new");
+      window.dispatchEvent(new Event("lifeos:open-profiles"));
+    }, motionToken("--t-open").duration + 500);
+    return () => window.clearTimeout(timer);
+  }, [preferencesReady]);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [deletedDetailTask, setDeletedDetailTask] = useState<Task | null>(null);
