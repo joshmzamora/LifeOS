@@ -37,7 +37,7 @@ describe("Dining Hall West instant mobile menu", () => {
     const panel = readSource(import.meta.url, "./utd-dining-panel.tsx");
     expect(panel).toContain('aria-expanded={showMenuOptions}');
     expect(panel).toContain('aria-controls="dhw-search-filters"');
-    expect(panel).toContain('data-filtered={Boolean(menuQuery || dietFilter !== "all")}');
+    expect(panel).toContain("data-filtered={narrowed}");
     expect(panel).toContain('id="dhw-search-filters"');
   });
 });

@@ -133,7 +133,7 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
         <section className="utd-campus-content" aria-live="polite">
           {part === "gym" && <RcwGymPanel rcw={rcw} loading={contentLoading} />}
           {part === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={contentLoading} onOpenDining={onOpenDining} />}
-          {part === "dining" && <DhwMenuPanel location={diningHallWest} loadingLocations={loading && !dining} />}
+          {part === "dining" && <DhwMenuPanel location={diningHallWest} places={dining?.locations} loadingLocations={loading && !dining} />}
         </section>
         {part === "gym" && error && (
           <div className="utd-campus-alert" role="status">

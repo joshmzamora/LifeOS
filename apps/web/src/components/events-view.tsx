@@ -5,13 +5,13 @@
  * Everyone keeps their own, so an event goes to that one with a tap, and "I'm in" tells the suite.
  * lib/events/picks.ts decides what shows and in which order.
  */
-import { CalendarPlus, Drama, Dumbbell, EyeOff, ExternalLink, GraduationCap, Handshake, Laugh, MapPin, Music, PartyPopper, Search, Share, Swords, Trees, Trophy, Users, Utensils, X, type LucideIcon } from "lucide-react";
+import { CalendarPlus, Drama, Dumbbell, EyeOff, ExternalLink, GraduationCap, Handshake, Laugh, MapPin, Music, PartyPopper, Search, Share, Sparkles, Swords, Trees, Trophy, Users, Utensils, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHold, useHoldMenu } from "@/components/hold-menu";
 import { ModalSheet } from "@/components/modal-sheet";
 import { appleCalendarPath, canExport, directionsUrl, googleCalendarUrl } from "@/lib/events/event-links";
 import { clockText, dayHeading, descriptionText, fullWhenText, metaText, milesText, placeText, repeatText, whenText } from "@/lib/events/event-text";
-import { FILTERS, FILTER_LABELS, KIND_LABELS, buildSections, hasFreeFood, kindOf, planId, priceLabel, seriesOf, titleOf, type EventFilter, type EventKind } from "@/lib/events/picks";
+import { FILTERS, FILTER_LABELS, buildSections, hasFreeFood, kindOf, planId, priceLabel, seriesOf, titleOf, type EventFilter, type EventKind } from "@/lib/events/picks";
 import { useEvents } from "@/lib/events/use-events";
 import { playHaptic } from "@/lib/haptics";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
@@ -22,11 +22,10 @@ import { parsePlan, type SharedPlan } from "@/lib/storage/shared-suite";
 import { isSuitePersonId, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
 
 const KIND_ICONS: Record<EventKind, LucideIcon> = {
-  music: Music, comedy: Laugh, sports: Trophy, games: Swords, party: PartyPopper, food: Utensils, outdoors: Trees, arts: Drama, clubs: Users, career: Handshake, campus: GraduationCap,
+  music: Music, comedy: Laugh, sports: Trophy, games: Swords, party: PartyPopper, food: Utensils, outdoors: Trees, arts: Drama, clubs: Users, career: Handshake, campus: GraduationCap, other: Sparkles,
 };
 const HIDDEN_KEY = "lifeos.events.hidden.v1";
-const WEEKEND_SHOWN = 8;
-const DAY_SHOWN = 4;
+const SHOWN = 8;
 
 function readHidden(): string[] {
   try {
@@ -107,28 +106,34 @@ interface SheetProps {
 }
 
 function EventSheet({ event, me, going, onToggle, onHide, onClose }: SheetProps) {
+  const [reading, setReading] = useState(false);
+  const [adding, setAdding] = useState(false);
   const joined = me !== null && going.includes(me);
   const place = event.location ?? event.venue;
   const entry = { title: titleOf(event), start: event.start, end: event.end, url: event.url, allDay: event.allDay, ...(place ? { place } : {}) };
-  const facts = [KIND_LABELS[kindOf(event)], priceLabel(event) ?? event.cost, hasFreeFood(event) && "Free food", milesText(event), repeatText(event)].filter(Boolean);
+  const facts = [priceLabel(event) ?? event.cost, hasFreeFood(event) && "Free food", milesText(event), repeatText(event)].filter(Boolean);
   return (
     <ModalSheet label={titleOf(event)} onClose={onClose} className="event-sheet">
-      <div className="event-sheet_art"><EventArt event={event} /><button type="button" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
+      <div className="event-sheet_art" data-photo={Boolean(event.image) || undefined}><EventArt event={event} /><button type="button" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
       <h2>{titleOf(event)}</h2>
       <p className="event-sheet_when"><strong>{fullWhenText(event)}</strong>{placeText(event) && <span>{placeText(event)}</span>}</p>
-      <ul className="event-facts" aria-label="About this event">{facts.map((fact) => <li key={String(fact)}>{fact}</li>)}</ul>
+      {facts.length > 0 && <ul className="event-facts" aria-label="About this event">{facts.map((fact) => <li key={String(fact)}>{fact}</li>)}</ul>}
       {me && planOf(event) && (
         <button type="button" className={joined ? "lifeos-action event-join" : "lifeos-action button-primary event-join"} data-complete={joined || undefined} onClick={onToggle}>
           {joined ? "You’re in" : "I’m in"}
         </button>
       )}
-      {going.length > 0 && <p className="event-sheet_going"><Going people={going} /> {joined && going.length === 1 ? "Just you so far. Your roommates can see it." : `${going.filter((person) => person !== me).map(personLabel).join(" and ")} ${going.length === 1 || (joined && going.length === 2) ? "is" : "are"} in${joined ? " too" : ""}`}</p>}
-      {event.description && <p className="event-sheet_text">{descriptionText(event.description)}</p>}
+      {going.length > 0 && <p className="event-sheet_going"><Going people={going} /> {joined && going.length === 1 ? "Just you so far" : `${going.filter((person) => person !== me).map(personLabel).join(" and ")} ${going.length === 1 || (joined && going.length === 2) ? "is" : "are"} in${joined ? " too" : ""}`}</p>}
+      {event.description && <p className="event-sheet_text" data-open={reading || undefined} onClick={() => setReading(true)}>{descriptionText(event.description)}</p>}
       <div className="event-sheet_links">
-        {canExport(entry) && <a className="lifeos-action" href={appleCalendarPath(entry)} target="_blank" rel="noreferrer"><CalendarPlus size={17} aria-hidden="true" /> Apple Calendar</a>}
-        <a className="lifeos-action" href={googleCalendarUrl(entry)} target="_blank" rel="noreferrer"><CalendarPlus size={17} aria-hidden="true" /> Google Calendar</a>
+        {adding ? <>
+          <a className="lifeos-action" href={appleCalendarPath(entry)} target="_blank" rel="noreferrer">Apple Calendar</a>
+          <a className="lifeos-action" href={googleCalendarUrl(entry)} target="_blank" rel="noreferrer">Google Calendar</a>
+        </> : canExport(entry) ? <button type="button" className="lifeos-action" onClick={(click) => { const links = click.currentTarget.parentElement; setAdding(true); requestAnimationFrame(() => links?.querySelector("a")?.focus({ preventScroll: true })); }}><CalendarPlus size={17} aria-hidden="true" /> Add to calendar</button>
+          : <a className="lifeos-action" href={googleCalendarUrl(entry)} target="_blank" rel="noreferrer"><CalendarPlus size={17} aria-hidden="true" /> Add to calendar</a>}
         {place && <a className="lifeos-action" href={directionsUrl(place)} target="_blank" rel="noreferrer"><MapPin size={17} aria-hidden="true" /> Directions</a>}
-        <a className="lifeos-action" href={event.url} target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden="true" /> Event page</a>
+        <a className="lifeos-action" href={event.url} target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden="true" /> {priceLabel(event) && priceLabel(event) !== "Free" ? "Tickets & info" : "More info"}</a>
+        <button type="button" className="lifeos-action" onClick={() => void shareEvent(event)}><Share size={17} aria-hidden="true" /> Share</button>
       </div>
       {onHide && <button type="button" className="event-sheet_hide" onClick={onHide}>Not for me</button>}
     </ModalSheet>
@@ -162,6 +167,7 @@ export function EventsView() {
   const [hidden, setHidden] = useState(readHidden);
   const [openEvent, setOpenEvent] = useState<UtdEventCandidate | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
+  const [all, setAll] = useState(false);
   const { open: openMenu, sheet: menu } = useHoldMenu();
   const hold = useHold();
   const searchToggle = useRef<HTMLButtonElement>(null);
@@ -191,8 +197,8 @@ export function EventsView() {
   const plans = useMemo(() => (snapshot.plans ?? []).filter((plan) => Date.parse(plan.end) > now).sort((left, right) => left.start.localeCompare(right.start)), [snapshot.plans, now]);
   const showPlans = !searching && filter === "all" && plans.length > 0;
   // What is under "You're going" isn't suggested again below it.
-  const sections = useMemo(() => buildSections(events ?? [], { now, filter, query: query ?? "", hidden: new Set(hidden), going: new Set(showPlans ? plans.map((plan) => plan.id) : []) }),
-    [events, now, filter, query, hidden, showPlans, plans]);
+  const sections = useMemo(() => buildSections(events ?? [], { now, filter, query: query ?? "", hidden: new Set(hidden), all, going: new Set(showPlans ? plans.map((plan) => plan.id) : []) }),
+    [events, now, filter, query, hidden, all, showPlans, plans]);
   const goingTo = (event: UtdEventCandidate) => plans.find((plan) => plan.id === planId(event))?.going ?? [];
 
   const toggle = useCallback((event: UtdEventCandidate, joined: boolean) => {
@@ -245,8 +251,8 @@ export function EventsView() {
     );
   };
 
-  const { top, today, weekend, later, running, dates } = sections;
-  const nothing = events !== null && !top && !running.length && !dates.length;
+  const { top, today, weekend, later, running, dates, more } = sections;
+  const nothing = events !== null && !more && !top && !running.length && !dates.length;
   const evening = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" }).format(now)) >= 16;
 
   return (
@@ -254,7 +260,6 @@ export function EventsView() {
       <header className="lifeos-page-header">
         <div>
           <h1 className="lifeos-page-title">Events</h1>
-          <p>{events === null ? "On campus and around Dallas" : `${sections.count} ${sections.count === 1 ? "thing" : "things"} to do in the next 3 weeks`}</p>
         </div>
         <button ref={searchToggle} type="button" className="event-search-toggle" aria-label={query === null ? "Search events" : "Close search"} aria-expanded={query !== null} onClick={() => setQuery(query === null ? "" : null)}>
           {query === null ? <Search size={19} aria-hidden="true" /> : <X size={19} aria-hidden="true" />}
@@ -264,7 +269,7 @@ export function EventsView() {
         <input className="lifeos-field" type="search" autoFocus enterKeyHint="search" aria-label="Search events" placeholder="Artist, place, trivia, pizza…" value={query}
           onChange={(event) => setQuery(event.currentTarget.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); if (event.key === "Escape") { setQuery(null); searchToggle.current?.focus(); } }} />
       )}
-      <div className="lifeos-filters" data-switches-content="" role="group" aria-label="Kinds of events">
+      <div className="lifeos-filters events-filters" data-switches-content="" role="group" aria-label="Kinds of events">
         {FILTERS.map((id) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => { setFilter(id); setExpanded(new Set()); }}>{FILTER_LABELS[id]}</button>)}
       </div>
 
@@ -274,26 +279,27 @@ export function EventsView() {
         )}
         {showPlans && (
           <section aria-label="Your plans">
-            <h2>{plans.some(({ going }) => me && going.includes(me)) ? "You’re going" : "Your roommates are going"}</h2>
+            <h2>{plans.some(({ going }) => me && going.includes(me)) ? "You’re going" : `${[...new Set(plans.flatMap(({ going }) => going))].map(personLabel).join(" and ")} ${new Set(plans.flatMap(({ going }) => going)).size === 1 ? "is" : "are"} going`}</h2>
             {rows(plans.map((plan) => events?.find((candidate) => planId(candidate) === plan.id) ?? eventOf(plan)), "plans", 5)}
           </section>
         )}
         {events === null && waiting && <div className="suite-skeleton events-skeleton" role="status" aria-label="Loading events"><span /><span /><span /></div>}
         {top && <EventPoster lead {...cardProps(top)} />}
-        {today.length > 0 && <section><h2>{evening ? "Also tonight" : "Also today"}</h2>{rows(today, "today", 5)}</section>}
+        {today.length > 0 && <section><h2>{evening ? "Also tonight" : "Also today"}</h2>{rows(today, "today", SHOWN)}</section>}
         {weekend.length > 0 && (
           <section>
             <h2>This weekend</h2>
-            <div className="event-rail">{weekend.slice(0, WEEKEND_SHOWN).map((event) => <EventPoster key={event.externalId} {...cardProps(event)} />)}</div>
-            {weekend.length > WEEKEND_SHOWN && rows(weekend.slice(WEEKEND_SHOWN), "weekend", 0)}
+            <div className="event-rail">{weekend.slice(0, SHOWN).map((event) => <EventPoster key={event.externalId} {...cardProps(event)} />)}</div>
+            {weekend.length > SHOWN && rows(weekend.slice(SHOWN), "weekend", 0)}
           </section>
         )}
-        {later.map(({ day, events: list }) => <section key={day}><h2>{dayHeading(day, now)}</h2>{rows(list, day, DAY_SHOWN, true)}</section>)}
+        {later.map(({ day, events: list }) => <section key={day}><h2>{dayHeading(day, now)}</h2>{rows(list, day, SHOWN, true)}</section>)}
         {running.length > 0 && <section><h2>Open for a while</h2>{rows(running, "running", 4)}</section>}
         {dates.length > 0 && (
           <section><h2>Dates to know</h2><ul className="event-dates">{dates.map((event) => <li key={event.externalId}><a href={event.url} target="_blank" rel="noreferrer"><strong>{titleOf(event).replace(/^(?:spring|summer|fall)(?: 20\d\d)?\s+(?:university closings:\s*)?/i, "")}</strong><small>{whenText(event, now).replace(" · All day", "")}</small></a></li>)}</ul></section>
         )}
-        {hidden.length > 0 && !searching && events !== null && <button type="button" className="event-more" onClick={() => saveHidden([])}>Bring back {hidden.length} hidden</button>}
+        {more > 0 && <button type="button" className="lifeos-action events-all" onClick={() => setAll(true)}>See {more} more</button>}
+        {hidden.length > 0 && !searching && events !== null && <button type="button" className="event-more" onClick={() => saveHidden([])}>Show {hidden.length} hidden</button>}
         {nothing && (
           <div className="lifeos-empty"><strong>{searching ? "Nothing matches that." : "Nothing here right now."}</strong>
             {(searching || filter !== "all") && <button type="button" className="lifeos-action" onClick={() => { setQuery(null); setFilter("all"); }}>Show everything</button>}</div>

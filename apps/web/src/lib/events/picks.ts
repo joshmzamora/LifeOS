@@ -5,18 +5,19 @@
  */
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 
-export const KINDS = ["music", "comedy", "sports", "games", "party", "food", "outdoors", "arts", "clubs", "career", "campus"] as const;
+export const KINDS = ["music", "comedy", "sports", "games", "party", "food", "outdoors", "arts", "clubs", "career", "campus", "other"] as const;
 export type EventKind = (typeof KINDS)[number];
 export const KIND_LABELS: Record<EventKind, string> = {
   music: "Music", comedy: "Comedy", sports: "Sports", games: "Games", party: "Party", food: "Food", outdoors: "Outside",
-  arts: "Arts", clubs: "Clubs", career: "Career", campus: "Campus",
+  arts: "Arts", clubs: "Clubs", career: "Career", campus: "Campus", other: "",
 };
-/** The chips above the list. Everything else is still under All. */
-export const FILTERS = ["all", "free", "campus", "music", "comedy", "sports", "games", "food", "arts", "career"] as const;
+/** The chips above the list. Only what someone picks between; search finds every other kind. */
+export const FILTERS = ["all", "free", "campus", "music", "sports"] as const;
 export type EventFilter = (typeof FILTERS)[number];
-export const FILTER_LABELS: Record<EventFilter, string> = {
-  all: "All", free: "Free", campus: "On campus", music: "Music", comedy: "Comedy", sports: "Sports", games: "Games",
-  food: "Food", arts: "Arts", career: "Career",
+export const FILTER_LABELS: Record<EventFilter, string> = { all: "All", free: "Free", campus: "Campus", music: "Music", sports: "Sports" };
+/** What people type for a kind whose own events rarely say it. */
+const KIND_WORDS: Partial<Record<EventKind, string>> = {
+  music: "concert show gig live band", comedy: "stand-up standup comic show", sports: "game", games: "game night", party: "party", outdoors: "outside outdoors", food: "food eat", clubs: "club", career: "career jobs",
 };
 
 const DAY = 86_400_000;
@@ -69,13 +70,18 @@ export function kindOf(event: UtdEventCandidate): EventKind {
   if (event.tags?.some((tag) => /arts|galleries/i.test(tag))) return "arts";
   if (event.tags?.some((tag) => /food|dine/i.test(tag))) return "food";
   if (event.sourceIds.includes("career-events")) return "career";
-  return "campus";
+  // Something in town that no rule knows is not a campus event.
+  return isOnCampus(event) ? "campus" : "other";
 }
 
-const NOTICE = /\b(canvas training|training:|turnitin|blackboard|info(?:rmation)? session|webinar|open house|mba\b|emba|master'?s degree|graduate certificate|dissertation|thesis|clery|re-?admission|orientation|f-1|immigration|driver license|human subjects|faculty|staff council|onboarding|payroll|virtual info|ifriend registration|campus tour|library tour|recreation tour|presentation for new|for new (?:graduate|international) students|cancell?ed|postponed)\b/i;
+const NOTICE = /\b(canvas training|training:|turnitin|blackboard|info(?:rmation)? session|webinar|open house|mba\b|emba|master'?s degree|graduate certificate|dissertation|thesis|clery|re-?admission|orientation|f-1|immigration|driver license|human subjects|faculty|staff council|onboarding|payroll|virtual info|ifriend registration|campus tour|library tour|recreation tour|presentation for new|alumni|induction|hospitality|for new (?:graduate|international) students|cancell?ed|postponed)\b/i;
 const FOR_CHILDREN = /\b(kids?|toddler|preschool|storytime|story time|santa'?s portrait|photos? with santa|paw patrol|play street|elf on the shelf|family fun day|family day!|letters to santa|squishy|children'?s|ages? [2-9]\b)/i;
 /** A restaurant being open is not an event. */
-const ADVERT = /\b(dining at|adds .* for the|happy hour|wild hour|brunch|specials?|reservations|taco tuesday|industry night|locals night|paint your (?:pet|home)|lettering workshop|spoon ring|christmas at|wine down|feast of|course dinner)\b/i;
+const ADVERT = /\b(dining at|adds .* for the|happy hour|wild hour|brunch|specials?|reservations|taco tuesday|industry night|locals night|paint your (?:pet|home)|lettering workshop|spoon ring|christmas at|wine down|feast of|(?:course|wine) dinner)\b/i;
+/** A holiday menu, which the title sells as a party. */
+const HOLIDAY_MENU = /\b(prix[- ]?fixe|holiday specials?|regular menu|(?:three|four|five|3|4|5)[- ]course|a la carte|dinner menu|brunch menu)\b/i;
+const HOLIDAY = /\b(new year'?s?|christmas|thanksgiving|valentine'?s|easter|mother'?s day|father'?s day)\b/i;
+const isAdvert = (event: UtdEventCandidate) => ADVERT.test(event.title) || (HOLIDAY.test(event.title) && HOLIDAY_MENU.test(`${event.title} ${event.description ?? ""}`));
 const ACADEMIC = /\b(last day|classes begin|classes end|final exams?|census day|registration (?:opens|begins)|university closings?|spring break|winter break|fall break|thanksgiving|grades|commencement|reading day|add\/swap|drop a class)\b/i;
 const TERM_PART = /\b(1st|2nd|first|second)\s+(?:8|eight)[- ]week|\bsummer\b.*\bsession\b/i;
 
@@ -94,6 +100,8 @@ export function isForSomeoneElse(event: UtdEventCandidate): boolean {
   // The Comets' away games.
   if (isFrom(event, "athletics-events") && /\sat\s/i.test(title)) return true;
   if (NOTICE.test(title) || FOR_CHILDREN.test(title)) return true;
+  const about = event.description ?? "";
+  if (/\b(?:photos?|pictures?|movie|breakfast) with santa\b/i.test(about) || (isOnCampus(event) && /\b(?:virtual event|held virtually)\b/i.test(about))) return true;
   const audiences = event.tags?.filter((tag) => /students$|^faculty|^alumni$|^general public$/i.test(tag)) ?? [];
   return isOnCampus(event) && audiences.length > 0 && !audiences.some((tag) => /undergraduate|general public/i.test(tag));
 }
@@ -101,7 +109,7 @@ export function isForSomeoneElse(event: UtdEventCandidate): boolean {
 /** The lowest price in dollars; 0 for free; nothing when the source doesn't say. */
 export function priceOf(event: UtdEventCandidate): number | undefined {
   // "Free" on a happy hour only means there is no ticket.
-  if (ADVERT.test(event.title)) return undefined;
+  if (isAdvert(event)) return undefined;
   const cost = event.cost ?? "";
   if (/\bfree for (?:utd|ut dallas|students|comets?)\b/i.test(cost)) return 0;
   // Fees and other people's prices aren't what a student pays. Some lists write the price first, some last.
@@ -125,7 +133,7 @@ export const hasFreeFood = (event: UtdEventCandidate) =>
     .test(`${event.title} ${event.description?.slice(0, 400) ?? ""}`);
 
 const KIND_POINTS: Record<EventKind, number> = {
-  music: 16, comedy: 18, sports: 15, games: 17, party: 16, outdoors: 14, clubs: 12, food: 6, arts: 7, career: 6, campus: 5,
+  music: 16, comedy: 18, sports: 15, games: 17, party: 16, outdoors: 14, clubs: 12, food: 6, arts: 7, career: 6, campus: 5, other: 0,
 };
 
 /** Open for weeks: an exhibition, or a term-long listing. */
@@ -140,7 +148,8 @@ export function pickScore(event: UtdEventCandidate): number {
   let score = KIND_POINTS[kind];
   const price = priceOf(event);
   if (price === 0) score += 10;
-  else if (price !== undefined) score += price > 60 ? -18 : price > 30 ? -8 : 0;
+  // A big show can be worth it; a $146 tea can't.
+  else if (price !== undefined) score += price > 60 ? ["music", "sports", "comedy"].includes(kind) ? -12 : -40 : price > 30 ? -8 : 0;
   if (hasFreeFood(event)) score += 14;
   if (event.image) score += 4;
   if (isOnCampus(event)) score += 6;
@@ -148,7 +157,7 @@ export function pickScore(event: UtdEventCandidate): number {
   // Something that comes back next week can wait; a one-off can't.
   if (event.lastDay) score -= 5;
   if (event.sourceIds.includes("stars") || event.sourceIds.includes("rangers")) score += 6;
-  if (ADVERT.test(event.title)) score -= 24;
+  if (isAdvert(event)) score -= 24;
   const [hour, weekday] = [Number(hourFormat.format(new Date(event.start))), weekdayFormat.format(new Date(event.start))];
   if (event.allDay) score -= 6;
   else if (hour >= 17 || weekday === "Sat" || weekday === "Sun") score += 5;
@@ -179,7 +188,6 @@ export function matchesFilter(event: UtdEventCandidate, filter: EventFilter): bo
   if (filter === "free") return priceOf(event) === 0 || hasFreeFood(event);
   if (filter === "campus") return isOnCampus(event);
   if (filter === "music") return ["music", "party"].includes(kindOf(event));
-  if (filter === "food") return kindOf(event) === "food" || hasFreeFood(event);
   return kindOf(event) === filter;
 }
 
@@ -210,7 +218,9 @@ export interface EventSections {
   later: Array<{ day: string; events: UtdEventCandidate[] }>;
   running: UtdEventCandidate[];
   dates: UtdEventCandidate[];
+  /** Everything there is, and how many of those are left out until someone asks for all of them. */
   count: number;
+  more: number;
 }
 
 interface SectionOptions {
@@ -221,10 +231,29 @@ interface SectionOptions {
   hidden?: ReadonlySet<string>;
   /** Plans already shown under "You're going" (planId). */
   going?: ReadonlySet<string>;
+  /** Without the limits of a first look. A filter or a search is one already. */
+  all?: boolean;
 }
 
 /** Days ahead, today first, that the list covers. */
 const HORIZON = 21;
+/** A first look: enough to pick from, not a listing. */
+const LOOK = { today: 5, weekend: 8, days: 14, day: 2, bigNight: 4, perPlace: 2, score: 12 };
+
+/** The best few, with no more than one from a place. */
+function shortest(events: UtdEventCandidate[], limit: number, places: Map<string, number>): UtdEventCandidate[] {
+  const [today, picked] = [new Set<string>(), [] as UtdEventCandidate[]];
+  for (const event of events) {
+    if (picked.length === limit) break;
+    if (pickScore(event) < LOOK.score) continue;
+    const place = normalized(event.venue ?? event.organizer ?? event.externalId);
+    if (today.has(place) || (places.get(place) ?? 0) >= LOOK.perPlace) continue;
+    today.add(place);
+    places.set(place, (places.get(place) ?? 0) + 1);
+    picked.push(event);
+  }
+  return picked;
+}
 
 /** `count` days after a YYYY-MM-DD. Not 24-hour steps: two days a year have 23 or 25. */
 export const daysAfter = (day: string, count: number) => new Date(Date.parse(`${day}T12:00:00Z`) + count * DAY).toISOString().slice(0, 10);
@@ -236,12 +265,12 @@ export function weekendDays(now: number): string[] {
   return days.slice(0, end + 1).filter(({ name }) => ["Fri", "Sat", "Sun"].includes(name)).map(({ day }) => day);
 }
 
-export function buildSections(events: UtdEventCandidate[], { now, filter = "all", query = "", hidden, going }: SectionOptions): EventSections {
+export function buildSections(events: UtdEventCandidate[], { now, filter = "all", query = "", hidden, going, all = false }: SectionOptions): EventSections {
   const today = dallasDay(now);
   const last = daysAfter(today, HORIZON);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
   const matches = (event: UtdEventCandidate) => {
-    const text = `${event.title} ${event.location ?? ""} ${event.organizer ?? ""} ${(event.tags ?? []).join(" ")} ${KIND_LABELS[kindOf(event)]}`.toLowerCase();
+    const text = `${event.title} ${event.location ?? ""} ${event.organizer ?? ""} ${(event.tags ?? []).join(" ")} ${KIND_LABELS[kindOf(event)]} ${KIND_WORDS[kindOf(event)] ?? ""}`.toLowerCase();
     return words.every((word) => text.includes(word));
   };
   const seen = new Set<string>();
@@ -249,7 +278,8 @@ export function buildSections(events: UtdEventCandidate[], { now, filter = "all"
     if (!(Date.parse(event.end) > now) || hidden?.has(seriesOf(event))) return false;
     const day = dallasDay(event.start);
     // Something nightly or weekly is one event here: the next one. Home games share a title and are not.
-    const key = `${normalized(event.title)}|${isOnCampus(event) ? day : event.venue ?? ""}`;
+    // "Sleeping Beauty – Matinee" is the same show.
+    const key = `${normalized(event.title.replace(/\s+[-–—]\s.*$/, ""))}|${isOnCampus(event) ? day : event.venue ?? ""}`;
     if (day > last || seen.has(key)) return false;
     seen.add(key);
     return !going?.has(planId(event));
@@ -258,7 +288,7 @@ export function buildSections(events: UtdEventCandidate[], { now, filter = "all"
   // Searching finds adverts and children's events too; browsing doesn't bring them up.
   const wanted = upcoming.filter((event) => !isAcademicDate(event) && (words.length ? matches(event) : !isForSomeoneElse(event)) && matchesFilter(event, filter));
   const running = wanted.filter((event) => isRunning(event) && (isOnCampus(event) || words.length > 0 || pickScore(event) > 5)).slice(0, 6);
-  const things = wanted.filter((event) => !isRunning(event) && (words.length > 0 || filter === "food" || pickScore(event) > 4));
+  const things = wanted.filter((event) => !isRunning(event) && (words.length > 0 || pickScore(event) > 4));
   const dayOf = (event: UtdEventCandidate) => { const day = dallasDay(event.start); return day < today ? today : day; };
   const weekend = weekendDays(now);
   const isWeekend = (event: UtdEventCandidate) => {
@@ -274,5 +304,20 @@ export function buildSections(events: UtdEventCandidate[], { now, filter = "all"
   forWeekend = forWeekend.filter((event) => event !== lead);
   const days = [...new Set(rest.map(dayOf))].sort();
   const later = days.map((day) => ({ day, events: bestFirst(rest.filter((event) => event !== lead && dayOf(event) === day)) })).filter(({ events: list }) => list.length);
-  return { top: lead, today: forToday, weekend: forWeekend, later, running, dates, count: things.length };
+  const whole = { top: lead, today: forToday, weekend: forWeekend, later, running, dates, count: things.length, more: 0 };
+  if (all || filter !== "all" || words.length) return whole;
+
+  const places = new Map<string, number>(lead ? [[normalized(lead.venue ?? lead.organizer ?? lead.externalId), 1]] : []);
+  const until = daysAfter(today, LOOK.days);
+  const isBigNight = (day: string) => day.endsWith("-12-31") || ["Fri", "Sat"].includes(weekdayFormat.format(new Date(`${day}T18:00:00Z`)));
+  const look = {
+    ...whole,
+    today: shortest(forToday, LOOK.today, places),
+    weekend: shortest(forWeekend, LOOK.weekend, places),
+    later: later.filter(({ day }) => day <= until).map(({ day, events: list }) => ({ day, events: shortest(list, isBigNight(day) ? LOOK.bigNight : LOOK.day, places) })).filter(({ events: list }) => list.length),
+    running: [],
+    dates: dates.slice(0, 2),
+  };
+  const shown = (lead ? 1 : 0) + look.today.length + look.weekend.length + look.later.reduce((sum, { events: list }) => sum + list.length, 0);
+  return { ...look, more: things.length - shown + running.length };
 }

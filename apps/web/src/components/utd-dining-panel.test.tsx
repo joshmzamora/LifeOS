@@ -62,6 +62,9 @@ function buttonNamed(name: string): HTMLButtonElement | null {
   return [...host.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === name) ?? null;
 }
 
+const station = (name: string) => [...host.querySelectorAll<HTMLButtonElement>(".dhw-category-heading")].find((button) => button.querySelector("h3")?.textContent === name) ?? null;
+const isOpen = (name: string) => station(name)?.getAttribute("aria-expanded") === "true";
+
 beforeEach(() => {
   snapshots.clear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -80,20 +83,25 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("shows the nearest meal with one food station open and accessible meal switches", async () => {
+it("shows every station with its first dishes, one tap from the rest, and accessible meal switches", async () => {
   snapshots.set("2026-11-14", menuFor("2026-11-14"));
   await mount();
 
   expect(host.textContent).toContain("Breakfast eggs");
-  expect(host.textContent).not.toContain("Toast");
-  expect(host.textContent).not.toContain("Hot sauce");
+  expect(host.textContent).toContain("Toast");
+  expect(isOpen("Grill")).toBe(false);
+  // Sauces wait behind one row under the food.
+  expect(station("Condiments")).toBeNull();
   expect(host.querySelector<HTMLButtonElement>('.dhw-period-tabs button[aria-pressed="true"]')?.textContent).toContain("Breakfast");
 
-  await click(buttonNamed("Lunch2"));
+  await click(buttonNamed("Lunch"));
   expect(host.textContent).toContain("Lunch pasta");
-  expect(host.textContent).not.toContain("Cheese slice");
-  await click(buttonNamed("Pizza1"));
-  expect(host.textContent).toContain("Cheese slice");
+  expect(isOpen("Pizza")).toBe(false);
+  await click(station("Pizza"));
+  expect(isOpen("Pizza")).toBe(true);
+  await click(buttonNamed("Breakfast"));
+  await click(buttonNamed("Condiments"));
+  expect(station("Condiments")).not.toBeNull();
 });
 
 it("switches cached dates immediately and returns to today in one tap", async () => {
@@ -126,7 +134,7 @@ it("offers a retry after an initial failure without requiring a page reload", as
   fetchMock.mockRejectedValueOnce(new Error("Dining service offline"))
     .mockResolvedValueOnce(menuFor("2026-11-14") as never);
   await mount();
-  expect(host.textContent).toContain("Dining Hall West menu could not be loaded");
+  expect(host.textContent).toContain("The menu couldn’t load");
   expect(host.textContent).not.toContain("Dining service offline");
   await click(buttonNamed("Try again"));
   expect(host.textContent).toContain("Breakfast eggs");
@@ -145,7 +153,7 @@ it("keeps saved dishes on provider outage and during a manual retry", async () =
   fetchMock.mockImplementationOnce(() => new Promise<Menu>((resolve) => { finishRetry = resolve; }) as never);
   await click(host.querySelector<HTMLButtonElement>(".utd-campus-alert button"));
   expect(host.textContent).toContain("Breakfast eggs");
-  expect(host.textContent).not.toContain("Menu temporarily unavailable");
+  expect(host.textContent).not.toContain("The menu couldn’t load");
   await act(async () => { finishRetry(menuFor("2026-11-14", "Updated eggs")); });
   expect(host.textContent).toContain("Updated eggs");
   expect(host.textContent).not.toContain("Showing saved dishes");
@@ -183,7 +191,7 @@ it("shows a retryable error instead of crashing on an invalid provider response"
     date: "2026-11-14", unavailable: false, periods: [{ id: "breakfast", name: "Breakfast", categories: null }],
   } as never);
   await mount();
-  expect(host.textContent).toContain("Dining Hall West menu could not be loaded");
+  expect(host.textContent).toContain("The menu couldn’t load");
   expect(buttonNamed("Try again")).not.toBeNull();
 });
 
@@ -196,7 +204,7 @@ it("keeps saved dishes and hides technical fetch errors after refresh failures",
   expect(host.textContent).not.toContain("HTTP 503 internal backend exception");
 });
 
-it("starts with one food station when the preferred meal changes at 10:30 in Dallas", async () => {
+it("starts with closed stations when the preferred meal changes at 10:30 in Dallas", async () => {
   vi.setSystemTime(new Date("2026-11-14T16:29:00Z"));
   snapshots.set("2026-11-14", menuFor("2026-11-14"));
   await mount();
@@ -204,8 +212,7 @@ it("starts with one food station when the preferred meal changes at 10:30 in Dal
 
   await act(async () => { vi.advanceTimersByTime(120_000); });
   expect(host.textContent).toContain("Lunch pasta");
-  expect(host.textContent).not.toContain("Cheese slice");
-  expect(host.querySelector('.dhw-category-heading[aria-expanded="false"]')?.textContent).toContain("Pizza");
+  expect(isOpen("Pizza")).toBe(false);
 });
 
 it("retains the chosen meal and expanded stations when a background update completes", async () => {
@@ -213,13 +220,13 @@ it("retains the chosen meal and expanded stations when a background update compl
   let finishRefresh!: (value: Menu) => void;
   fetchMock.mockImplementationOnce(() => new Promise<Menu>((resolve) => { finishRefresh = resolve; }) as never);
   await mount();
-  await click(buttonNamed("Lunch2"));
-  await click(buttonNamed("Pizza1"));
-  expect(host.textContent).toContain("Cheese slice");
+  await click(buttonNamed("Lunch"));
+  await click(station("Pizza"));
+  expect(isOpen("Pizza")).toBe(true);
 
   await act(async () => { finishRefresh(menuFor("2026-11-14", "Breakfast eggs", "Fresh lunch pasta")); });
   expect(host.textContent).toContain("Fresh lunch pasta");
-  expect(host.textContent).toContain("Cheese slice");
+  expect(isOpen("Pizza")).toBe(true);
   expect(host.querySelector<HTMLButtonElement>('.dhw-period-tabs button[aria-pressed="true"]')?.textContent).toContain("Lunch");
 });
 
@@ -263,7 +270,7 @@ it("reselects the current meal when a hidden React Activity view resumes", async
   vi.setSystemTime(new Date("2026-11-14T16:31:00Z"));
   await act(async () => { root.render(<Activity mode="visible"><DhwMenuPanel loadingLocations={false} /></Activity>); });
   expect(host.textContent).toContain("Lunch pasta");
-  expect(host.textContent).not.toContain("Cheese slice");
+  expect(isOpen("Pizza")).toBe(false);
 });
 
 it.each([
@@ -282,7 +289,7 @@ it.each([
   expect(host.textContent).not.toContain("Yesterday's dinner");
 });
 
-it("shows loading, a real empty response, then recovers through Check again", async () => {
+it("shows loading, a real empty response, then recovers through Try again", async () => {
   let finishLoad!: (value: Menu) => void;
   fetchMock.mockImplementationOnce(() => new Promise<Menu>((resolve) => { finishLoad = resolve; }) as never)
     .mockResolvedValueOnce(menuFor("2026-11-14") as never);
@@ -292,10 +299,10 @@ it("shows loading, a real empty response, then recovers through Check again", as
   expect(host.querySelector('[role="status"][aria-label="Loading Dining Hall West menu for Today"]')).not.toBeNull();
   expect(host.textContent).not.toContain("Breakfast eggs");
   await act(async () => { finishLoad({ ...menuFor("2026-11-14"), periods: [] }); });
-  expect(host.textContent).toContain("No menu is posted for this day");
-  expect(host.textContent).not.toContain("Menu temporarily unavailable");
+  expect(host.textContent).toContain("No menu yet");
+  expect(host.textContent).not.toContain("The menu couldn’t load");
 
-  await click(buttonNamed("Check again"));
+  await click(buttonNamed("Try again"));
   expect(host.textContent).toContain("Breakfast eggs");
   expect(fetchMock).toHaveBeenCalledTimes(2);
 });
@@ -320,17 +327,17 @@ it.each(["saved", "first"])("keeps the chosen meal and opened stations when retu
   else fetchMock.mockImplementationOnce(async (key) => { snapshots.set(key, menuFor("2026-11-14")); return menuFor("2026-11-14") as never; });
   const show = (mode: "visible" | "hidden") => act(async () => { root.render(<Activity mode={mode}><DhwMenuPanel loadingLocations={false} /></Activity>); });
   await show("visible");
-  await click(buttonNamed("Lunch2"));
-  await click(buttonNamed("Pizza1"));
-  expect(host.textContent).toContain("Cheese slice");
+  await click(buttonNamed("Lunch"));
+  await click(station("Pizza"));
+  expect(isOpen("Pizza")).toBe(true);
 
   await show("hidden");
   await show("visible");
   expect(host.querySelector('.dhw-period-tabs button[aria-pressed="true"]')?.textContent).toContain("Lunch");
-  expect(host.textContent).toContain("Cheese slice");
+  expect(isOpen("Pizza")).toBe(true);
 
   // Once the next meal starts, a return selects what is being served.
-  await click(buttonNamed("Breakfast3"));
+  await click(buttonNamed("Breakfast"));
   await show("hidden");
   vi.setSystemTime(new Date("2026-11-14T16:31:00Z"));
   await show("visible");
@@ -342,7 +349,7 @@ it("keeps the full saved menu when a refresh is missing a meal", async () => {
   const partial = { ...menuFor("2026-11-14"), periods: menuFor("2026-11-14").periods.slice(0, 1), incomplete: true };
   fetchMock.mockResolvedValueOnce(partial as never);
   await mount();
-  expect(buttonNamed("Lunch2")).not.toBeNull();
+  expect(buttonNamed("Lunch")).not.toBeNull();
   expect(host.textContent).toContain("Showing saved dishes");
 });
 
@@ -353,6 +360,18 @@ it("shows the meals it has and offers a retry when the first load is missing a m
   expect(host.textContent).toContain("Breakfast eggs");
   expect(host.textContent).toContain("Some meals could not be loaded.");
   await click(buttonNamed("Try again"));
-  expect(buttonNamed("Lunch2")).not.toBeNull();
+  expect(buttonNamed("Lunch")).not.toBeNull();
   expect(host.textContent).not.toContain("Some meals could not be loaded.");
+});
+
+it("says the hall is closed once, and what is open instead", async () => {
+  const place = (venue: string, hours: string, open: boolean) => ({ area: "Andromeda Hall (RHA)", venue, hours, open, closingSoon: false, boost: false, deliveryRobot: false, sourceIds: [] });
+  fetchMock.mockResolvedValue({ date: "2026-11-14", unavailable: true, sourceUrl: "", periods: [] } as never);
+  await act(async () => { root.render(<DhwMenuPanel location={place("Dining Hall West", "Closed.", false)} places={[place("Dining Hall West", "Closed.", false), place("Comet Pi", "11:00 a.m. – 9:00 p.m.", false)]} loadingLocations={false} />); });
+  expect(host.textContent!.match(/closed/gi)).toHaveLength(1);
+  expect(host.querySelector(".dhw-elsewhere")!.textContent).toBe("Open todayComet PiAndromeda Hall11 AM–9 PM");
+  expect(buttonNamed("Try again")).toBeNull();
+  // Another day isn't about right now.
+  await click(host.querySelector<HTMLButtonElement>('button[aria-label="Next day"]'));
+  expect(host.querySelector(".dhw-status")!.textContent).toContain("Nov 15");
 });
