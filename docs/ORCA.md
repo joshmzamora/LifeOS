@@ -7,7 +7,7 @@ Tide is one shared pet for Josh, Joel and Arav, in its own tab: one screen of wa
 | Piece | File | Notes |
 | --- | --- | --- |
 | Model (pure) | `lib/suite/orca.ts` | Name, growth, weekly fish and hoops, mood, tricks, the world (`TIDE_WORLD`), the hour (`tideHour`), news since the last visit. All derived from a `SuiteSnapshot`. |
-| Screen | `components/tide-view.tsx` | Name, the two weekly goals, one line of news, three toys and five panels of one height (Week, Tricks, World, Badges, Crew). `?view=tide`. |
+| Screen | `components/tide-view.tsx` | Name, the two weekly goals, one line of news, three toys and More, which opens five panels of one height (Week, Tricks, World, Badges, Crew). `?view=tide`. |
 | Water | `components/tide-water.tsx` | Stacks the water, the world and Tide, and keeps the drawn Tide until the real one is ready. Also in the website's demo. |
 | Ocean | `components/tide-ocean.ts` | WebGL 2: the water, and Tide steering itself, following a finger and doing tricks. |
 | Body | `components/orca-model.ts` | The model, how it bends and how light falls on it. Shared with the portraits. |
@@ -68,3 +68,10 @@ The colors of the water by hour are in `tide-ocean.ts` (`LIGHT`). The controls, 
 - New thing in the world: add it to `TIDE_WORLD` and draw it in `tide-world.tsx`; it doesn't compile without a drawing. Never raise the goals of an existing one, or someone loses it.
 - New stored field: follow `docs/STATE_COMPATIBILITY.md`. Old snapshots without `pet` must keep loading (they show "Tide").
 - Don't add a second pet, per-profile pets, or anything that punishes absence.
+
+
+## Ambient play
+
+While Tide is awake, a small school of fish passes after a few seconds. Tide follows, later floats belly-up, then splashes or leaps. The spacing between visits varies. These visitors are separate from the permanent reef and weekly fish count. Dragging, playing or new suite activity takes priority. The animation uses the existing visible frame clock. Reduced motion draws one pose. Rain is a light effect at the surface and uses no weather service.
+
+Pet, Ball and Trick stay visible. More opens Week and the other panels. Press Escape from those controls or close the panel to return focus to More. The tour on /get keeps its own sample controls.

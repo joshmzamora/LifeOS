@@ -10,7 +10,7 @@ Paths are relative to `apps/web/src/` unless they start with `docs/`.
 
 ### 1. Try it on a real iPhone
 
-Everything so far was tested in a simulated iPhone browser (WebKit), never on a phone or in Chrome or Edge.
+Automated checks cover WebKit and headless Chromium. Installed iPhone behavior still needs a device check.
 
 1. Open the installed app. Force-quit it and reopen it once, so it loads the newest version.
 2. Hold a tab, drag it somewhere else, remove one and add one. Close and reopen the app and check the order stayed.
@@ -39,14 +39,6 @@ If they want it changed, use `America/Chicago` dates there. The same function da
 
 ## Fixes, most important first
 
-### 7. Keep a removed Gym tracker removed
-
-Finishing a workout calls `markTrackerDoneForDate` in `lib/trackers/tracker-storage.ts`, which adds the Gym tracker back if it was removed.
-
-Only update a tracker that exists, except before trackers have ever been set up. `lib/trackers/use-tracker-dashboard-state.test.tsx` covers today's behavior.
-
-**Done when:** a test removes the tracker, finishes a workout, and the tracker stays gone.
-
 ### 9. Make Gym logging faster on phones
 
 [Issue #667](https://github.com/joshmzamora/LifeOS/issues/667) (`agent-ready`) has the likely slow spots and the rules. Measure first with `npm run test:perf` in `apps/web`, fix the biggest one, and never delay saving to gain speed.
@@ -70,12 +62,6 @@ Planned work sessions count as busy (`workSessionBlocksTime` in `lib/planning/ca
 ### 13. Replace the brittle styling tests
 
 [Issue #663](https://github.com/joshmzamora/LifeOS/issues/663) (`agent-ready`) has the scope. Add the missing browser test before deleting the old check.
-
-### 14. Bring back the linked-devices test
-
-`device-link.e2e.ts` is skipped because it edits events in the removed My Calendar screen. Rewrite it around To Do's private document or another live screen.
-
-**Done when:** it runs with the rest of `npm run test:e2e`.
 
 ## Loose ends on GitHub and Josh's computer
 

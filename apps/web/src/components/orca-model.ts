@@ -56,10 +56,10 @@ void main() {
   vec3 p = vec3(position.z, position.y - 1.60, -position.x) / 3.50;
   vec3 n = vec3(normal.z, normal.y, -normal.x);
   body = p;
-  p.yz *= 1. + stroke.z * .022 * smoothstep(.75,.2,abs(p.x));
+  p.yz *= 1. + stroke.z * .022 * (1.-smoothstep(.2,.75,abs(p.x)));
   // The lower jaw swings on a hinge under the eye.
   float lip = mix(-.012,-.055,clamp((p.x-.70)/.24,0.,1.));
-  float jaw = life.y * smoothstep(.69,.78,p.x) * smoothstep(lip+.002,lip-.006,p.y);
+  float jaw = life.y * smoothstep(.69,.78,p.x) * (1.-smoothstep(lip-.006,lip+.002,p.y));
   turn(p.xy, n.xy, vec2(.69,-.02), -.19*jaw);
   // Flippers row from the shoulder.
   float side = sign(p.z);
@@ -72,7 +72,7 @@ void main() {
   turn(p.xy, n.xy, vec2(-.18,0.), beat*tail);
   turn(p.xy, n.xy, vec2(.1,0.), -beat*.11*smoothstep(.1,.9,p.x));
   // Curve into a turn, nose first.
-  turn(p.xz, n.xz, vec2(-.05,0.), -life.w*smoothstep(-.05,-1.,p.x));
+  turn(p.xz, n.xz, vec2(-.05,0.), -life.w*(1.-smoothstep(-1.,-.05,p.x)));
   turn(p.xz, n.xz, vec2(.2,0.), life.w*.55*smoothstep(.2,1.,p.x));
   mat2 roll = rotate2(pose.w);
   mat2 pitch = rotate2(pose.z);
@@ -133,21 +133,21 @@ void main() {
   base += sun*glint*mix(.75,.25,white);
   // The mouth, seen only while the jaw opens.
   float lip = mix(-.012,-.055,clamp((body.x-.70)/.24,0.,1.));
-  float mouth = smoothstep(.02,.16,life.y)*smoothstep(.70,.73,body.x)*smoothstep(.0075,.004,abs(body.y-lip));
+  float mouth = smoothstep(.02,.16,life.y)*smoothstep(.70,.73,body.x)*(1.-smoothstep(.004,.0075,abs(body.y-lip)));
   base = mix(base, vec3(.78,.27,.34)*(.55+.4*up), mouth);
   // An eye that catches the light, with a lid.
   vec2 e = (body.xy-vec2(.763,.0245))/.0235;
   float r = length(e);
   if (r < 1.7 && abs(body.z) > .06) {
-    base = mix(base, ink, smoothstep(1.6,1.2,r)*smoothstep(-1.5,-.9,e.x)*(1.-white)); // over the one in the photo
+    base = mix(base, ink, (1.-smoothstep(1.2,1.6,r))*smoothstep(-1.5,-.9,e.x)*(1.-white)); // over the one in the photo
     float lid = mix(1.3,-1.05,life.x) - .22*e.x*e.x;
-    float ball = smoothstep(1.05,.95,r)*smoothstep(lid+.08,lid-.08,e.y);
-    vec3 iris = mix(vec3(.05,.13,.20), vec3(.27,.52,.64), smoothstep(-.9,.7,-e.y))*smoothstep(1.,.78,r);
-    vec3 eye = mix(iris, vec3(.006,.010,.016), smoothstep(.62,.5,r));
-    eye += vec3(1.)*smoothstep(.30,.2,length(e-vec2(.24,.34)));
-    eye += vec3(.55,.75,.85)*smoothstep(.16,.08,length(e+vec2(.26,.30)));
+    float ball = (1.-smoothstep(.95,1.05,r))*(1.-smoothstep(lid-.08,lid+.08,e.y));
+    vec3 iris = mix(vec3(.05,.13,.20), vec3(.27,.52,.64), smoothstep(-.9,.7,-e.y))*(1.-smoothstep(.78,1.,r));
+    vec3 eye = mix(iris, vec3(.006,.010,.016), (1.-smoothstep(.5,.62,r)));
+    eye += vec3(1.)*(1.-smoothstep(.2,.30,length(e-vec2(.24,.34))));
+    eye += vec3(.55,.75,.85)*(1.-smoothstep(.08,.16,length(e+vec2(.26,.30))));
     base = mix(base, eye, ball);
-    float crease = smoothstep(.17,.04,abs(e.y-lid))*smoothstep(1.2,.9,r)*smoothstep(.55,.95,life.x);
+    float crease = (1.-smoothstep(.04,.17,abs(e.y-lid)))*(1.-smoothstep(.9,1.2,r))*smoothstep(.55,.95,life.x);
     base = mix(base, sea*.9+.16, crease);
   }
   color = vec4(mix(base, sea, water.a), 1.);

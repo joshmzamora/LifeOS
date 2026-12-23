@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, Activity } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { emptySuiteSnapshot, type SuiteSnapshot, type XpEvent } from "@/lib/storage/shared-suite";
@@ -54,6 +54,19 @@ afterEach(async () => {
   host.remove();
   vi.useRealTimers();
   vi.unstubAllGlobals();
+});
+
+it("greets again after the tab was hidden and keeps a quick tap's reaction", async () => {
+  suite.value = { snapshot: emptySuiteSnapshot(), ready: true, now: NOW, postXp, renamePet };
+  const tab = (mode: "visible" | "hidden") => act(async () => root.render(<Activity mode={mode}><TideView /></Activity>));
+  await tab("visible");
+  await tap("Pet");
+  await wait(1400);
+  expect(line()).not.toContain("spotted you");
+  await tab("hidden");
+  await tab("visible");
+  await wait(1400);
+  expect(line()).toContain("spotted you, Josh");
 });
 
 it("greets you with what roommates did since your last visit, once", async () => {
@@ -121,6 +134,7 @@ it("shows off something new the suite earned", async () => {
   await wait(1_400);
   expect(line()).toBe("New: kelp forest. A place to play hide and seek.");
   expect(readVisit()?.goals).toBe(1);
+  await tap("More");
   await tap("World");
   expect(host.querySelector(".tide-panel h2")!.textContent).toContain("1 of 10 found");
   expect(host.querySelectorAll(".tide-panel [aria-label='Still a surprise']")).toHaveLength(9);
@@ -130,6 +144,9 @@ it("plays, opens one panel at a time and changes the shared name", async () => {
   await show([]);
   await tap("Pet");
   expect(water.play).toHaveBeenLastCalledWith("pet");
+  expect(host.querySelector(".tide-tabs")).toBeNull();
+  await tap("More");
+  expect(document.activeElement).toBe(button("Close Week"));
   await tap("Tricks");
   expect(button("Play Hoop jump").disabled).toBe(false);
   expect(button(/^Spin unlocks after 10 more/).disabled).toBe(true);
@@ -138,6 +155,7 @@ it("plays, opens one panel at a time and changes the shared name", async () => {
   expect(host.querySelectorAll(".tide-crew > li")).toHaveLength(3);
   await tap("Crew");
   expect(host.querySelector(".tide-panel")).toBeNull();
+  expect(document.activeElement).toBe(button("More"));
   await tap("Rename Tide");
   const input = host.querySelector<HTMLInputElement>("input")!;
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Willow"); input.dispatchEvent(new Event("input", { bubbles: true })); });

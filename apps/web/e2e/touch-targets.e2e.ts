@@ -114,7 +114,7 @@ test.describe("iPhone tap targets", () => {
     await expect(page.getByRole("button", { name: "Pet", exact: true })).toBeVisible();
     await expectTouchSafe(page, "Tide");
     for (const panel of ["Week", "Tricks", "World", "Badges"]) {
-      await page.getByRole("button", { name: panel, exact: true }).click();
+      await page.getByRole("button", { name: panel === "Week" ? "More" : panel, exact: true }).click();
       await expect(page.getByRole("region", { name: panel })).toBeVisible();
       await expectTouchSafe(page, `Tide's ${panel}`);
     }
