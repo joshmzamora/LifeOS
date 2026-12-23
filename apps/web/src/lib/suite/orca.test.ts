@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { XpEvent } from "@/lib/storage/shared-suite";
-import { FISH_GOAL, HOOP_GOAL, ORCA_DEFAULT_NAME, orcaMood, orcaState, stageForXp, trickForWorkout } from "./orca";
+import { FISH_GOAL, HOOP_GOAL, ORCA_DEFAULT_NAME, TIDE_WORLD, orcaMood, orcaState, sinceLastVisit, stageForXp, tideHour, trickForWorkout } from "./orca";
 
 const event = (id: string, actor: XpEvent["actor"], kind: XpEvent["kind"], xp: number, at: string, refId = id): XpEvent =>
   ({ id, actor, kind, xp, at, refId });
@@ -33,6 +33,36 @@ describe("shared orca", () => {
     ] }, NOW);
     expect(state.moments.map((m) => m.actor)).toEqual(["arav"]);
     expect(state.fish).toBe(1);
+  });
+
+  it("keeps what every met weekly goal brought, however quiet this week is", () => {
+    const week = (monday: string, chores: number, workouts: number) => [
+      ...Array.from({ length: chores }, (_, i) => event(`${monday}c${i}`, "josh", "chore", 10, `${monday}T1${i % 10}:00:00Z`)),
+      ...Array.from({ length: workouts }, (_, i) => event(`${monday}g${i}`, "joel", "gym", 50, `${monday}T1${i % 10}:30:00Z`)),
+    ];
+    expect(orcaState({ xpEvents: [] }, NOW)).toMatchObject({ goalsMet: 0, world: [], nextThing: { id: "kelp" } });
+    const state = orcaState({ xpEvents: [...week("2026-11-16", 6, 6), ...week("2026-11-23", 9, 2), ...week("2026-11-30", 5, 7)] }, NOW);
+    expect(state.goalsMet).toBe(4);
+    expect(state.world.map(({ id }) => id)).toEqual(["kelp", "coral", "shoal"]);
+    expect(state.nextThing?.id).toBe("shells");
+    expect(TIDE_WORLD.map(({ goals }) => goals)).toEqual([...TIDE_WORLD.map(({ goals }) => goals)].sort((a, b) => a - b));
+  });
+
+  it("says what roommates did since the last visit, and nothing about you or a quiet time", () => {
+    const state = orcaState({ xpEvents: [
+      event("c1", "joel", "chore", 10, "2026-12-09T10:00:00Z"), event("c2", "joel", "chore", 10, "2026-12-09T11:00:00Z"),
+      event("g1", "arav", "gym", 55, "2026-12-09T20:00:00Z"), event("c3", "josh", "chore", 10, "2026-12-10T10:00:00Z"),
+    ] }, NOW);
+    expect(sinceLastVisit(state, "josh", "2026-12-08T00:00:00Z")).toBe("Joel fed Tide 2 times. Arav worked out.");
+    expect(sinceLastVisit(state, "josh", "2026-12-09T21:00:00Z")).toBeNull();
+  });
+
+  it("follows the suite's own clock", () => {
+    const at = (hour: number, month = 11) => tideHour(new Date(2026, month, 10, hour));
+    expect([at(3), at(7), at(13), at(17), at(20), at(23)]).toEqual([
+      { daytime: "night", asleep: true }, { daytime: "dusk", asleep: false }, { daytime: "day", asleep: false },
+      { daytime: "dusk", asleep: false }, { daytime: "night", asleep: false }, { daytime: "night", asleep: true }]);
+    expect(at(17, 6).daytime).toBe("day");
   });
 
   it("uses the stored name", () => {

@@ -43,8 +43,8 @@ test("the demo plays: tabs, a checked chore, a started workout and Tide", async 
   await expect(phone.getByRole("button", { name: /Bench press/ })).toBeVisible();
   await page.locator(".door-inside").getByRole("button", { name: /^Tide/ }).click();
   await phone.getByRole("button", { name: "Backflip" }).click();
-  await phone.getByRole("button", { name: "Close Tide" }).click();
-  await expect(phone.getByRole("button", { name: /Bench press|Start/ })).toBeVisible();
+  await phone.getByRole("button", { name: "Events", exact: true }).click();
+  await expect(phone.locator(".event-poster")).toBeVisible();
 });
 
 test("looking around opens the app with a profile of its own, and the website stays away after that", async ({ page }) => {

@@ -26,10 +26,10 @@ function touch(button: HTMLButtonElement, type: string, x: number, y: number) {
 }
 
 describe("navigation", () => {
-  it("shows the same four tabs and the profile button for every profile", () => {
+  it("shows the same five tabs and the profile button for every profile", () => {
     const html = renderToStaticMarkup(createElement(Navigation, { activeView: "upcoming", onChange: () => undefined, onUtdShortcut: () => undefined, profileName: "Arav" }));
     const labels = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
-    expect(labels).toEqual(["Events", "Gym", "Chores", "Dining", "Profile and more, current profile Arav"]);
+    expect(labels).toEqual(["Events", "Gym", "Chores", "Dining", "Tide", "Profile and more, current profile Arav"]);
   });
 
   it("maps every screen to one tab; More screens belong to the profile button", () => {
@@ -37,6 +37,7 @@ describe("navigation", () => {
     expect(tabFor("utd", "gym")).toBe("gym");
     expect(tabFor("utd", "dining")).toBe("dining");
     expect(tabFor("roommates", "dining")).toBe("chores");
+    expect(tabFor("tide", "dining")).toBe("tide");
     for (const [view, section] of [["todo", "dining"], ["settings", "dining"], ["utd", "hours"]] as const) expect(tabFor(view, section)).toBe("more");
   });
 
@@ -62,7 +63,7 @@ describe("navigation", () => {
     // Slots of 80px, as laid out on a phone.
     const slots = [...nav.host.querySelectorAll<HTMLElement>("[data-slot], .lifeos-profile-avatar-item")];
     slots.forEach((slot, index) => Object.defineProperties(slot, { offsetLeft: { value: index * 80 }, offsetWidth: { value: 80 } }));
-    Object.defineProperty(nav.host.querySelector("nav"), "clientWidth", { value: 400 });
+    Object.defineProperty(nav.host.querySelector("nav"), "clientWidth", { value: 480 });
     Object.defineProperty(nav.host.querySelector(".nav-lens"), "offsetWidth", { value: 80 });
     try {
       const calendar = nav.button("Events");
@@ -78,7 +79,7 @@ describe("navigation", () => {
       slide(290, 600, "pointercancel");
       expect(nav.onChange).toHaveBeenCalledTimes(1);
       expect(nav.onUtdShortcut).not.toHaveBeenCalled();
-      slide(360);
+      slide(440);
       expect(opened).toHaveBeenCalledOnce();
       expect(nav.host.querySelector("[data-under]")).toBeNull();
     } finally { window.removeEventListener("lifeos:open-profiles", opened); nav.cleanup(); }

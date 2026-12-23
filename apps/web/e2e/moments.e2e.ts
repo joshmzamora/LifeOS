@@ -23,10 +23,10 @@ test("finished tasks leave one after another, and the rest close the gap", async
 
 test("the highlight of a segmented control ends on the last choice, however fast they come", async ({ page }) => {
   await page.goto("/");
-  await page.locator(".orca-bar_open").click();
-  const views = page.getByRole("group", { name: "Orca details" });
-  for (const name of ["Rewards", "Crew", "Week", "Crew"]) await views.getByRole("button", { name, exact: true }).click();
-  await expect(views.getByRole("button", { name: "Crew" })).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+  const views = page.getByRole("group", { name: "Appearance mode" });
+  for (const name of ["Light", "Dark", "Sunset", "Dark"]) await views.getByRole("button", { name, exact: true }).click();
+  await expect(views.getByRole("button", { name: "Dark" })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => views.evaluate((nav) => nav.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running").length)).toBe(0);
-  expect(await views.evaluate((nav) => [...nav.children].map((option) => getComputedStyle(option, "::before").content !== "none"))).toEqual([false, false, true]);
+  expect(await views.evaluate((nav) => [...nav.children].map((option) => getComputedStyle(option, "::before").content !== "none"))).toEqual([false, false, true, false]);
 });

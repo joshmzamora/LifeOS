@@ -109,11 +109,15 @@ test.describe("iPhone tap targets", () => {
     }
   });
 
-  test("the orca bar and its sheet are at least 44px", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    await page.locator(".orca-bar_open").click();
-    await expect(page.getByRole("dialog", { name: /the suite orca$/ })).toBeVisible();
-    await expectTouchSafe(page, "orca sheet");
+  test("Tide's controls are at least 44px", async ({ page }) => {
+    await page.goto("/?view=tide", { waitUntil: "networkidle" });
+    await expect(page.getByRole("button", { name: "Pet", exact: true })).toBeVisible();
+    await expectTouchSafe(page, "Tide");
+    for (const panel of ["Week", "Tricks", "World", "Badges"]) {
+      await page.getByRole("button", { name: panel, exact: true }).click();
+      await expect(page.getByRole("region", { name: panel })).toBeVisible();
+      await expectTouchSafe(page, `Tide's ${panel}`);
+    }
   });
 
   test("Gym and workout controls are at least 44px", async ({ page }) => {

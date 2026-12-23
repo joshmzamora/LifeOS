@@ -89,12 +89,13 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   // Greets whoever opens the screen with what happened since their last visit, once.
   const greeted = useRef(false);
   const newest = state.moments[0]?.id;
-  const lastMoment = useRef<string | undefined>(undefined);
+  const known = useRef(new Set<string>());
   useEffect(() => {
     if (!suite.ready) return;
     const first = !greeted.current;
-    const arrived = !first && newest !== undefined && newest !== lastMoment.current && state.moments[0].at > (readVisit()?.at ?? "");
-    lastMoment.current = newest;
+    // By id, not time: a phone that was offline sends older ones. An undone one brings back one already known.
+    const arrived = !first && newest !== undefined && !known.current.has(newest);
+    for (const { id } of state.moments) known.current.add(id);
     if (!first && !arrived) return;
     greeted.current = true;
     const visit = readVisit();

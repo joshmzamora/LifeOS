@@ -6,7 +6,6 @@ test.describe("Simple Gym and Chores on iPhone", () => {
 
   test("Gym shows the next workout with one Start button, and never mentions Tide", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
-    await expect(page.locator(".orca-bar")).toBeVisible();
     await openDockTab(page, "Gym");
     const next = page.getByRole("region", { name: "Next workout" });
     await expect(next.getByRole("heading", { name: "Upper A" })).toBeVisible();
@@ -101,17 +100,17 @@ test.describe("Customizing Pod on iPhone", () => {
     await page.waitForTimeout(650);
     await page.mouse.move(dining.x + dining.width / 2, y, { steps: 8 });
     await page.mouse.up();
-    await expect.poll(tabs).toEqual(["Events", "Chores", "Dining", "Gym", "Josh"]);
+    await expect.poll(tabs).toEqual(["Events", "Chores", "Dining", "Gym", "Tide", "Josh"]);
     // Dragging a tab never opens it.
     await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
 
     await dock.getByRole("button", { name: "Remove Dining" }).click();
-    await dock.getByRole("button", { name: "Add Tide" }).click();
+    await dock.getByRole("button", { name: "Add To Do" }).click();
     await dock.getByRole("button", { name: "Done", exact: true }).click();
     await page.reload({ waitUntil: "networkidle" });
-    await expect.poll(tabs).toEqual(["Events", "Chores", "Gym", "Tide", "Josh"]);
+    await expect.poll(tabs).toEqual(["Events", "Chores", "Gym", "Tide", "To Do", "Josh"]);
     await dock.getByRole("button", { name: "Tide", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: /the suite orca$/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^Tide/, level: 1 })).toBeVisible();
   });
 
   test("Settings switches layouts, color and the screen Pod opens on", async ({ browser, page }) => {
@@ -130,7 +129,6 @@ test.describe("Customizing Pod on iPhone", () => {
     await app.goto("/");
     await expect(app.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
     await expect(app.getByRole("group", { name: "Workout split" })).toBeVisible();
-    await expect(app.locator(".orca-bar")).toBeVisible();
     await launch.close();
 
     await page.getByRole("button", { name: "Reset look, tabs and layouts" }).click();

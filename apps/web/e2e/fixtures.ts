@@ -57,7 +57,7 @@ export async function hold(page: Page, target: Locator): Promise<void> {
 }
 
 /** Opens a dock destination the way a phone user does. */
-export async function openDockTab(page: Page, name: "Events" | "Gym" | "Chores" | "Dining"): Promise<void> {
+export async function openDockTab(page: Page, name: "Events" | "Gym" | "Chores" | "Dining" | "Tide"): Promise<void> {
   await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).click();
 }
 
