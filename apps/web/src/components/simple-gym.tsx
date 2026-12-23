@@ -11,7 +11,7 @@ import { useState } from "react";
 import { MoreButton, useHoldMenu, type HoldMenu } from "@/components/hold-menu";
 import { coachPlan, planFor, type CoachPlan } from "@/lib/gym/gym-coach";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
-import { completedSetCount, formatGymDate, type GymExerciseDefinition, type GymRoutine, type GymState } from "@/lib/gym/gym-model";
+import { completedSetCount, formatGymDate, formatWorkoutDuration, workoutDurationMinutes, type GymExerciseDefinition, type GymRoutine, type GymState } from "@/lib/gym/gym-model";
 import { playHaptic } from "@/lib/haptics";
 
 interface SimpleGymProps {
@@ -34,6 +34,10 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours }: Si
   const active = state.activeWorkout;
   const shown = rotation.find((routine) => routine.id === (pickedId ?? nextRoutineId)) ?? rotation[0];
   const lastDone = (routine: GymRoutine) => state.history.find((log) => log.routineId === routine.id && completedSetCount(log) > 0);
+
+  const previous = !active && shown ? lastDone(shown) : undefined;
+  const minutes = previous ? workoutDurationMinutes(previous) : 0;
+  const muscles = [...new Set(shown?.exerciseIds.map(id => library.find(item => item.id === id)?.muscle).filter(Boolean))];
 
   const menu = (routine: GymRoutine) => (): HoldMenu => ({
     title: routine.name,
@@ -60,6 +64,8 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours }: Si
         <section className="simple-card" aria-label="Next workout" {...bind(menu(shown))}>
           <small>{shown.id === nextRoutineId ? "Up next" : "Workout"}</small>
           <h2>{shown.name}</h2>
+          {muscles.length > 0 && <p>{muscles.slice(0, 3).join(" · ")}{muscles.length > 3 && ` +${muscles.length - 3}`}</p>}
+          {previous && <p>Last done {formatGymDate(previous.endedAt)}{minutes > 0 && ` · ${formatWorkoutDuration(minutes)}`}</p>}
           <ol>
             {shown.exerciseIds.map((id, index) => {
               const target = shown.targets?.[id];

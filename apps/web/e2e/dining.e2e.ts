@@ -47,3 +47,24 @@ test.describe("Dining on iPhone", () => {
     await expect(page.getByText(/E2E (Breakfast|Lunch|Dinner) Dish/).first()).toBeVisible({ timeout: 15_000 });
   });
 });
+
+test("a favorite follows the same dish across days and meal swipes stay inside Dining", async ({ page }) => {
+  await page.route("**/api/integrations/utd/dining/menu**", menuFor);
+  await page.goto("/?view=utd#dining");
+  await page.getByRole("button", { name: "Breakfast", exact: true }).click();
+  const grill = page.getByRole("button", { name: /Grill/ }).first();
+  await grill.click();
+  await page.getByRole("button", { name: "Favorite E2E Breakfast Dish" }).click();
+  await page.getByRole("button", { name: "Next day" }).click();
+  await page.getByRole("button", { name: "Breakfast", exact: true }).click();
+  await expect(grill).toContainText("♥ E2E Breakfast Dish");
+  await page.locator(".dhw-menu-grid").evaluate(element => {
+    for (const [type, clientX] of [["touchstart", 250], ["touchend", 100]] as const) {
+      const points = [{ clientX, clientY: 320 }];
+      element.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches: points, changedTouches: points }));
+    }
+  });
+  await expect(page.getByRole("button", { name: "Lunch", exact: true })).toHaveAttribute("aria-pressed", "true");
+  await expect(grill).not.toContainText("♥");
+  await expect(page).toHaveURL(/#dining/);
+});

@@ -102,6 +102,8 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
   const [landing, setLanding] = useState<string | null>(null);
   /** Still showing the exercise that was just finished. */
   const [leaving, setLeaving] = useState(false);
+  // A busy station changes the route through the workout, never its saved order or sets.
+  const deferred = useRef<string[]>([]);
   const pressedAt = useRef(0);
   const follows = useRef<{ setId: string; sets: string[] } | null>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -170,6 +172,14 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
     </section>
   );
   const definition = library.find((item) => item.id === exercise.exerciseId);
+  const alternative = [...exercises.slice(index + 1), ...exercises.slice(0, index)]
+    .find(item => item.sets.some(entry => !entry.completed));
+  function postpone() {
+    if (!alternative || landing || leaving) return;
+    deferred.current = [...deferred.current.filter(id => id !== exercise.id && id !== alternative.id), exercise.id];
+    playHaptic("selection");
+    go(exercises.indexOf(alternative));
+  }
   const cardio = isCardioWorkoutExercise(exercise, definition);
   const plan = cardio ? null : coachPlan(state.history, exercise.exerciseId, state.unit, exercise.targetReps && { minReps: exercise.targetReps.min, maxReps: exercise.targetReps.max });
   const patch = (change: Partial<GymSet>) => onUpdateSet(exercise.id, set.id, change);
@@ -198,7 +208,17 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
   }
   /** On to the next set, the next exercise, or the question which. */
   function advance(after: Pick<ActiveGymWorkout, "exercises">, here: Stop) {
-    const { stop: next, ask } = afterExercise(after, here);
+    let { stop: next, ask } = afterExercise(after, here);
+    const current = after.exercises.find(item => item.id === here.exerciseId);
+    if (current && current.sets.every(entry => entry.completed)) {
+      const back = deferred.current.map(id => after.exercises.find(item => item.id === id && item.sets.some(entry => !entry.completed))).find(Boolean);
+      const partner = current.supersetGroup && after.exercises.some(item => item.supersetGroup === current.supersetGroup && item.sets.some(entry => !entry.completed) && !deferred.current.includes(item.id));
+      if (back && !partner) {
+        next = { exerciseId: back.id, setId: back.sets.find(entry => !entry.completed)!.id };
+        deferred.current = deferred.current.filter(id => id !== back.id);
+        ask = false;
+      }
+    }
     const stays = !next || next.exerciseId === exercise.id;
     // The next set of the same exercise is ready at once. Another exercise waits until this one has landed.
     setPicked(stays ? next ?? here : here);
@@ -208,7 +228,7 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
       setLanding(null);
       setLeaving(false);
       if (ask) setSheet({ kind: "list", suggested: next });
-      else if (!stays) go(exercises.findIndex((item) => item.id === next.exerciseId), next);
+      else if (!stays) go(exercises.findIndex((item) => item.id === next?.exerciseId), next);
       // The question waits even when nothing moves, or a second tap would answer it.
     }, prefersStill() && !ask ? 0 : LAND_MS);
   }
@@ -299,6 +319,7 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
         </button>
         <div className="focus-more">
           <button type="button" className="focus-finish" onClick={() => setSheet({ kind: "list", suggested: null })}><ArrowLeftRight size={15} aria-hidden="true" />{exercises.length > 1 ? "Do another" : "Add another"}</button>
+          {alternative && !set.completed && <button type="button" className="focus-finish" onClick={postpone} aria-label="Do later" title="Return after the next exercise">Do later</button>}
           {everything ? <button type="button" className="focus-finish" onClick={undo}>Undo set {setIndex + 1}</button>
             : <button type="button" className="focus-finish" onClick={onFinish}>Finish early</button>}
         </div>

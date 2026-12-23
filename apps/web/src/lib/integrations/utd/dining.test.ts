@@ -230,6 +230,15 @@ describe("UTD dining parser", () => {
     });
   });
 
+  it("only shows protein when the menu identifies grams", () => {
+    const item = (protein: unknown) => normalizeDineOnCampusMenu({ menu: { periods: { id: "p", name: "Breakfast", categories: [
+      { id: "grill", name: "Grill", items: [{ id: "eggs", name: "Eggs", protein, filters: [] }] },
+    ] } } })[0].categories[0].items[0];
+    expect(item("12 g").proteinGrams).toBe(12);
+    expect(item(12).proteinGrams).toBeUndefined();
+    expect(item("15%").proteinGrams).toBeUndefined();
+  });
+
   it("keeps calories the provider sends as numbers", () => {
     const item = (calories: unknown) => normalizeDineOnCampusMenu({ menu: { periods: { id: "p", name: "Breakfast", categories: [
       { id: "grill", name: "Grill", items: [{ id: "eggs", name: "Scrambled Eggs", calories, filters: [] }] },

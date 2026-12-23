@@ -70,9 +70,13 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 - **One `<main className="workspace">` landmark.** A skip link jumps straight to it.
 - **First-use loading never drops a request:** Gym start/resume taps are kept until the lazily loaded screen mounts, then run once.
 
+## Why people come back
+
+Pod helps roommates at UT Dallas answer a recurring question quickly, do one small thing and see the result. A favorite is on the menu, a workout picks up after a busy machine, a fish arrives when somebody does a chore. Prefer useful changes since the last visit, immediate feedback, undo and a clear finish. Keep the app quiet when nothing changed. No pressure to check in, streak penalties, made-up activity or push alerts.
+
 ## Keeping the /get tour current
 
-The install page uses the same destination labels and icons as navigation. The tour starts with the default tabs, then visits the remaining destinations in the order defined by `TAB_KEYS`. The demo is isolated from real suite writes. A visitor can use Back, Next, Start over or any entry under What’s inside.
+Visitors can jump straight into a sample task before choosing an icon. The install sheet selects iPhone/iPad, Android or desktop instructions, with manual switching. Test the browser prompt, the fallback and all icon manifests when changing installation. The install page uses the same destination labels and icons as navigation. The tour starts with the default tabs, then visits the remaining destinations in the order defined by `TAB_KEYS`. The demo is isolated from real suite writes. A visitor can use Back, Next, Start over or any entry under What’s inside.
 
 When a feature changes, update both the description in `INSIDE` and the action in `GUIDE` in `components/front-door-demo.tsx`. Both records require every tab key. Update the interactive preview in `SCREENS` when the action changes. A tab added to the default bar needs a working preview. Tide renders separately. Run `e2e/front-door.e2e.ts` and verify the instructions against the actual screen. Types catch destination changes but cannot tell if wording still matches a changed workflow.
 
@@ -192,6 +196,7 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 
 - **The food first.** Under the title: whether the hall is open and until when, only for today. Then the meals, then one row per station with its first dishes, so the menu reads without opening anything. A tap shows the rest with descriptions, calories and VG / V / GF. Salad bar, sauces and drinks wait behind one row. A computer shows every station open.
 - **A closed day** with no menu says "Closed today" once and lists the places that do open today.
+- Swipe horizontally across dishes to move one meal, leaving edge navigation alone. Open a station to heart a dish. Matching names appear above the current filtered menu and first in station previews. Common condiments and dinner rolls come after the meal. Show protein only when explicitly supplied in grams.
 - Search and dietary filters are behind one button beside the meals.
 - The menu is requested independently of open-status and campus-status fetches. A status failure never erases cached dishes.
 - The cache is keyed by **location and day**:
@@ -237,11 +242,14 @@ Gym supports **Simple** (default) and **Detailed** layouts via Settings → Gym 
 - **Finish screen (`gym-recap.tsx`), both layouts:** sets, weight lifted and minutes count up, then what went up since last time with records first, then XP and the suite's workout goal. The workout is saved before it opens. Its buttons ignore the first 0.6 seconds, so a second tap on Finish can't undo it. Done returns to the Gym tab (Simple) or History (Detailed). **Undo finish** is on both. If saving failed it says so, and Done keeps Gym open.
 - **Detailed (`utd-gym-panel.tsx` + `gym-home-view.tsx`):** adds the split picker, workout estimates, Tide weekly quest, Rec Center West facility card (cardio space, free weights, multipurpose room, badminton/volleyball courts) with one-tap Copy for each West routine, seven-day training rhythm (from actual completed sessions, with no synthetic streaks or goals) and Joel's program link. Gym's own tab bar routes to Routines and History. Desktop Home uses two columns.
 
+The Simple preview shows muscle groups and the last logged duration when available. Progress compares the two most recent qualifying workouts for the selected lift and metric.
+
 ### Active workout
 
 The screen itself is described under [Gym](#gym). These rules hold whatever it looks like:
 
 - **Starting a routine:** a prescribed routine creates its exact working-set count and shows its rep targets. Prefill uses completed historical performances only, looking past unfinished sessions.
+- **Do later** moves focus to another unfinished exercise and comes back after that exercise. It never logs or reorders a set. The temporary route lasts while the workout screen stays open.
 - **Logging sets:**
   - A strength set needs reps.
   - A cardio interval needs a duration and can also log distance, incline and calories. Cardio durations keep second-level precision and round-trip exactly.
@@ -322,7 +330,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 
 - **Who sees it:** in a browser, `/` without a query goes to `/get` on a phone, and on a computer that has never opened Pod. **Just look around** opens the app there and is remembered (`pod.front-door.v1`). Someone new gets the private `none` profile, never a roommate's: the app calls them You, and Chores says the list belongs to a suite and offers to choose a name.
 - **The icon:** picking a color or a style changes the whole page, its lettering and corners included. Each of the 18 icons has its own address (`/get/varsity-rings`) whose head carries that icon, its launch images and its manifest. **Add to Home Screen** loads that address before it shows the steps, because iPhone reads the icon from the page as it was loaded. Browsers that can install by themselves do so instead.
-- **The demo** is a small phone made of the app's own tab bar, cards and rows. Events are real; the rest is made up. The page saves nothing and loads nothing of the app until someone opens it. Every destination needs a line of text there (`INSIDE` in `front-door-demo.tsx`), or the build fails.
+- **The demo** is a small phone made of the app's own tab bar, cards and rows. Events use a public feed with sample fallback. The other demos use sample data. The page saves nothing and loads nothing of the app until someone opens it. Every destination needs a line of text there (`INSIDE` in `front-door-demo.tsx`), or the build fails.
 - **First launch of a new install:** it opens in the icon's color and takes on its vibe, unless the profile already has a look. Then Profiles opens once, to ask who it is for.
 - Both roads into the app are links; the page works without an account and asks for nothing.
 

@@ -49,6 +49,7 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 ## The ocean
 
 - **It never scrolls.** Everything fits down to 320 × 568, panels included. `tide-view.tsx` measures its controls, and Tide swims in the open water between them.
+- On a quiet daytime visit Tide greets the viewer. News takes priority. WebGL projects the head and belly to touch coordinates. The Pet button also works without WebGL. A quick repeat starts ball play. These reactions never spend or award XP.
 - **Tide steers itself.** It picks somewhere to go, turns toward it, leans and bends into the turn, and its tail works as hard as the speed needs. Every third time or so it comes to look at you. It blinks, breathes, blows bubbles and rows with its flippers. It never swims straight at you or away, because that hides its shape.
 - **A trick starts at the front.** Tide first comes to the middle, so tricks look the same wherever it was. They live in `perform` in `tide-ocean.ts`; the small portraits have simpler versions.
 - **The hour is real.** Sunset light around dawn and dusk, dark water at night, asleep from 11 PM to 6:30 AM on the phone's clock. It doesn't follow the app's light or dark appearance.

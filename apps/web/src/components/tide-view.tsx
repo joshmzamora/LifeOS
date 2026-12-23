@@ -117,6 +117,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
 
   // Greets whoever opens the screen with what happened since their last visit, every time it is opened.
   // It waits a moment, so what the server has to add is part of it.
+  const lastPet = useRef(-Infinity);
   const greeted = useRef(false);
   const known = useRef(new Set<string>());
   function greet() {
@@ -128,6 +129,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     remember();
     if (added) { setFresh(added.id); play("spin", `New: ${added.label.toLowerCase()}. ${added.line}`, state.moments[0]); playHaptic("celebration"); }
     else if (news) tell(fresh.filter(({ actor }) => actor !== viewer), news);
+    else if (viewer && !asleep && !count.current) say(`${state.name} spotted you, ${personLabel(viewer)}!`);
   }
   /** While it is open, what arrives plays at once. By id, not time: a phone that was offline sends older ones. */
   function react() {
@@ -166,7 +168,15 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   }
   /** The edge belongs to swiping back. */
   const fromEdge = (x: number) => onBack !== undefined && x < 24;
-  const pet = () => { playHaptic("tap"); play("pet", asleep && !woken ? `${state.name} woke up for you.` : `${state.name} loves that.`); };
+  function pet(spot: "head" | "belly" | null = null) {
+    const again = Date.now() - lastPet.current < 1400;
+    lastPet.current = Date.now();
+    playHaptic("tap");
+    if (asleep && !woken) play("pet", `${state.name} woke up for you.`);
+    else if (again) play("ball", `${state.name} wants to play!`);
+    else if (spot === "belly") play("pet", "That tickles!");
+    else play("pet", spot === "head" ? `${state.name} leans into your hand.` : `${state.name} loves that.`);
+  }
   function claim() {
     if (!viewer || !claimable) return;
     playHaptic("celebration");
@@ -211,7 +221,14 @@ export function TideView({ onBack }: { onBack?: () => void }) {
         }}
         onPointerCancel={() => { drag.current = null; water.current?.follow(null); }}
         onPointerUp={() => water.current?.follow(null)}
-        onClick={(event) => { if (event.detail === 0 || !drag.current?.moved) pet(); drag.current = null; }} />
+        onClick={(event) => {
+          if (event.detail === 0) pet();
+          else if (!drag.current?.moved) {
+            const box = event.currentTarget.getBoundingClientRect();
+            pet(water.current?.touchAt(event.clientX - box.left, event.clientY - box.top));
+          }
+          drag.current = null;
+        }} />
 
       <header className="tide-head" ref={head}>
         <div className="tide-name">
@@ -240,7 +257,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
           <p className="tide-line" role="status"><span key={line.key}>{line.text}</span></p>
           {claimable && <button type="button" className="tide-claim" onClick={claim}><Trophy size={17} aria-hidden="true" />{claimable.title}: claim {claimable.rewardXp} XP</button>}
           <div className="tide-toys" role="group" aria-label={`Play with ${state.name}`}>
-            <button type="button" onClick={pet}><Heart size={22} aria-hidden="true" />Pet</button>
+            <button type="button" onClick={() => pet()}><Heart size={22} aria-hidden="true" />Pet</button>
             <button type="button" onClick={() => { playHaptic("tap"); play("ball", "Good catch."); }}><CircleDot size={22} aria-hidden="true" />Ball</button>
             <button type="button" onClick={() => { playHaptic("tap"); const trick = learned[nextTrick.current++ % learned.length]; play(trick.id, `${trick.label}!`); }}><Sparkles size={22} aria-hidden="true" />Trick</button>
           </div>

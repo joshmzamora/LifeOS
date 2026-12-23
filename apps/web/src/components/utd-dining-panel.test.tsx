@@ -375,3 +375,29 @@ it("says the hall is closed once, and what is open instead", async () => {
   await click(host.querySelector<HTMLButtonElement>('button[aria-label="Next day"]'));
   expect(host.querySelector(".dhw-status")!.textContent).toContain("Nov 15");
 });
+
+it("puts the meal ahead of extras and keeps device hearts out of other profiles", async () => {
+  const day = menuFor("2026-11-14");
+  day.periods[0].categories[1].items.unshift({ id: "roll", name: "Dinner roll", labels: [] });
+  snapshots.set(day.date, day);
+  const key = "lifeos.personal-profile.v1";
+  const before = localStorage.getItem(key);
+  localStorage.setItem(key, "joel");
+  try {
+    await mount();
+    expect(station("Grill")?.textContent).toContain("Breakfast eggs, Dinner roll");
+    await click(station("Grill"));
+    await click(host.querySelector<HTMLButtonElement>('[aria-label="Favorite Dinner roll"]'));
+    expect(host.textContent).toContain("On the menu · Dinner roll");
+    await act(async () => {
+      localStorage.setItem(key, "arav");
+      window.dispatchEvent(new Event("storage"));
+    });
+    expect(host.textContent).not.toContain("On the menu · Dinner roll");
+    expect(host.querySelector('[aria-label="Favorite Dinner roll"]')?.getAttribute("aria-pressed")).toBe("false");
+  } finally {
+    localStorage.removeItem("pod.dining.favorites.v1.joel");
+    if (before === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, before);
+  }
+});

@@ -1,3 +1,4 @@
+import { ICON_IDS } from "../src/lib/brand/mark";
 import { TAB_KEYS } from "../src/lib/preferences/preferences";
 import { expect, test as base, type Page } from "@playwright/test";
 
@@ -156,4 +157,50 @@ test("the guided tour matches every destination and lets visitors go back or sta
   await tour.getByRole("button", { name: "Back", exact: true }).click();
   await expect(tour.locator("#door-demo-title")).toHaveText(labels.at(-2)!);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});
+
+test("Add Pod explains each platform and recovers from an expired install prompt", async ({ page }) => {
+  await page.goto("/get");
+  await expect(page.locator(".demo-screen .event-poster")).toBeVisible();
+  await page.evaluate(() => {
+    window.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), { prompt: () => Promise.reject(new Error("expired")) }));
+  });
+  await page.locator(".door-add").first().click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet).toContainText("Edit Actions");
+  await expect(sheet).toContainText("Open as Web App");
+  await sheet.getByRole("button", { name: "Android" }).click();
+  await expect(sheet).toContainText("Install and create shortcut");
+  await sheet.getByRole("button", { name: "Computer" }).click();
+  await expect(sheet).toContainText("Add to Dock");
+  await expect(sheet).toContainText("Install this site as an app");
+  await expect(sheet).toContainText("Install page as app");
+});
+
+test("a practice favorite never changes Pod", async ({ page }) => {
+  await page.goto("/get");
+  await page.locator(".door-jump").getByRole("button", { name: "Dining" }).click();
+  const heart = page.getByRole("button", { name: "Favorite Smash burger" });
+  await heart.click();
+  await expect(heart).toHaveAttribute("aria-pressed", "true");
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+});
+
+test("every install page serves its chosen Apple icon, manifest and launch URL", async ({ request }) => {
+  for (const id of ICON_IDS) {
+    const page = await request.get(`/get/${id}`);
+    expect(page.ok()).toBe(true);
+    const markup = await page.text();
+    const manifest = id === "pod-word" ? "/manifest.webmanifest" : `/get/${id}/app.webmanifest`;
+    expect(markup).toContain(`href="${manifest}"`);
+    const apple = `/icons/${id}-180.png`;
+    expect(markup).toContain(`href="${apple}"`);
+    const data = await (await request.get(manifest)).json();
+    expect(data).toMatchObject({ display: "standalone", start_url: id === "pod-word" ? "/" : `/?icon=${id}` });
+    expect(data.icons).toHaveLength(3);
+    for (const src of [apple, ...data.icons.map((icon: { src: string }) => icon.src)]) {
+      expect(src).toContain(`/icons/${id}-`);
+      expect((await request.get(src)).headers()["content-type"]).toBe("image/png");
+    }
+  }
 });

@@ -127,3 +127,16 @@ it("does things in any order, and then asks what is next with the skipped one fi
   expect(host.querySelector("dialog")).toBeNull();
   expect(title()).toBe("Exercise 1");
 });
+
+it("returns to a busy station after the next exercise without logging or reordering it", async () => {
+  await show(workout([set("a", 100)], [set("b", 50), set("c", 50)], [set("d", 30)]));
+  await tap(button("Do later"));
+  expect(host.textContent).toContain("Exercise 1");
+  await tap(log());
+  await wait(800);
+  expect(host.textContent).toContain("Exercise 1");
+  await tap(log());
+  await wait(800);
+  expect(host.textContent).toContain("Exercise 0");
+  expect(latest.workout!.exercises.map(item => item.sets.map(entry => entry.completed))).toEqual([[false], [true, true], [false]]);
+});
