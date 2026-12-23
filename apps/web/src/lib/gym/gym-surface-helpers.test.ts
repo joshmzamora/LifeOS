@@ -8,19 +8,14 @@ import {
   convertSetUnit,
   convertWorkoutLogUnit,
   hasRequiredGymSetValues,
-  incrementWorkoutSetWeight,
   millisecondsUntilWorkoutMinuteChange,
   patchGymSet,
   plateBreakdown,
   previousRoutineLog,
   previousSet,
-  previousSetsForExercise,
-  previousSetLabel,
+  previousSetDisplayLabel,
   recordFinishedWorkout,
-  roundWeight,
-  setCompletionAction,
   setBadge,
-  setTypeName,
 } from "./gym-surface-helpers";
 
 function set(overrides: Partial<GymSet> = {}): GymSet {
@@ -54,36 +49,6 @@ describe("Gym surface helpers", () => {
     expect(recordFinishedWorkout({ ...original, activeWorkout: { ...active, id: "another-session" } }, log).history).toHaveLength(0);
   });
 
-  it("accumulates rapid +5 and -5 adjustments against the current workout", () => {
-    const active = {
-      id: "session-weight",
-      name: "Upper",
-      startedAt: "2026-11-02T15:00:00.000Z",
-      restSeconds: 90,
-      notes: "",
-      exercises: [{ id: "exercise-1", exerciseId: "bench-press", name: "Bench Press", notes: "", sets: [set({ weight: 100 })] }],
-    };
-    const plusFive = incrementWorkoutSetWeight(active, "exercise-1", "set-1", 5);
-    const plusTen = incrementWorkoutSetWeight(plusFive, "exercise-1", "set-1", 5);
-    expect(plusTen.exercises[0].sets[0].weight).toBe(110);
-    expect(incrementWorkoutSetWeight(plusTen, "exercise-1", "set-1", -5).exercises[0].sets[0].weight).toBe(105);
-    expect(incrementWorkoutSetWeight(active, "unknown", "set-1", 5)).toBe(active);
-    expect(active.exercises[0].sets[0].weight).toBe(100);
-  });
-
-  it("adds the 1.25 kg small step without drifting", () => {
-    let workout = {
-      id: "session-kg", name: "Upper", startedAt: "2026-11-02T15:00:00.000Z", restSeconds: 90, notes: "",
-      exercises: [{ id: "exercise-1", exerciseId: "bench-press", name: "Bench Press", notes: "", sets: [set({ weight: 60 })] }],
-    };
-    const weights = [1, 2, 3, 4].map(() => {
-      workout = incrementWorkoutSetWeight(workout, "exercise-1", "set-1", 1.25);
-      return workout.exercises[0].sets[0].weight;
-    });
-    expect(weights).toEqual([61.25, 62.5, 63.75, 65]);
-    expect(roundWeight(61.25)).toBe(61.25);
-  });
-
   it("schedules the workout clock at the next rounded-minute boundary instead of every second", () => {
     const start = "2026-11-02T15:00:00.000Z";
     const base = Date.parse(start);
@@ -91,13 +56,6 @@ describe("Gym surface helpers", () => {
     expect(millisecondsUntilWorkoutMinuteChange(start, base + 29_000)).toBe(1_025);
     expect(millisecondsUntilWorkoutMinuteChange(start, base + 30_000)).toBe(60_025);
     expect(millisecondsUntilWorkoutMinuteChange(start, base + 90_000)).toBe(60_025);
-  });
-
-  it("makes Done and Enter idempotent without changing the explicit completion toggle", () => {
-    expect(setCompletionAction(false, "complete")).toBe("complete");
-    expect(setCompletionAction(true, "complete")).toBe("unchanged");
-    expect(setCompletionAction(false, "toggle")).toBe("complete");
-    expect(setCompletionAction(true, "toggle")).toBe("undo");
   });
 
   it("keeps valid logged strength sets completed but unlogs cleared or zero reps", () => {
@@ -147,7 +105,6 @@ describe("Gym surface helpers", () => {
     expect(setBadge(set({ type: "drop" }), 1)).toBe("D");
     expect(setBadge(set({ type: "failure" }), 2)).toBe("F");
     expect(setBadge(set({ type: "working" }), 2)).toBe("3");
-    expect(setTypeName("failure")).toBe("To failure");
   });
 
   it("restores deleted sets in the selected unit without changing cardio", () => {
@@ -206,7 +163,7 @@ describe("Gym surface helpers", () => {
       }],
     }];
 
-    expect(previousSetLabel(history, "bench-press", 0)).toBe("185 × 5");
+    expect(previousSetDisplayLabel(previousSet(history, "bench-press", 0))).toBe("185 × 5");
   });
 
   it("never copies unfinished historical sets and falls back to older completed sessions", () => {
@@ -222,15 +179,15 @@ describe("Gym surface helpers", () => {
     ];
     expect(previousSet(history, "bench-press", 0)?.id).toBe("complete");
     expect(previousSet(history, "bench-press", 1)?.id).toBe("complete");
-    expect(previousSetLabel(history, "bench-press", 1)).toBe("185 × 5");
-    expect(previousSetsForExercise(history, "bench-press", 3).map((item) => item?.id)).toEqual(["complete", "complete", "complete"]);
-    expect(previousSetsForExercise([history[0]], "bench-press", 2)).toEqual([undefined, undefined]);
+    expect(previousSetDisplayLabel(previousSet(history, "bench-press", 1))).toBe("185 × 5");
+    expect([...Array(3).keys()].map((index) => previousSet(history, "bench-press", index)).map((item) => item?.id)).toEqual(["complete", "complete", "complete"]);
+    expect(previousSet([history[0]], "bench-press", 0)).toBeUndefined();
     const mixed = workout("mixed", [
       set({ id: "first", weight: 115, reps: 10, completed: true }),
       set({ id: "pending", weight: 225, reps: 2 }),
       set({ id: "last", weight: 145, reps: 8, completed: true }),
     ]);
-    expect(previousSetsForExercise([mixed], "bench-press", 4).map((item) => item?.id))
+    expect([...Array(4).keys()].map((index) => previousSet([mixed], "bench-press", index)).map((item) => item?.id))
       .toEqual(["first", "last", "last", "last"]);
     expect(previousSet([history[0]], "bench-press", 0)).toBeUndefined();
     expect(previousSet(history, "squat", 0)).toBeUndefined();

@@ -44,8 +44,6 @@ type NavigatorWithWakeLock = Navigator & {
 };
 
 interface UseGymRuntimeInput {
-  /** Simple Gym fills new workouts with the coach\'s plan. */
-  coached?: boolean;
   state: GymState;
   prefs: NativeGymPrefs;
   open: boolean;
@@ -58,7 +56,6 @@ interface UseGymRuntimeInput {
 
 export function useGymRuntime({
   state,
-  coached = false,
   prefs,
   open,
   locationAutoOpenEnabled,
@@ -74,8 +71,6 @@ export function useGymRuntime({
   const persistedStateRef = useRef(state);
   const currentStateRef = useRef(state);
   const saveFailedRef = useRef(false);
-  const coachedRef = useRef(coached);
-  useEffect(() => { coachedRef.current = coached; }, [coached]);
   const active: ActiveGymWorkout | null = state.activeWorkout;
 
   useEffect(() => {
@@ -141,7 +136,7 @@ export function useGymRuntime({
           nextState,
           previousRoutineLog(nextState, requestedRoutine.id),
         );
-        nextState.activeWorkout = coachedRef.current ? withPlan(workout, nextState.history, nextState.unit, allGymExercises(nextState)) : workout;
+        nextState.activeWorkout = withPlan(workout, nextState.history, nextState.unit, allGymExercises(nextState));
       }
       if (quick && !nextState.activeWorkout) nextState.activeWorkout = createQuickWorkout();
       setState(nextState);

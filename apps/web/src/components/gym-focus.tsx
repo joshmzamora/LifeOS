@@ -3,14 +3,16 @@
 /**
  * The workout, one exercise at a time: what to lift, two big dials and one button. The next set is already
  * filled in by the coach (lib/gym/gym-coach.ts), so a set done as planned is a single tap. Everything fits
- * one screen. The list with every set, notes and reordering is one button away (gym-active-workout-view.tsx).
+ * one screen. The whole workout, for doing it in any order, and the rarer edits are sheets (gym-workout-sheets.tsx).
  */
-import { Check, ChevronLeft, ChevronRight, LayoutList, Minus, Plus, Trophy, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Minus, Plus, Trophy, X } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { GymExerciseOptions, GymWorkoutList, type WorkoutEdits } from "@/components/gym-workout-sheets";
+import { useHold } from "@/components/hold-menu";
 import { RollingNumber } from "@/components/rolling-number";
-import { coachPlan, nextStop, planFor, workingIndex, type Stop } from "@/lib/gym/gym-coach";
+import { afterExercise, coachPlan, planFor, workingIndex, type Stop } from "@/lib/gym/gym-coach";
 import { formatWorkoutDuration, isCardioWorkoutExercise, workoutDurationMinutes, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymState } from "@/lib/gym/gym-model";
-import { cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput } from "@/lib/gym/gym-surface-helpers";
+import { cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setBadge, setsToCarryTo, setType } from "@/lib/gym/gym-surface-helpers";
 import { playHaptic } from "@/lib/haptics";
 import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 
@@ -26,13 +28,16 @@ interface GymFocusProps {
   /** The set on screen, or null for the first open one. */
   stop: Stop | null;
   onStop(stop: Stop | null): void;
+  /** Something to put right, with its button: a removed set, a sync conflict. */
+  offer: { text: string; action: string; busy?: boolean; onAction(): void } | null;
+  edits: WorkoutEdits;
   onClose(): void;
-  onList(): void;
   onFinish(): void;
   onAddSet(exerciseId: string): void;
-  onUpdateSet(exerciseId: string, setId: string, patch: Partial<GymSet>): void;
   onCompleteSet(exerciseId: string, setId: string, setIndex: number): boolean;
 }
+
+const KINDS = { working: "", warmup: ", warm-up", drop: ", drop set", failure: ", to failure" };
 
 /** Long enough to see the set land before the next one slides in. */
 const LAND_MS = 420;
@@ -89,8 +94,11 @@ function Dial({ owner, disabled, label, name, value, step, unit, onChange }: Dia
 
 const setText = (set: GymSet, cardio: boolean) => cardio ? `${cardioMinutesInputValue(set.cardio?.durationSeconds ?? null) ?? 0} min` : set.weight ? `${Math.round(set.weight * 100) / 100} × ${set.reps ?? "–"}` : `${set.reps ?? 0} reps`;
 
-export function GymFocus({ active, state, library, clock, weightStep, record, warning, stop: picked, onStop: setPicked, onClose, onList, onFinish, onAddSet, onUpdateSet, onCompleteSet }: GymFocusProps) {
+export function GymFocus({ active, state, library, clock, weightStep, record, warning, stop: picked, onStop: setPicked, offer, edits, onClose, onFinish, onAddSet, onCompleteSet }: GymFocusProps) {
   const { exercises } = active;
+  const { onUpdateSet } = edits;
+  const [sheet, setSheet] = useState<{ kind: "list"; suggested: Stop | null } | { kind: "options"; exerciseId: string; setId: string | null; fromList: boolean } | null>(null);
+  const hold = useHold();
   const [landing, setLanding] = useState<string | null>(null);
   /** Still showing the exercise that was just finished. */
   const [leaving, setLeaving] = useState(false);
@@ -103,7 +111,9 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
   useLayoutEffect(() => () => window.clearTimeout(timer.current), []);
 
   const firstOpen = exercises.find((exercise) => exercise.sets.some((set) => !set.completed));
-  const index = Math.max(0, exercises.findIndex((exercise) => exercise.id === (picked?.exerciseId ?? firstOpen?.id)));
+  // The picked one can be gone: removed here, or by another device.
+  const place = picked ? exercises.findIndex((exercise) => exercise.id === picked.exerciseId) : -1;
+  const index = place >= 0 ? place : Math.max(0, exercises.findIndex((exercise) => exercise.id === firstOpen?.id));
   const exercise = exercises[index];
   const set = exercise?.sets.find((item) => item.id === picked?.setId) ?? exercise?.sets.find((item) => !item.completed) ?? exercise?.sets[exercise.sets.length - 1];
   const setIndex = exercise?.sets.indexOf(set) ?? 0;
@@ -120,23 +130,6 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
     }
   }, [exercise?.id]);
 
-  if (!exercise || !set) return null;
-  const definition = library.find((item) => item.id === exercise.exerciseId);
-  const cardio = isCardioWorkoutExercise(exercise, definition);
-  const plan = cardio ? null : coachPlan(state.history, exercise.exerciseId, state.unit, exercise.targetReps && { minReps: exercise.targetReps.min, maxReps: exercise.targetReps.max });
-  const patch = (change: Partial<GymSet>) => onUpdateSet(exercise.id, set.id, change);
-  /** A new weight is meant for the sets after this one too, except ones that were already different. */
-  const setWeight = (weight: number) => {
-    if (follows.current?.setId !== set.id) {
-      follows.current = { setId: set.id, sets: exercise.sets.slice(setIndex + 1).filter((later) => !later.completed && later.weight === set.weight && (later.type ?? "working") === (set.type ?? "working")).map(({ id }) => id) };
-    }
-    patch({ weight });
-    for (const id of follows.current.sets) onUpdateSet(exercise.id, id, { weight });
-  };
-  // The advice is about these numbers. Once they are yours, it has nothing to add.
-  const advice = plan && workingIndex(exercise, set.id) >= 0 ? planFor(plan, workingIndex(exercise, set.id)) : null;
-  const agrees = plan?.kind === "first" ? !set.completed : advice && advice.reps === set.reps && (advice.weight ?? 0) === (set.weight ?? 0);
-
   function go(to: number, stop?: Stop | null) {
     if (to < 0 || to >= exercises.length) return;
     window.clearTimeout(timer.current);
@@ -147,6 +140,49 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
     setPicked(stop ?? { exerciseId: exercises[to].id, setId: exercises[to].sets.find((item) => !item.completed)?.id ?? exercises[to].sets[0].id });
   }
 
+  const list = sheet?.kind === "list" && (
+    <GymWorkoutList active={active} currentId={exercise?.id ?? null} suggested={sheet.suggested?.exerciseId ?? null}
+      edits={{ ...edits, onAddExercise: () => { setSheet(null); edits.onAddExercise(); }, onDiscard: () => { setSheet(null); edits.onDiscard(); } }}
+      onPick={(id) => { playHaptic("selection"); setSheet(null); go(exercises.findIndex((item) => item.id === id)); }}
+      onOptions={(exerciseId) => setSheet({ kind: "options", exerciseId, setId: null, fromList: true })}
+      onClose={() => { const { suggested } = sheet; setSheet(null); if (suggested) go(exercises.findIndex((item) => item.id === suggested.exerciseId), suggested); }} />
+  );
+  const top = (
+    <header className="focus-top">
+      <button type="button" className="focus-icon" onClick={onClose} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
+      <p><strong>{active.name}</strong><small>{formatWorkoutDuration(workoutDurationMinutes(active, clock))}</small></p>
+      <button type="button" className="focus-icon" onClick={() => setSheet(exercise && set ? { kind: "options", exerciseId: exercise.id, setId: set.id, fromList: false } : { kind: "list", suggested: null })} aria-label="More"><Ellipsis size={20} aria-hidden="true" /></button>
+    </header>
+  );
+  const notice = warning ? <p data-kind="warning" role="alert">{warning}</p> : offer && (
+    <p data-kind="warning" role="status">{offer.text} <button type="button" disabled={offer.busy} onClick={offer.onAction}>{offer.action}</button></p>
+  );
+
+  if (!exercise || !set) return (
+    <section className="gym-surface_shell gym-focus" aria-label="Active workout" data-lifeos-haptic="manual">
+      {top}
+      <div className="focus-empty">{notice}<h2>What are you starting with?</h2><p>Add exercises as you go.</p></div>
+      <footer className="focus-foot">
+        <button type="button" className="focus-log" onClick={edits.onAddExercise}>Add an exercise</button>
+        <div className="focus-more"><button type="button" className="focus-finish" onClick={edits.onDiscard}>Discard workout</button></div>
+      </footer>
+      {list}
+    </section>
+  );
+  const definition = library.find((item) => item.id === exercise.exerciseId);
+  const cardio = isCardioWorkoutExercise(exercise, definition);
+  const plan = cardio ? null : coachPlan(state.history, exercise.exerciseId, state.unit, exercise.targetReps && { minReps: exercise.targetReps.min, maxReps: exercise.targetReps.max });
+  const patch = (change: Partial<GymSet>) => onUpdateSet(exercise.id, set.id, change);
+  // Decided once per set, or a weight on its way past another set's would take that one along.
+  const setWeight = (weight: number) => {
+    if (follows.current?.setId !== set.id) follows.current = { setId: set.id, sets: setsToCarryTo(exercise, set.id) };
+    patch({ weight });
+    for (const id of follows.current.sets) onUpdateSet(exercise.id, id, { weight });
+  };
+  // The advice is about these numbers. Once they are yours, it has nothing to add.
+  const advice = plan && workingIndex(exercise, set.id) >= 0 ? planFor(plan, workingIndex(exercise, set.id)) : null;
+  const agrees = plan?.kind === "first" ? !set.completed : advice && advice.reps === set.reps && (advice.weight ?? 0) === (set.weight ?? 0);
+
   function press() {
     // A second tap means the same set, whether or not anything moves on this phone.
     if (Date.now() - pressedAt.current < 400) return;
@@ -155,34 +191,56 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
     const here = { exerciseId: exercise.id, setId: set.id };
     if (set.completed) { undo(); return; }
     if (!onCompleteSet(exercise.id, set.id, setIndex)) { pressedAt.current = 0; return; }
-    // As it will be once this set counts.
-    const after = { exercises: exercises.map((item) => item.id !== exercise.id ? item : { ...item, sets: item.sets.map((entry) => entry.id === set.id ? { ...entry, completed: true } : entry) }) };
-    const next = nextStop(after, here);
-    const stays = !next || next.exerciseId === exercise.id;
     follows.current = null;
+    setLanding(set.id);
+    // As it will be once this set counts.
+    advance({ exercises: exercises.map((item) => item.id !== exercise.id ? item : { ...item, sets: item.sets.map((entry) => entry.id === set.id ? { ...entry, completed: true } : entry) }) }, here);
+  }
+  /** On to the next set, the next exercise, or the question which. */
+  function advance(after: Pick<ActiveGymWorkout, "exercises">, here: Stop) {
+    const { stop: next, ask } = afterExercise(after, here);
+    const stays = !next || next.exerciseId === exercise.id;
     // The next set of the same exercise is ready at once. Another exercise waits until this one has landed.
     setPicked(stays ? next ?? here : here);
-    setLanding(set.id);
     setLeaving(!stays);
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       setLanding(null);
       setLeaving(false);
-      if (!stays) go(exercises.findIndex((item) => item.id === next.exerciseId), next);
-    }, prefersStill() ? 0 : LAND_MS);
+      if (ask) setSheet({ kind: "list", suggested: next });
+      else if (!stays) go(exercises.findIndex((item) => item.id === next.exerciseId), next);
+      // The question waits even when nothing moves, or a second tap would answer it.
+    }, prefersStill() && !ask ? 0 : LAND_MS);
+  }
+  function removeSet(exerciseId: string, setId: string) {
+    const from = exercises.find((item) => item.id === exerciseId);
+    const removed = from?.sets.find((item) => item.id === setId);
+    edits.onRemoveSet(exerciseId, setId);
+    if (!from || !removed || removed.completed || from.sets.length < 2) return;
+    const after = { exercises: exercises.map((item) => item.id !== exerciseId ? item : { ...item, sets: item.sets.filter((entry) => entry.id !== setId) }) };
+    // Leaving out the last open one finishes the exercise.
+    if (exerciseId === exercise.id && after.exercises[index].sets.every((entry) => entry.completed)) advance(after, { exerciseId, setId });
+  }
+  function removeExercise(exerciseId: string) {
+    if (exerciseId === exercise.id) {
+      const near = exercises[index + 1] ?? exercises[index - 1];
+      setPicked(near?.sets.some((entry) => !entry.completed) ? { exerciseId: near.id, setId: "" } : null);
+    }
+    edits.onRemoveExercise(exerciseId);
   }
   function undo() {
     onCompleteSet(exercise.id, set.id, setIndex);
     setPicked({ exerciseId: exercise.id, setId: set.id });
   }
 
+  const options = sheet?.kind === "options" && (
+    <GymExerciseOptions active={active} exerciseId={sheet.exerciseId} setId={sheet.setId} history={state.history} library={library} edits={{ ...edits, onRemoveSet: removeSet, onRemoveExercise: removeExercise }}
+      onClose={() => setSheet(sheet.fromList ? { kind: "list", suggested: null } : null)} />
+  );
+
   return (
     <section className="gym-surface_shell gym-focus" aria-label="Active workout" data-lifeos-haptic="manual">
-      <header className="focus-top">
-        <button type="button" className="focus-icon" onClick={onClose} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
-        <p><strong>{active.name}</strong><small>{formatWorkoutDuration(workoutDurationMinutes(active, clock))}</small></p>
-        <button type="button" className="focus-icon" onClick={onList} aria-label="All exercises"><LayoutList size={20} aria-hidden="true" /></button>
-      </header>
+      {top}
       <div className="focus-story" role="progressbar" aria-label="Workout progress" aria-valuemin={0}
         aria-valuemax={exercises.reduce((sum, item) => sum + item.sets.length, 0)} aria-valuenow={exercises.reduce((sum, item) => sum + item.sets.filter((entry) => entry.completed).length, 0)}>
         {exercises.map((item, at) => <i key={item.id} data-current={at === index || undefined} style={{ flexGrow: item.sets.length }}><b style={{ transform: `scaleX(${item.sets.filter((entry) => entry.completed).length / item.sets.length})` }} /></i>)}
@@ -200,15 +258,16 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
         <div className="focus-title">
           <button type="button" className="focus-icon" disabled={index === 0} onClick={() => go(index - 1)} aria-label="Previous exercise"><ChevronLeft size={22} aria-hidden="true" /></button>
           <div>
-            <small>{index + 1} of {exercises.length}{definition ? ` · ${definition.muscle}` : ""}</small>
+            <button type="button" className="focus-place" aria-label={`Exercise ${index + 1} of ${exercises.length}. All exercises`} onClick={() => setSheet({ kind: "list", suggested: null })}>{index + 1} of {exercises.length}{definition ? ` · ${definition.muscle}` : ""}<ChevronDown size={15} aria-hidden="true" /></button>
             <h2>{exercise.name}</h2>
           </div>
           <button type="button" className="focus-icon" disabled={index === exercises.length - 1} onClick={() => go(index + 1)} aria-label="Next exercise"><ChevronRight size={22} aria-hidden="true" /></button>
         </div>
         <div className="focus-coach">
-          {warning ? <p data-kind="warning" role="alert">{warning}</p>
+          {notice ? notice
             : record && prefersStill() ? <p data-kind="up" role="status">New record: {record.split(" · ")[1] ?? record}</p> : agrees && <p data-kind={plan!.kind}>{plan!.line}</p>}
           {plan?.last && <small>Last time {plan.last}</small>}
+          {exercise.notes && <small className="focus-note">{exercise.notes}</small>}
         </div>
         <div className="focus-dials">
           {cardio ? <>
@@ -224,8 +283,9 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
         <div className="focus-sets" role="group" aria-label="Sets">
           {exercise.sets.map((item, at) => (
             <button key={item.id} type="button" aria-pressed={item.id === set.id} data-done={item.completed || undefined} data-landing={landing === item.id || undefined}
-              aria-label={`Set ${at + 1}, ${setText(item, cardio)}${item.completed ? ", done" : ""}`} onClick={() => { playHaptic("selection"); go(index, { exerciseId: exercise.id, setId: item.id }); }}>
-              {item.completed ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <span>{at + 1}</span>}{setText(item, cardio)}
+              aria-label={`Set ${at + 1}, ${setText(item, cardio)}${KINDS[setType(item)]}${item.completed ? ", done" : ""}`} {...hold(() => setSheet({ kind: "options", exerciseId: exercise.id, setId: item.id, fromList: false }))}
+              onClick={() => { playHaptic("selection"); go(index, { exerciseId: exercise.id, setId: item.id }); }}>
+              {item.completed ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <span>{setBadge(item, at)}</span>}{setText(item, cardio)}
             </button>
           ))}
           <button type="button" aria-label="Add a set" onClick={() => { onAddSet(exercise.id); setPicked({ exerciseId: exercise.id, setId: "" }); }}><Plus size={17} aria-hidden="true" /></button>
@@ -237,8 +297,11 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
           onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }}>
           {landing ? <><Check size={24} strokeWidth={3} aria-hidden="true" />Logged</> : everything ? "Finish workout" : set.completed ? "Undo this set" : `Log set ${setIndex + 1}`}
         </button>
-        {everything ? <button type="button" className="focus-finish" onClick={undo}>Undo set {setIndex + 1}</button>
-          : <button type="button" className="focus-finish" onClick={onFinish}>Finish early</button>}
+        <div className="focus-more">
+          <button type="button" className="focus-finish" onClick={() => setSheet({ kind: "list", suggested: null })}><ArrowLeftRight size={15} aria-hidden="true" />{exercises.length > 1 ? "Do another" : "Add another"}</button>
+          {everything ? <button type="button" className="focus-finish" onClick={undo}>Undo set {setIndex + 1}</button>
+            : <button type="button" className="focus-finish" onClick={onFinish}>Finish early</button>}
+        </div>
       </footer>
 
       {record && !prefersStill() && (
@@ -247,6 +310,8 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
           <p><Trophy size={34} aria-hidden="true" /><strong>New record</strong><span>{record.split(" · ")[1] ?? record}</span></p>
         </div>
       )}
+      {list}
+      {options}
     </section>
   );
 }

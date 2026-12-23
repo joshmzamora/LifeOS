@@ -23,9 +23,12 @@ function Harness({ first }: { first: ActiveGymWorkout }) {
   useEffect(() => { latest.workout = active; }, [active]);
   const change = (setId: string, patch: Partial<GymSet>) => setActive((current) => ({ ...current, exercises: current.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((item) => item.id === setId ? { ...item, ...patch } : item) })) }));
   return <GymFocus active={active} state={defaultGymStateForProfile("josh")} library={[]} clock={0} weightStep={5} record={null} warning={null}
-    stop={stop} onStop={setStop} onClose={vi.fn()} onList={vi.fn()} onFinish={onFinish}
+    stop={stop} onStop={setStop} offer={null} onClose={vi.fn()} onFinish={onFinish}
     onAddSet={(id) => setActive((current) => ({ ...current, exercises: current.exercises.map((exercise) => exercise.id === id ? { ...exercise, sets: [...exercise.sets, set("new", 100)] } : exercise) }))}
-    onUpdateSet={(_, id, patch) => change(id, patch)}
+    edits={{
+      onUpdateSet: (_, id, patch) => change(id, patch), onRename: vi.fn(), onWorkoutNotes: vi.fn(), onAddExercise: vi.fn(), onDiscard: vi.fn(), onMoveExercise: vi.fn(),
+      onToggleSuperset: vi.fn(), onRemoveExercise: vi.fn(), onExerciseNotes: vi.fn(), onRemoveSet: vi.fn(), onOpenPlate: vi.fn(),
+    }}
     onCompleteSet={(_, id) => { const now = active.exercises.flatMap(({ sets }) => sets).find((item) => item.id === id)!; change(id, { completed: !now.completed }); return !now.completed; }} />;
 }
 
@@ -43,6 +46,8 @@ const weights = () => latest.workout!.exercises.map(({ sets }) => sets.map(({ we
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
   vi.useFakeTimers({ now: Date.parse("2026-12-14T18:00:00Z") });
   onFinish.mockClear();
   host = document.body.appendChild(document.createElement("div"));
@@ -92,4 +97,33 @@ it("goes to a set you add after the last one", async () => {
   expect(log().textContent).toBe("Log set 2");
   await tap(log());
   expect(latest.workout!.exercises[0].sets.every(({ completed }) => completed)).toBe(true);
+});
+
+it("does things in any order, and then asks what is next with the skipped one first", async () => {
+  await show(workout([set("a", 100)], [set("b", 45)], [set("c", 60)], [set("d", 70)]));
+  const title = () => host.querySelector(".focus-title h2")!.textContent;
+  // In order it just moves on.
+  await tap(log());
+  await wait(500);
+  expect(title()).toBe("Exercise 1");
+  // That machine is taken.
+  await tap(button("Do another"));
+  await tap(button(/^3Exercise 2/));
+  expect(title()).toBe("Exercise 2");
+  await tap(log());
+  await wait(500);
+  // Too soon to be an answer.
+  await tap(button(/^4Exercise 3/));
+  expect(title()).toBe("Exercise 2");
+  await wait(400);
+  const next = host.querySelector('dialog[aria-label="What’s next?"]')!;
+  expect([...next.querySelectorAll("strong")].map((item) => item.textContent)).toEqual(["Exercise 1", "Exercise 3"]);
+  expect(next.querySelector("small")!.textContent).toContain("Skipped earlier");
+  await tap(button(/^4Exercise 3/));
+  expect(title()).toBe("Exercise 3");
+  await tap(log());
+  await wait(500);
+  // One left: nothing to ask.
+  expect(host.querySelector("dialog")).toBeNull();
+  expect(title()).toBe("Exercise 1");
 });

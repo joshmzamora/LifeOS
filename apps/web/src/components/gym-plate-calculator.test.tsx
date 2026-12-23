@@ -2,8 +2,8 @@
 import { act, createElement, useState, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
-import { GymExerciseActionSheet, GymExercisePicker, GymPlateCalculator } from "./gym-overlays";
-import { EXERCISE_LIBRARY, type ActiveGymWorkout } from "@/lib/gym/gym-model";
+import { GymExercisePicker, GymPlateCalculator } from "./gym-overlays";
+import { EXERCISE_LIBRARY } from "@/lib/gym/gym-model";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
@@ -115,17 +115,6 @@ describe("Gym overlays on touch devices", () => {
     checkTouchBackdropDismissal((onClose) => createElement(GymExercisePicker, {
       query: "", exercises: [], library: [],
       onQuery: vi.fn(), onClose, onSelect: vi.fn(), onCreate: vi.fn(),
-    }));
-  });
-
-  it("dismisses exercise actions with a backdrop tap", () => {
-    const active = {
-      exercises: [{ id: "squat", name: "Squat" }],
-    } as ActiveGymWorkout;
-    checkTouchBackdropDismissal((onClose) => createElement(GymExerciseActionSheet, {
-      active, exerciseId: "squat", onClose,
-      onMove: vi.fn(), onToggleSuperset: vi.fn(),
-      onOpenPlate: vi.fn(), onRemove: vi.fn(),
     }));
   });
 

@@ -27,10 +27,12 @@ test.describe("Simple Gym and Chores on iPhone", () => {
     await expect(log.getByRole("button", { name: "Log set 2" })).toBeVisible();
     await log.getByRole("button", { name: "Next exercise" }).click();
     await expect(log.getByRole("heading", { name: "Lat Pulldown" })).toBeVisible();
-    // The whole workout is one button away, and so is the way back.
-    await log.getByRole("button", { name: "All exercises" }).click();
-    await expect(page.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("95");
-    await page.getByRole("button", { name: "One at a time" }).click();
+    // The whole workout is one button away, to go back to what was started or on to anything else.
+    await log.getByRole("button", { name: "Do another" }).click();
+    const all = page.getByRole("dialog", { name: "Your workout" });
+    await expect(all.getByRole("listitem").first()).toContainText("1 of 3 sets");
+    await all.getByRole("button", { name: /Smith Bench Press.*1 of 3 sets/ }).click();
+    await expect(log.getByRole("heading", { name: "Smith Bench Press" })).toBeVisible();
     expect(await log.innerText()).not.toMatch(points);
     await log.getByRole("button", { name: "Finish early" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();

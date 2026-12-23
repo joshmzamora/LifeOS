@@ -42,7 +42,7 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 | Profiles sheet and More screens | `components/mobile-profiles-surface.tsx`, `lifeos-workspace-views.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Navigation |
 | Tide, the suite orca | `components/tide-view.tsx`, `tide-ocean.ts`, `orca-bar.tsx`, `lib/suite/orca.ts` | `docs/ORCA.md` |
 | Shared suite (rotation chores, shared chores, XP, gamification) | `components/simple-chores.tsx`, `suite-chores-board.tsx`, `lib/hooks/use-shared-suite.ts`, `lib/suite/`, `lib/storage/shared-suite.ts`, `worker/lifeos-user-with-shared-suite.ts` | `docs/RUNTIME_DATA_FLOW.md` Shared suite |
-| Gym RCW templates, simple home, weight stepper, suite XP posting | `components/simple-gym.tsx`, `lib/gym/rec-center-west-program.ts`, `lib/suite/post-xp.ts`, `components/gym-home-view.tsx`, `gym-active-exercise-card.tsx`, `gym-surface.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Gym |
+| Gym RCW templates, simple home, weight stepper, suite XP posting | `components/simple-gym.tsx`, `lib/gym/rec-center-west-program.ts`, `lib/suite/post-xp.ts`, `components/gym-home-view.tsx`, `gym-focus.tsx`, `gym-workout-sheets.tsx`, `gym-surface.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Gym |
 | Events | `components/events-view.tsx`, `lib/events/`, `app/api/events/` | `docs/RUNTIME_DATA_FLOW.md` |
 | To Do | `components/todo-workspace.tsx`, `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `lib/todos/`, `lib/hooks/use-shared-todos.ts` | `/AGENTS.md` To Do section |
 | UTD Dining / hours / gym | `components/utd-*.tsx`, `lib/integrations/utd/` | `lib/integrations/utd/README.md` |

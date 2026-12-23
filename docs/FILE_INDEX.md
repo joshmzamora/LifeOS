@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 684 files in 41 sections (including this index).
+**Coverage:** 683 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -278,12 +278,10 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/front-door-demo.tsx` — The playable phone on the website, made of the app's own parts.
 - `apps/web/src/components/front-door.tsx` — The website: icon picker, steps to add Pod, and what is inside.
 - `apps/web/src/components/guest-chores.tsx` — Chores for someone only looking around: no names, no list.
-- `apps/web/src/components/gym-active-exercise-card.tsx` — UI module: gym active exercise card; style in app/lifeos.css.
-- `apps/web/src/components/gym-active-workout-view.tsx` — UI module: gym active workout view; style in app/lifeos.css.
 - `apps/web/src/components/gym-app-polish-contract.test.ts` — Regression tests for gym app polish contract.
 - `apps/web/src/components/gym-dashboard-views.tsx` — UI module: gym dashboard views; style in app/lifeos.css.
 - `apps/web/src/components/gym-focus.test.tsx` — Tests logging in the one-at-a-time workout: double taps, held buttons, carried weights, added sets.
-- `apps/web/src/components/gym-focus.tsx` — Simple Gym workout, one exercise per screen: advice, dials, set chips, one Log button, the record moment.
+- `apps/web/src/components/gym-focus.tsx` — The one workout screen: one exercise at a time, advice, dials, set chips, one Log button, the record moment.
 - `apps/web/src/components/gym-history-number-editing.test.tsx` — Interaction tests for editing Gym History numeric fields with mobile keyboards.
 - `apps/web/src/components/gym-history-view.tsx` — UI module: gym history view; style in app/lifeos.css.
 - `apps/web/src/components/gym-home-view.tsx` — UI module: gym home view; style in app/lifeos.css.
@@ -298,6 +296,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-surface-behavior.test.tsx` — Interaction tests for Gym surface: stepper holds, clock, undo, recovery and preferences.
 - `apps/web/src/components/gym-surface-xp.test.tsx` — Regression tests for Gym suite XP posting, reversals, restores and Simple-mode toast hiding.
 - `apps/web/src/components/gym-surface.tsx` — UI module: gym surface; style in app/lifeos.css.
+- `apps/web/src/components/gym-workout-sheets.tsx` — Sheets over the workout: the whole workout in any order (or What’s next?), and everything else to change about an exercise or set.
 - `apps/web/src/components/hold-menu.tsx` — Shared 450ms press-and-hold, right-click and desktop More action sheet (`useHold`, `useHoldMenu`, `HoldMenuSheet`).
 - `apps/web/src/components/home-cards.tsx` — What each Home card shows, read from the same sources as its full screen.
 - `apps/web/src/components/home-view.tsx` — Home dashboard: card order, width, drag and Customize.

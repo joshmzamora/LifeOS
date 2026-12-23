@@ -38,13 +38,6 @@ export function cardioSecondsFromMinutes(minutes: number | null): number | null 
   return Math.abs(seconds - nearestSecond) <= 0.0031 ? nearestSecond || null : seconds;
 }
 
-// A Done gesture or keyboard submission is idempotent. Only the explicit
-// completion button can reverse an already logged set.
-export function setCompletionAction(completed: boolean, intent: "toggle" | "complete"): "complete" | "undo" | "unchanged" {
-  if (!completed) return "complete";
-  return intent === "toggle" ? "undo" : "unchanged";
-}
-
 // Editing a logged set must never leave a completed flag on missing required data.
 // Optional weight, distance and other cardio metrics remain independently editable.
 export function hasRequiredGymSetValues(set: GymSet, isCardio: boolean): boolean {
@@ -97,20 +90,6 @@ export function millisecondsUntilWorkoutMinuteChange(startedAt: string, now: num
   return 60_000 - phase + 25;
 }
 
-/** Apply quick-weight taps to the latest pending workout, not render-captured weight. */
-export function incrementWorkoutSetWeight(workout: ActiveGymWorkout, exerciseId: string, setId: string, delta: number): ActiveGymWorkout {
-  if (!workout.exercises.some((exercise) => exercise.id === exerciseId && exercise.sets.some((set) => set.id === setId))) return workout;
-  return {
-    ...workout,
-    exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
-      ...exercise,
-      sets: exercise.sets.map((set) => set.id === setId
-        ? { ...set, weight: roundWeight((set.weight ?? 0) + delta) }
-        : set),
-    }),
-  };
-}
-
 export function previousRoutineLog(state: GymState, routineId: string): GymWorkoutLog | undefined {
   return state.history.find((workout) => workout.routineId === routineId
     && workout.exercises.some((exercise) => exercise.sets.some((set) => set.completed)));
@@ -155,24 +134,22 @@ export function previousSet(history: GymWorkoutLog[], exerciseId: string, setInd
   return recorded?.sets[setIndex]?.completed ? recorded.sets[setIndex] : recorded?.fallback;
 }
 
-/** Resolve all displayed rows with one history lookup, then reuse while set inputs change. */
-export function previousSetsForExercise(history: GymWorkoutLog[], exerciseId: string, setCount: number): Array<GymSet | undefined> {
-  const recorded = recordedExerciseSets(history, exerciseId);
-  return Array.from({ length: setCount }, (_, index) =>
-    recorded?.sets[index]?.completed ? recorded.sets[index] : recorded?.fallback);
-}
-
 export function previousSetDisplayLabel(set: GymSet | undefined): string {
-  if (!set || set.weight === null || set.reps === null) return "—";
+  if (!set || set.reps === null) return "—";
+  if (set.weight === null) return `${set.reps} reps`;
   return `${set.weight} × ${set.reps}`;
-}
-
-export function previousSetLabel(history: GymWorkoutLog[], exerciseId: string, setIndex: number): string {
-  return previousSetDisplayLabel(previousSet(history, exerciseId, setIndex));
 }
 
 export function setType(set: GymSet): GymSetType {
   return set.type ?? "working";
+}
+
+/** A new weight is meant for the sets after this one too, except ones that were already different. */
+export function setsToCarryTo(exercise: GymWorkoutExercise, setId: string): string[] {
+  const at = exercise.sets.findIndex((set) => set.id === setId);
+  const set = exercise.sets[at];
+  if (!set) return [];
+  return exercise.sets.slice(at + 1).filter((later) => !later.completed && later.weight === set.weight && setType(later) === setType(set)).map(({ id }) => id);
 }
 
 export function setBadge(set: GymSet, index: number): string {
@@ -180,13 +157,6 @@ export function setBadge(set: GymSet, index: number): string {
   if (setType(set) === "drop") return "D";
   if (setType(set) === "failure") return "F";
   return `${index + 1}`;
-}
-
-export function setTypeName(type: GymSetType): string {
-  if (type === "warmup") return "Warm-up";
-  if (type === "drop") return "Drop set";
-  if (type === "failure") return "To failure";
-  return "Working set";
 }
 
 /** Hundredths keep the 1.25 kg step exact; rounding still removes float noise. */

@@ -149,20 +149,21 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
   /** The row changes under the finger; saving follows, one after another, so none is lost. */
   function togglePrivate(task: Task) {
     if (flipped.has(task.id)) return;
-    setMessage(null);
     setFlipped((current) => new Map(current).set(task.id, !task.completed));
-    saving.current = saving.current
-      .then(() => onTogglePrivate(task))
-      .catch((error) => setMessage(error instanceof Error ? error.message : "That chore could not be changed."))
-      .finally(() => setFlipped((current) => { const next = new Map(current); next.delete(task.id); return next; }));
+    void runPrivate(() => onTogglePrivate(task)).finally(() => setFlipped((current) => { const next = new Map(current); next.delete(task.id); return next; }));
   }
 
-  async function runPrivate(action: () => Promise<void>) {
-    if (busy) return;
-    setBusy(true);
+  /** Changes wait their turn instead of being dropped. False when it didn't work. */
+  function runPrivate(action: () => Promise<void>): Promise<boolean> {
     setMessage(null);
-    try { await action(); } catch (error) { setMessage(error instanceof Error ? error.message : "That chore could not be changed."); }
-    finally { setBusy(false); }
+    setBusy(true);
+    const result = saving.current.then(action).then(() => true, (error) => {
+      setMessage(error instanceof Error ? error.message : "That chore could not be changed.");
+      return false;
+    });
+    saving.current = result.then(() => undefined);
+    void saving.current.finally(() => setBusy(false));
+    return result;
   }
 
   function share(tasks: Task[]) {
@@ -180,9 +181,14 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
     if (next.private) {
       const { task } = next.private;
       const meta = { scope: "personal" as const, frequency: next.repeat, assignee: me };
+      // A different rhythm can bring it forward, never push it back.
+      const sooner = task?.due && next.repeat !== "once" && next.repeat !== choreMeta(task).frequency
+        ? [task.due, nextChoreDue(next.repeat, now)].sort((left, right) => Date.parse(left) - Date.parse(right))[0] : task?.due;
       void runPrivate(() => task
-        ? onUpdatePrivate!(task.id, { ...choreTaskInput(task, { ...choreMeta(task), ...meta }), title: next.title })
-        : onCreatePrivate!({ title: next.title, due: firstChoreDue(now), priority: "normal", schedulingType: "flexible", notes: buildChoreNotes(meta) }));
+        ? onUpdatePrivate!(task.id, { ...choreTaskInput(task, { ...choreMeta(task), ...meta }, sooner), title: next.title })
+        : onCreatePrivate!({ title: next.title, due: firstChoreDue(now), priority: "normal", schedulingType: "flexible", notes: buildChoreNotes(meta) }))
+        // Nothing typed is lost: the form comes back as it was.
+        .then((saved) => { if (!saved) setDraft((current) => current ?? next); });
       setDraft(null);
       return;
     }
