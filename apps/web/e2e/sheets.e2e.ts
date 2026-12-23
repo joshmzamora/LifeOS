@@ -32,7 +32,7 @@ async function framesWhileClosing(page: Page, name: string, close: () => Promise
   await close();
   return places;
 }
-const openProfiles = (page: Page) => page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
+const openProfiles = (page: Page) => page.locator(".profile-corner").getByRole("button").click();
 
 test("a sheet slides away when it closes, and the page behind works at once", async ({ page }) => {
   await page.goto("/");

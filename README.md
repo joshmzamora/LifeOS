@@ -14,7 +14,7 @@ Pod is used mostly as an installed iPhone PWA, with a desktop layout as well. Jo
 - **Dining** — Dining Hall West menus and open status.
 - **Tide** — an orca the three roommates look after together: chores feed it, workouts train it, and its home grows with every weekly goal they meet (`docs/ORCA.md`).
 
-The last dock button is the current profile. It opens Profiles, which also holds **Tide**, **Campus hours**, **Settings** (tabs, layouts, colors, routines, calendar, devices), UT Dallas links and Appearance.
+The round button at the top right is the current profile. It opens Profiles, which also holds **Tide**, **Campus hours**, **Settings** (tabs, layouts, colors, routines, calendar, devices), UT Dallas links and Appearance.
 
 Desktop shows the same destinations in a sidebar. The current behavior contract is `docs/CURRENT_PRODUCT_CONTRACT.md`; `docs/UI_ARCHITECTURE.md` maps the screen to its files.
 

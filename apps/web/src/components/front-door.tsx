@@ -37,7 +37,6 @@ export function FrontDoor({ served }: { served: IconLook }) {
   const [install, setInstall] = useState<InstallPrompt | null>(null);
   const icon = useRef<HTMLDivElement>(null);
   const demo = useRef<HTMLElement>(null);
-  const inside = useRef<HTMLElement>(null);
   const vibe = VIBES.find(({ id }) => id === look.color)!;
 
   useEffect(() => {
@@ -55,10 +54,7 @@ export function FrontDoor({ served }: { served: IconLook }) {
     // Chrome and Edge can install by themselves.
     const offer = (event: Event) => { event.preventDefault(); setInstall(event as InstallPrompt); };
     window.addEventListener("beforeinstallprompt", offer);
-    // The demo's last button is Profiles, where the app keeps its other screens.
-    const more = () => inside.current?.scrollIntoView({ block: "start", behavior: prefersStill() ? "auto" : "smooth" });
-    window.addEventListener("lifeos:open-profiles", more);
-    return () => { window.clearTimeout(timer); window.removeEventListener("beforeinstallprompt", offer); window.removeEventListener("lifeos:open-profiles", more); };
+    return () => { window.clearTimeout(timer); window.removeEventListener("beforeinstallprompt", offer); };
   }, []);
 
   function choose(next: IconLook) {
@@ -118,7 +114,7 @@ export function FrontDoor({ served }: { served: IconLook }) {
         <FrontDoorDemo tab={tab} onTab={setTab} />
       </section>
 
-      <section className="door-inside" ref={inside} aria-labelledby="door-inside-title">
+      <section className="door-inside" aria-labelledby="door-inside-title">
         <h2 id="door-inside-title">What’s inside</h2>
         <ul>
           {(Object.keys(INSIDE) as TabKey[]).map((key) => {

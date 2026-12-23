@@ -4,6 +4,13 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-23: the profile button leaves the tab bar
+
+Josh: "bottom bar is too crowded". Tide's tab had made it six buttons.
+
+- **Your profile isn't a place you go five times a day.** It is a round button at the top right, where many apps keep the account. The five tabs got a fifth more room.
+- It leaves while a page is scrolled, so it never covers what you read.
+
 ## 2026-12-23: private chores wait for their day
 
 Josh about "Just you": "the dates are gonna weird, I shouldn't be seeing stuff ahead of time".

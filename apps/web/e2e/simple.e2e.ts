@@ -132,7 +132,7 @@ test.describe("Customizing Pod on iPhone", () => {
     await page.waitForTimeout(650);
     await page.mouse.move(dining.x + dining.width / 2, y, { steps: 8 });
     await page.mouse.up();
-    await expect.poll(tabs).toEqual(["Events", "Chores", "Dining", "Gym", "Tide", "Josh"]);
+    await expect.poll(tabs).toEqual(["Events", "Chores", "Dining", "Gym", "Tide"]);
     // Dragging a tab never opens it.
     await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
 
@@ -140,7 +140,7 @@ test.describe("Customizing Pod on iPhone", () => {
     await dock.getByRole("button", { name: "Add To Do" }).click();
     await dock.getByRole("button", { name: "Done", exact: true }).click();
     await page.reload({ waitUntil: "networkidle" });
-    await expect.poll(tabs).toEqual(["Events", "Chores", "Gym", "Tide", "To Do", "Josh"]);
+    await expect.poll(tabs).toEqual(["Events", "Chores", "Gym", "Tide", "To Do"]);
     await dock.getByRole("button", { name: "Tide", exact: true }).click();
     await expect(page.getByRole("heading", { name: /^Tide/, level: 1 })).toBeVisible();
   });

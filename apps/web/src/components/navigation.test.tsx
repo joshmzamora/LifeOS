@@ -4,7 +4,7 @@ import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { TabKey } from "@/lib/preferences/preferences";
-import { Navigation, tabFor, type AppView, type UtdSection } from "./navigation";
+import { Navigation, ProfileCorner, tabFor, type AppView, type UtdSection } from "./navigation";
 
 vi.mock("@/lib/navigation/view-preload", () => ({ preloadLifeOSView: vi.fn() }));
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -26,10 +26,10 @@ function touch(button: HTMLButtonElement, type: string, x: number, y: number) {
 }
 
 describe("navigation", () => {
-  it("shows the same five tabs and the profile button for every profile", () => {
+  it("shows the same five tabs for every profile, and nothing else", () => {
     const html = renderToStaticMarkup(createElement(Navigation, { activeView: "upcoming", onChange: () => undefined, onUtdShortcut: () => undefined, profileName: "Arav" }));
     const labels = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
-    expect(labels).toEqual(["Events", "Gym", "Chores", "Dining", "Tide", "Profile and more, current profile Arav"]);
+    expect(labels).toEqual(["Events", "Gym", "Chores", "Dining", "Tide"]);
   });
 
   it("maps every screen to one tab; More screens belong to the profile button", () => {
@@ -58,12 +58,10 @@ describe("navigation", () => {
 
   it("opens the tab under a finger that slides along the bar, and nothing on a vertical or cancelled one", () => {
     const nav = mount("upcoming");
-    const opened = vi.fn();
-    window.addEventListener("lifeos:open-profiles", opened);
     // Slots of 80px, as laid out on a phone.
-    const slots = [...nav.host.querySelectorAll<HTMLElement>("[data-slot], .lifeos-profile-avatar-item")];
+    const slots = [...nav.host.querySelectorAll<HTMLElement>("[data-slot]")];
     slots.forEach((slot, index) => Object.defineProperties(slot, { offsetLeft: { value: index * 80 }, offsetWidth: { value: 80 } }));
-    Object.defineProperty(nav.host.querySelector("nav"), "clientWidth", { value: 480 });
+    Object.defineProperty(nav.host.querySelector("nav"), "clientWidth", { value: 400 });
     Object.defineProperty(nav.host.querySelector(".nav-lens"), "offsetWidth", { value: 80 });
     try {
       const calendar = nav.button("Events");
@@ -79,21 +77,25 @@ describe("navigation", () => {
       slide(290, 600, "pointercancel");
       expect(nav.onChange).toHaveBeenCalledTimes(1);
       expect(nav.onUtdShortcut).not.toHaveBeenCalled();
+      // Past the end is still the last tab.
       slide(440);
-      expect(opened).toHaveBeenCalledOnce();
+      expect(nav.onChange).toHaveBeenLastCalledWith("tide");
       expect(nav.host.querySelector("[data-under]")).toBeNull();
-    } finally { window.removeEventListener("lifeos:open-profiles", opened); nav.cleanup(); }
+    } finally { nav.cleanup(); }
   });
 
-  it("opens Profiles from the profile button and sets the tab accent", () => {
+  it("opens Profiles from the corner of the screen and sets the tab accent", () => {
     const nav = mount("roommates");
+    const corner = document.body.appendChild(document.createElement("div"));
+    const cornerRoot = createRoot(corner);
+    act(() => cornerRoot.render(createElement(ProfileCorner, { profileName: "Joel", current: false })));
     const opened = vi.fn();
     window.addEventListener("lifeos:open-profiles", opened);
     try {
       expect(document.documentElement.dataset.lifeosTab).toBe("chores");
-      act(() => nav.button("Profile and more").click());
+      act(() => corner.querySelector("button")!.click());
       expect(opened).toHaveBeenCalledTimes(1);
-    } finally { window.removeEventListener("lifeos:open-profiles", opened); nav.cleanup(); }
+    } finally { window.removeEventListener("lifeos:open-profiles", opened); act(() => cornerRoot.unmount()); corner.remove(); nav.cleanup(); }
   });
 
   describe("editing tabs", () => {
@@ -181,7 +183,6 @@ describe("navigation", () => {
         for (const name of ["Remove Events", "Remove Tide"]) { act(() => nav.button(name).click()); nav.draw(); }
         expect(nav.tabs()).toEqual(["gym"]);
         expect(nav.button("Remove Gym")).toBeUndefined();
-        expect(nav.button("Profile and more")).toBeDefined();
       } finally { nav.cleanup(); }
     });
   });
