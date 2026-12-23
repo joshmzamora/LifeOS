@@ -49,7 +49,7 @@ Run `css-contract.test.ts` and `npm run test:e2e`, then look at 320, 390 and 430
 
 ## Tide
 
-The orca strip and sheet are a screen in section 5 like any other, with their own color tokens (`--orca-*`) and one extra duration, `--t-show`, for a trick. Its rules (no guilt, weekly goals, celebrate once) are in [`ORCA.md`](./ORCA.md).
+Tide's screen is in section 5 like any other, with its own tokens (`--tide-*`, `--orca-*`): dark glass on water, `--t-show` for a trick and `--t-sea` for everything that sways or drifts. It is the only screen whose colors follow the hour instead of the vibe; its claims and met goals still use `--pop`. Its rules (no guilt, weekly goals, celebrate once) are in [`ORCA.md`](./ORCA.md).
 
 ## More screens
 

@@ -4,15 +4,9 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SharedSuiteProvider } from "@/lib/hooks/use-shared-suite";
 import { generateInstances } from "@/lib/suite/suite-model";
-import { OrcaBar } from "./orca-bar";
 import { SuiteChoresBoard } from "./suite-chores-board";
 
 vi.mock("@/lib/storage/shared-suite-live", () => ({ connectSharedSuite: () => () => undefined }));
-vi.mock("./orca-scene", () => ({ OrcaScene: () => null }));
-vi.mock("next/dynamic", async () => {
-  const { OrcaSheet } = await import("./orca-sheet");
-  return { default: () => OrcaSheet };
-});
 
 let root: Root;
 let host: HTMLDivElement;
@@ -58,18 +52,5 @@ describe("time passing with the app open", () => {
     online = false;
     await settle(3 * 60_000);
     expect(names("Yours this week")).toEqual(mine("2026-12-14"));
-  });
-
-  it("ages recent activity instead of calling it just now all day", async () => {
-    vi.setSystemTime("2026-12-10T15:00:30Z");
-    const xpEvents = [{ id: "g1", actor: "joel", kind: "gym", refId: "w1", xp: 40, at: "2026-12-10T15:00:00Z" }];
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ revision: 1, instances: [], xpEvents })));
-    await act(async () => root.render(createElement(SharedSuiteProvider, null, createElement(OrcaBar))));
-    await settle();
-    await settle(3 * 3_600_000);
-    await act(async () => host.querySelector<HTMLButtonElement>(".orca-bar_open")!.click());
-    const crew = Array.from(host.querySelectorAll("button")).find((button) => button.textContent === "Crew")!;
-    await act(async () => crew.click());
-    expect(host.querySelector(".orca-sheet_moments small")!.textContent).toBe("3 hr ago");
   });
 });

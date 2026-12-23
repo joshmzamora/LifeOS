@@ -7,7 +7,7 @@
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppearancePreference } from "@/components/appearance-preference";
-import { DESTINATIONS, EDIT_TABS_EVENT, OPEN_TIDE_EVENT, moveTab } from "@/components/navigation";
+import { DESTINATIONS, EDIT_TABS_EVENT, moveTab, openDestination } from "@/components/navigation";
 import { OrcaScene, setOceanMotion, useOceanMotion } from "@/components/orca-scene";
 import { preferencesStyles as styles } from "@/components/lifeos-style-classes";
 import { currentGymSplit, gymStateInUnit, loadGymState, saveGymState, selectGymSplit, type GymSplit, type GymState, type GymUnit } from "@/lib/gym/gym-model";
@@ -55,7 +55,7 @@ function Toggle({ label, checked, onChange }: { label: ReactNode; checked: boole
 
 const LAYOUTS = [{ id: "simple" as const, label: "Simple" }, { id: "detailed" as const, label: "Detailed" }];
 
-const screens = TAB_KEYS.filter((tab) => DESTINATIONS[tab].view).map((id) => ({ id, label: DESTINATIONS[id].label }));
+const screens = TAB_KEYS.map((id) => ({ id, label: DESTINATIONS[id].label }));
 
 function useGymSettings() {
   const [gym, setGym] = useState<GymState | null>(null);
@@ -177,11 +177,11 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
       <section className="settings-section" aria-labelledby="tide-settings">
         <h2 id="tide-settings">Tide</h2>
         <div className={styles.preferenceList}>
-          <Toggle label="Show Tide above Events and Dining" checked={preferences.tideBar} onChange={(tideBar) => onChange({ tideBar })} />
+          {!preferences.tabs.includes("tide") && <Toggle label="Show Tide above Events and Dining" checked={preferences.tideBar} onChange={(tideBar) => onChange({ tideBar })} />}
           <Toggle label={<span className="settings-motion"><OrcaScene act={null} />Ocean motion</span>} checked={motion} onChange={setOceanMotion} />
         </div>
-        <p className={styles.preferenceNote}>Tide stays out of Gym and Chores unless their layout is Detailed. Ocean motion is saved on this device only.</p>
-        <button type="button" className="lifeos-action" onClick={() => window.dispatchEvent(new Event(OPEN_TIDE_EVENT))}>Open Tide</button>
+        <p className={styles.preferenceNote}>Tide has its own tab. Take it out of your tabs above and it can sit over Events and Dining instead. Ocean motion is saved on this device only.</p>
+        <button type="button" className="lifeos-action" onClick={() => openDestination("tide")}>Open Tide</button>
       </section>
     </>
   );

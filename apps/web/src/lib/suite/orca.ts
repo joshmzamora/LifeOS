@@ -38,7 +38,7 @@ export const ORCA_STAGES: readonly OrcaStage[] = [
   { id: "leader", label: "Pod leader", minXp: 6000, scale: 1 },
 ];
 
-export type OrcaTrickId = "hoop" | "spin" | "splash" | "flip";
+export type OrcaTrickId = "hoop" | "spin" | "splash" | "flip" | "roll" | "ring" | "leap";
 
 export interface OrcaTrick {
   id: OrcaTrickId;
@@ -52,6 +52,28 @@ export const ORCA_TRICKS: readonly OrcaTrick[] = [
   { id: "spin", label: "Spin", hoops: 10 },
   { id: "splash", label: "Tail splash", hoops: 25 },
   { id: "flip", label: "Backflip", hoops: 50 },
+  { id: "roll", label: "Barrel roll", hoops: 80 },
+  { id: "ring", label: "Bubble ring", hoops: 115 },
+  { id: "leap", label: "Big leap", hoops: 160 },
+];
+
+/**
+ * What the suite has made of Tide's home. Every weekly goal met, chores or workouts, counts one, and
+ * what it brings stays for good. Drawn by tide-world.tsx.
+ */
+export type WorldThingId = "kelp" | "coral" | "shoal" | "shells" | "jellies" | "wreck" | "turtle" | "lights" | "treasure" | "whale";
+export interface WorldThing { id: WorldThingId; label: string; line: string; goals: number }
+export const TIDE_WORLD: readonly WorldThing[] = [
+  { id: "kelp", label: "Kelp forest", line: "A place to play hide and seek.", goals: 1 },
+  { id: "coral", label: "Coral garden", line: "The sea floor has colors now.", goals: 2 },
+  { id: "shoal", label: "School of fish", line: "New neighbors. They always travel together.", goals: 4 },
+  { id: "shells", label: "Starfish and shells", line: "Someone started a collection.", goals: 6 },
+  { id: "jellies", label: "Jellyfish", line: "They glow after dark.", goals: 9 },
+  { id: "wreck", label: "Shipwreck", line: "Nobody knows how it got here.", goals: 12 },
+  { id: "turtle", label: "Sea turtle", line: "An old friend who drops by.", goals: 16 },
+  { id: "lights", label: "Northern lights", line: "Look up on a clear night.", goals: 20 },
+  { id: "treasure", label: "Treasure chest", line: "It was in the wreck all along.", goals: 26 },
+  { id: "whale", label: "Blue whale", line: "Once in a while, something huge goes by.", goals: 34 },
 ];
 
 export type OrcaMood = "thrilled" | "happy" | "content" | "waiting";
@@ -87,6 +109,10 @@ export interface OrcaState {
   helpers: OrcaHelper[];
   /** Newest first. */
   moments: OrcaMoment[];
+  /** Weekly goals met since the start, two a week at most. */
+  goalsMet: number;
+  world: WorldThing[];
+  nextThing: WorldThing | null;
 }
 
 export function stageForXp(totalXp: number): { stage: OrcaStage; next: OrcaStage | null; progress: number } {
@@ -118,6 +144,8 @@ export function orcaState(snapshot: Pick<SuiteSnapshot, "xpEvents" | "pet">, now
   const thisWeek = (event: XpEvent) => mondayKeyOf(new Date(event.at)) === weekKey;
   const weekChores = chores.filter(thisWeek);
   const weekWorkouts = workouts.filter(thisWeek);
+
+  const goalsMet = weeksWith(chores, FISH_GOAL) + weeksWith(workouts, HOOP_GOAL);
 
   const totalXp = Math.max(0, snapshot.xpEvents.reduce((sum, event) => sum + event.xp, 0));
   const { stage, next, progress } = stageForXp(totalXp);
@@ -151,7 +179,41 @@ export function orcaState(snapshot: Pick<SuiteSnapshot, "xpEvents" | "pet">, now
     tricks: ORCA_TRICKS.map((trick) => ({ ...trick, learned: workouts.length >= trick.hoops })),
     helpers,
     moments,
+    goalsMet,
+    world: TIDE_WORLD.filter((thing) => goalsMet >= thing.goals),
+    nextThing: TIDE_WORLD.find((thing) => goalsMet < thing.goals) ?? null,
   };
+}
+
+function weeksWith(events: XpEvent[], goal: number): number {
+  const weeks = new Map<string, number>();
+  for (const event of events) { const week = mondayKeyOf(new Date(event.at)); weeks.set(week, (weeks.get(week) ?? 0) + 1); }
+  return [...weeks.values()].filter((count) => count >= goal).length;
+}
+
+/** Tide keeps the suite's hours: asleep late at night, and gold light around sunset. */
+export function tideHour(now: Date): { daytime: "day" | "dusk" | "night"; asleep: boolean } {
+  const hour = now.getHours() + now.getMinutes() / 60;
+  const winter = [10, 11, 0, 1].includes(now.getMonth());
+  const sunset = winter ? 17.5 : 19.75;
+  return {
+    daytime: hour < 6 || hour >= sunset + 1 ? "night" : hour < 7.5 || hour >= sunset - 1 ? "dusk" : "day",
+    asleep: hour < 6.5 || hour >= 23,
+  };
+}
+
+/** What roommates did for Tide, in one line. Null when it was only you, or nobody. */
+export function newsLine(state: OrcaState, viewer: SuitePersonId | null, moments: OrcaMoment[]): string | null {
+  const news = moments.filter((moment) => moment.actor !== viewer && moment.kind !== "quest");
+  if (!news.length) return null;
+  const people = SUITE_PEOPLE.filter((person) => news.some((moment) => moment.actor === person));
+  const parts = people.map((person) => {
+    const fish = news.filter((moment) => moment.actor === person && moment.kind === "fed").length;
+    const hoops = news.filter((moment) => moment.actor === person && moment.kind === "trained").length;
+    const did = [fish && (fish === 1 ? `fed ${state.name}` : `fed ${state.name} ${fish} times`), hoops && (hoops === 1 ? "worked out" : `worked out ${hoops} times`)].filter(Boolean);
+    return `${personLabel(person)} ${did.join(" and ")}`;
+  });
+  return `${parts.join(". ")}.`;
 }
 
 /** How long after it happened a moment from an offline phone can still be celebrated. */

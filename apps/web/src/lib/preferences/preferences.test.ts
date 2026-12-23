@@ -148,9 +148,26 @@ describe("LifeOS preferences", () => {
     expect(load({ tabs: ["gym", "gym", "inbox", 4, "chores"] }).tabs).toEqual(["gym", "chores"]);
     expect(load({ tabs: [] }).tabs).toEqual(DEFAULT_PREFERENCES.tabs);
     expect(load({ tabs: [...TAB_KEYS] }).tabs).toHaveLength(MAX_TABS);
-    // Tide is a sheet, so it can't be the screen the app opens on.
-    expect(load({ startTab: "tide", gymLayout: "huge", accent: "red" })).toMatchObject({ startTab: "calendar", gymLayout: "simple", accent: "pod" });
+    expect(load({ startTab: "tide" }).startTab).toBe("tide");
+    expect(load({ startTab: "inbox", gymLayout: "huge", accent: "red" })).toMatchObject({ startTab: "calendar", gymLayout: "simple", accent: "pod" });
     expect(load({ lettering: "comic", corners: "sharp", motion: "wild" })).toMatchObject({ lettering: "round", corners: "sharp", motion: "bouncy" });
+  });
+
+  it("gives Tide its tab once, and only where the tabs were never changed", () => {
+    const before = ["calendar", "gym", "chores", "dining"];
+    expect(normalizePreferences({ tabs: before }).tabs).toEqual([...before, "tide"]);
+    // Taking it out again sticks, and so do your own arrangement and a hidden Tide.
+    expect(normalizePreferences({ ...normalizePreferences({ tabs: before }), tabs: before }).tabs).toEqual(before);
+    expect(normalizePreferences({ tabs: ["gym", "calendar", "chores", "dining"] }).tabs).toHaveLength(4);
+    expect(normalizePreferences({ tabs: before, tideBar: false }).tabs).toEqual(before);
+    // A device on the older version sends its copy without the mark. It can't bring the tab back, or take it away.
+    const sent = { ...DEFAULT_PREFERENCES, tabs: before, tideTab: undefined };
+    const onto = (tabs: string[]) => {
+      const saved = JSON.stringify({ ...DEFAULT_PREFERENCES, tabs });
+      return preferencesFromSync(sent, { getItem: () => saved, setItem: () => undefined }).tabs;
+    };
+    expect(onto(before)).toEqual(before);
+    expect(onto([...before, "tide"])).toEqual([...before, "tide"]);
   });
 
   it("reads a copy from before looks the same way on every device, and leaves a color someone picked", () => {

@@ -9,6 +9,10 @@ export function settleViewPreload(preload: Promise<unknown>): Promise<void> {
 export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
   switch (view) {
     case "home": void settleViewPreload(import("@/components/home-view")); break;
+    case "tide":
+      void settleViewPreload(import("@/components/tide-view"));
+      void settleViewPreload(import("@/components/tide-ocean"));
+      break;
     case "todo": void settleViewPreload(import("@/components/todo-workspace")); break;
     case "roommates": void settleViewPreload(import("@/components/roommates-view")); break;
     case "utd":

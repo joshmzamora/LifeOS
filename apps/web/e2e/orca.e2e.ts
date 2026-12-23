@@ -4,10 +4,135 @@ import { DETAILED, expect, openDockTab, savePreferences, test } from "./fixtures
  * The suite orca (docs/ORCA.md): one shared pet for Josh, Joel and Arav.
  * Chores feed it, workouts train it, and its name is shared by every profile.
  */
-test.describe("Suite orca on iPhone", () => {
-  test.beforeEach(({ page }) => savePreferences(page, DETAILED));
+/** Without a Tide tab, Tide sits in a strip above the other tabs instead. */
+const STRIP = { ...DETAILED, tabs: ["calendar", "gym", "chores", "dining"], tideTab: true };
+const water = '.tide-water > canvas[data-ready]';
 
-  test("sits above every tab and is fed when a chore is done", async ({ page }) => {
+test.describe("Tide's own screen", () => {
+  test("fits one screen without scrolling, down to the smallest phone", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".orca-bar")).toHaveCount(0);
+    await openDockTab(page, "Tide");
+    await expect(page).toHaveURL(/view=tide/);
+    for (const size of [{ width: 393, height: 852 }, { width: 320, height: 568 }]) {
+      await page.setViewportSize(size);
+      for (const panel of ["Week", "Tricks", "World", "Badges", "Crew"]) {
+        const tab = page.getByRole("button", { name: panel, exact: true });
+        await tab.click();
+        await expect(page.getByRole("region", { name: panel })).toBeVisible();
+        const spill = await page.evaluate(() => {
+          const over = (element: Element) => Math.max(element.scrollHeight - element.clientHeight, element.scrollWidth - element.clientWidth);
+          const dock = document.querySelector(".mobile-nav-wrap")!.getBoundingClientRect().top;
+          return [over(document.querySelector(".workspace")!), over(document.querySelector(".tide-panel")!), document.querySelector(".tide-foot")!.getBoundingClientRect().bottom > dock ? 1 : 0];
+        });
+        expect(spill, `${panel} at ${size.width}`).toEqual([0, 0, 0]);
+        await tab.click();
+      }
+    }
+  });
+
+  test("plays, claims a reward once and keeps the way back to the last tab", async ({ page }) => {
+    await savePreferences(page, DETAILED);
+    await page.goto("/", { waitUntil: "networkidle" });
+    await openDockTab(page, "Chores");
+    const mine = page.getByRole("region", { name: "Yours this week" });
+    await expect(mine.locator(".suite-instance").first()).toBeVisible();
+    for (const button of (await mine.getByRole("button", { name: /^Complete / }).all()).reverse()) await button.click();
+    await openDockTab(page, "Tide");
+    const line = page.locator(".tide-line");
+    await page.getByRole("button", { name: "Ball", exact: true }).click();
+    await expect(line).toHaveText("Good catch.");
+    await page.getByRole("button", { name: "Trick", exact: true }).click();
+    await expect(line).toHaveText("Hoop jump!");
+    await page.getByRole("button", { name: "Tricks", exact: true }).click();
+    await expect(page.getByRole("button", { name: /^Spin unlocks after/ })).toBeDisabled();
+    const xp = page.locator(".tide-name p");
+    const before = await xp.innerText();
+    await page.getByRole("button", { name: "Play Hoop jump" }).click();
+    await expect(xp).toHaveText(before);
+    await page.getByRole("button", { name: "Week", exact: true }).click();
+    // The Chores tab stays mounted behind this one, with its own "Claimed".
+    const week = page.getByRole("region", { name: "Week" });
+    const claim = week.getByRole("button", { name: /^Claim \d+ XP$/ }).first();
+    await claim.click();
+    await expect(week.getByText("Claimed", { exact: true }).first()).toBeVisible();
+    await expect(xp).not.toHaveText(before);
+    const claimed = await week.getByText("Claimed", { exact: true }).count();
+    await page.reload({ waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Week", exact: true }).click();
+    await expect(week.getByText("Claimed", { exact: true })).toHaveCount(claimed);
+  });
+
+  test("follows a finger, and a tap pets", async ({ page }) => {
+    await page.goto("/?view=tide", { waitUntil: "networkidle" });
+    const line = page.locator(".tide-line");
+    await page.mouse.move(200, 300);
+    await page.mouse.down();
+    await page.mouse.move(90, 380, { steps: 6 });
+    await expect(line).toHaveText(/is following you\.$/);
+    await page.mouse.up();
+    // Letting go of a drag is not a tap.
+    await expect(line).toHaveText(/is following you\.$/);
+    await page.mouse.click(200, 300);
+    await expect(line).toHaveText(/loves that\.$|woke up for you\.$/);
+  });
+
+  test("shows the drawn Tide when the model can't load, and stands still when asked", async ({ page }) => {
+    await page.route("**/tide-v1.glb", (route) => route.abort());
+    await page.goto("/?view=tide", { waitUntil: "networkidle" });
+    await expect(page.locator(".tide-water .orca-swim")).toBeVisible();
+    await expect(page.locator(water)).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.locator(".tide-water")).toHaveAttribute("data-still", "true");
+    await expect(page.locator(".tide-water animate")).toHaveCount(0);
+  });
+
+  test("comes back after the phone takes its graphics memory, and makes room for a banner", async ({ page, context }) => {
+    await page.goto("/?view=tide", { waitUntil: "networkidle" });
+    test.skip(await page.evaluate(() => !document.createElement("canvas").getContext("webgl2")), "No WebGL here");
+    await expect(page.locator(water)).toHaveCount(2, { timeout: 20_000 });
+    await page.evaluate((canvases) => document.querySelectorAll<HTMLCanvasElement>(canvases).forEach((canvas) => {
+      canvas.dataset.old = "";
+      canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext();
+    }), water);
+    await expect(page.locator(`${water}:not([data-old])`)).toHaveCount(2, { timeout: 20_000 });
+
+    await context.setOffline(true);
+    await page.evaluate(() => {
+      const banner = document.createElement("div");
+      banner.className = "connection-banner lifeos-workspace-banner";
+      banner.textContent = "You’re offline. You can read your saved data; changes will resume when Pod reconnects.";
+      document.querySelector(".workspace")!.prepend(banner);
+    });
+    const [foot, dock] = await page.evaluate(() => [document.querySelector(".tide-foot")!.getBoundingClientRect().bottom, document.querySelector(".mobile-nav-wrap")!.getBoundingClientRect().top]);
+    expect(foot).toBeLessThanOrEqual(dock);
+    await context.setOffline(false);
+  });
+
+  test("a new name reaches another profile", async ({ browser, page }) => {
+    const name = `Orca ${Date.now().toString(36).slice(-4)}`;
+    const rename = async (to: string) => {
+      await page.getByRole("button", { name: /^Rename / }).click();
+      await page.getByLabel("Orca name").fill(to);
+      await page.getByRole("button", { name: "Save" }).click();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(to);
+    };
+    await page.goto("/?view=tide", { waitUntil: "networkidle" });
+    await rename(name);
+    const other = await browser.newPage();
+    await other.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "arav"));
+    await other.goto(page.url());
+    await expect(other.getByRole("heading", { level: 1 })).toContainText(name);
+    await other.close();
+    // Put the shared default back so later runs start from the same name.
+    await rename("Tide");
+  });
+});
+
+test.describe("Tide's strip, for a bar without its tab", () => {
+  test.beforeEach(({ page }) => savePreferences(page, STRIP));
+
+  test("sits above every tab, is fed when a chore is done and opens the screen", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const bar = page.locator(".orca-bar");
     for (const tab of ["Events", "Gym", "Chores", "Dining"] as const) {
@@ -27,81 +152,30 @@ test.describe("Suite orca on iPhone", () => {
     await expect(weekly).toHaveCount(2);
     await page.getByRole("button", { name: "Whole suite", exact: true }).click();
     await expect(weekly).toHaveCount(6);
+    // Other tests share this suite, so finish whatever is left.
     await page.getByRole("button", { name: /^Complete / }).first().click();
-    await expect(page.locator(".suite-personal .suite-count")).toHaveText("1/2 done");
     await expect(page.locator(".lifeos-toast").filter({ hasText: /You fed / })).toBeVisible();
     await expect(page.locator(".orca-scene[data-act=\"fish\"]")).toBeVisible();
-  });
 
-  test("claims a weekly reward once and replays a learned trick without earning XP", async ({ page }) => {
-    await page.goto("/", { waitUntil: "networkidle" });
-    await openDockTab(page, "Chores");
-    const mine = page.getByRole("region", { name: "Yours this week" });
-    await expect(mine.locator(".suite-instance").first()).toBeVisible();
-    const remaining = mine.getByRole("button", { name: /^Complete / });
-    for (const button of (await remaining.all()).reverse()) await button.click();
-    const bar = page.locator(".orca-bar_open");
-    await expect(bar).toContainText(/Claim \d+ XP/);
-    await bar.click();
-    const sheet = page.getByRole("dialog", { name: /the suite orca$/ });
-    await sheet.getByRole("button", { name: "Claim +30 XP", exact: true }).click();
-    await expect(sheet.getByText("Claimed", { exact: true })).toBeVisible();
-    const growth = await sheet.locator(".orca-sheet_hero p").innerText();
-    const scene = sheet.locator(".tide-lagoon");
-    await scene.click();
-    await expect(scene.locator(".tide-love")).toBeVisible();
-    const box = (await scene.boundingBox())!;
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(box.x + box.width * .2, box.y + box.height / 2, { steps: 6 });
-    await page.mouse.up();
-    await expect(scene.locator(".orca-scene")).toHaveAttribute("data-act", "swim");
-    await expect(scene).toHaveCSS("--tide-face", "-1");
-    await sheet.getByRole("button", { name: "Toss ball" }).click();
-    await expect(scene.locator(".tide-ball")).toBeVisible();
-    await sheet.getByRole("button", { name: "Trick", exact: true }).click();
-    await expect(scene.locator(".orca-scene")).toHaveAttribute("data-act", "hoop");
-    await sheet.getByRole("button", { name: "Rewards", exact: true }).click();
-    await sheet.getByRole("button", { name: "Play Hoop jump" }).click();
-    await expect(sheet.locator('.orca-scene[data-act="hoop"]')).toBeVisible();
-    await expect(sheet.getByRole("button", { name: /Spin unlocks/ })).toBeDisabled();
-    await expect(sheet.locator(".orca-sheet_hero p")).toHaveText(growth);
-    await sheet.getByRole("button", { name: "Crew", exact: true }).click();
-    await expect(sheet.getByText("You claimed a reward")).toBeVisible();
-    await page.reload({ waitUntil: "networkidle" });
-    await bar.click();
-    await expect(sheet.getByText("Claimed", { exact: true })).toBeVisible();
-    await expect(sheet.getByRole("button", { name: "Claim +30 XP" })).toHaveCount(0);
-  });
-
-  test("ocean motion is a device preference that keeps play available", async ({ page }) => {
-    await page.goto("/?view=settings", { waitUntil: "networkidle" });
-    await page.getByRole("switch", { name: "Ocean motion" }).click();
-    await page.goto("/?view=upcoming", { waitUntil: "networkidle" });
-    await expect(page.locator(".orca-bar .orca-body")).toHaveCSS("animation-name", "none");
-    await expect(page.locator(".orca-bar animate")).toHaveCount(0);
     await page.locator(".orca-bar_open").click();
-    await page.getByRole("button", { name: "Pet", exact: true }).click();
-    await expect(page.locator(".tide-love")).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: /^Tide/ })).toBeVisible();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Chores" })).toBeVisible();
   });
 
-  test("the swimming stroke respects live changes to Reduce Motion", async ({ page }) => {
+  test("ocean motion is a device preference, and Reduce Motion works while the app is open", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/", { waitUntil: "networkidle" });
     const bar = page.locator(".orca-bar");
     await expect(bar.locator('animate[attributeName="d"]')).toHaveCount(1);
-    await bar.getByRole("button").click();
-    const lagoon = page.locator(".tide-lagoon");
-    await expect(lagoon.locator('animate[attributeName="d"]')).toHaveCount(1);
-    if (await page.evaluate(() => !!document.createElement("canvas").getContext("webgl2"))) {
-      await expect(lagoon.locator("canvas[data-ready]")).toBeVisible();
-      await expect(bar.locator("canvas[data-ready]")).toHaveCount(1);
-      await expect(lagoon.locator(".orca-swim")).toBeHidden();
-    }
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(bar.locator("animate")).toHaveCount(0);
-    await expect(lagoon.locator("animate")).toHaveCount(0);
-    await expect(lagoon.locator(".orca-body")).toHaveCSS("animation-name", "none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/?view=settings", { waitUntil: "networkidle" });
+    await page.getByRole("switch", { name: "Ocean motion" }).click();
+    await page.goto("/?view=upcoming", { waitUntil: "networkidle" });
+    await expect(bar.locator(".orca-body")).toHaveCSS("animation-name", "none");
+    await expect(bar.locator("animate")).toHaveCount(0);
   });
 
   test("keeps the illustrated orca when the model is offline", async ({ page }) => {
@@ -109,28 +183,5 @@ test.describe("Suite orca on iPhone", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     await expect(page.locator(".orca-bar .orca-swim")).toBeVisible();
     await expect(page.locator(".orca-bar canvas")).toBeHidden();
-  });
-
-  test("a new name reaches another profile", async ({ browser, page }) => {
-    const name = `Orca ${Date.now().toString(36).slice(-4)}`;
-    await page.goto("/", { waitUntil: "networkidle" });
-    await page.locator(".orca-bar_open").click();
-    const sheet = page.getByRole("dialog", { name: /the suite orca$/ });
-    await sheet.getByRole("button", { name: /^Rename / }).click();
-    await sheet.getByLabel("Orca name").fill(name);
-    await sheet.getByRole("button", { name: "Save" }).click();
-    await expect(sheet.getByRole("heading", { name })).toBeVisible();
-
-    const other = await browser.newPage();
-    await other.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "arav"));
-    await other.goto(page.url());
-    await expect(other.locator(".orca-bar")).toHaveAttribute("aria-label", `${name}, the suite orca`);
-    await other.close();
-
-    // Put the shared default back so later runs start from the same name.
-    await sheet.getByRole("button", { name: /^Rename / }).click();
-    await sheet.getByLabel("Orca name").fill("Tide");
-    await sheet.getByRole("button", { name: "Save" }).click();
-    await expect(sheet.getByRole("heading", { name: "Tide" })).toBeVisible();
   });
 });

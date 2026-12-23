@@ -42,8 +42,10 @@ export interface LifeOSPreferences {
   homeWide: HomeCardId[];
   gymLayout: ScreenLayout;
   choresLayout: ScreenLayout;
-  /** Tide's strip above Events and Dining, and above Gym and Chores in Detailed. */
+  /** Tide's strip above Events and Dining, and above Gym and Chores in Detailed, for a bar without the Tide tab. */
   tideBar: boolean;
+  /** Set once this copy knows Tide has a tab. An older copy that never changed its tabs gets it. */
+  tideTab: true;
   accent: Accent;
   textSize: TextSize;
   lettering: Lettering;
@@ -64,7 +66,8 @@ export const DEFAULT_PREFERENCES: LifeOSPreferences = {
   planningDayStart: "07:00",
   planningDayEnd: "22:00",
   timeFormat: "12-hour",
-  tabs: ["calendar", "gym", "chores", "dining"],
+  tabs: ["calendar", "gym", "chores", "dining", "tide"],
+  tideTab: true,
   startTab: "calendar",
   desktopStartTab: "home",
   homeCards: [...HOME_CARDS],
@@ -96,6 +99,13 @@ export function normalizeTabs(value: unknown): TabKey[] {
   if (!Array.isArray(value)) return [...DEFAULT_PREFERENCES.tabs];
   const tabs = [...new Set(value)].filter((tab): tab is TabKey => TAB_KEYS.includes(tab as TabKey)).slice(0, MAX_TABS);
   return tabs.length ? tabs : [...DEFAULT_PREFERENCES.tabs];
+}
+
+const TABS_BEFORE_TIDE = "calendar,gym,chores,dining";
+/** Tide got its own tab. Someone who arranged their tabs, or hid Tide, keeps what they chose. */
+function tabsWithTide(record: { tabs?: unknown; tideTab?: unknown; tideBar?: unknown }): TabKey[] {
+  const tabs = normalizeTabs(record.tabs);
+  return !record.tideTab && record.tideBar !== false && tabs.join() === TABS_BEFORE_TIDE ? [...tabs, "tide"] : tabs;
 }
 
 function homeCards(value: unknown, fallback: HomeCardId[]): HomeCardId[] {
@@ -141,16 +151,27 @@ export function preferencesToSync(storage: PreferenceStorage): Partial<LifeOSPre
   return savedForm(preferences, readSaved(storage));
 }
 
+/** A copy from a version without the Tide tab says nothing about it, so what this device chose stands. */
+function withTideTab(value: unknown, local: unknown): unknown {
+  if (!isRecord(value) || value.tideTab || !isRecord(local) || !local.tideTab) return value;
+  const tabs = normalizeTabs(value.tabs);
+  const untouched = tabs.join() === TABS_BEFORE_TIDE && normalizeTabs(local.tabs).includes("tide");
+  return { ...value, tideTab: true, tabs: untouched ? [...tabs, "tide"] : tabs };
+}
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
 /** Another device's copy, as this one should save it. */
-export function preferencesFromSync(payload: unknown, storage: PreferenceStorage): Partial<LifeOSPreferences> {
+export function preferencesFromSync(incoming: unknown, storage: PreferenceStorage): Partial<LifeOSPreferences> {
   const local = readSaved(storage);
+  const payload = withTideTab(incoming, local);
   return hasLook(payload) || hasLook(local)
     ? normalizePreferences(withLook(payload, normalizePreferences(local)))
     : savedForm(normalizePreferences(withLook(payload)), payload);
 }
 
 /** Merges what two devices changed. A look counts only from the side where one was chosen. */
-export function mergePreferences(merge: (base: unknown, local: unknown, remote: unknown) => unknown, base: unknown, local: unknown, remote: unknown): unknown {
+export function mergePreferences(merge: (base: unknown, local: unknown, remote: unknown) => unknown, base: unknown, local: unknown, theirs: unknown): unknown {
+  const remote = withTideTab(theirs, local);
   if (!hasLook(local) && !hasLook(remote)) return merge(base, local, remote);
   return merge(withLook(base), withLook(local), withLook(remote, withLook(local) as Partial<LifeOSPreferences>));
 }
@@ -173,9 +194,10 @@ export function normalizePreferences(value: unknown): LifeOSPreferences {
     timeFormat: record.timeFormat === "12-hour" || record.timeFormat === "24-hour"
       ? record.timeFormat
       : DEFAULT_PREFERENCES.timeFormat,
-    tabs: normalizeTabs(record.tabs),
-    startTab: oneOf(TAB_KEYS.filter((tab) => tab !== "tide"), record.startTab, "calendar"),
-    desktopStartTab: oneOf(TAB_KEYS.filter((tab) => tab !== "tide"), record.desktopStartTab, "home"),
+    tabs: tabsWithTide(record),
+    tideTab: true,
+    startTab: oneOf(TAB_KEYS, record.startTab, "calendar"),
+    desktopStartTab: oneOf(TAB_KEYS, record.desktopStartTab, "home"),
     homeCards: homeCards(record.homeCards, DEFAULT_PREFERENCES.homeCards),
     homeWide: homeCards(record.homeWide, DEFAULT_PREFERENCES.homeWide),
     gymLayout: oneOf(["simple", "detailed"], record.gymLayout, DEFAULT_PREFERENCES.gymLayout),

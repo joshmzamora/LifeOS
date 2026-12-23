@@ -230,7 +230,7 @@ export function LifeOSApp() {
   const tab = tabFor(activeView, section);
   const destinations = useMemo(() => { const { main, rest } = sidebarOrder(tabs); return [...main, ...rest]; }, [tabs]);
   // Simple Gym and Chores leave Tide out completely; its screen is in Profiles and the tab bar.
-  const tideBar = preferences.tideBar && tab !== "more" && tab !== "home"
+  const celebrates = (preferences.tideBar || tabs.includes("tide")) && tab !== "more" && tab !== "home" && tab !== "tide"
     && !(tab === "gym" && preferences.gymLayout === "simple") && !(tab === "chores" && preferences.choresLayout === "simple");
 
   return (
@@ -251,7 +251,7 @@ export function LifeOSApp() {
         />
 
         <div className="app-main">
-          <OrcaBar visible={tideBar} onHide={() => updatePreferences({ tideBar: false })} />
+          <OrcaBar visible={celebrates} strip={celebrates && !tabs.includes("tide")} onHide={() => updatePreferences({ tideBar: false })} />
           {/* Outside the scrolling page, so it is seen wherever the page is scrolled. */}
           {store.failedMutationCount > 0 && <div className="connection-banner lifeos-workspace-banner" role="status">
             <span>{store.failedMutationCount === 1 ? `1 change didn’t save: ${store.failedMutationSummary}` : `${store.failedMutationCount} changes didn’t save`}</span>

@@ -3,7 +3,7 @@
 /** What each Home card shows. Cards read the same sources as their full screens and never keep their own copy. */
 import { ArrowUpRight, Check, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { OPEN_TIDE_EVENT, openDestination } from "@/components/navigation";
+import { openDestination } from "@/components/navigation";
 import { OrcaScene } from "@/components/orca-scene";
 import { SimpleChores } from "@/components/simple-chores";
 import { orderedDiningCategories } from "@/components/utd-dining-panel";
@@ -235,7 +235,7 @@ export function TideCard() {
   const { snapshot, now } = useSuite();
   const state = useMemo(() => orcaState(snapshot, now), [snapshot, now]);
   return (
-    <button type="button" className="home-tide" aria-label={`Open ${state.name}`} onClick={() => window.dispatchEvent(new Event(OPEN_TIDE_EVENT))}>
+    <button type="button" className="home-tide" aria-label={`Open ${state.name}`} onClick={() => openDestination("tide")}>
       <OrcaScene act={null} scale={state.stage.scale} />
       <span><strong>{state.name}</strong><small>{state.fish} of {FISH_GOAL} chores · {state.hoops} of {HOOP_GOAL} workouts this week</small></span>
     </button>

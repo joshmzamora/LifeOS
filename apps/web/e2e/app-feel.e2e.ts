@@ -34,12 +34,12 @@ test.describe("iPhone app feel", () => {
   test("Josh, Joel and Arav get the same tabs, and switching keeps the open tab", async ({ page }) => {
     const tabs = () => page.locator(".mobile-nav-wrap button .navigation-simple_label").allTextContents();
     await page.goto("/", { waitUntil: "networkidle" });
-    expect(await tabs()).toEqual(["Events", "Gym", "Chores", "Dining", "Josh"]);
+    expect(await tabs()).toEqual(["Events", "Gym", "Chores", "Dining", "Tide", "Josh"]);
     await openDockTab(page, "Gym");
     for (const name of ["Joel", "Arav"]) {
       await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
       await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
-      await expect.poll(tabs).toEqual(["Events", "Gym", "Chores", "Dining", name]);
+      await expect.poll(tabs).toEqual(["Events", "Gym", "Chores", "Dining", "Tide", name]);
       await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
     }
   });

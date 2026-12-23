@@ -1,11 +1,12 @@
 "use client";
 
 /** A small phone with the app's own tab bar, cards and rows in it. Nothing here is saved. */
-import { Check, X } from "lucide-react";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Check, CircleDot, Heart, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { EventPoster, EventRow } from "@/components/events-view";
-import { DESTINATIONS, Navigation, OPEN_TIDE_EVENT, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
-import { OrcaScene, type OrcaAct } from "@/components/orca-scene";
+import { DESTINATIONS, Navigation, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
+import type { OrcaAct } from "@/components/orca-scene";
+import { TideWater, type TideWaterHandle } from "@/components/tide-water";
 import { buildSections } from "@/lib/events/picks";
 import { playHaptic } from "@/lib/haptics";
 import { DALLAS_EVENTS_CACHE, isUsableUpcomingFeed, type UpcomingFeed } from "@/lib/integrations/utd/client-view-cache";
@@ -25,8 +26,8 @@ export const INSIDE: Record<TabKey, string> = {
   settings: "Six vibes, or your own mix of color, lettering, corners and motion.",
   home: "On a computer: everything at a glance, in the order you like.",
 };
-const TABS: TabKey[] = ["calendar", "gym", "chores", "dining"];
-export const isInDemo = (tab: TabKey) => TABS.includes(tab) || tab === "tide";
+const TABS: TabKey[] = ["calendar", "gym", "chores", "dining", "tide"];
+export const isInDemo = (tab: TabKey) => TABS.includes(tab);
 
 const soon = (days: number, hour: number) => { const date = new Date(); date.setDate(date.getDate() + days); date.setHours(hour, 0, 0, 0); return date; };
 /** Until the real ones arrive, or when they can't. */
@@ -94,23 +95,24 @@ function DemoGym() {
   );
 }
 
-function DemoTide({ onClose }: { onClose(): void }) {
+function DemoTide() {
+  const water = useRef<TideWaterHandle>(null);
   const [trick, setTrick] = useState<{ act: OrcaAct; count: number }>({ act: null, count: 0 });
-  const play = (act: OrcaAct) => { playHaptic("success"); setTrick(({ count }) => ({ act, count: count + 1 })); };
+  const play = (act: Exclude<OrcaAct, "swim" | null>) => { playHaptic("success"); water.current?.play(act); setTrick(({ count }) => ({ act, count: count + 1 })); };
   return (
     <div className="demo-tide">
-      <button type="button" className="demo-tide_close" aria-label="Close Tide" onClick={onClose}><X size={18} aria-hidden="true" /></button>
-      <OrcaScene act={trick.act} size="sheet" replay={trick.count} />
+      <TideWater ref={water} daytime="day" asleep={false} scale={.9} top={60} bottom={250} act={trick.act} replay={trick.count} world={DEMO_WORLD} />
       <h3>Tide</h3>
-      <p>Tide learned the backflip this week. Eight more chores and it grows up.</p>
-      <div className="demo-tide_acts">
-        <button type="button" className="lifeos-action" onClick={() => play("pet")}>Pet</button>
-        <button type="button" className="lifeos-action" onClick={() => play("ball")}>Toss ball</button>
-        <button type="button" className="lifeos-action" onClick={() => play("flip")}>Backflip</button>
+      <p>Your roommates feed it with chores and teach it tricks at the gym.</p>
+      <div className="tide-toys" role="group" aria-label="Play with Tide">
+        <button type="button" onClick={() => play("pet")}><Heart size={22} aria-hidden="true" />Pet</button>
+        <button type="button" onClick={() => play("ball")}><CircleDot size={22} aria-hidden="true" />Ball</button>
+        <button type="button" onClick={() => play("flip")}><Sparkles size={22} aria-hidden="true" />Backflip</button>
       </div>
     </div>
   );
 }
+const DEMO_WORLD = ["kelp", "coral", "shoal", "shells"] as const;
 
 const SCREENS: Partial<Record<TabKey, () => ReactNode>> = {
   calendar: () => <DemoEvents />,
@@ -124,32 +126,24 @@ const SCREENS: Partial<Record<TabKey, () => ReactNode>> = {
 const NOTES: Partial<Record<TabKey, string>> = { calendar: "Real ones, near campus", gym: "Rec center open until 11 PM", chores: "4 left", dining: "Dinner · open until 9 PM" };
 
 export function FrontDoorDemo({ tab, onTab }: { tab: TabKey; onTab(tab: TabKey): void }) {
-  // Tide opens over the tab you were on, like in the app.
-  const [under, setUnder] = useState<TabKey>(tab === "tide" ? "calendar" : tab);
-  if (tab !== "tide" && tab !== under) setUnder(tab);
-  const { view = "upcoming", section = "dining" } = DESTINATIONS[under];
-  useEffect(() => {
-    const tide = () => onTab("tide");
-    window.addEventListener(OPEN_TIDE_EVENT, tide);
-    return () => window.removeEventListener(OPEN_TIDE_EVENT, tide);
-  }, [onTab]);
+  const { view, section = "dining" } = DESTINATIONS[tab];
   const change = (next: AppView, part: UtdSection) => {
     const chosen = tabKeyFor(next, part);
     const screen = document.querySelector(".demo-screen > header");
-    const from = TABS.indexOf(chosen) > TABS.indexOf(under) ? "right" : "left";
+    const from = TABS.indexOf(chosen) > TABS.indexOf(tab) ? "right" : "left";
     onTab(chosen);
     if (screen) requestAnimationFrame(() => enterAfter(screen, from));
   };
   return (
     <div className="demo-phone" role="group" aria-label="Demo">
       <div className="demo-screen" key="screen">
-        <header className="lifeos-page-header"><div><h3 className="lifeos-page-title">{DESTINATIONS[under].label}</h3><p>{NOTES[under]}</p></div></header>
-        <div className="demo-content" key={under}>{SCREENS[under]?.()}</div>
+        <header className="lifeos-page-header"><div><h3 className="lifeos-page-title">{DESTINATIONS[tab].label}</h3><p>{NOTES[tab]}</p></div></header>
+        <div className="demo-content" key={tab}>{SCREENS[tab]?.()}</div>
       </div>
+      {tab === "tide" && <DemoTide />}
       <div className="mobile-nav-wrap">
         <Navigation activeView={view} section={section} tabs={TABS} profileName="You" onChange={(next) => change(next, "dining")} onUtdShortcut={(part) => change("utd", part)} />
       </div>
-      {tab === "tide" && <DemoTide onClose={() => onTab(under)} />}
     </div>
   );
 }
