@@ -286,14 +286,18 @@ function opTime(op: SuiteOperation, now: string): string {
 
 type ChoreOperation = Extract<SuiteOperation, { choreId: string }>;
 
+/** One-offs remain available for undo for two weeks. The form and Worker must count the same rows. */
+export function retainedChores(chores: SharedChore[], at: number): SharedChore[] {
+  const keepAfter = at - 14 * 86_400_000;
+  return chores.filter((chore) => chore.repeat !== "once" || !chore.completedAt || Date.parse(chore.completedAt) > keepAfter);
+}
+
 function projectChores(chores: SharedChore[], op: ChoreOperation, now: string): SharedChore[] {
   const existing = chores.find((chore) => chore.id === op.choreId);
   if (op.kind === "save-chore") {
     const details = { title: op.title, assignee: op.assignee, repeat: op.repeat };
     if (existing) return chores.map((chore) => chore === existing ? { ...chore, ...details } : chore);
-    // Finished one-offs are only kept long enough to undo, so the list never fills up.
-    const keepAfter = Date.parse(opTime(op, now)) - 14 * 86_400_000;
-    const kept = chores.filter((chore) => chore.repeat !== "once" || !chore.completedAt || Date.parse(chore.completedAt) > keepAfter);
+    const kept = retainedChores(chores, Date.parse(opTime(op, now)));
     if (kept.length >= SHARED_CHORE_LIMIT) return chores;
     return [...kept, { id: op.choreId, ...details, completedBy: null, completedAt: null }];
   }

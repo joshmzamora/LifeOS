@@ -7,8 +7,10 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const webRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
-const stateDir = join(webRoot, ".wrangler", "e2e-state");
 const port = process.env.E2E_PORT ?? "8788";
+// Two suites using different ports must never reset each other's local databases.
+if (!/^\d{1,5}$/.test(port)) throw new Error("Expected a numeric E2E_PORT");
+const stateDir = join(webRoot, ".wrangler", "e2e-state-" + port);
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
 
 function run(args) {

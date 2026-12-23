@@ -1132,6 +1132,8 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .tide-claim { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-inline: 18px; border-radius: var(--r-full); background: var(--pop); color: var(--deep-3); font-size: var(--fs-sub); font-weight: 700; animation: tide-say var(--t-spring) var(--spring); }
 .tide-toys { display: flex; justify-content: center; gap: clamp(12px, 5vw, 22px); }
 .tide-toys > button { --press: scale(.88); display: grid; place-content: center; justify-items: center; gap: 3px; width: 72px; height: 72px; border-radius: 50%; font-size: var(--fs-note); font-weight: 650; }
+.tide-view .tide-toys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: min(100%, 308px); gap: 6px; }
+.tide-view .tide-toys > button { width: 100%; min-height: 58px; height: auto; border-radius: var(--r-lg); }
 .tide-tabs { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; width: 100%; padding: 4px; border-radius: var(--r-full); }
 .tide-tabs > button { min-height: 44px; text-align: center; border-radius: var(--r-full); font-size: var(--fs-note); font-weight: 650; transition: background-color var(--t-state) var(--ease), color var(--t-state) var(--ease); }
 .tide-tabs > [aria-pressed="true"] { background: var(--on-photo); color: var(--tide-ink); }

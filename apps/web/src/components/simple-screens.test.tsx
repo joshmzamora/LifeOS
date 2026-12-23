@@ -35,7 +35,7 @@ function apply(draft: Record<string, unknown>) {
 }
 const draw = () => act(async () => {
   suite.value = {
-    snapshot, ready: true, now: NOW, status: "All changes saved", mutate: apply,
+    snapshot, ready: true, now: NOW, status: "All changes saved", mutate: apply, copyChore: async (draft: Record<string, unknown>) => apply(draft),
     completeInstance: (instanceId: string, actor: string) => apply({ kind: "complete-instance", instanceId, actor }),
     uncompleteInstance: (instanceId: string, actor: string) => apply({ kind: "uncomplete-instance", instanceId, actor }),
     reassignInstance: (instanceId: string, assignee: string) => apply({ kind: "reassign-instance", instanceId, assignee }),

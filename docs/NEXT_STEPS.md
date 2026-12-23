@@ -1,16 +1,25 @@
 # Next steps
 
-Written 2026-12-16, checked against `main` at `0f230e1e`. This is the to-do list for LifeOS itself: what is worth doing next, where the code is and how to know it is finished. [`CURRENT_PRODUCT_CONTRACT.md`](./CURRENT_PRODUCT_CONTRACT.md) describes how the app works now, and [`DECISIONS.md`](./DECISIONS.md) says why.
+Started 2026-12-16. The December 23 review used `bad59ee3` as its baseline. This is the to-do list for LifeOS itself: what is worth doing next, where the code is and how to know it is finished. [`CURRENT_PRODUCT_CONTRACT.md`](./CURRENT_PRODUCT_CONTRACT.md) describes how the app works now, and [`DECISIONS.md`](./DECISIONS.md) says why.
 
 **How to use it.** To start one, tell an agent "do step 4 in `docs/NEXT_STEPS.md`". Delete a step in the same PR that finishes it. Line numbers go stale, so this file names files and functions instead. This list does not authorize scheduled or self-directed runs: those still need an issue labeled `agent-ready` ([`AGENT_COORDINATION.md`](./AGENT_COORDINATION.md)).
 
 Paths are relative to `apps/web/src/` unless they start with `docs/`.
 
+## December 23 review
+
+[PR #722](https://github.com/joshmzamora/LifeOS/pull/722) covers Tide and the audit fixes. The review traced the main app flows, local queues, Worker writes, campus caches and offline release path. It included workspace packages, Canvas bridge tests, docs tooling, dependency checks, browser flows and large-list tests. External campus services use fixtures in the browser suite. No login, profile privacy, suite membership or Smart Home changes.
+
+- **Chores** used to remove a local task immediately after queueing its shared copy. At the 100-chore limit the server can return a valid snapshot without adding it. The move now checks the acknowledged copy first. A pending share can temporarily leave two rows. Retry Share when online to finish the move with the same chore ID. Both the form and server now count completed one-offs for the same 14 days.
+- **Tide** uses ordered shader thresholds for the ocean and orca. The greeting resets when a retained tab closes. To check ambient play, leave Tide alone during the day for about 35 seconds, try dragging mid-chase, and repeat with reduced motion. No XP should change.
+- **Test coverage** now includes the six core tests in `npm test`. Device linking exercises independent To Do documents, edits, settings, one-use codes and unlinking. Worker test storage is per port. The removed Gym tracker regression already had coverage.
+- **Remaining limits** include the UTC week boundary below and the Gym focus screen's in-memory Do later order. A full reload loses the order, though the unfinished sets remain. Check this before promising automatic return across restarts.
+
 ## Only Josh can do these
 
 ### 1. Try it on a real iPhone
 
-Everything so far was tested in a simulated iPhone browser (WebKit), never on a phone or in Chrome or Edge.
+Automated checks cover WebKit and headless Chromium. Installed iPhone behavior still needs a device check.
 
 1. Open the installed app. Force-quit it and reopen it once, so it loads the newest version.
 2. Hold a tab, drag it somewhere else, remove one and add one. Close and reopen the app and check the order stayed.
@@ -39,13 +48,11 @@ If they want it changed, use `America/Chicago` dates there. The same function da
 
 ## Fixes, most important first
 
-### 7. Keep a removed Gym tracker removed
+### 8. Bound old offline files without breaking a running app
 
-Finishing a workout calls `markTrackerDoneForDate` in `lib/trackers/tracker-storage.ts`, which adds the Gym tracker back if it was removed.
+`apps/web/public/sw.js` saves the complete release before switching the home page. It removes older cache names at activation, but releases that keep the same cache name accumulate distinct chunk URLs. The saved manifests for #717–721 all used v38. Their union contained 139 scripts and styles (6,757,841 bytes), versus 70 (3,159,281 bytes) in #721 alone. These are file sizes, not measured device storage.
 
-Only update a tracker that exists, except before trackers have ever been set up. `lib/trackers/use-tracker-dashboard-state.test.tsx` covers today's behavior.
-
-**Done when:** a test removes the tracker, finishes a workout, and the tracker stays gone.
+**Done when** a multi-release test shows bounded growth while an open older tab can still load Gym, an interrupted download leaves the previous app usable, and offline reopening works. Preserve active clients and their lazy chunks.
 
 ### 9. Make Gym logging faster on phones
 
@@ -70,12 +77,6 @@ Planned work sessions count as busy (`workSessionBlocksTime` in `lib/planning/ca
 ### 13. Replace the brittle styling tests
 
 [Issue #663](https://github.com/joshmzamora/LifeOS/issues/663) (`agent-ready`) has the scope. Add the missing browser test before deleting the old check.
-
-### 14. Bring back the linked-devices test
-
-`device-link.e2e.ts` is skipped because it edits events in the removed My Calendar screen. Rewrite it around To Do's private document or another live screen.
-
-**Done when:** it runs with the rest of `npm run test:e2e`.
 
 ## Loose ends on GitHub and Josh's computer
 

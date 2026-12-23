@@ -4,7 +4,7 @@
  * Tide's place: one screen of water that never scrolls. Tide lives in it, the controls float on it, and
  * what the suite did this week shows in what is there. See docs/ORCA.md.
  */
-import { Award, Check, ChevronLeft, CircleDot, Dumbbell, Fish, Heart, LockKeyhole, Pencil, Share, Sparkles, Trophy, X } from "lucide-react";
+import { Award, Check, ChevronLeft, CircleDot, Dumbbell, Ellipsis, Fish, Heart, LockKeyhole, Pencil, Share, Sparkles, Trophy, X } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { OrcaAct } from "@/components/orca-scene";
 import { WorldThingIcon } from "@/components/tide-world";
@@ -61,6 +61,14 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   const head = useRef<HTMLElement>(null);
   const foot = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
+  const more = useRef<HTMLButtonElement>(null);
+  const close = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  useLayoutEffect(() => {
+    if (panel && !wasOpen.current) close.current?.focus({ preventScroll: true });
+    if (!panel && wasOpen.current) more.current?.focus({ preventScroll: true });
+    wasOpen.current = Boolean(panel);
+  }, [panel]);
   const nextTrick = useRef(0);
   const [covered, setCovered] = useState({ top: 120, bottom: 230 });
   /** A phone on its side: the controls sit beside each other and the water behind both. */
@@ -145,7 +153,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   useEffect(() => {
     if (!suite.ready) return;
     const timer = window.setTimeout(() => latest.current.greet(), GREET_MS);
-    return () => { window.clearTimeout(timer); window.clearTimeout(quiet.current); greeted.current = false; setSaid(null); setFresh(null); };
+    return () => { window.clearTimeout(timer); window.clearTimeout(quiet.current); greeted.current = false; count.current = 0; lastPet.current = -Infinity; setSaid(null); setFresh(null); };
   }, [suite.ready]);
   const recent = recentMomentIds(state.moments).join();
   useEffect(() => { latest.current.react(); }, [recent]);
@@ -252,7 +260,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
         </div>
       </header>
 
-      <div className="tide-foot" ref={foot}>
+      <div onKeyDown={(event) => { if (panel && event.key === "Escape") setPanel(null); }} className="tide-foot" ref={foot}>
         {panel === null ? <>
           <p className="tide-line" role="status"><span key={line.key}>{line.text}</span></p>
           {claimable && <button type="button" className="tide-claim" onClick={claim}><Trophy size={17} aria-hidden="true" />{claimable.title}: claim {claimable.rewardXp} XP</button>}
@@ -260,10 +268,11 @@ export function TideView({ onBack }: { onBack?: () => void }) {
             <button type="button" onClick={() => pet()}><Heart size={22} aria-hidden="true" />Pet</button>
             <button type="button" onClick={() => { playHaptic("tap"); play("ball", "Good catch."); }}><CircleDot size={22} aria-hidden="true" />Ball</button>
             <button type="button" onClick={() => { playHaptic("tap"); const trick = learned[nextTrick.current++ % learned.length]; play(trick.id, `${trick.label}!`); }}><Sparkles size={22} aria-hidden="true" />Trick</button>
+            <button type="button" ref={more} onClick={() => open("Week")}><Ellipsis size={22} aria-hidden="true" />More</button>
           </div>
         </> : (
           <section className="tide-panel" key={panel} aria-label={panel}>
-            <button type="button" className="tide-panel_close" onClick={() => setPanel(null)} aria-label={`Close ${panel}`}><X size={17} aria-hidden="true" /></button>
+            <button type="button" ref={close} className="tide-panel_close" onClick={() => setPanel(null)} aria-label={`Close ${panel}`}><X size={17} aria-hidden="true" /></button>
             {panel === "Week" && <>
               <h2>{viewer ? `Level ${level.level}` : "This week"}<small>{viewer && `${level.xpToNext} XP to ${level.level + 1}`}</small></h2>
               <ul className="tide-quests" aria-label="Your quests">
@@ -323,9 +332,9 @@ export function TideView({ onBack }: { onBack?: () => void }) {
             </>}
           </section>
         )}
-        <nav className="tide-tabs" aria-label={`More about ${state.name}`}>
+        {panel && <nav className="tide-tabs" aria-label={`More about ${state.name}`}>
           {PANELS.filter((name) => viewer || name !== "Badges").map((name) => <button type="button" key={name} aria-pressed={panel === name} onClick={() => open(name)}>{name}</button>)}
-        </nav>
+        </nav>}
       </div>
     </div>
   );

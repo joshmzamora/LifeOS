@@ -54,6 +54,9 @@ void main() {
   float aspect = view.x/view.y, t = view.z;
   vec2 p = vec2((uv.x-.5)*aspect, uv.y);
   float wave = .012*sin(p.x*9.+t*.8)+.008*sin(p.x*17.-t*1.1);
+  // A brief shower. Keep the expanding rings in the surface strip.
+  float season = mod(t, 84.);
+  float rain = smoothstep(52.,56.,season)*(1.-smoothstep(63.,69.,season));
   float y = uv.y + wave*smoothstep(.6,1.,uv.y);
   vec3 c = mix(deep, middle, smoothstep(-.05,.62,y));
   c = mix(c, top, smoothstep(.55,1.08,y));
@@ -65,11 +68,20 @@ void main() {
   beams += smoothstep(.35,1.,sin(a*21.+t*.13+sin(t*.09)*2.))*.5;
   beams += smoothstep(.2,1.,sin(a*37.-t*.21+1.7))*.34;
   beams += smoothstep(.5,1.,sin(a*11.+t*.07+4.))*.5;
-  c += mix(sun,top,.35)*beams*view.w*.30*smoothstep(1.35,.15,length(s))*smoothstep(-.02,.5,uv.y);
+  c *= 1.-rain*.13;
+  beams *= 1.-rain*.65;
+  if (rain > 0. && uv.y > .83) {
+    vec2 cell = p*vec2(10.,36.);
+    float seed = hash(floor(cell));
+    float age = fract(t*(1.1+seed)+seed*17.);
+    float rim = abs(length(fract(cell)-.5)-age*.47);
+    c += vec3(.26,.42,.5)*rain*(1.-smoothstep(.01,.065,rim))*(1.-age)*smoothstep(.83,.93,uv.y);
+  }
+  c += mix(sun,top,.35)*beams*view.w*.30*(1.-smoothstep(.15,1.35,length(s)))*smoothstep(-.02,.5,uv.y);
   // Ripples on the underside of the surface.
   float q = (1.02-y)*view.y/view.x;
   float r = sin(p.x*22./(q*3.+.35)+t*.9+3.*sin(p.x*6.-t*.4))*sin(26.*q+t*.6+2.*sin(p.x*9.+t*.3));
-  c += sun*view.w*.20*smoothstep(.45,1.,r)*smoothstep(.30,.0,q);
+  c += sun*view.w*.20*smoothstep(.45,1.,r)*(1.-smoothstep(.0,.30,q));
   // Specks that drift past at three distances.
   for (int k = 0; k < 3; k++) {
     float f = float(k), size = 9. + f*7.;
@@ -77,7 +89,7 @@ void main() {
     vec2 cell = floor(g), o = fract(g)-.5;
     float h = hash(cell+f*17.);
     o -= (vec2(hash(cell+3.),hash(cell+9.))-.5)*.7;
-    float speck = smoothstep(.055,.0,length(o))*step(.62,h);
+    float speck = (1.-smoothstep(.0,.055,length(o)))*step(.62,h);
     c += mix(sun,vec3(.45,1.,.9),stars)*speck*(.10+.22*stars*(.5+.5*sin(t*1.4+h*40.)))*smoothstep(.0,.25,uv.y+.1);
   }
   c += (hash(gl_FragCoord.xy)-.5)/200.; // no bands in the gradient
@@ -108,37 +120,37 @@ void main() {
   float kind = look.x, r = length(at), a = 0.;
   vec3 c = tint;
   if (kind < .5) { // bubble
-    a = smoothstep(1.,.9,r)*(.10+.75*smoothstep(.62,.95,r));
-    a += .9*smoothstep(.24,.12,length(at-vec2(-.35,.4)));
+    a = (1.-smoothstep(.9,1.,r))*(.10+.75*smoothstep(.62,.95,r));
+    a += .9*(1.-smoothstep(.12,.24,length(at-vec2(-.35,.4))));
   } else if (kind < 1.5) { // heart
     vec2 p = vec2(abs(at.x), at.y+.28)*1.12;
     float d = p.y+p.x > 1. ? length(p-vec2(.25,.75))-.3536 : sqrt(min(dot(p-vec2(0.,1.),p-vec2(0.,1.)), dot(p-.5*max(p.x+p.y,0.),p-.5*max(p.x+p.y,0.))))*sign(p.x-p.y);
-    a = smoothstep(.03,-.03,d);
-    c += .35*smoothstep(.3,.0,length(at-vec2(-.33,.36)));
+    a = (1.-smoothstep(-.03,.03,d));
+    c += .35*(1.-smoothstep(.0,.3,length(at-vec2(-.33,.36))));
   } else if (kind < 2.5) { // ring, one half at a time
     float w = abs(length(at)-.84);
-    a = smoothstep(.15,.09,w)*step(0., at.x*more.x);
-    c = mix(c, vec3(1.,.93,.72), smoothstep(.07,.0,abs(length(at)-.88)));
+    a = (1.-smoothstep(.09,.15,w))*step(0., at.x*more.x);
+    c = mix(c, vec3(1.,.93,.72), (1.-smoothstep(.0,.07,abs(length(at)-.88))));
   } else if (kind < 3.5) { // fish
     vec2 p = at;
     float body = length((p-vec2(.14,0.))*vec2(1.35,2.35));
     vec2 q = p-vec2(-.58,0.);
     float tail = max(abs(q.y)-(.12+max(0.,-q.x)*.9), abs(q.x)-.30);
     float d = min(body-1., tail*2.);
-    a = smoothstep(.06,-.04,d);
-    c = mix(c, vec3(1.,.86,.55), smoothstep(-.1,-.55,p.y)+.35*smoothstep(.2,.0,abs(p.y)));
-    c = mix(c, vec3(.06,.10,.2), smoothstep(.10,.06,length(p-vec2(.55,.10))));
+    a = (1.-smoothstep(-.04,.06,d));
+    c = mix(c, vec3(1.,.86,.55), (1.-smoothstep(-.55,-.1,p.y))+.35*(1.-smoothstep(.0,.2,abs(p.y))));
+    c = mix(c, vec3(.06,.10,.2), (1.-smoothstep(.06,.10,length(p-vec2(.55,.10)))));
   } else if (kind < 4.5) { // ball
-    a = smoothstep(1.,.96,r);
+    a = (1.-smoothstep(.96,1.,r));
     float w = atan(at.y,at.x)+more.y;
     c = mix(vec3(1.,.97,.88), mod(floor((w+6.2832)/1.0472),3.) < 1. ? vec3(1.,.33,.33) : mod(floor((w+6.2832)/1.0472),3.) < 2. ? vec3(1.,.72,.20) : vec3(1.,.97,.88), 1.);
-    c = mix(c, vec3(1.), smoothstep(.24,.2,r));
+    c = mix(c, vec3(1.), (1.-smoothstep(.2,.24,r)));
     c *= .62+.5*smoothstep(-.9,.7,at.y-at.x*.4);
-    c += .5*smoothstep(.34,.0,length(at-vec2(-.35,.45)));
+    c += .5*(1.-smoothstep(.0,.34,length(at-vec2(-.35,.45))));
   } else { // z
     vec2 p = at;
     float d = min(max(abs(abs(p.y)-.62)-.17, abs(p.x)-.68), max(abs(p.x-p.y*.86)-.2, abs(p.y)-.62));
-    a = smoothstep(.05,-.05,d);
+    a = (1.-smoothstep(-.05,.05,d));
   }
   color = vec4(c*a*look.z, a*look.z);
 }`;
@@ -268,7 +280,12 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     drawFish = null;
     blown = false;
   }
+  function interruptVisit() {
+    visit = 0;
+    nextVisit = Math.max(nextVisit, clock + 6);
+  }
   function start(act: keyof typeof ACTS) {
+    interruptVisit();
     stop();
     show = { act, at: clock, ready: 0 };
     nextBlink = clock + 4;
@@ -359,10 +376,33 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
   let drawFish: { x: number; y: number; turn: number } | null = null;
   let bumped = -9, blown = false;
 
+  // Visitors only use the visible animation clock. They never change the earned reef or XP.
+  let nextVisit = random(5, 9), visit = 0, direction = 1;
+  const schoolDepth = -1.6;
+  function schoolX(progress: number) {
+    const span = width / (2 * unit * near2(schoolDepth)) + 1;
+    return direction * (2 * progress - 1) * span;
+  }
   function step(dt: number) {
     clock += dt;
     const now = clock;
-    if (!finger && !show && now > goal.until) wander(now);
+    if (!finger && !show && !options.asleep && now >= nextVisit) {
+      direction = tide.x > 0 ? -1 : 1;
+      visit = now;
+      nextVisit = now + random(32, 48);
+    }
+    const elapsed = now - visit;
+    const chasing = visit && elapsed < 8;
+    const floating = visit && elapsed >= 14 && elapsed < 20;
+    if (chasing) {
+      goal = { x: clamp(schoolX(elapsed / 8) * near2(schoolDepth) - direction * .5, -reachX, reachX),
+        y: reachY * .28, z: -.45, until: now + .3, look: false };
+    } else if (floating) {
+      goal = { x: 0, y: .1 * reachY, z: 0, until: now + .3, look: true };
+    } else if (visit && elapsed >= 24) {
+      visit = 0;
+      start(Math.random() < .5 ? "splash" : "leap");
+    } else if (!finger && !show && now > goal.until) wander(now);
     if (finger) goal = { x: clamp((finger.x - width / 2) / unit, -reachX * 1.4, reachX * 1.4), y: clamp((height / 2 - finger.y - middle) / unit, -reachY * 1.2, reachY * 1.2), z: .1, until: now + .6, look: false };
     const extra = perform(now, dt);
 
@@ -383,7 +423,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     tide.bend = ease(tide.bend, clamp(swing * .16, -.5, .5), 5, dt);
     // A curious sideways float while watching the visitor. Steering takes over on contact.
     const resting = goal.look && arrived && !show && !finger && !options.asleep;
-    const lean = resting ? 1.15 * smooth(0, 1.2, goal.until - now) : 0;
+    const lean = floating ? Math.PI * smooth(14, 16, elapsed) * smooth(20, 18, elapsed) : resting ? 1.15 * smooth(0, 1.2, goal.until - now) : 0;
     tide.bank = ease(tide.bank, lean + clamp(-swing * .22 * Math.sign(Math.cos(tide.yaw) || 1), -.6, .6) + .1 * Math.sin(now * .9), 4, dt);
     const speed = options.asleep ? .08 : finger ? 2.6 : show ? 2.4 : arrived ? .05 : clamp(far * .8, .22, .85);
     tide.speed = ease(tide.speed, speed, 2.4, dt);
@@ -449,6 +489,16 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     gl!.depthMask(false);
     gl!.useProgram(spriteProgram);
     gl!.bindVertexArray(empty);
+    if (visit && clock - visit < 8) {
+      const progress = (clock - visit) / 8;
+      const x = schoolX(progress);
+      const fade = smooth(0, .12, progress) * smooth(1, .88, progress);
+      for (let i = 0; i < 5; i++) {
+        const y = reachY * .32 + .11 * Math.sin(clock * 3 + i) + (i % 2 ? .14 : -.12);
+        sprite(FISH, x - direction * i * .19, y, schoolDepth, .12, [.55, .92, 1], .72 * fade,
+          direction < 0 ? Math.PI : 0, 0, 0, 1, -.4);
+      }
+    }
     if (show?.ready && show.act === "hoop") {
       const t = (clock - show.ready) / ACTS.hoop, pop = smooth(0, .16, t) * smooth(1, .86, t);
       // The far half is hidden behind Tide, the near half passes in front.
@@ -526,7 +576,10 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
       options = next;
       light = LIGHT[next.daytime];
       place();
-      if (woke) goal.until = 0;
+      if (woke || next.still) {
+        interruptVisit();
+        goal.until = 0;
+      }
       wake();
     },
     play(act) {
@@ -548,6 +601,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     },
     follow(point) {
       if (options.still) return;
+      if (point) interruptVisit();
       if (point && show) stop();
       if (!point && finger) goal.until = clock + .9;
       finger = point;

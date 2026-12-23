@@ -14,7 +14,7 @@ import { ModalSheet } from "@/components/modal-sheet";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import { playHaptic } from "@/lib/haptics";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
-import { SHARED_CHORE_LIMIT, parseChoreTitle, sharedChoreDone, type SharedChore, type SharedChoreRepeat } from "@/lib/storage/shared-suite";
+import { SHARED_CHORE_LIMIT, retainedChores, parseChoreTitle, sharedChoreDone, type SharedChore, type SharedChoreRepeat } from "@/lib/storage/shared-suite";
 import { SUITE_PEOPLE, isSuitePersonId, mondayKeyOf, monthKeyOf, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
 import { buildChoreNotes, choreMeta, choreTaskInput, choresForToday, dayAhead, firstChoreDue, isChore, nextChoreDue, todayNote } from "@/lib/todos/chore-model";
 
@@ -56,7 +56,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
     const active = browserActiveProfileId();
     return isSuitePersonId(active) ? active : "josh";
   });
-  const { snapshot, ready, now, status, issue, retry, mutate, completeInstance, uncompleteInstance, reassignInstance } = useSuite();
+  const { snapshot, ready, now, status, issue, retry, mutate, copyChore, completeInstance, uncompleteInstance, reassignInstance } = useSuite();
   const [draft, setDraft] = useState<ChoreDraft | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -170,8 +170,8 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
     return runPrivate(async () => {
       for (const task of tasks) {
         const { assignee, frequency } = choreMeta(task);
-        // The shared copy is queued on this phone first, so nothing is lost if removing the old one fails.
-        mutate({ kind: "save-chore", choreId: `task:${task.id}`, title: task.title.slice(0, 120), assignee: assignee === "unassigned" ? null : assignee, repeat: frequency });
+        if (!parseChoreTitle(task.title)) throw new Error("Use a title of up to 120 characters before sharing.");
+        await copyChore({ kind: "save-chore", choreId: `task:${task.id}`, title: task.title, assignee: assignee === "unassigned" ? null : assignee, repeat: frequency });
         await onDeletePrivate(task.id);
       }
     });
@@ -192,7 +192,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
       setDraft(null);
       return;
     }
-    if (!next.id && (snapshot.chores?.length ?? 0) >= SHARED_CHORE_LIMIT) {
+    if (!next.id && retainedChores(snapshot.chores ?? [], now.getTime()).length >= SHARED_CHORE_LIMIT) {
       setMessage("The list is full. Remove a chore you no longer need first.");
     } else {
       mutate({ kind: "save-chore", choreId: next.id ?? `chore:${crypto.randomUUID()}`, title: next.title, assignee: next.assignee, repeat: next.repeat });

@@ -18,7 +18,8 @@ test.describe("Tide's own screen", () => {
       await page.setViewportSize(size);
       for (const panel of ["Week", "Tricks", "World", "Badges", "Crew"]) {
         const tab = page.getByRole("button", { name: panel, exact: true });
-        await tab.click();
+        await page.locator(".tide-toys").getByRole("button", { name: "More" }).click();
+        if (panel !== "Week") await tab.click();
         await expect(page.getByRole("region", { name: panel })).toBeVisible();
         const spill = await page.evaluate(() => {
           const over = (element: Element) => Math.max(element.scrollHeight - element.clientHeight, element.scrollWidth - element.clientWidth);
@@ -44,6 +45,7 @@ test.describe("Tide's own screen", () => {
     await expect(line).toHaveText("Good catch.");
     await page.getByRole("button", { name: "Trick", exact: true }).click();
     await expect(line).toHaveText("Hoop jump!");
+    await page.locator(".tide-toys").getByRole("button", { name: "More" }).click();
     await page.getByRole("button", { name: "Tricks", exact: true }).click();
     await expect(page.getByRole("button", { name: /^Spin unlocks after/ })).toBeDisabled();
     const xp = page.locator(".tide-name p");
@@ -59,7 +61,7 @@ test.describe("Tide's own screen", () => {
     await expect(xp).not.toHaveText(before);
     const claimed = await week.getByText("Claimed", { exact: true }).count();
     await page.reload({ waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Week", exact: true }).click();
+    await page.locator(".tide-toys").getByRole("button", { name: "More" }).click();
     await expect(week.getByText("Claimed", { exact: true })).toHaveCount(claimed);
   });
 

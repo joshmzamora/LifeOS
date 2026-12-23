@@ -13,15 +13,12 @@ const baseURL = `http://127.0.0.1:${port}`;
 export default defineConfig({
   testDir: "./e2e",
   testMatch: "**/*.e2e.ts",
-  // To Do, My Calendar and device linking have no route in the shared four-tab app.
   // Josh's To Do list is one shared Durable Object, so specs run one at a time.
   workers: 1,
   fullyParallel: false,
   retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   expect: { timeout: 10_000 },
-  // device-link edits events in the removed My Calendar screen; rewrite it around To Do before re-enabling.
-  testIgnore: ["**/device-link.e2e.ts"],
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
     baseURL,
