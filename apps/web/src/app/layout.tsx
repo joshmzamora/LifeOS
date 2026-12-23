@@ -69,7 +69,12 @@ const MODE_INIT = `(() => {
     const root = document.documentElement;
     const used = Object.keys(localStorage).some((key) => key.startsWith("lifeos."));
     if (standalone) {
-      root.toggleAttribute("data-lifeos-new", !used);
+      // Opening the app writes workspace keys before the person answers. Those keys alone
+      // must not count as an answer if the phone closes Pod during the opening.
+      const pending = "pod.profile-pending.v1";
+      if (!used) localStorage.setItem(pending, "1");
+      if (localStorage.getItem("lifeos.personal-profile.v1") !== null) localStorage.removeItem(pending);
+      root.toggleAttribute("data-lifeos-new", localStorage.getItem(pending) === "1");
       // The icon it was added with (lib/brand/manifest.ts); the opening wears the same color.
       const asked = new URLSearchParams(location.search).get("icon");
       if (/^(?:${ICON_COLOR_IDS.join("|")})-(?:${ICON_STYLE_IDS.join("|")})$/.test(asked ?? "")) localStorage.setItem(${JSON.stringify(ICON_KEY)}, asked);

@@ -3,6 +3,7 @@
 /** Ctrl+K (or ⌘K): go anywhere, add a task or start a workout from the keyboard. Number keys switch screens. */
 import { CornerDownLeft, Dumbbell, Moon, Plus, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { COMET_LINKS } from "@/components/comet-links";
 import { ModalSheet } from "@/components/modal-sheet";
 import { DESTINATIONS, OPEN_COMMANDS_EVENT, openDestination } from "@/components/navigation";
 import { gymRotation, loadGymState } from "@/lib/gym/gym-model";
@@ -10,7 +11,7 @@ import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { saveAppearance } from "@/lib/preferences/appearance";
 import type { TabKey } from "@/lib/preferences/preferences";
 
-interface Command { label: string; hint: string; icon: LucideIcon; run(): void }
+interface Command { href?: string; label: string; hint: string; icon: LucideIcon; run(): void }
 
 interface CommandPaletteProps {
   /** Sidebar order, so 1 is the first screen listed there. */
@@ -63,6 +64,9 @@ function Palette({ destinations, onAddTask, onClose }: CommandPaletteProps & { o
     ...destinations.map((tab, index) => ({
       label: DESTINATIONS[tab].label, hint: index < 9 ? String(index + 1) : "", icon: DESTINATIONS[tab].icon, run: () => openDestination(tab),
     })),
+    ...COMET_LINKS.map(({ label, hint, icon, href }) => ({
+      label, hint, icon, href, run: () => window.open(href, "_blank", "noopener,noreferrer"),
+    })),
     ...gymRotation(loadGymState()).map((routine) => ({
       label: `Start ${routine.name}`, hint: "Workout", icon: Dumbbell, run: () => { openDestination("gym"); requestGymOpen(routine.id); },
     })),
@@ -74,7 +78,7 @@ function Palette({ destinations, onAddTask, onClose }: CommandPaletteProps & { o
   ], [destinations]);
   const task = query.trim();
   const words = task.toLocaleLowerCase().split(/\s+/);
-  const matches = commands.filter((command) => words.every((word) => command.label.toLocaleLowerCase().includes(word)));
+  const matches = commands.filter((command) => words.every((word) => (command.href ? command.label + " " + command.hint : command.label).toLocaleLowerCase().includes(word)));
   const shown = [...matches.map(({ label, hint, icon }) => ({ label, hint, icon })), ...(task ? [{ label: `Add task “${task}”`, hint: "To Do", icon: Plus }] : [])];
   const selected = Math.max(0, Math.min(at, shown.length - 1));
 
@@ -83,7 +87,8 @@ function Palette({ destinations, onAddTask, onClose }: CommandPaletteProps & { o
     if (command) {
       onClose();
       // Let the sheet close first, so it doesn't take focus back from what opens next.
-      window.setTimeout(command.run, 0);
+      if (command.href) command.run(); // Keep new tabs inside the user gesture.
+      else window.setTimeout(command.run, 0);
     } else if (task) {
       try {
         await onAddTask(task);

@@ -3,7 +3,7 @@
  * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
  */
 const CACHE_PREFIX = "lifeos-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v37`;
+const CACHE_NAME = `${CACHE_PREFIX}v38`;
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -17,18 +17,42 @@ const APP_SHELL = [
 async function saveShellAssets(cache, shell) {
   const html = await shell.text();
   const assets = new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((match) => match[1].replaceAll("&amp;", "&")));
-  await Promise.all([...assets].map(async (asset) => {
-    if (await cache.match(asset)) return;
-    // The version before this one may have it, but its cache is about to be deleted.
-    const response = await caches.match(asset) ?? await fetch(asset);
-    if (!response.ok) throw new Error(`Missing app file: ${asset}`);
-    await cache.put(asset, response);
-  }));
+  const manifest = await fetch("/pod-assets.json", { cache: "no-store" });
+  if (!manifest.ok || manifest.redirected) throw new Error("No asset list");
+  const { build, files } = await manifest.json();
+  if (typeof build !== "string" || !build || !html.includes(build) || !Array.isArray(files) || !files.length) {
+    throw new Error("App and assets are from different releases");
+  }
+  for (const file of files) {
+    if (!/^\/_next\/static\/chunks\/[\w./~-]+\.(js|css)$/.test(file) || file.includes("..")) throw new Error("Invalid asset");
+    assets.add(file);
+  }
+
+  // Limit concurrent downloads on phones. Reuse unchanged files without loading their bodies.
+  const pending = [...assets];
+  async function saveNext() {
+    while (pending.length) {
+      const asset = pending.pop();
+      if (await cache.match(asset)) continue;
+      const response = await caches.match(asset) ?? await fetch(asset);
+      const type = response.headers.get("content-type") || "";
+      if (response.status !== 200 || response.redirected || type.includes("text/html")) throw new Error(`Missing app file: ${asset}`);
+      await cache.put(asset, response);
+    }
+  }
+  await Promise.all(Array.from({ length: 5 }, saveNext));
 }
 
 /** Replace the saved shell only once everything it needs is saved too. */
-async function refreshShell(request) {
-  const latest = await fetch(request);
+let refreshing;
+function refreshShell(response) {
+  // Concurrent openings must not let a slower, older download win.
+  refreshing ??= downloadShell(response).finally(() => { refreshing = undefined; });
+  return refreshing;
+}
+
+async function downloadShell(response) {
+  const latest = response ?? await fetch("/", { cache: "no-store" });
   // A redirect is a sign-in or error page, not the app.
   if (!latest.ok || latest.redirected) return;
   const cache = await caches.open(CACHE_NAME);
@@ -41,7 +65,7 @@ self.addEventListener("install", (event) => {
     // This cache may be serving the current version. Failing the install keeps that one, and
     // the browser tries again on a later launch.
     await cache.addAll(APP_SHELL.filter((path) => path !== "/"));
-    await refreshShell("/");
+    await refreshShell();
     if (!await cache.match("/")) throw new Error("App shell unavailable");
   }));
   self.skipWaiting();
@@ -66,7 +90,7 @@ self.addEventListener("activate", (event) => {
 // Reload on the "This screen didn't load" page (src/lib/pwa/reload-app.ts) waits for the answer.
 self.addEventListener("message", (event) => {
   if (event.data !== "lifeos-refresh-shell") return;
-  event.waitUntil(refreshShell("/").catch(() => undefined).then(() => event.ports[0]?.postMessage("done")));
+  event.waitUntil(refreshShell().catch(() => undefined).then(() => event.ports[0]?.postMessage("done")));
 });
 
 self.addEventListener("fetch", (event) => {
@@ -74,7 +98,7 @@ self.addEventListener("fetch", (event) => {
   if (
     event.request.method !== "GET" ||
     url.origin !== self.location.origin ||
-    url.pathname.startsWith("/api/")
+    url.pathname.startsWith("/api/") || url.pathname.startsWith("/calendar/")
   ) return;
 
   event.respondWith((async () => {
@@ -93,7 +117,7 @@ self.addEventListener("fetch", (event) => {
       if (cachedShell) {
         event.waitUntil((async () => {
           try {
-            await refreshShell(event.request);
+            await refreshShell();
           } catch {
             // Keep the saved shell when offline or only partly updated; retry on the next navigation.
           }
@@ -114,7 +138,11 @@ self.addEventListener("fetch", (event) => {
         const cached = await caches.match(event.request) || await caches.match("/");
         if (cached) return cached;
       }
-      if (response.ok && (immutableAsset || event.request.mode === "navigate" || (url.pathname !== "/" && APP_SHELL.includes(url.pathname)))) {
+      if (response.ok && !response.redirected && url.pathname === "/" && event.request.mode === "navigate") {
+        event.waitUntil(refreshShell(response.clone()).catch(() => undefined));
+      } else if (response.status === 200 && !response.redirected && url.pathname !== "/" &&
+          (immutableAsset ? !response.headers.get("content-type")?.includes("text/html") :
+            event.request.mode === "navigate" || APP_SHELL.includes(url.pathname))) {
         const copy = response.clone();
         // Saving a response must not block its delivery to the page.
         event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => undefined));

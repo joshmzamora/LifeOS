@@ -75,19 +75,21 @@ export function LifeOSWorkspaceViews({
 
       {shown("upcoming") && (
         <Activity mode={mode("upcoming")}>
+          {back("calendar") && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>}
           <EventsView />
         </Activity>
       )}
 
       {shown("roommates") && (
         <Activity mode={mode("roommates")}>
+          {back("chores") && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>}
           <div className="view unified-campus-view">{isGuest() ? <GuestChores /> : <RoommatesView />}</div>
         </Activity>
       )}
 
       {shown("utd") && (
         <Activity mode={mode("utd")}>
-          <div className="view unified-campus-view"><UtdHub onBack={back("hours")} /></div>
+          <div className="view unified-campus-view"><UtdHub onBack={desktop ? undefined : onBack} /></div>
         </Activity>
       )}
 

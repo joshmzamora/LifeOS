@@ -71,7 +71,14 @@ export function useMobileProfilesSurface() {
       setActiveProfile(active);
       rememberCurrentWorkspace(active);
     };
-    const show = (event: Event) => { syncProfile(); setAsking(Boolean((event as CustomEvent<{ ask?: boolean }>).detail?.ask) && !profileChosen()); setOpen(true); root.dataset.lifeosProfilesView = "true"; };
+    const show = (event: Event) => {
+      syncProfile();
+      const ask = Boolean((event as CustomEvent<{ ask?: boolean }>).detail?.ask);
+      const needsAnswer = !profileChosen();
+      setAsking((current) => (current || ask || root.hasAttribute("data-lifeos-new")) && needsAnswer);
+      setOpen(true);
+      root.dataset.lifeosProfilesView = "true";
+    };
     const hide = () => { setOpen(false); delete root.dataset.lifeosProfilesView; };
     window.addEventListener("lifeos:open-profiles", show);
     window.addEventListener("lifeos:close-profiles", hide);

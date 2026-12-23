@@ -43,7 +43,7 @@ it("lists the screens that aren't tabs, keeps switching behind one button, and o
     await act(async () => root.render(<PreferencesProvider value={{ ...DEFAULT_PREFERENCES, tabs: ["calendar", "todo"] }}><MobileProfilesSurface /></PreferencesProvider>));
     await open();
     expect(host.querySelector("h2")!.textContent).toBe("Joel");
-    expect(names(".lifeos-profile-links strong")).toEqual(["Campus hours", "Tide", "Settings"]);
+    expect(names(".lifeos-profile-links strong")).toEqual(["Campus hours", "Tide", "Settings", "Gym", "Chores", "Dining"]);
     expect(host.querySelector(".profile-people")).toBeNull();
     await act(async () => host.querySelector<HTMLButtonElement>(".profile-switch")!.click());
     expect(names(".profile-people button")).toEqual(["JJosh", "JJoel", "AArav"]);

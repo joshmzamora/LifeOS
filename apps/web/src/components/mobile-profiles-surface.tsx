@@ -6,7 +6,8 @@
  * was chosen yet, only asks who it is for. Opening a screen dispatches lifeos:open-screen, which the
  * app shell routes (components/lifeos-app.tsx).
  */
-import { BookOpen, ChevronRight, CreditCard, GraduationCap, LayoutGrid, Library, X } from "lucide-react";
+import { CometLinks } from "@/components/comet-links";
+import { ChevronRight, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { DESTINATIONS, openDestination } from "@/components/navigation";
 import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profiles-surface";
@@ -16,17 +17,8 @@ import type { TabKey } from "@/lib/preferences/preferences";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 
 /** Phones reach these from here, unless they are tabs. A computer's sidebar lists them all. */
-const SCREENS: TabKey[] = ["todo", "hours", "tide", "settings"];
+const SCREENS: TabKey[] = ["todo", "hours", "tide", "settings", "calendar", "gym", "chores", "dining"];
 const LABELS: Partial<Record<TabKey, string>> = { hours: "Campus hours" };
-
-/** Official UT Dallas sites. Orion opens through Galaxy, as UTD asks. */
-const UTD_LINKS: Array<{ label: string; href: string; icon: typeof BookOpen }> = [
-  { label: "eLearning", href: "https://elearning.utdallas.edu/", icon: GraduationCap },
-  { label: "Galaxy", href: "https://www.utdallas.edu/galaxy/", icon: LayoutGrid },
-  { label: "CourseBook", href: "https://coursebook.utdallas.edu/", icon: BookOpen },
-  { label: "Comet Card", href: "https://get.cbord.com/utdallas/", icon: CreditCard },
-  { label: "Library", href: "https://library.utdallas.edu/", icon: Library },
-];
 
 const PROFILE_FOCUSABLE = 'button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
@@ -42,7 +34,12 @@ export function MobileProfilesSurface() {
   const screens = SCREENS.filter((tab) => !tabs.includes(tab));
 
   // The screens listed here slide in, so have them ready before one is tapped.
-  useEffect(() => { if (open) for (const tab of SCREENS) preloadLifeOSView(DESTINATIONS[tab].view, DESTINATIONS[tab].section); }, [open]);
+  useEffect(() => {
+    if (!open || asking) return;
+    for (const tab of SCREENS) {
+      if (!tabs.includes(tab)) preloadLifeOSView(DESTINATIONS[tab].view, DESTINATIONS[tab].section);
+    }
+  }, [open, asking, tabs]);
 
   useEffect(() => {
     if (!open) return;
@@ -98,7 +95,7 @@ export function MobileProfilesSurface() {
         {asking ? <>
           <header className={styles.header}><h2>Who are you?</h2></header>
           {people}
-          <button type="button" className="event-more" onClick={lookAround}>Just looking around</button>
+          <button type="button" className="event-more" disabled={Boolean(switching)} onClick={lookAround}>Just looking around</button>
         </> : <>
           <header className={styles.header}>
             {/* Someone looking around isn't one of them, and isn't shown who lives here until they say so. */}
@@ -122,11 +119,7 @@ export function MobileProfilesSurface() {
               })}
             </nav>
           )}
-          <nav className="lifeos-profile-sites" aria-label="UT Dallas sites">
-            {UTD_LINKS.map(({ label, href, icon: Icon }) => (
-              <a key={label} href={href} target="_blank" rel="noreferrer"><span aria-hidden="true"><Icon size={21} /></span>{label}</a>
-            ))}
-          </nav>
+          <CometLinks />
         </>}
       </section>
     </div>

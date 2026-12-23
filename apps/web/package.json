@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "opennextjs-cloudflare build && wrangler dev --config wrangler.jsonc --port 3000",
+    "dev": "npm run build:worker && wrangler dev --config wrangler.jsonc --port 3000",
     "dev:ui": "next dev",
     "build": "next build",
-    "build:worker": "opennextjs-cloudflare build",
+    "build:worker": "opennextjs-cloudflare build && node scripts/offline-assets.mjs",
     "start": "next start",
     "preview": "opennextjs-cloudflare build && wrangler dev --config wrangler.jsonc",
     "deploy": "opennextjs-cloudflare deploy",

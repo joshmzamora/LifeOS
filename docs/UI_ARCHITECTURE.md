@@ -28,6 +28,7 @@ The current profile is a round button at the top right of every phone screen (`P
 | Tabs, `tabFor(view, section)`, `tabKeyFor`, `data-lifeos-tab` accent, inline tab editor | `components/navigation.tsx`, `lib/preferences/preferences.ts` |
 | View IDs, history, deep links (`?view=`), scroll restore | `lib/hooks/use-app-navigation.ts` (`resolveView` maps retired IDs such as `week` and `more` to a live screen) |
 | Opening a More screen from anywhere | dispatch `lifeos:open-screen` with `{ view, section }`; `lifeos-app.tsx` listens |
+| Comet links in Profiles, sidebar and command palette | `components/comet-links.tsx` |
 | Opening Profiles | dispatch `lifeos:open-profiles` (`detail.ask` for a new install's "Who are you?") |
 | Background preloading | `lib/navigation/view-preload.ts` |
 | Native gestures, dock hiding | `lib/pwa/native-app-chrome-*.ts` |

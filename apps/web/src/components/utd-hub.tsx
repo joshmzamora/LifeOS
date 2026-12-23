@@ -6,6 +6,7 @@
  */
 import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
+import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { ChevronLeft } from "lucide-react";
 import { Activity, useLayoutEffect, useRef, useState } from "react";
 import { utdHubStyles as styles } from "@/components/lifeos-style-classes";
@@ -30,8 +31,9 @@ function saveScrollPositions(positions: Record<UtdTab, number>) {
   try { profileSessionStorage().setItem("lifeos.utd-scroll.v1", JSON.stringify(positions)); } catch {}
 }
 
-/** Gym and Dining are tabs; Campus hours opens from Profiles and has a Back button. */
+/** A section opened from Profiles gets a Back button unless it is a tab. */
 export function UtdHub({ onBack }: { onBack?: () => void }) {
+  const { tabs } = usePreferences();
   const [activeTab, setActiveTab] = useState<UtdTab>(requestedTab);
   const contentRef = useRef<HTMLDivElement>(null);
   const scrollByTab = useRef<Record<UtdTab, number>>({
@@ -133,7 +135,7 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
         ref={contentRef}
         onScroll={() => rememberCurrentScroll()}
       >
-        {activeTab === "hours" && onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>}
+        {!tabs.includes(activeTab) && onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>}
         {(activeTab === "gym" || visited.has("gym")) && <Activity mode={activeTab === "gym" ? "visible" : "hidden"}><div className="lifeos-content-panel"><UtdCampusPanel part="gym" /></div></Activity>}
         {(["hours", "dining"] as const).map(tab => (activeTab === tab || visited.has(tab)) && (
           <Activity key={tab} mode={activeTab === tab ? "visible" : "hidden"}><div className="lifeos-content-panel">

@@ -106,3 +106,15 @@ test("the installed app opens in its icon's colors and vibe, and asks who it is 
   await page.waitForTimeout(2_500);
   await expect(profiles).toHaveCount(0);
 });
+
+test("an interrupted install still asks before accepting a profile", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  await page.goto("/?icon=arcade-rings");
+  const question = page.getByRole("dialog", { name: "Who are you?" });
+  await expect(question).toBeVisible();
+  await page.reload();
+  await expect(question).toBeVisible();
+  await question.getByRole("button", { name: "Josh" }).click();
+  await expect(question).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem("lifeos.personal-profile.v1"))).toBe("josh");
+});

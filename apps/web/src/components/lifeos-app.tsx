@@ -17,7 +17,7 @@ import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
 import { CommandPalette } from "@/components/command-palette";
 import { OrcaBar } from "@/components/orca-bar";
-import { ProfileCorner, sidebarOrder, tabFor, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
+import { DESTINATIONS, ProfileCorner, sidebarOrder, tabFor, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
 import { requestManualProposal } from "@/lib/commands/life-change-client";
 import { planningWindowForDate } from "@/lib/planning/planning-window";
 import { planningRulesForPreferences } from "@/lib/preferences/preferences";
@@ -81,7 +81,7 @@ export function LifeOSApp() {
   const { preferences, preferencesReady, updatePreferences } = useLifeOSPreferences();
   const { tabs } = preferences;
   const isTab = useCallback((view: AppView, shownSection: UtdSection) =>
-    tabFor(view, shownSection) !== "more" || tabs.includes(tabKeyFor(view, shownSection)), [tabs]);
+    isDesktop() || tabs.includes(tabKeyFor(view, shownSection)), [tabs]);
   // lifeos.css reads both from <html>, like the theme.
   useLayoutEffect(() => {
     document.documentElement.dataset.lifeosAccent = preferences.accent;
@@ -154,8 +154,8 @@ export function LifeOSApp() {
     const here = currentScreen(activeViewRef.current);
     // The browser's own Back can already have returned to the latest one.
     return trail.current.filter((screen) => !sameScreen(screen, here)).at(-1)
-      ?? (isTab(here.view, here.section ?? "dining") ? null : { view: "upcoming" });
-  }, [isTab]);
+      ?? (isTab(here.view, here.section ?? "dining") ? null : DESTINATIONS[tabs[0]]);
+  }, [isTab, tabs]);
   /** Forgets the way back to a screen once it is open again. */
   const leaveTrail = useCallback((target: Screen) => {
     const index = trail.current.map((screen) => sameScreen(screen, target)).lastIndexOf(true);
