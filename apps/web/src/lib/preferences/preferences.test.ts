@@ -9,7 +9,7 @@ import {
   planningDayHours,
   planningRulesForPreferences,
   PREFERENCES_STORAGE_KEY,
-  savePreferences, withLook
+  savePreferences, preferencesFromSync, preferencesToSync, withLook
 } from "./preferences";
 import { VIBES, vibeOf } from "./vibes";
 
@@ -163,6 +163,31 @@ describe("LifeOS preferences", () => {
     const quiet = { ...DEFAULT_PREFERENCES, accent: "ink", lettering: "clean", motion: "calm" } as const;
     expect(withLook(old("tab"), quiet)).toMatchObject({ accent: "ink", lettering: "clean", motion: "calm" });
     expect(withLook(old("blue"), quiet)).toMatchObject({ accent: "blue", lettering: "clean" });
+  });
+
+  it("never saves a look nobody chose, so it can't replace one chosen on another device", () => {
+    const old: Record<string, unknown> = { ...DEFAULT_PREFERENCES, accent: "tab" };
+    for (const key of ["lettering", "corners", "motion"]) delete old[key];
+    const device = (saved: unknown) => {
+      const values = new Map<string, string>([["lifeos.preferences.sunday-week-start.v1", "true"]]);
+      if (saved) values.set(PREFERENCES_STORAGE_KEY, JSON.stringify(saved));
+      return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+    };
+    // A computer that updates after the phone picked Quiet shows Pod, but says so to nobody.
+    const computer = device(old);
+    expect(loadPreferences(computer).accent).toBe("pod");
+    expect(preferencesToSync(computer)).toMatchObject({ accent: "tab" });
+    savePreferences(computer, { ...loadPreferences(computer), textSize: "large" });
+    expect(preferencesToSync(computer)).toMatchObject({ accent: "tab", textSize: "large" });
+    expect(preferencesToSync(computer)).not.toHaveProperty("lettering");
+    const phone = device({ ...DEFAULT_PREFERENCES, accent: "ink", lettering: "clean", motion: "calm" });
+    expect(preferencesFromSync(preferencesToSync(computer), phone)).toMatchObject({ accent: "ink", lettering: "clean", motion: "calm", textSize: "large" });
+    // Neither chose: it stays open. Then a real choice travels, "By tab" included.
+    expect(preferencesFromSync(old, device(old))).not.toHaveProperty("lettering");
+    savePreferences(computer, { ...loadPreferences(computer), accent: "tab" });
+    expect(preferencesToSync(computer)).toMatchObject({ accent: "tab", lettering: "round" });
+    expect(preferencesFromSync(preferencesToSync(computer), device(old))).toMatchObject({ accent: "tab", lettering: "round" });
+    expect(preferencesToSync(device(null))).not.toHaveProperty("accent");
   });
 
   it("names the vibe that matches every choice, and none after a change", () => {

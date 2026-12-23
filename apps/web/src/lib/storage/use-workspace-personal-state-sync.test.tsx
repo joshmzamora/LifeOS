@@ -42,13 +42,13 @@ vi.mock("@/lib/academics/academic-workspace", () => ({
 }));
 
 vi.mock("@/lib/preferences/preferences", () => ({
-  loadPreferences: (storage: Storage) => {
+  preferencesToSync: (storage: Storage) => {
     const raw = storage.getItem("lifeos.preferences");
     // Like the real one-time migration, reading missing preferences saves the defaults.
     if (!raw) storage.setItem("lifeos.preferences", JSON.stringify({ theme: "system" }));
     return raw ? JSON.parse(raw) : { theme: "system" };
   },
-  normalizePreferences: (payload: unknown) => payload,
+  preferencesFromSync: (payload: unknown) => payload,
 }));
 
 vi.mock("@/lib/preferences/personal-state-events", () => ({

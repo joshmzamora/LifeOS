@@ -34,8 +34,10 @@ const APPEARANCE_INIT = `(() => {
     root.dataset.lifeosAppearance = appearance;
     root.dataset.lifeosTheme = resolved;
     root.style.colorScheme = resolved;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0b0d" : "#f2f3f6");
+    // Made here and not by React, which would add its own beside one that was already changed.
+    const meta = document.head.appendChild(document.createElement("meta"));
+    meta.name = "theme-color";
+    meta.content = resolved === "dark" ? "#0b0b0d" : "#f2f3f6";
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + ".v1:lifeos.preferences") ?? (profile === "josh" ? localStorage.getItem("lifeos.preferences") : null) ?? "{}") || {}; } catch {}
     // The same reading of older copies as withLook (lib/preferences/preferences.ts).
@@ -99,7 +101,6 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#0b0b0d" />
         {/* Plain, so it runs before anything is painted. next/script waits for the app's own code, and until
             then the app would show in the wrong theme and without its opening. */}
         <script id="lifeos-init" dangerouslySetInnerHTML={{ __html: `${APPEARANCE_INIT}\n${MODE_INIT}` }} />
