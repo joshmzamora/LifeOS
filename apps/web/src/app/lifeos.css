@@ -1976,7 +1976,9 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   html[data-lifeos-text="small"] { --fs-title: 27px; --fs-h2: 17px; --fs-h3: 15px; --fs-body: 14px; --fs-sub: 13px; --fs-note: 12px; }
   html[data-lifeos-text="large"] { --fs-title: 34px; --fs-h2: 22px; --fs-h3: 18px; --fs-body: 17px; --fs-sub: 16px; --fs-note: 14px; }
 
-  .events-view .event-poster[data-lead] { aspect-ratio: 2.2; }
+  .events-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 24px; align-items: start; }
+  .events-body > :is(.simple-notice, .suite-skeleton, .lifeos-empty), .events-body > section:has(> .event-rail) { grid-column: 1 / -1; }
+  .events-view .event-poster[data-lead] { aspect-ratio: 1.32; }
   .event-rail { grid-auto-columns: 270px; margin-inline: 0; padding-inline: 0; }
 
   /* Shell: sidebar instead of dock, same items and states */

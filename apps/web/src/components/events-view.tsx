@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useHold, useHoldMenu } from "@/components/hold-menu";
 import { ModalSheet } from "@/components/modal-sheet";
 import { appleCalendarPath, directionsUrl, googleCalendarUrl } from "@/lib/events/event-links";
-import { clockText, dayHeading, fullWhenText, metaText, milesText, placeText, repeatText, whenText } from "@/lib/events/event-text";
+import { clockText, dayHeading, descriptionText, fullWhenText, metaText, milesText, placeText, repeatText, whenText } from "@/lib/events/event-text";
 import { FILTERS, FILTER_LABELS, KIND_LABELS, buildSections, hasFreeFood, kindOf, priceLabel, titleOf, type EventFilter, type EventKind } from "@/lib/events/picks";
 import { useEvents } from "@/lib/events/use-events";
 import { playHaptic } from "@/lib/haptics";
@@ -123,7 +123,7 @@ function EventSheet({ event, me, going, onToggle, onHide, onClose }: SheetProps)
         </button>
       )}
       {going.length > 0 && <p className="event-sheet_going"><Going people={going} /> {going.map((person) => person === me ? "You" : personLabel(person)).join(", ")} {going.length === 1 && going[0] !== me ? "is" : "are"} in</p>}
-      {event.description && <p className="event-sheet_text">{event.description}</p>}
+      {event.description && <p className="event-sheet_text">{descriptionText(event.description)}</p>}
       <div className="event-sheet_links">
         <a className="lifeos-action" href={appleCalendarPath(entry)} target="_blank" rel="noreferrer"><CalendarPlus size={17} aria-hidden="true" /> Apple Calendar</a>
         <a className="lifeos-action" href={googleCalendarUrl(entry)} target="_blank" rel="noreferrer"><CalendarPlus size={17} aria-hidden="true" /> Google Calendar</a>
@@ -206,10 +206,10 @@ export function EventsView() {
     };
   };
   const rows = (list: UtdEventCandidate[], id: string, limit: number, day = false) => {
-    const shown = expanded.has(id) || list.length <= limit + 1 ? list : list.slice(0, limit);
+    const shown = expanded.has(id) || (limit > 0 && list.length <= limit + 1) ? list : list.slice(0, limit);
     return (
       <>
-        <div className="event-list">{shown.map((event) => <EventRow key={event.externalId} day={day} {...cardProps(event)} />)}</div>
+        {shown.length > 0 && <div className="event-list">{shown.map((event) => <EventRow key={event.externalId} day={day} {...cardProps(event)} />)}</div>}
         {shown.length < list.length && <button type="button" className="event-more" onClick={() => setExpanded((old) => new Set(old).add(id))}>{list.length - shown.length} more</button>}
       </>
     );

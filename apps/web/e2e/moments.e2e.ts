@@ -23,10 +23,10 @@ test("finished tasks leave one after another, and the rest close the gap", async
 
 test("the highlight of a segmented control ends on the last choice, however fast they come", async ({ page }) => {
   await page.goto("/");
-  await openDockTab(page, "Calendar");
-  const views = page.getByRole("navigation", { name: "Upcoming views" });
-  for (const name of ["Week", "Agenda", "For You", "Agenda"]) await views.getByRole("button", { name }).click();
-  await expect(views.getByRole("button", { name: "Agenda" })).toHaveAttribute("data-active", "true");
+  await page.locator(".orca-bar_open").click();
+  const views = page.locator(".orca-sheet .lifeos-segmented");
+  for (const name of ["Rewards", "Crew", "Week", "Crew"]) await views.getByRole("button", { name, exact: true }).click();
+  await expect(views.getByRole("button", { name: "Crew" })).toHaveAttribute("data-active", "");
   await expect.poll(() => views.evaluate((nav) => nav.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running").length)).toBe(0);
   expect(await views.evaluate((nav) => [...nav.children].map((option) => getComputedStyle(option, "::before").content !== "none"))).toEqual([false, false, true]);
 });

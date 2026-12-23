@@ -54,8 +54,8 @@ afterEach(async () => {
 it("selects the tab that browser Back returns to", async () => {
   window.history.replaceState({}, "", "/?view=utd#dining");
   await act(async () => root.render(<Shell />));
-  await act(async () => host.querySelector<HTMLButtonElement>("button[aria-label='Calendar']")!.click());
-  expect(selectedTab()).toBe("Calendar");
+  await act(async () => host.querySelector<HTMLButtonElement>("button[aria-label='Events']")!.click());
+  expect(selectedTab()).toBe("Events");
 
   await traverseTo("/?view=utd#gym");
   expect(selectedTab()).toBe("Gym");

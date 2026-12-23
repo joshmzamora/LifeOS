@@ -49,3 +49,5 @@ export const milesText = (event: UtdEventCandidate) =>
 
 export const placeText = (event: UtdEventCandidate) => event.venue ?? event.location?.split(" · ")[0];
 export const metaText = (event: UtdEventCandidate) => [placeText(event), milesText(event), priceLabel(event)].filter(Boolean).join(" · ");
+/** Feeds are cut at 600 characters; end on a whole word. */
+export const descriptionText = (text: string) => text.length < 600 ? text : `${text.replace(/\s+\S*$/, "")}…`;

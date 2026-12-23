@@ -3,7 +3,7 @@
 /**
  * Mounts the four tabs and the More screens. Visited screens stay mounted in
  * React Activity so switching back is instant and keeps scroll and drafts.
- * Calendar loads eagerly; everything else loads on first visit.
+ * Events loads eagerly; everything else loads on first visit.
  */
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import { ChevronLeft } from "lucide-react";

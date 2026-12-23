@@ -2,7 +2,7 @@ import { expect, openMoreScreen, test } from "./fixtures";
 
 test("a screen whose file is gone offers Reload, which opens it without losing saved data", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
   await page.evaluate(() => localStorage.setItem("lifeos.e2e.saved", "kept"));
   let loads = 0;
   page.on("load", () => { loads += 1; });
@@ -22,13 +22,13 @@ test("a screen whose file is gone offers Reload, which opens it without losing s
   expect(await page.evaluate(() => localStorage.getItem("lifeos.e2e.saved"))).toBe("kept");
 });
 
-test("Open Calendar leaves a screen that still can't load", async ({ page }) => {
+test("Open Events leaves a screen that still can't load", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
   await page.route("**/_next/static/**", (route) => route.fulfill({ status: 404, body: "" }));
   await openMoreScreen(page, "Settings");
   await expect(page.getByRole("heading", { name: "This screen didn’t load" })).toBeVisible();
   await page.unroute("**/_next/static/**");
-  await page.getByRole("link", { name: "Open Calendar" }).click();
-  await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
+  await page.getByRole("link", { name: "Open Events" }).click();
+  await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
 });

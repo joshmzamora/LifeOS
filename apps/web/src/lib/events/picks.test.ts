@@ -1,0 +1,118 @@
+import { describe, expect, it } from "vitest";
+import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
+import { bestFirst, buildSections, hasFreeFood, isAcademicDate, isForSomeoneElse, kindOf, matchesFilter, pickScore, priceLabel, titleOf, weekendDays } from "./picks";
+
+// Tuesday afternoon in Dallas.
+const NOW = Date.parse("2026-12-08T21:00:00Z");
+let count = 0;
+/** `at` is Dallas time (CST). */
+function event(title: string, at: string, more: Partial<UtdEventCandidate> = {}): UtdEventCandidate {
+  const start = Date.parse(`${at}:00-06:00`);
+  return { externalId: `e${count++}`, title, start: new Date(start).toISOString(), end: new Date(start + 2 * 3_600_000).toISOString(), allDay: false, url: "https://a.b/c", sourceIds: ["visit-plano"], venue: `Place ${count}`, ...more };
+}
+const campus = (title: string, at: string, more: Partial<UtdEventCandidate> = {}) => event(title, at, { sourceIds: ["comet-calendar"], ...more });
+const titles = (events: UtdEventCandidate[]) => events.map(titleOf);
+
+describe("what an event is", () => {
+  it("goes by its title first, then its place and tags", () => {
+    expect(kindOf(event("Holiday Movies Trivia Night", "2026-12-08T19:00"))).toBe("games");
+    expect(kindOf(event("Jasmine Ellis", "2026-12-08T19:30", { venue: "Mic Drop Comedy Plano" }))).toBe("comedy");
+    expect(kindOf(event("Randy Hawkins", "2026-12-08T19:30", { tags: ["Music & Comedy", "Food & Drink"] }))).toBe("music");
+    expect(kindOf(campus("General Meeting", "2026-12-08T19:00", { sourceIds: ["utd-clubs"] }))).toBe("clubs");
+  });
+
+  it("reads the lowest price, and knows a free happy hour isn't a free event", () => {
+    expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "$16.27 - $212.72" }))).toBe("From $16");
+    expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "Free - RSVP" }))).toBe("Free");
+    expect(priceLabel(event("Happy Hour at Bill's", "2026-12-08T17:00", { cost: "Free", free: true }))).toBeNull();
+    expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "None" }))).toBeNull();
+    expect(hasFreeFood(campus("Finals break", "2026-12-08T12:00", { description: "Lunch provided while it lasts." }))).toBe(true);
+  });
+
+  it("drops a year or month from the end of a title, never the whole title", () => {
+    expect(titleOf(event("Deerfield Holiday Lights 2026", "2026-12-08T19:00"))).toBe("Deerfield Holiday Lights");
+    expect(titleOf(event("Live Music in the Lounge | December", "2026-12-08T19:00"))).toBe("Live Music in the Lounge");
+    expect(titleOf(event("2027", "2026-12-08T19:00"))).toBe("2027");
+  });
+});
+
+describe("what is left out", () => {
+  it("leaves notices, staff training, children's events and applicants' sessions out", () => {
+    for (const title of ["Canvas Training: Gradebook", "You Are Closer to a Master's Degree Than You Think!", "MS Finance Online Information Session", "EMBA Open House", "Family Fun Day! Create Your Own Squishy", "Santa's Portrait Studio"]) {
+      expect(isForSomeoneElse(campus(title, "2026-12-08T12:00")), title).toBe(true);
+    }
+    expect(isForSomeoneElse(campus("Scholars and Sips", "2026-12-08T16:00", { tags: ["Faculty & Staff", "Research"] }))).toBe(true);
+    expect(isForSomeoneElse(campus("Comet Men's Basketball", "2026-12-08T19:00", { tags: ["Undergraduate Students", "Faculty & Staff"] }))).toBe(false);
+    // An assistant's explicit choice wins over the rules.
+    expect(isForSomeoneElse(campus("Research Open House", "2026-12-08T19:00", { priority: "high_value" }))).toBe(false);
+  });
+
+  it("keeps the dates a student needs apart, without the half-term ones", () => {
+    const date = (title: string) => campus(title, "2026-12-10T00:00", { allDay: true, tags: ["Academic Calendar"] });
+    expect(isAcademicDate(date("Spring 2027 Classes Begin Full Term Session"))).toBe(true);
+    expect(isAcademicDate(date("Spring 2027 Classes Begin 1st 8-week Session"))).toBe(false);
+    const sections = buildSections([date("Fall 2026 University Closings: Winter Break"), event("Trivia Night", "2026-12-09T19:00")], { now: NOW });
+    expect(sections.dates).toHaveLength(1);
+    expect(sections.count).toBe(1);
+  });
+});
+
+describe("the order", () => {
+  it("puts something free and near tonight before something dear, far or an advert", () => {
+    const free = event("Trivia Night", "2026-12-08T19:00", { cost: "Free", miles: 4 });
+    expect(pickScore(free)).toBeGreaterThan(pickScore(event("Trivia Night", "2026-12-08T19:00", { cost: "$75", miles: 30 })));
+    expect(pickScore(event("Christmas Eve Dining at Taverna", "2026-12-08T19:00"))).toBeLessThan(5);
+  });
+
+  it("never fills up with one place or one kind", () => {
+    const list = [1, 2, 3].map((n) => event(`Comedy Show ${n}`, "2026-12-09T20:00", { venue: "Mic Drop Comedy", cost: "Free" }));
+    expect(kindOf(bestFirst([...list, event("Farmers Market", "2026-12-09T20:00", { cost: "Free" })])[1])).toBe("outdoors");
+    expect(bestFirst(list, 2)).toHaveLength(2);
+  });
+
+  it("splits into tonight, the weekend and the days after", () => {
+    const { top, today, weekend, later } = buildSections([
+      event("Trivia Night", "2026-12-08T19:00", { cost: "Free", image: "https://a.b/i.jpg" }), event("Karaoke", "2026-12-08T21:00"),
+      event("Concert", "2026-12-11T20:00"), event("Lunch Concert", "2026-12-11T12:00"), event("Run Club", "2026-12-13T08:00"), event("Open Mic", "2026-12-14T20:00"),
+      event("Yesterday's Party", "2026-12-07T20:00"), event("Party in Spring", "2027-03-07T20:00"),
+    ], { now: NOW });
+    expect(titleOf(top!)).toBe("Trivia Night");
+    expect(titles(today)).toEqual(["Karaoke"]);
+    expect(titles(weekend).sort()).toEqual(["Concert", "Run Club"]);
+    expect(later.map(({ day, events }) => [day, titles(events)])).toEqual([["2026-12-11", ["Lunch Concert"]], ["2026-12-14", ["Open Mic"]]]);
+  });
+
+  it("shows something nightly once, but every home game", () => {
+    const nightly = ["09", "10", "11"].map((day) => event("City Rink", `2026-12-${day}T19:00`, { venue: "Main Street Garden" }));
+    const games = ["09", "12"].map((day) => campus("Comet Men's Basketball", `2026-12-${day}T19:00`, { venue: "Activity Center" }));
+    const sections = buildSections([...nightly.reverse(), ...games], { now: NOW });
+    expect(sections.count).toBe(3);
+  });
+
+  it("lists exhibitions apart, and only what is on or near", () => {
+    const { running, count: things } = buildSections([campus("Medieval Marvels", "2026-12-08T00:00", { allDay: true, end: "2026-12-09T06:00:00Z", lastDay: "2027-03-31", tags: ["Arts & Culture"] })], { now: NOW });
+    expect(titles(running)).toEqual(["Medieval Marvels"]);
+    expect(things).toBe(0);
+  });
+
+  it("knows which weekend is meant", () => {
+    expect(weekendDays(NOW)).toEqual(["2026-12-11", "2026-12-12", "2026-12-13"]);
+    expect(weekendDays(Date.parse("2026-12-13T18:00:00Z"))).toEqual(["2026-12-13"]);
+  });
+});
+
+describe("narrowing it down", () => {
+  const list = [event("Trivia Night", "2026-12-08T19:00", { cost: "Free" }), event("Stand-up Comedy", "2026-12-09T19:00", { cost: "$20" }), campus("Comet Men's Basketball", "2026-12-10T19:00"), event("Kids Night Out", "2026-12-10T17:00")];
+
+  it("filters by kind, price and place", () => {
+    expect(list.filter((item) => matchesFilter(item, "free"))).toEqual([list[0]]);
+    expect(list.filter((item) => matchesFilter(item, "campus"))).toEqual([list[2]]);
+    expect(list.filter((item) => matchesFilter(item, "comedy"))).toEqual([list[1]]);
+  });
+
+  it("finds by any word, also what browsing leaves out, and never what was hidden", () => {
+    expect(buildSections(list, { now: NOW, query: "kids night" }).count).toBe(1);
+    expect(buildSections(list, { now: NOW, query: "comedy zebra" }).count).toBe(0);
+    expect(buildSections(list, { now: NOW, hidden: new Set([list[0].externalId]) }).count).toBe(2);
+  });
+});

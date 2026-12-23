@@ -42,7 +42,7 @@ export interface LifeOSPreferences {
   homeWide: HomeCardId[];
   gymLayout: ScreenLayout;
   choresLayout: ScreenLayout;
-  /** Tide's strip above Calendar and Dining, and above Gym and Chores in Detailed. */
+  /** Tide's strip above Events and Dining, and above Gym and Chores in Detailed. */
   tideBar: boolean;
   accent: Accent;
   textSize: TextSize;

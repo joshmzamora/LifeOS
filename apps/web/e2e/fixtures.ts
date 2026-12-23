@@ -11,6 +11,7 @@ export const test = base.extend<{ stubCampusFeeds: void }>({
   stubCampusFeeds: [async ({ page }, use) => {
     const unavailable = (route: Route) => route.fulfill({ status: 503, json: { error: "stubbed in e2e" } });
     await page.route("**/api/upcoming/events**", unavailable);
+    await page.route("**/api/events/dallas", unavailable);
     await page.route("**/api/integrations/utd/events**", unavailable);
     await page.route("**/api/integrations/utd/campus-status**", unavailable);
     await page.route("**/api/integrations/utd/dining", unavailable);
@@ -47,7 +48,7 @@ export async function hold(page: Page, target: Locator): Promise<void> {
 }
 
 /** Opens a dock destination the way a phone user does. */
-export async function openDockTab(page: Page, name: "Calendar" | "Gym" | "Chores" | "Dining"): Promise<void> {
+export async function openDockTab(page: Page, name: "Events" | "Gym" | "Chores" | "Dining"): Promise<void> {
   await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).click();
 }
 
