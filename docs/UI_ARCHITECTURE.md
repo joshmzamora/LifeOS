@@ -63,4 +63,4 @@ The current profile is a round button at the top right of every phone screen (`P
 
 ## Tests
 
-Unit and contract tests sit next to their source (`*.test.ts(x)`). iPhone WebKit flows are in `apps/web/e2e/` and run against a local Worker build: app feel, tap targets, Dining, Gym, To Do, the To Do document, Upcoming and Tide. `device-link.e2e.ts` is skipped in `playwright.config.ts` because it edits events in the removed My Calendar screen.
+Unit and contract tests sit next to their source (`*.test.ts(x)`). iPhone WebKit flows are in `apps/web/e2e/` and run against a local Worker build: app feel, tap targets, Dining, Gym, To Do, the To Do document, Upcoming and Tide. `device-link.e2e.ts` pairs two devices, checks their To Do document and preferences, then verifies that unlinking restores the original workspace.
