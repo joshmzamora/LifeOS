@@ -15,33 +15,4 @@ describe("LifeOS responsive layout integrity", () => {
     // Three labelled buttons per routine became three 44px icon actions with hidden labels.
     expect(settings.match(/className=\{styles\.actionLabel\}/g)).toHaveLength(3);
   });
-
-  it("keeps Upcoming usable on narrow phones without expensive page-wide animation", () => {
-    const upcoming = readSource(import.meta.url, "./upcoming-calendar-view.tsx");
-    expect(upcoming).toContain('className="upcoming-free-label"');
-    expect(upcoming).toContain('className="upcoming-filter-label"');
-  });
-
-  it("keeps desktop Upcoming event-first instead of a four-metric dashboard", () => {
-    const upcoming = readSource(import.meta.url, "./upcoming-for-you.tsx");
-    const calendar = readSource(import.meta.url, "./upcoming-calendar-view.tsx");
-
-    expect(upcoming).toContain('aria-label="Upcoming schedule fit"');
-    expect(upcoming).not.toContain("filteredCount");
-    expect(upcoming).toContain('data-desktop-expanded={showAllRecommendations}');
-    expect(upcoming).toContain('className="upcoming-desktop-show-more"');
-    expect(upcoming).toContain('Show ${recommendations.length - 4} more ${recommendations.length === 5 ? "recommendation" : "recommendations"}');
-    expect(upcoming).toContain('onClick={onOpenAgenda}>All events</button>');
-    expect(calendar).not.toContain("filteredCount={filtered.length}");
-  });
-
-  it("previews Upcoming briefly and keeps full events accessible on phones", () => {
-    const upcoming = readSource(import.meta.url, "./upcoming-for-you.tsx");
-    const todo = readSource(import.meta.url, "./simple-todo-view.tsx");
-    expect(upcoming).toContain('Show ${recommendations.length - 3} more ${recommendations.length === 4 ? "recommendation" : "recommendations"}');
-    expect(upcoming).toContain('aria-expanded={showAllRecommendations}');
-    expect(upcoming).toContain('onClick={onOpenAgenda}>All events</button>');
-    expect(todo).not.toContain(" · {count}");
-  });
-
 });

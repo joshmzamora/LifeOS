@@ -129,17 +129,6 @@ export function SettingsView({
           <section className={`settings-section ${layoutStyles.calendarSection}`} aria-labelledby="calendar-settings">
           <h2 id="calendar-settings">Calendar and devices</h2>
           <div className={preferenceStyles.preferenceList}>
-            <label className={preferenceStyles.preferenceRow}>
-              <span>Week starts</span>
-              <select
-                aria-label="Week starts"
-                value={preferences.weekStartsOn}
-                onChange={(event) => onChangePreferences({ weekStartsOn: Number(event.currentTarget.value) as 0 | 1 })}
-              >
-                <option value={1}>Monday</option>
-                <option value={0}>Sunday</option>
-              </select>
-            </label>
             <div className={preferenceStyles.preferenceRow}>
               <span>Planning day</span>
               <div className={preferenceStyles.timeRange}>

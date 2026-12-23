@@ -29,7 +29,7 @@ describe("navigation", () => {
   it("shows the same four tabs and the profile button for every profile", () => {
     const html = renderToStaticMarkup(createElement(Navigation, { activeView: "upcoming", onChange: () => undefined, onUtdShortcut: () => undefined, profileName: "Arav" }));
     const labels = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("button")].map((button) => button.getAttribute("aria-label"));
-    expect(labels).toEqual(["Calendar", "Gym", "Chores", "Dining", "Profile and more, current profile Arav"]);
+    expect(labels).toEqual(["Events", "Gym", "Chores", "Dining", "Profile and more, current profile Arav"]);
   });
 
   it("maps every screen to one tab; More screens belong to the profile button", () => {
@@ -65,7 +65,7 @@ describe("navigation", () => {
     Object.defineProperty(nav.host.querySelector("nav"), "clientWidth", { value: 400 });
     Object.defineProperty(nav.host.querySelector(".nav-lens"), "offsetWidth", { value: 80 });
     try {
-      const calendar = nav.button("Calendar");
+      const calendar = nav.button("Events");
       const slide = (x: number, y = 600, end = "pointerup") => {
         touch(calendar, "pointerdown", 40, 600);
         touch(calendar, "pointermove", (40 + x) / 2, (600 + y) / 2);
@@ -125,7 +125,7 @@ describe("navigation", () => {
       const nav = editable();
       try {
         nav.layOut();
-        const calendar = nav.button("Calendar");
+        const calendar = nav.button("Events");
         press(calendar, "pointerdown", 30);
         act(() => { vi.advanceTimersByTime(500); });
         expect(nav.button("Done") ?? nav.host.querySelector(".nav-editor")).toBeTruthy();
@@ -177,7 +177,7 @@ describe("navigation", () => {
         act(() => { nav.button("Tide, position 3").dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true, cancelable: true })); });
         nav.draw();
         expect(nav.tabs()).toEqual(["calendar", "tide", "gym"]);
-        for (const name of ["Remove Calendar", "Remove Tide"]) { act(() => nav.button(name).click()); nav.draw(); }
+        for (const name of ["Remove Events", "Remove Tide"]) { act(() => nav.button(name).click()); nav.draw(); }
         expect(nav.tabs()).toEqual(["gym"]);
         expect(nav.button("Remove Gym")).toBeUndefined();
         expect(nav.button("Profile and more")).toBeDefined();

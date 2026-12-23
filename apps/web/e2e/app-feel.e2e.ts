@@ -10,6 +10,7 @@ test.describe("iPhone app feel", () => {
 
   test("long-press doesn't select controls, but typed text stays selectable", async ({ page }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Search events" }).click();
     const userSelect = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).webkitUserSelect);
     expect(await userSelect(".mobile-nav-wrap button")).toBe("none");
     expect(await userSelect(".workspace h1")).toBe("none");
@@ -33,12 +34,12 @@ test.describe("iPhone app feel", () => {
   test("Josh, Joel and Arav get the same tabs, and switching keeps the open tab", async ({ page }) => {
     const tabs = () => page.locator(".mobile-nav-wrap button .navigation-simple_label").allTextContents();
     await page.goto("/", { waitUntil: "networkidle" });
-    expect(await tabs()).toEqual(["Calendar", "Gym", "Chores", "Dining", "Josh"]);
+    expect(await tabs()).toEqual(["Events", "Gym", "Chores", "Dining", "Josh"]);
     await openDockTab(page, "Gym");
     for (const name of ["Joel", "Arav"]) {
       await page.locator(".mobile-nav-wrap").getByRole("button", { name: /^Profile and more/ }).click();
       await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
-      await expect.poll(tabs).toEqual(["Calendar", "Gym", "Chores", "Dining", name]);
+      await expect.poll(tabs).toEqual(["Events", "Gym", "Chores", "Dining", name]);
       await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
     }
   });
@@ -50,7 +51,7 @@ test.describe("iPhone app feel", () => {
       target.startViewTransition = () => { throw new Error("Tabs never wait for a page transition"); };
     });
     const looks = new Set<string>();
-    for (const tab of ["Gym", "Chores", "Dining", "Calendar"] as const) {
+    for (const tab of ["Gym", "Chores", "Dining", "Events"] as const) {
       await openDockTab(page, tab);
       const title = page.getByRole("heading", { name: tab, level: 1 });
       await expect(title).toBeVisible();
@@ -78,12 +79,12 @@ test.describe("iPhone app feel", () => {
 
   test("the highlight of the tab bar follows a finger and opens the tab it is let go on", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
     // The bar comes up with the end of the opening.
     await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
     const center = async (name: string) => { const box = (await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).boundingBox())!; return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
     const lens = async () => { const box = (await page.locator(".mobile-nav-wrap .nav-lens").boundingBox())!; return box.x + box.width / 2; };
-    const [from, to] = [await center("Calendar"), await center("Dining")];
+    const [from, to] = [await center("Events"), await center("Dining")];
     await expect.poll(async () => Math.abs(await lens() - from.x)).toBeLessThan(3);
     await page.evaluate(async ({ from, to }) => {
       const target = document.elementFromPoint(from.x, from.y)!;

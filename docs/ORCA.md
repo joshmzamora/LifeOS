@@ -1,13 +1,13 @@
 # Tide, the suite orca
 
-Tide is one shared pet for Josh, Joel and Arav. It sits in a strip at the top of Calendar and Dining (and Gym and Chores in Detailed layout) when `tideBar` is enabled, and can also be opened from Profiles → More or a Tide tab. It turns the shared suite's XP into something the roommates look after together: **chores feed Tide, workouts train Tide**. The default name is Tide. Anyone can rename it, and the new name reaches every profile. "Shamu" is avoided on purpose, because it is SeaWorld's trademarked character.
+Tide is one shared pet for Josh, Joel and Arav. It sits in a strip at the top of Events and Dining (and Gym and Chores in Detailed layout) when `tideBar` is enabled, and can also be opened from Profiles → More or a Tide tab. It turns the shared suite's XP into something the roommates look after together: **chores feed Tide, workouts train Tide**. The default name is Tide. Anyone can rename it, and the new name reaches every profile. "Shamu" is avoided on purpose, because it is SeaWorld's trademarked character.
 
 ## Where it lives
 
 | Piece | File | Notes |
 | --- | --- | --- |
 | Model (pure) | `apps/web/src/lib/suite/orca.ts` | Name, growth stage, weekly fish and hoops, mood, tricks, helpers and recent moments, all derived from a `SuiteSnapshot`. Tests: `orca.test.ts`. |
-| Bar | `apps/web/src/components/orca-bar.tsx` | Strip above Calendar and Dining (and Detailed Gym/Chores) when `tideBar` is on; stays mounted when hidden so `OPEN_TIDE_EVENT` still opens the sheet. Plays a trick or a catch when a new moment arrives, with a toast. Tapping opens the sheet; holding offers Open or Hide this bar. |
+| Bar | `apps/web/src/components/orca-bar.tsx` | Strip above Events and Dining (and Detailed Gym/Chores) when `tideBar` is on; stays mounted when hidden so `OPEN_TIDE_EVENT` still opens the sheet. Plays a trick or a catch when a new moment arrives, with a toast. Tapping opens the sheet; holding offers Open or Hide this bar. |
 | Sheet | `apps/web/src/components/orca-sheet.tsx` | Shared rename and three views. Week shows suite goals, contributions, personal quests and level progress. Rewards has replayable tricks, growth and badge requirements. Pod lists scores and recent activity. |
 | Drawing | `apps/web/src/components/orca-scene.tsx`, `orca-renderer.ts` | WebGL 2 renders the orca between SVG water and foreground toys. The animated SVG body remains visible during loading, on failed downloads and on devices without WebGL. |
 | Shared state | `apps/web/src/lib/hooks/use-shared-suite.ts` | `SharedSuiteProvider` (mounted once in `lifeos-app.tsx`) and `useSuite()`, including `renamePet`. |

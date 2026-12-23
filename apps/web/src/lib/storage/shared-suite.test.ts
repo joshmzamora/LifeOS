@@ -182,4 +182,36 @@ describe("shared-suite operations", () => {
       expect(run(full, { ...add, at: at("2026-12-16T18:00:00Z") }).chores).toMatchObject([{ id: "c1" }]);
     });
   });
+
+  describe("plans", () => {
+    const plan = { id: "visit-plano:51:9", title: "Trivia  Night", start: "2026-12-23T01:00:00Z", end: "2026-12-23T03:00:00Z", url: "https://events.visitplano.com/event/trivia", venue: "Legacy Hall" };
+    const join = (actor: "josh" | "joel", extra = {}) => ({ kind: "join-plan" as const, actor, plan: { ...plan, ...extra } });
+    const apply = (state: SuiteState, ...ops: object[]) => ops.reduce<SuiteState>((current, op, index) => projectSuite(current, parseSuiteOperation({ id: `p${index}`, at: Date.parse("2026-12-22T18:00:00Z"), ...op })!, "2026-12-22T18:00:00Z"), state);
+    const none: SuiteState = { instances: [], xpEvents: [] };
+
+    it("gathers who is in, once each, and forgets a plan nobody is in for", () => {
+      const both = apply(none, join("josh"), join("joel"), join("joel"));
+      expect(both.plans).toEqual([{ ...plan, title: "Trivia Night", going: ["josh", "joel"] }]);
+      expect(apply(none, join("josh", { allDay: true, source: "visit-plano" })).plans).toMatchObject([{ allDay: true, source: "visit-plano" }]);
+      const leave = (actor: string) => ({ kind: "leave-plan", planId: plan.id, actor });
+      expect(apply(both, leave("josh")).plans).toMatchObject([{ going: ["joel"] }]);
+      expect(apply(both, leave("josh"), leave("joel"), leave("joel")).plans).toEqual([]);
+      expect(apply(none, leave("josh"))).toBe(none);
+    });
+
+    it("makes room by dropping what is over, and survives a snapshot round trip", () => {
+      const old = apply(none, join("josh", { id: "old", end: "2026-12-20T03:00:00Z", start: "2026-12-20T01:00:00Z" }), join("josh"));
+      expect(old.plans!.map(({ id }) => id)).toEqual([plan.id]);
+      const snapshot = { ...emptySuiteSnapshot(), ...old };
+      expect(parseSuiteSnapshot(JSON.parse(JSON.stringify(snapshot)))?.plans).toEqual(old.plans);
+      expect(sameSuiteSnapshot(snapshot, { ...snapshot, plans: [] })).toBe(false);
+      expect(parseSuiteSnapshot({ ...snapshot, plans: [{ ...plan, going: ["mallory"] }, { ...plan, url: "javascript:alert(1)", going: ["josh"] }, null] })?.plans).toBeUndefined();
+    });
+
+    it("rejects links that aren't web pages and people who don't live here", () => {
+      for (const bad of [{ url: "javascript:alert(1)" }, { url: "http://x.y" }, { title: " " }, { start: "soon" }, { id: "a b" }]) expect(parseSuiteOperation({ id: "op", ...join("josh", bad) })).toBeNull();
+      expect(parseSuiteOperation({ id: "op", kind: "join-plan", actor: "mallory", plan })).toBeNull();
+      expect((parseSuiteOperation({ id: "op", ...join("josh", { image: "data:text/html,x" }) }) as { plan: object }).plan).not.toHaveProperty("image");
+    });
+  });
 });

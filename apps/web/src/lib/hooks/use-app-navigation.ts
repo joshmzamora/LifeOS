@@ -24,7 +24,7 @@ export function resolveView(value: unknown): AppView {
   if (value === "gym" || value === "roommates") return "roommates";
   if (value === "todo" || value === "track" || value === "inbox") return "todo";
   if (value === "settings" || value === "home") return value;
-  // today, week (My Calendar) and more were retired; they open Calendar.
+  // today, week (My Calendar) and more were retired; they open Events.
   return "upcoming";
 }
 /** Where a fresh launch opens. A reload or a link still returns to its own screen. */

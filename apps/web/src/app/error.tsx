@@ -20,7 +20,7 @@ export default function AppError({ error }: { error: unknown }) {
       <button type="button" className="lifeos-action button-primary" disabled={reloading}
         onClick={() => { setReloading(true); void reloadApp(); }}>{reloading ? "Reloading…" : "Reload"}</button>
       {/* Reload returns to the same screen, which can't load while offline. */}
-      <a className="lifeos-action" href="/?view=upcoming">Open Calendar</a>
+      <a className="lifeos-action" href="/?view=upcoming">Open Events</a>
     </div>
   );
 }

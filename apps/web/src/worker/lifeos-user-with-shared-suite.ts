@@ -8,6 +8,7 @@
  * this object — only XP summaries posted by each device.
  */
 import { DINING_MENU_PATH, DiningMenuStore } from "./dining-menu-store";
+import { EVENTS_PATH, EventsStore } from "./events-store";
 import { LifeOSUserWithSharedTodos } from "./lifeos-user-with-shared-todos";
 import {
   emptySuiteSnapshot,
@@ -29,6 +30,7 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
   private readonly suiteStorage: DurableObjectStorage;
   private readonly suiteState: DurableObjectState;
   private diningMenus?: DiningMenuStore;
+  private events?: EventsStore;
 
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
@@ -85,6 +87,7 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
   override async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
     if (path === DINING_MENU_PATH) return (this.diningMenus ??= new DiningMenuStore(this.suiteStorage)).serve(request);
+    if (path === EVENTS_PATH) return (this.events ??= new EventsStore(this.suiteState)).serve();
     if (path !== SHARED_SUITE_PATH && path !== SHARED_SUITE_LIVE_PATH) {
       return super.fetch(request);
     }
@@ -113,7 +116,7 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
         return current;
       }
       const projected = projectSuite(
-        { instances: current.instances, xpEvents: current.xpEvents, pet: current.pet, chores: current.chores },
+        { instances: current.instances, xpEvents: current.xpEvents, pet: current.pet, chores: current.chores, plans: current.plans },
         op,
         now,
       );

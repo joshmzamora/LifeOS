@@ -70,7 +70,7 @@ test("a swipe right after an abandoned one goes back one screen, not two", async
   await swipeFromEdge(page, 280);
   await swipeFromEdge(page, 280);
   await settled(page);
-  await expect(heading(page, "Calendar")).toBeVisible();
+  await expect(heading(page, "Events")).toBeVisible();
 });
 
 test("a tap during a slide reaches what is under it", async ({ page }) => {
@@ -97,14 +97,14 @@ test("a swipe can start on a text field, which reaches the edge in To Do", async
   await expect(heading(page, "To Do")).toBeVisible();
   await settled(page);
   await swipeFromEdge(page, 280, ".workspace .lifeos-more-screen input");
-  await expect(heading(page, "Calendar")).toBeVisible();
+  await expect(heading(page, "Events")).toBeVisible();
 });
 
 test("swiping back walks through the tabs, Gym and Dining included", async ({ page }) => {
   await page.goto("/");
-  await expect(heading(page, "Calendar")).toBeVisible();
+  await expect(heading(page, "Events")).toBeVisible();
   for (const tab of ["Dining", "Gym"] as const) { await openDockTab(page, tab); await expect(heading(page, tab)).toBeVisible(); }
-  for (const tab of ["Dining", "Calendar", "Calendar"]) {
+  for (const tab of ["Dining", "Events", "Events"]) {
     await swipeFromEdge(page, 280);
     await settled(page);
     await expect(heading(page, tab)).toBeVisible();

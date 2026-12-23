@@ -4,7 +4,7 @@ const CLASS_CATEGORY = "UT Dallas";
 const CALENDAR_TIME_ZONE = "America/Chicago";
 const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"] as const;
 
-function escapeText(value: string): string {
+export function escapeText(value: string): string {
   return value
     .replace(/\\/g, "\\\\")
     .replace(/\r?\n/g, "\\n")
@@ -12,7 +12,7 @@ function escapeText(value: string): string {
     .replace(/;/g, "\\;");
 }
 
-function foldLine(line: string): string {
+export function foldLine(line: string): string {
   const encoder = new TextEncoder();
   const folded: string[] = [];
   let current = "";

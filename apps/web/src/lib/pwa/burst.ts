@@ -1,7 +1,7 @@
-/** A little spray when something is finished: a chore, a task or a gym set. */
+/** A little spray for good news: a finished chore, task or gym set, or being in for an event. */
 import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 
-const CHECKS = ".simple-check, .suite-instance-check, .simple-todo-view_check, .home-check, .gym-surface_completeSet";
+const CHECKS = ".simple-check, .suite-instance-check, .simple-todo-view_check, .home-check, .gym-surface_completeSet, .event-join";
 const DROPS = 10;
 
 const finished = (check: Element) => check.getAttribute("aria-pressed") === "true" || check.getAttribute("data-complete") === "true"

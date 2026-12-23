@@ -177,7 +177,7 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
       <section className="settings-section" aria-labelledby="tide-settings">
         <h2 id="tide-settings">Tide</h2>
         <div className={styles.preferenceList}>
-          <Toggle label="Show Tide above Calendar and Dining" checked={preferences.tideBar} onChange={(tideBar) => onChange({ tideBar })} />
+          <Toggle label="Show Tide above Events and Dining" checked={preferences.tideBar} onChange={(tideBar) => onChange({ tideBar })} />
           <Toggle label={<span className="settings-motion"><OrcaScene act={null} />Ocean motion</span>} checked={motion} onChange={setOceanMotion} />
         </div>
         <p className={styles.preferenceNote}>Tide stays out of Gym and Chores unless their layout is Detailed. Ocean motion is saved on this device only.</p>

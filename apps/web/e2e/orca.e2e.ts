@@ -10,7 +10,7 @@ test.describe("Suite orca on iPhone", () => {
   test("sits above every tab and is fed when a chore is done", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     const bar = page.locator(".orca-bar");
-    for (const tab of ["Calendar", "Gym", "Chores", "Dining"] as const) {
+    for (const tab of ["Events", "Gym", "Chores", "Dining"] as const) {
       await openDockTab(page, tab);
       await expect(bar).toBeVisible();
     }

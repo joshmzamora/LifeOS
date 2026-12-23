@@ -67,7 +67,7 @@ test.describe("Simple Gym and Chores on iPhone", () => {
 });
 
 test.describe("Customizing Pod on iPhone", () => {
-  const labels = /^(Calendar|Gym|Chores|Dining|Tide|Hours|To Do|Settings|Josh)$/;
+  const labels = /^(Events|Gym|Chores|Dining|Tide|Hours|To Do|Settings|Josh)$/;
 
   test("hold a tab to move, remove and add tabs, and they stay after a reload", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
@@ -81,15 +81,15 @@ test.describe("Customizing Pod on iPhone", () => {
     await page.waitForTimeout(650);
     await page.mouse.move(dining.x + dining.width / 2, y, { steps: 8 });
     await page.mouse.up();
-    await expect.poll(tabs).toEqual(["Calendar", "Chores", "Dining", "Gym", "Josh"]);
+    await expect.poll(tabs).toEqual(["Events", "Chores", "Dining", "Gym", "Josh"]);
     // Dragging a tab never opens it.
-    await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
 
     await dock.getByRole("button", { name: "Remove Dining" }).click();
     await dock.getByRole("button", { name: "Add Tide" }).click();
     await dock.getByRole("button", { name: "Done", exact: true }).click();
     await page.reload({ waitUntil: "networkidle" });
-    await expect.poll(tabs).toEqual(["Calendar", "Chores", "Gym", "Tide", "Josh"]);
+    await expect.poll(tabs).toEqual(["Events", "Chores", "Gym", "Tide", "Josh"]);
     await dock.getByRole("button", { name: "Tide", exact: true }).click();
     await expect(page.getByRole("dialog", { name: /the suite orca$/ })).toBeVisible();
   });

@@ -6,12 +6,12 @@ Pod (the repository, Worker and saved data keep its earlier name, LifeOS) is an 
 
 Pod is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav start with the same four customizable tabs (up to five):
 
-- **Calendar** — UTD event discovery (Upcoming) with schedule-fit checks.
+- **Events** — what is worth going to on campus and around Dallas, with I'm in for the suite and a tap to add it to your own calendar.
 - **Gym** — Rec Center West hours and the workout log (Simple next-workout home by default, or Detailed splits/routines/history/progress).
 - **Chores** — Simple checklist or Detailed shared suite rotation, shared added chores and each roommate's private chores.
 - **Dining** — Dining Hall West menus and open status.
 
-Above Calendar and Dining (and Detailed Gym/Chores) sits **Tide**, an orca the three roommates look after together: chores feed it, workouts train it, and it grows with the suite's XP (`docs/ORCA.md`). The last dock button is the current profile. It opens Profiles, which also holds **Tide**, **Campus hours**, **Settings** (tabs, layouts, colors, routines, calendar, devices), UT Dallas links and Appearance.
+Above Events and Dining (and Detailed Gym/Chores) sits **Tide**, an orca the three roommates look after together: chores feed it, workouts train it, and it grows with the suite's XP (`docs/ORCA.md`). The last dock button is the current profile. It opens Profiles, which also holds **Tide**, **Campus hours**, **Settings** (tabs, layouts, colors, routines, calendar, devices), UT Dallas links and Appearance.
 
 Desktop shows the same destinations in a sidebar. The current behavior contract is `docs/CURRENT_PRODUCT_CONTRACT.md`; `docs/UI_ARCHITECTURE.md` maps the screen to its files.
 

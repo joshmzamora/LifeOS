@@ -80,12 +80,12 @@ test.describe("iPhone tap targets", () => {
     await expectTouchSafe(page, "tab editor");
   });
 
-  test("Calendar, Chores, Dining, Profiles and More controls are at least 44px", async ({ page }) => {
+  test("Events, Chores, Dining, Profiles and More controls are at least 44px", async ({ page }) => {
     await savePreferences(page, DETAILED);
     await page.goto("/", { waitUntil: "networkidle" });
-    await expectTouchSafe(page, "Calendar");
-    await page.getByRole("button", { name: /^Filters/ }).click();
-    await expectTouchSafe(page, "Calendar filters");
+    await expectTouchSafe(page, "Events");
+    await page.getByRole("button", { name: "Search events" }).click();
+    await expectTouchSafe(page, "Events search");
 
     await openDockTab(page, "Chores");
     await expect(page.getByRole("button", { name: /^Complete / }).first()).toBeVisible();

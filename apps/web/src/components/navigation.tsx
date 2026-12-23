@@ -7,7 +7,7 @@
  * Press and hold a tab (or right-click it) to move, remove or add tabs.
  * The dock commits taps on touch release so it feels immediate in Safari.
  */
-import { CalendarDays, Clock3, Dumbbell, Fish, House, ListChecks, Minus, NotebookPen, Plus, Settings, UtensilsCrossed } from "lucide-react";
+import { Clock3, Dumbbell, Fish, House, ListChecks, Minus, NotebookPen, Plus, Settings, Ticket, UtensilsCrossed } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { DEFAULT_PREFERENCES, MAX_TABS, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
@@ -31,7 +31,7 @@ export const OPEN_COMMANDS_EVENT = "lifeos:open-commands";
 
 interface Destination {
   label: string;
-  icon: typeof CalendarDays;
+  icon: typeof Ticket;
   /** Tide is a sheet over the current screen, so it has no view. */
   view?: AppView;
   section?: UtdSection;
@@ -39,7 +39,7 @@ interface Destination {
 
 export const DESTINATIONS: Record<TabKey, Destination> = {
   home: { view: "home", label: "Home", icon: House },
-  calendar: { view: "upcoming", label: "Calendar", icon: CalendarDays },
+  calendar: { view: "upcoming", label: "Events", icon: Ticket },
   gym: { view: "utd", label: "Gym", icon: Dumbbell, section: "gym" },
   chores: { view: "roommates", label: "Chores", icon: ListChecks },
   dining: { view: "utd", label: "Dining", icon: UtensilsCrossed, section: "dining" },

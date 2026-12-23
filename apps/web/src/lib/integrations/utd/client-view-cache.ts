@@ -53,16 +53,17 @@ export function isCompleteUpcomingFeed(feed: UpcomingFeed | null | undefined): b
   return isUsableUpcomingFeed(feed) && feed.incomplete !== true;
 }
 
-export const UPCOMING_PREVIEW_CACHE = {
-  key: "utd-upcoming-preview",
-  url: "/api/integrations/utd/events?days=60&pages=1",
-  maxAgeMs: 12 * 60 * 60_000,
-} as const;
-
 export const UPCOMING_FULL_CACHE = {
   key: "utd-upcoming-full",
   url: "/api/integrations/utd/events?days=60",
   maxAgeMs: 12 * 60 * 60_000,
+} as const;
+
+/** Things to do around Dallas (app/api/events/dallas). */
+export const DALLAS_EVENTS_CACHE = {
+  key: "dallas-events",
+  url: "/api/events/dallas",
+  maxAgeMs: 24 * 60 * 60_000,
 } as const;
 
 export const DHW_LOCATION_ID = "5871478b3191a200db4e6a2b";
@@ -225,11 +226,10 @@ export function diningMenuCache(locationId: string, date: string) {
 
 export function warmLifeOSView(view: "upcoming" | "utd" | "gym" | "all" = "all"): void {
   if (view === "upcoming" || view === "all") {
-    // Warm both independently: a slow or failed preview must not block the full feed.
-    void fetchClientViewSnapshot(UPCOMING_PREVIEW_CACHE.key, UPCOMING_PREVIEW_CACHE.url, { ...UPCOMING_PREVIEW_CACHE, shouldCache: isCompleteUpcomingFeed })
-      .catch(() => undefined);
-    void fetchClientViewSnapshot(UPCOMING_FULL_CACHE.key, UPCOMING_FULL_CACHE.url, { ...UPCOMING_FULL_CACHE, shouldCache: isCompleteUpcomingFeed })
-      .catch(() => undefined);
+    // Apart, so a slow or failed one never holds back the other.
+    for (const cache of [UPCOMING_FULL_CACHE, DALLAS_EVENTS_CACHE]) {
+      void fetchClientViewSnapshot(cache.key, cache.url, { ...cache, shouldCache: isCompleteUpcomingFeed }).catch(() => undefined);
+    }
   }
 
   if (view === "gym" || view === "all") {

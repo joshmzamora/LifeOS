@@ -63,6 +63,21 @@ export interface SharedChore {
   completedAt: string | null;
 }
 
+/** Something to go to together. The event is copied here, because its source drops it once it is over. */
+export interface SharedPlan {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  url: string;
+  venue?: string;
+  image?: string;
+  allDay?: boolean;
+  /** Which calendar it came from, such as "visit-plano". */
+  source?: string;
+  going: SuitePersonId[];
+}
+
 export interface SuiteSnapshot {
   revision: number;
   epochMonday: string;
@@ -72,6 +87,8 @@ export interface SuiteSnapshot {
   pet?: SuitePet;
   /** Absent until someone adds a chore (snapshots before 2026-12-15). */
   chores?: SharedChore[];
+  /** Absent until someone is in for an event (snapshots before 2026-12-22). */
+  plans?: SharedPlan[];
 }
 
 export interface SuiteState {
@@ -79,9 +96,11 @@ export interface SuiteState {
   xpEvents: XpEvent[];
   pet?: SuitePet;
   chores?: SharedChore[];
+  plans?: SharedPlan[];
 }
 
 export const SHARED_CHORE_LIMIT = 100;
+export const SHARED_PLAN_LIMIT = 60;
 const REPEATS: SharedChoreRepeat[] = ["once", "daily", "weekly", "biweekly", "monthly"];
 
 /** The apartment's calendar day. Phones and the UTC Worker must agree on it. */
@@ -123,7 +142,9 @@ export type SuiteOperation =
   | { id: string; kind: "delete-chore"; choreId: string; at?: number }
   | { id: string; kind: "complete-chore"; choreId: string; actor: SuitePersonId; at?: number }
   /** `completedAt` names the completion being undone, so a late undo can't erase a newer one. */
-  | { id: string; kind: "uncomplete-chore"; choreId: string; completedAt: string; at?: number };
+  | { id: string; kind: "uncomplete-chore"; choreId: string; completedAt: string; at?: number }
+  | { id: string; kind: "join-plan"; plan: Omit<SharedPlan, "going">; actor: SuitePersonId; at?: number }
+  | { id: string; kind: "leave-plan"; planId: string; actor: SuitePersonId; at?: number };
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K> : never;
 
@@ -158,6 +179,26 @@ function parseXpEvent(value: unknown): Omit<XpEvent, "at"> & { at?: string } | n
   };
 }
 
+/** Event ids come from many calendars, so they are only kept short and printable. */
+const validPlanId = (value: unknown): value is string => typeof value === "string" && /^[^\s<>"']{1,200}$/.test(value);
+const webAddress = (value: unknown): value is string => typeof value === "string" && value.length <= 600 && /^https:\/\/[^\s"'<>]+$/i.test(value);
+const isTime = (value: unknown): value is string => typeof value === "string" && value.length <= 40 && Number.isFinite(Date.parse(value));
+
+export function parsePlan(value: unknown): Omit<SharedPlan, "going"> | null {
+  if (!value || typeof value !== "object") return null;
+  const plan = value as Record<string, unknown>;
+  const title = typeof plan.title === "string" ? plan.title.trim().replace(/\s+/g, " ").slice(0, 160) : "";
+  if (!validPlanId(plan.id) || !title || !isTime(plan.start) || !isTime(plan.end) || !webAddress(plan.url)) return null;
+  const venue = typeof plan.venue === "string" ? plan.venue.trim().slice(0, 120) : "";
+  return {
+    id: plan.id, title, start: plan.start, end: plan.end, url: plan.url,
+    ...(venue ? { venue } : {}),
+    ...(webAddress(plan.image) ? { image: plan.image } : {}),
+    ...(plan.allDay === true ? { allDay: true } : {}),
+    ...(typeof plan.source === "string" && /^[\w-]{1,40}$/.test(plan.source) ? { source: plan.source } : {}),
+  };
+}
+
 export function parseSuiteOperation(value: unknown): SuiteOperation | null {
   if (!value || typeof value !== "object") return null;
   const op = value as Record<string, unknown>;
@@ -180,6 +221,13 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
   if (op.kind === "rename-pet") {
     const name = parsePetName(op.name);
     return name ? { id: op.id, kind: "rename-pet", name, at } : null;
+  }
+  if (op.kind === "join-plan") {
+    const plan = parsePlan(op.plan);
+    return plan && isSuitePersonId(op.actor) ? { id: op.id, kind: op.kind, plan, actor: op.actor, at } : null;
+  }
+  if (op.kind === "leave-plan") {
+    return validPlanId(op.planId) && isSuitePersonId(op.actor) ? { id: op.id, kind: op.kind, planId: op.planId, actor: op.actor, at } : null;
   }
   if (!validId(op.choreId)) return null;
   const chore = { id: op.id, choreId: op.choreId, at };
@@ -258,6 +306,19 @@ function projectChores(chores: SharedChore[], op: ChoreOperation, now: string): 
   return replace({ completedBy: op.actor, completedAt: at });
 }
 
+function projectPlans(plans: SharedPlan[], op: Extract<SuiteOperation, { kind: "join-plan" | "leave-plan" }>, now: string): SharedPlan[] {
+  if (op.kind === "leave-plan") {
+    if (!plans.some((plan) => plan.id === op.planId && plan.going.includes(op.actor))) return plans;
+    return plans.map((plan) => plan.id === op.planId ? { ...plan, going: plan.going.filter((person) => person !== op.actor) } : plan)
+      .filter((plan) => plan.going.length > 0);
+  }
+  const existing = plans.find((plan) => plan.id === op.plan.id);
+  if (existing) return existing.going.includes(op.actor) ? plans : plans.map((plan) => plan === existing ? { ...plan, ...op.plan, going: [...plan.going, op.actor] } : plan);
+  // What is over makes room for what is next.
+  const kept = plans.filter((plan) => Date.parse(plan.end) > Date.parse(opTime(op, now)) - 86_400_000);
+  return kept.length >= SHARED_PLAN_LIMIT ? plans : [...kept, { ...op.plan, going: [op.actor] }];
+}
+
 /**
  * Apply one operation to suite state. Pure: the same operation applied to
  * the same state always yields the same result, which is what makes the
@@ -267,6 +328,10 @@ export function projectSuite(state: SuiteState, op: SuiteOperation, now: string)
   if (op.kind === "save-chore" || op.kind === "delete-chore" || op.kind === "complete-chore" || op.kind === "uncomplete-chore") {
     const chores = projectChores(state.chores ?? [], op, now);
     return chores === state.chores || (!state.chores && !chores.length) ? state : { ...state, chores };
+  }
+  if (op.kind === "join-plan" || op.kind === "leave-plan") {
+    const plans = projectPlans(state.plans ?? [], op, now);
+    return plans === state.plans || (!state.plans && !plans.length) ? state : { ...state, plans };
   }
   if (op.kind === "rename-pet") {
     return state.pet?.name === op.name ? state : { ...state, pet: { name: op.name } };
@@ -333,6 +398,11 @@ export function parseSuiteSnapshot(value: unknown): SuiteSnapshot | null {
   if (snapshot.epochMonday !== undefined && typeof snapshot.epochMonday !== "string") return null;
   const petName = parsePetName(snapshot.pet?.name);
   const chores = Array.isArray(snapshot.chores) ? snapshot.chores : [];
+  const plans = (Array.isArray(snapshot.plans) ? snapshot.plans : []).flatMap((value) => {
+    const plan = parsePlan(value);
+    const going = Array.isArray(value?.going) ? value.going.filter(isSuitePersonId) : [];
+    return plan && going.length ? [{ ...plan, going }] : [];
+  });
   return {
     revision: snapshot.revision as number,
     epochMonday: snapshot.epochMonday ?? SUITE_EPOCH_MONDAY,
@@ -340,6 +410,7 @@ export function parseSuiteSnapshot(value: unknown): SuiteSnapshot | null {
     xpEvents: snapshot.xpEvents as XpEvent[],
     ...(petName ? { pet: { name: petName } } : {}),
     ...(chores.length ? { chores } : {}),
+    ...(plans.length ? { plans } : {}),
   };
 }
 
@@ -349,7 +420,8 @@ export function sameSuiteSnapshot(previous: SuiteSnapshot, incoming: SuiteSnapsh
     && JSON.stringify(previous.instances) === JSON.stringify(incoming.instances)
     && JSON.stringify(previous.xpEvents) === JSON.stringify(incoming.xpEvents)
     && previous.pet?.name === incoming.pet?.name
-    && JSON.stringify(previous.chores ?? []) === JSON.stringify(incoming.chores ?? []);
+    && JSON.stringify(previous.chores ?? []) === JSON.stringify(incoming.chores ?? [])
+    && JSON.stringify(previous.plans ?? []) === JSON.stringify(incoming.plans ?? []);
 }
 
 /** All three suite profiles share one workspace; `none` is rejected. */

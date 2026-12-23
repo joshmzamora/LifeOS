@@ -3,13 +3,13 @@
 /**
  * Mounts the four tabs and the More screens. Visited screens stay mounted in
  * React Activity so switching back is instant and keeps scroll and drafts.
- * Calendar loads eagerly; everything else loads on first visit.
+ * Events loads eagerly; everything else loads on first visit.
  */
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import { ChevronLeft } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Activity, memo, type ReactNode } from "react";
-import { UpcomingView as UpcomingViewComponent } from "@/components/upcoming-view";
+import { EventsView as EventsViewComponent } from "@/components/events-view";
 import type { AppView } from "@/components/navigation";
 import { useDesktop } from "@/lib/hooks/use-desktop";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -21,7 +21,7 @@ const RoommatesView = memo(dynamic(() => import("@/components/roommates-view").t
 const UtdHub = memo(dynamic(() => import("@/components/utd-hub").then((module) => module.UtdHub)));
 const TodoWorkspace = dynamic(() => import("@/components/todo-workspace").then((module) => module.TodoWorkspace));
 const SettingsView = dynamic(() => import("@/components/settings-view").then((module) => module.SettingsView));
-const UpcomingView = memo(UpcomingViewComponent);
+const EventsView = memo(EventsViewComponent);
 
 type Store = ReturnType<typeof useLifeOSStore>;
 
@@ -31,10 +31,8 @@ interface LifeOSWorkspaceViewsProps {
   navigationReady: boolean;
   store: Store;
   sharedTodos: ReturnType<typeof useSharedTodos>;
-  weekAnchor: Date;
   preferences: LifeOSPreferences;
   profileName: string;
-  onChangeWeekAnchor(date: Date): void;
   onBack(): void;
   onAddTask(): void;
   onEditTask(id: string): void;
@@ -55,8 +53,8 @@ function MoreScreen({ onBack, children }: { onBack?: () => void; children: React
 }
 
 export function LifeOSWorkspaceViews({
-  activeView, visited, navigationReady, store, sharedTodos, weekAnchor, preferences, profileName,
-  onChangeWeekAnchor, onBack, onAddTask, onEditTask, onChangePreferences, onAddRoutine, onEditRoutine, onRunTrackedMutation,
+  activeView, visited, navigationReady, store, sharedTodos, preferences, profileName,
+  onBack, onAddTask, onEditTask, onChangePreferences, onAddRoutine, onEditRoutine, onRunTrackedMutation,
 }: LifeOSWorkspaceViewsProps) {
   const shown = (view: AppView) => navigationReady && (activeView === view || visited.has(view));
   // The sidebar lists every screen, so a computer never needs Back.
@@ -74,15 +72,7 @@ export function LifeOSWorkspaceViews({
 
       {shown("upcoming") && (
         <Activity mode={mode("upcoming")}>
-          <UpcomingView
-            anchorDate={weekAnchor}
-            weekStartsOn={preferences.weekStartsOn}
-            onChangeAnchor={onChangeWeekAnchor}
-            calendarEvents={store.data.events}
-            workSessions={store.data.workSessions}
-            tasks={store.data.tasks}
-            discoveryOnly
-          />
+          <EventsView />
         </Activity>
       )}
 
