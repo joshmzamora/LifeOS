@@ -38,6 +38,7 @@ test.describe("iPhone app feel", () => {
     await openDockTab(page, "Gym");
     for (const name of ["Joel", "Arav"]) {
       await page.locator(".profile-corner").getByRole("button").click();
+      await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: "Switch" }).click();
       await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
       await expect(page.getByRole("button", { name: `Profile and more, current profile ${name}` })).toBeVisible();
       expect(await tabs()).toEqual(["Events", "Gym", "Chores", "Dining", "Tide"]);

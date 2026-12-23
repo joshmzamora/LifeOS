@@ -7,7 +7,7 @@ describe("mobile profiles accessibility", () => {
   it("opens as the shared sheet on phone, tablet, and desktop", () => {
     const component = read("./mobile-profiles-surface.tsx");
     expect(component).toContain('className="sheet-backdrop"');
-    expect(component).toContain(">Profiles</h2>");
+    expect(component).toContain('aria-label="Profiles"');
   });
 
   it("is a real modal surface with focus entry, trapping, Escape close, and focus restoration", () => {
@@ -16,7 +16,7 @@ describe("mobile profiles accessibility", () => {
     expect(component).toContain('aria-modal="true"');
     expect(component).toContain('event.key === "Escape"');
     expect(component).toContain('event.key !== "Tab"');
-    expect(component).toContain('preferred.focus({ preventScroll: true })');
+    expect(component).toContain('dialogSurface.focus({ preventScroll: true })');
     expect(component).toContain('restore.focus({ preventScroll: true })');
     expect(component).toContain("const dialogSurface: HTMLElement = surface;");
   });

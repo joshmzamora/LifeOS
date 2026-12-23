@@ -1,4 +1,4 @@
-import { expect, hold, savePreferences, test } from "./fixtures";
+import { expect, hold, openSettingsGroup, savePreferences, test } from "./fixtures";
 
 /** The computer layout: a sidebar, a mouse and a keyboard. */
 test.describe("LifeOS on a computer", () => {
@@ -19,13 +19,13 @@ test.describe("LifeOS on a computer", () => {
     }
   });
 
-  test("Settings links jump to their section and mark it, without moving the app", async ({ page }) => {
+  test("Settings opens one row at a time", async ({ page }) => {
     await page.goto("/?view=settings", { waitUntil: "networkidle" });
-    const sections = page.getByRole("navigation", { name: "Settings sections" });
-    await sections.getByRole("link", { name: "Tide" }).click();
-    await expect(page.getByRole("heading", { name: "Tide", exact: true })).toBeInViewport();
-    await expect(sections.getByRole("link", { name: "Tide" })).toHaveAttribute("aria-current", "location");
-    expect(await page.locator(".app-shell").evaluate((element) => element.scrollTop)).toBe(0);
+    await openSettingsGroup(page, "Tabs");
+    await expect(page.getByLabel("Pod opens on")).toBeVisible();
+    await openSettingsGroup(page, "Advanced");
+    await expect(page.getByRole("button", { name: "Add routine" })).toBeVisible();
+    await expect(page.getByLabel("Pod opens on")).toBeHidden();
   });
 
   test("right-click opens the same menu as a hold", async ({ page }) => {

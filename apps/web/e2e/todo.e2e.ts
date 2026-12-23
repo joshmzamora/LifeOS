@@ -101,6 +101,7 @@ test.describe("To Do on iPhone", () => {
     const row = other.locator('[data-lifeos-task-row="true"]', { hasText: title });
     await expect(row).toHaveCount(0);
     await other.locator(".profile-corner").getByRole("button").click();
+    await other.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: "Switch" }).click();
     await other.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: /^Joel/ }).click();
     await expect(row).toBeVisible({ timeout: 15_000 });
     await other.getByRole("button", { name: `Mark ${title} complete` }).click();

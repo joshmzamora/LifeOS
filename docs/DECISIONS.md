@@ -4,6 +4,16 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-23: the content audit
+
+Josh: "should this content really be here, and is this really valuable". Three agents went through every screen and marked each item keep, shrink, move or cut. Applied so far:
+
+- **Profiles** is one line, because the roommates rarely switch. Appearance left it (Settings has it), and so does any screen that is already a tab.
+- **Settings** went from five phone screens to about one. Nothing was removed: what is set once is inside a row, and calendar tools that feed no current screen are under Advanced. "Edit on the tab bar" went, since holding a tab does it.
+- The sidebar shows connection status only when something is wrong.
+
+Removing anything that would lose a function or data (Track, the To Do document, routines, Detailed layouts) waits for Josh.
+
 ## 2026-12-23: one workout screen
 
 Josh: "we have two competing UIs", and "the weakness of the new UI is that the user might not go in that order".

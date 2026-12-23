@@ -24,7 +24,10 @@ export function DeviceLinkSettings() {
       setCode(incoming);
       setMessage("");
       history.replaceState(history.state, "", location.pathname + location.search);
-      document.getElementById("device-link")?.scrollIntoView({ block: "center" });
+      const section = document.getElementById("device-link");
+      const group = section?.closest("details");
+      if (group) group.open = true;
+      section?.scrollIntoView({ block: "center" });
     };
     const frame = requestAnimationFrame(() => {
       setLinked(Boolean(mountedDeviceLink()));
@@ -78,13 +81,12 @@ export function DeviceLinkSettings() {
   }
 
   return <section id="device-link" className={`lifeos-panel ${styles.card}`} aria-label="Link devices">
-    <strong>Link devices</strong>
-    <p className={styles.help}>{linked ? "This device uses a linked workspace." : "Create a code on the device that has your calendar."}</p>
+    <p className={styles.help}>{linked ? "This device is linked." : "Create a code here, then enter it on the other device."}</p>
     <div className={styles.actions}>
-      <button type="button" disabled={busy} onClick={() => void pair("create")}>Create pairing code</button>
+      <button type="button" disabled={busy} onClick={() => void pair("create")}>Create a code</button>
     </div>
     {issued && <>
-      <p className={styles.help} role="status">Private code <strong>{issued.match(/.{4}/g)?.join("-")}</strong> works once and expires in 30 minutes.</p>
+      <p className={styles.help} role="status">Your code <strong>{issued.match(/.{4}/g)?.join("-")}</strong> works once and expires in 30 minutes.</p>
       <div className={styles.linkRow}>
         <input className="lifeos-field" aria-label="Private pairing link" readOnly value={link} onFocus={event => event.currentTarget.select()} />
         <button type="button" onClick={async () => {
@@ -95,15 +97,15 @@ export function DeviceLinkSettings() {
         }}>Copy pairing link</button>
       </div>
     </>}
-    <p className={styles.help}>On your other device, open the link or enter the code below using the same profile. Joining switches to its calendar and synced data. You can return to this device’s original workspace later.</p>
+    <p className={styles.help}>Or enter the code from the other device, with the same profile chosen on both. This one then shows that one’s workouts and settings, and you can go back.</p>
     <input className="lifeos-field" aria-label="Pairing code" autoComplete="off" autoCapitalize="characters" spellCheck={false}
       value={code} onChange={event => setCode(event.target.value)} maxLength={24} />
     <div className={styles.actions}>
-      <button type="button" disabled={busy || !normalizeDeviceLinkCode(code)} onClick={() => void pair("redeem")}>Use this workspace</button>
+      <button type="button" disabled={busy || !normalizeDeviceLinkCode(code)} onClick={() => void pair("redeem")}>Link</button>
       {linked && <button type="button" disabled={busy} onClick={() => {
         window.localStorage.removeItem(deviceLinkKey(activeProfile()));
         window.location.replace("/?view=week");
-      }}>Return to original workspace</button>}
+      }}>Unlink</button>}
     </div>
     {message && <p role="status">{message}</p>}
   </section>;

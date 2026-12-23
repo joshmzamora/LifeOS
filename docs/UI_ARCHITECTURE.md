@@ -19,7 +19,7 @@ app/page.tsx
             └─ settings-view.tsx        Settings (More screen; settings-customize.tsx)
 ```
 
-The current profile is a round button at the top right of every phone screen (`ProfileCorner` in `navigation.tsx`) and last in the sidebar. It opens `mobile-profiles-surface.tsx`: switch profile, the **More** links (Tide, Campus hours, Settings), UT Dallas links and Appearance. Screens not in the tab bar open full screen with a Back link to the last tab.
+The current profile is a round button at the top right of every phone screen (`ProfileCorner` in `navigation.tsx`) and last in the sidebar. It opens `mobile-profiles-surface.tsx`: who you are with **Switch**, the screens that are not tabs (To Do, Campus hours, Tide, Settings) and UT Dallas links. Screens not in the tab bar open full screen with a Back link to the last tab.
 
 ## Navigation
 
@@ -28,7 +28,7 @@ The current profile is a round button at the top right of every phone screen (`P
 | Tabs, `tabFor(view, section)`, `tabKeyFor`, `data-lifeos-tab` accent, inline tab editor | `components/navigation.tsx`, `lib/preferences/preferences.ts` |
 | View IDs, history, deep links (`?view=`), scroll restore | `lib/hooks/use-app-navigation.ts` (`resolveView` maps retired IDs such as `week` and `more` to a live screen) |
 | Opening a More screen from anywhere | dispatch `lifeos:open-screen` with `{ view, section }`; `lifeos-app.tsx` listens |
-| Opening Profiles | dispatch `lifeos:open-profiles` |
+| Opening Profiles | dispatch `lifeos:open-profiles` (`detail.ask` for a new install's "Who are you?") |
 | Background preloading | `lib/navigation/view-preload.ts` |
 | Native gestures, dock hiding | `lib/pwa/native-app-chrome-*.ts` |
 | Sheets, list rows, segmented controls, arriving content and check sprays | `native-motion.tsx` installs `lib/pwa/sheet-motion.ts`, `list-motion.ts`, `segment-motion.ts`, `entrance.ts` and `burst.ts` |

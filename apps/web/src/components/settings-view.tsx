@@ -1,13 +1,12 @@
 "use client";
 
-import { prefersStill } from "@/lib/pwa/motion-tokens";
 import type { Routine } from "@lifeos/core";
-import { ChevronLeft, Pencil, Plus, Power, Trash2 } from "lucide-react";
-import { type RefObject, useEffect, useRef, useState } from "react";
+import { ChevronLeft, MonitorSmartphone, Pencil, Plus, Power, Trash2, Wrench } from "lucide-react";
+import { useState } from "react";
 import { formatClockTime } from "@/lib/dates/calendar";
 import { DEFAULT_PREFERENCES, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
-import { SettingsCustomize } from "./settings-customize";
+import { SettingsCustomize, SettingsGroup } from "./settings-customize";
 import { DeviceLinkSettings } from "./device-link-settings";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
@@ -24,60 +23,6 @@ interface SettingsViewProps {
 }
 
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-const SECTION_LINKS = [
-  { id: "appearance-settings", label: "Look" },
-  { id: "tab-settings", label: "Tabs" },
-  { id: "screen-settings", label: "Gym & Chores" },
-  { id: "tide-settings", label: "Tide" },
-  { id: "calendar-settings", label: "Calendar & devices" },
-  { id: "routine-settings", label: "Routines" },
-] as const;
-type SettingsSectionId = typeof SECTION_LINKS[number]["id"];
-
-/**
- * Marks the section nearest the sticky section nav as current while the
- * workspace scrolls, so the segmented control always shows where you are.
- * Listens in the capture phase because the scroll container is an ancestor.
- */
-function useCurrentSettingsSection(navRef: RefObject<HTMLElement | null>): SettingsSectionId {
-  const [current, setCurrent] = useState<SettingsSectionId>(SECTION_LINKS[0].id);
-  useEffect(() => {
-    let frame = 0;
-    let scroller: Element | null = null;
-    const update = () => {
-      frame = 0;
-      const line = (navRef.current?.getBoundingClientRect().bottom ?? 0) + 72;
-      let next: SettingsSectionId = SECTION_LINKS[0].id;
-      for (const { id } of SECTION_LINKS) {
-        const top = document.getElementById(id)?.getBoundingClientRect().top;
-        if (top !== undefined && top <= line) next = id;
-      }
-      // The last section can be too short to reach the line; at the end of the
-      // scroll it is the one being read.
-      if (scroller && scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2) {
-        next = SECTION_LINKS[SECTION_LINKS.length - 1].id;
-      }
-      setCurrent(next);
-    };
-    const schedule = (event: Event) => {
-      if (event.target instanceof Element && event.target.contains(navRef.current)) scroller = event.target;
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    document.addEventListener("scroll", schedule, { capture: true, passive: true });
-    return () => {
-      document.removeEventListener("scroll", schedule, { capture: true });
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [navRef]);
-  useEffect(() => {
-    // Keep the current chip in view on a phone, where the row of sections scrolls sideways.
-    const nav = navRef.current;
-    const chip = nav?.querySelector<HTMLElement>('[aria-current="location"]');
-    if (nav && chip) nav.scrollTo?.({ left: chip.offsetLeft - (nav.clientWidth - chip.offsetWidth) / 2, behavior: prefersStill() ? "auto" : "smooth" });
-  }, [current, navRef]);
-  return current;
-}
 
 function daysLabel(daysOfWeek: number[]): string {
   const normalized = [...new Set(daysOfWeek)].sort((a, b) => a - b);
@@ -99,8 +44,6 @@ export function SettingsView({
 }: SettingsViewProps) {
   const [resetting, setResetting] = useState(false);
   const [deleteRoutine, setDeleteRoutine] = useState<Routine | null>(null);
-  const sectionNavRef = useRef<HTMLElement>(null);
-  const currentSection = useCurrentSettingsSection(sectionNavRef);
   const orderedRoutines = [...routines].sort(
     (a, b) => Number(b.active) - Number(a.active) || a.title.localeCompare(b.title),
   );
@@ -115,19 +58,12 @@ export function SettingsView({
           </div>
         </header>
 
-        <nav ref={sectionNavRef} className={layoutStyles.sectionNav} aria-label="Settings sections">
-          {SECTION_LINKS.map(({ id, label }) => (
-            <a key={id} href={`#${id}`} aria-current={currentSection === id ? "location" : undefined}>
-              {label}{id === "routine-settings" && orderedRoutines.length > 0 && <span>{orderedRoutines.length}</span>}
-            </a>
-          ))}
-        </nav>
+        <SettingsCustomize preferences={preferences} onChange={onChangePreferences}>
 
-        <SettingsCustomize preferences={preferences} onChange={onChangePreferences} />
+        <SettingsGroup label="Use Pod on another device" icon={MonitorSmartphone}><DeviceLinkSettings /></SettingsGroup>
 
-        <div className={layoutStyles.settingsGrid}>
-          <section className={`settings-section ${layoutStyles.calendarSection}`} aria-labelledby="calendar-settings">
-          <h2 id="calendar-settings">Calendar and devices</h2>
+        {/* Rarely or never needed again, and some of it can't be made again, so it is here and not gone. */}
+        <SettingsGroup label="Advanced" icon={Wrench}>
           <div className={preferenceStyles.preferenceList}>
             <div className={preferenceStyles.preferenceRow}>
               <span>Planning day</span>
@@ -161,18 +97,13 @@ export function SettingsView({
               </select>
             </label>
           </div>
-          <p className={preferenceStyles.preferenceNote}>
-            These preferences sync with this workspace and immediately affect calendar and day planning.
-          </p>
           <CalendarFeedSettings />
-          <DeviceLinkSettings />
-          </section>
 
-          <section className="settings-section" aria-labelledby="routine-settings">
+          <section className="settings-routines" aria-labelledby="routine-settings">
           <div className={styles.settingsSectionHeading}>
             <div>
               <h2 id="routine-settings">Routines</h2>
-              <p>Manage repeating commitments and habits.</p>
+              <p>Times that Find time keeps free.</p>
             </div>
             <button className="add-button" type="button" onClick={onAddRoutine}>
               <Plus aria-hidden="true" size={16} /> <span>Add routine</span>
@@ -181,7 +112,7 @@ export function SettingsView({
 
           {orderedRoutines.length === 0 ? (
             <div className={styles.routineEmpty}>
-              <p>No routines yet. Add a repeating habit, preparation block, or daily reset.</p>
+              <p>None yet.</p>
             </div>
           ) : (
             <ul className={styles.routineList} aria-label="Saved routines">
@@ -225,11 +156,9 @@ export function SettingsView({
             </ul>
           )}
           </section>
-        </div>
-      </div>
-
-      <div className="settings-reset">
-        <button type="button" className="lifeos-action" onClick={() => setResetting(true)}>Reset look, tabs and layouts</button>
+          <button type="button" className="lifeos-action" onClick={() => setResetting(true)}>Reset look, tabs and layouts</button>
+        </SettingsGroup>
+        </SettingsCustomize>
       </div>
       <ConfirmActionSheet
         open={resetting}

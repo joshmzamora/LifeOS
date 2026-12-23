@@ -42,13 +42,11 @@ export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loa
         </button>
         {navigation(true)}
         <AppearanceQuickToggle />
-        <p className="local-note" data-connection={connection}>
+        {/* Only when something is up. */}
+        {(loading || connection !== "online") && <p className="local-note" data-connection={connection} role="status">
           <span />
-          {loading ? "Opening saved workspace…"
-            : connection === "online" ? "Your workspace is up to date"
-              : connection === "cached" ? "Offline · showing your saved plan"
-                : "Workspace unavailable"}
-        </p>
+          {loading ? "Opening…" : connection === "cached" ? "Offline" : "Can’t connect"}
+        </p>}
       </aside>
       <div className="mobile-nav-wrap">{navigation(false)}</div>
     </>

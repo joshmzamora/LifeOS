@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openMoreScreen, test, uniqueTitle } from "./fixtures";
+import { expect, openMoreScreen, openSettingsGroup, test, uniqueTitle } from "./fixtures";
 
 /** Adds a routine, turns it off while offline, then reconnects to a server that rejects the change. */
 async function rejectOfflineChange(page: Page) {
@@ -9,6 +9,7 @@ async function rejectOfflineChange(page: Page) {
   page.on("response", (response) => { if (response.url().includes("/api/proposals/")) lastSave = Date.now(); });
   await page.goto("/?view=settings");
   await expect.poll(() => Date.now() - lastSave).toBeGreaterThan(1_500);
+  await openSettingsGroup(page, "Advanced");
   await page.getByRole("button", { name: "Add routine" }).first().click();
   await page.getByPlaceholder("Upper body workout").fill(title);
   await page.getByRole("dialog").getByRole("button", { name: "Add routine" }).click();
@@ -42,6 +43,7 @@ test.describe("An offline change the server rejects", () => {
     await expect(bar).toHaveCount(0);
     await expect(routine.getByRole("button", { name: "Activate", exact: true })).toBeVisible();
     await page.reload();
+    await openSettingsGroup(page, "Advanced");
     await expect(routine.getByRole("button", { name: "Activate", exact: true })).toBeVisible();
     await expect(bar).toHaveCount(0);
   });
@@ -56,6 +58,7 @@ test.describe("An offline change the server rejects", () => {
     await page.unroute("**/api/commands/proposals");
     await page.reload();
     await openMoreScreen(page, "Settings");
+    await openSettingsGroup(page, "Advanced");
     await expect(routine.getByRole("button", { name: "Deactivate" })).toBeVisible();
     await expect(bar).toHaveCount(0);
   });

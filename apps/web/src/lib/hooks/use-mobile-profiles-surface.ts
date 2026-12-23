@@ -55,6 +55,8 @@ function workspaceFor(profileId: ProfileId): string {
 
 export function useMobileProfilesSurface() {
   const [open, setOpen] = useState(false);
+  /** A new install: the default profile is only a guess, so it counts as nobody. */
+  const [asking, setAsking] = useState(false);
   const [activeProfile, setActiveProfile] = useState<ProfileId | null>("josh");
   const [switching, setSwitching] = useState<ProfileId | null>(null);
 
@@ -65,7 +67,7 @@ export function useMobileProfilesSurface() {
       setActiveProfile(active);
       rememberCurrentWorkspace(active);
     };
-    const show = () => { syncProfile(); setOpen(true); root.dataset.lifeosProfilesView = "true"; };
+    const show = (event: Event) => { syncProfile(); setAsking(Boolean((event as CustomEvent<{ ask?: boolean }>).detail?.ask)); setOpen(true); root.dataset.lifeosProfilesView = "true"; };
     const hide = () => { setOpen(false); delete root.dataset.lifeosProfilesView; };
     window.addEventListener("lifeos:open-profiles", show);
     window.addEventListener("lifeos:close-profiles", hide);
@@ -94,5 +96,5 @@ export function useMobileProfilesSurface() {
     } catch { setSwitching(null); }
   }
 
-  return { open, activeProfile, switching, selectProfile };
+  return { open, asking, activeProfile, switching, selectProfile };
 }

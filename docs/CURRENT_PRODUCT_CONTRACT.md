@@ -52,18 +52,17 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
   - The dock is a floating blurred glass capsule. Its highlight flows to the tab you open, whose icon draws itself. Tabs open on touch release. A finger sliding along the bar carries the highlight with it, and letting go opens what is under it. Arrow/Home/End keys move between tabs.
   - Tapping the tab you're already on scrolls it back to the top. The tab opens at once; only its paint is behind.
   - A screen that isn't a tab slides in over the tab it opened from, on phones, and **Back** slides it away. In the installed app a swipe from the left edge does the same under the finger, showing the last screen behind it, and can be abandoned. On a tab it goes back through the tabs used before, Gym, Dining and Campus hours included.
-  - Press and hold any tab (450ms), right-click it, or choose **Edit on the tab bar** in Settings to reorder tabs by dragging (or arrow keys), remove tabs (at least one remains), add destinations (Events, Gym, Chores, Dining, Tide, Hours, To Do, Settings; max 5) or reset to default.
+  - Press and hold any tab (450ms), right-click it, to reorder tabs by dragging (or arrow keys), remove tabs (at least one remains), add destinations (Events, Gym, Chores, Dining, Tide, Hours, To Do, Settings; max 5) or reset to default.
   - The Dining, Gym and Hours tabs always select their UTD section, even when another section is showing.
   - A fresh launch without `?view=` or a saved session view opens the profile's `startTab` preference (Events by default). Reloads and explicit links stay on their own screen.
 - **Tide** (`tide-view.tsx`) is the last tab: one screen of water, edge to edge, with the dock floating on it. It never scrolls. A saved bar that still had the old four tabs gets it once; someone who arranged their tabs or hid Tide keeps what they had. A bar without the tab can show Tide in a strip instead, above Events and Dining, and above Gym and Chores in Detailed (`tideBar` preference); holding it offers Open or Hide. Tide is always in Profiles → More. See [Chores and Tide](#chores-and-tide) and [`ORCA.md`](./ORCA.md).
 - **Profiles** (`mobile-profiles-surface.tsx`) opens from the profile button as the shared sheet:
-  - Josh, Joel and Arav, with a check on the current one. Switching reloads the app and keeps the open tab.
-  - **More:** Tide, Campus hours, Settings. Screens open full screen with a **Back** link to the last tab unless that screen has been added to the tab bar; the profile button is filled, and no tab is lit, on a screen that is not in the bar.
-  - **UT Dallas:** Galaxy, eLearning, CourseBook, Comet Card and Library open in a new tab.
-  - **Appearance:** Sunset, Light, Dark, System.
+  - One line says who you are. **Switch** turns it into the three profiles; choosing one reloads the app and keeps the open tab. A new install opens the sheet once as **Who are you?**, with nobody marked. Someone looking around sees "Just looking" and no names until they tap **I live here**.
+  - To Do, Campus hours, Tide and Settings, without any that are tabs. On a computer the sidebar has them, so the sheet doesn't. Screens open full screen with a **Back** link to the last tab; no tab is lit on a screen that is not in the bar.
+  - **UT Dallas:** eLearning, Galaxy, CourseBook, Comet Card and Library, one row of icons that open in a new tab.
   - Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener.
 - **Deep links:** `?view=` accepts the live views (`home`, `upcoming`, `roommates`, `utd`, `tide`, `todo`, `settings`). Retired IDs redirect: `week`, `today` and `more` to Events; `campus` to UTD; `gym` to Chores; `track` and `inbox` to To Do (`lib/hooks/use-app-navigation.ts`). `#hours`, `#gym` and `#dining` pick the UTD section.
-- **There is no floating + and no global create action.** Editors open from the screen that owns them (Settings → Add routine, To Do task options).
+- **There is no floating + and no global create action.** Editors open from the screen that owns them (Settings → Advanced → Add routine, To Do task options).
 - **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. A hidden retained Gym never hides the dock on other screens.
 - **Retained screens:** `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state. Events loads eagerly; others lazy-load on first visit, and editors load when opened. Chores and Dining bundles warm after five quiet seconds (`lib/navigation/view-preload.ts`); a navigation touch starts its import immediately.
 - **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the callout, and taps have no grey flash. Inputs, editors and event descriptions stay selectable. `:hover` styles apply only on devices that really hover.
@@ -74,7 +73,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 ## Home and desktop
 
 - **Home** (`home-view.tsx`) is the dashboard a computer opens on: To Do, Your chores, Next workout, Coming up, Dining Hall West and Tide. Cards act on the same lists as the full screens and keep no copy. **Customize** allows dragging, and each card's ⋯ (or hold / right-click on its title) moves, widens or removes it. Cards, order and width are saved per profile. A phone can add Home as a tab; it is not one by default.
-- Settings has separate start screens: On a phone (Events) and On a computer (Home).
+- Settings → Tabs has **Pod opens on** for the kind of device in hand: Events on a phone and Home on a computer by default, saved separately.
 - **Sidebar:** Home first, then the chosen tabs, a divider, then every remaining screen, so a computer shows no Back link. Only the chosen tabs can be moved or removed.
 - **Keyboard:** 1–9 open the sidebar screens in order. Ctrl+K (⌘K) opens the command palette: go to a screen, start a workout, switch profile or theme, or add the typed text as a task. Neither works while typing, in a sheet or in a full-screen workout; in the To Do document Ctrl+K still inserts a link.
 - To Do lists and Dining stations flow into columns on a wide screen.
@@ -109,7 +108,7 @@ Times are Dallas times whatever the phone's own zone.
 
 ## To Do
 
-Opens from Profiles → More, the tab bar (when added) or `?view=todo`, on the task lists. **Open document** switches to the private writing page. Holding a task opens its details, like the hold menu elsewhere.
+Opens from the profile button, the tab bar (when added) or `?view=todo`, on the task lists. **Open document** switches to the private writing page. Holding a task opens its details, like the hold menu elsewhere.
 
 ### Document editor
 
@@ -178,7 +177,7 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 
 ### General
 
-- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained. Gym and Dining are tabs; Campus hours (`#hours`) opens from Profiles → More with a Back link.
+- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained. Gym and Dining are tabs; Campus hours (`#hours`) opens from the profile button with a Back link.
 - Dining, Hours and Gym data fail independently. Dining never waits on Gym or campus status.
 - NetID-only tools stay links. LifeOS never scrapes authenticated data.
 
@@ -278,7 +277,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 - **Shared added chores (`SharedChore`):** roommates can add shared chores (`Once`, `Daily`, `Weekly`, `Every 2 weeks`, `Monthly`) up to `SHARED_CHORE_LIMIT` (100) for themselves, a roommate, or Anyone. Added chores pay no XP so they never alter Tide or suite standings. Repeating chores reset automatically on the new `America/Chicago` day, Monday, two-week cycle or month; finished one-offs remain visible for the rest of the week.
 - **Detailed Gym & Tide:** in Detailed layout, Gym shows the current profile's weekly quest, next suite trick, last session duration and saved exercise targets, and Whole suite / Just mine filter rotations independently of custom chores.
 - **Tide** ([`ORCA.md`](./ORCA.md)) is the shared pet:
-  - It swims around on its own. Drag anywhere and it follows, tap and it comes to be petted, and Ball and Trick play. None of it awards XP. The water follows the real hour, and Tide sleeps at night. Settings → Tide → Ocean motion stops the movement on this device.
+  - It swims around on its own. Drag anywhere and it follows, tap and it comes to be petted, and Ball and Trick play. None of it awards XP. The water follows the real hour, and Tide sleeps at night. Settings → Customize the look → Ocean motion stops the movement on this device.
   - Chores feed Tide (6 fish a week) and workouts train it (6 hoops a week). Both goals are always on screen.
   - Every weekly goal met adds to its home for good: ten things, from a kelp forest to a blue whale. The next one stays a surprise.
   - Opening it says once what roommates did since your last visit, or shows off what is new. A chore or workout that arrives while you watch plays at once. On other screens it plays as a toast ("+10 XP · You fed Tide · 1 of 6 fish"), once per device, with "N more while you were away".
@@ -291,16 +290,14 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 - **Tide:** opens Tide's screen, for a bar without its tab.
 - **Campus hours** (`utd-hours-panel.tsx` inside `utd-hub.tsx`): see [Hours](#hours).
 - **Settings** (`settings-view.tsx` + `settings-customize.tsx`):
-  - **Look:** a **Vibe** (Pod, Sunday, Bubblegum, Varsity, Arcade, Quiet) sets color, lettering, corners and motion together, and each can then be changed alone. Color: Pod, `By tab`, Blue, Green, Purple, Orange, Pink, Teal or Ink. Lettering: Round, Clean, Bookish, Typed or Poster, all already on the phone. Corners: Soft, Extra round or Sharp. Motion: Bouncy, Calm, Snappy or Off. Also Appearance (Sunset, Light, Dark, System; Sunset follows Dallas/UTD sunrise and sunset without location permission), Text size and Touch feedback. Looks belong to a profile and sync with it.
-  - **Tabs:** reorder, remove or add up to five tabs, choose which tab Pod opens on (`startTab`), or jump to inline editing on the tab bar.
-  - **Gym and Chores:** switch Gym layout and Chores layout between Simple and Detailed, change Workout split (`Upper / Lower`, `Push / Pull / Legs`, `All my workouts`) and switch Weights in (`Pounds`/`Kilograms`).
-  - **Tide:** toggle **Show Tide above Events and Dining** (only while Tide isn't a tab), toggle **Ocean motion** (device-local) and open Tide.
-  - **Calendar and devices:** Planning day, Time format, subscription feed create/copy/regenerate/disable, ICS import, Link devices and the private workspace key for the optional local Canvas bridge.
+  - One short screen: vibes, Appearance, then five rows that open in place, one at a time. Things that are set once sit inside a row.
+  - **Vibe** (Pod, Sunday, Bubblegum, Varsity, Arcade, Quiet) sets color, lettering, corners and motion together. **Appearance:** Auto (Dallas sunrise and sunset, without location permission), System, Light or Dark.
+  - **Customize the look:** color (Pod, `By tab`, Blue, Green, Purple, Orange, Pink, Teal or Ink), lettering (Round, Clean, Bookish, Typed or Poster, all already on the phone), corners (Soft, Extra round or Sharp), motion (Bouncy, Calm, Snappy or Off), text size, touch feedback and Ocean motion (this device only). Looks belong to a profile and sync with it.
+  - **Tabs:** reorder, remove or add up to five tabs, the screen Pod opens on, and **Tide above Events and Dining** while Tide isn't a tab.
+  - **Gym and Chores:** Simple or Detailed layouts, Workout split (`Upper / Lower`, `Push / Pull / Legs`, `All my workouts`) and Weights in (`Pounds`/`Kilograms`).
+  - **Use Pod on another device:** a second device joins the same profile's private workspace with a single-use code. **Unlink** restores that device's separate data. A pairing link opens this row.
+  - **Advanced:** what is rarely or never needed again: Planning day, Time format, Outlook import, the calendar subscription feed, the private workspace key for the optional local Canvas bridge, Routines, and **Reset look, tabs and layouts**, which never touches workouts, chores or calendar.
     - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times.
-    - Link devices lets a second device join the same profile's private workspace with a single-use code. Returning to the original workspace restores that device's separate data.
-  - **Routines:** add, edit, activate/deactivate and delete routines.
-  - **Reset:** "Reset look, tabs and layouts" restores visual/navigation/layout preferences via confirmation sheet without touching workouts, chores or calendar.
-  - Sticky section chips (`Look`, `Tabs`, `Gym & Chores`, `Tide`, `Calendar & devices`, `Routines`) jump to each section and highlight the active section as the page scrolls.
 - **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do. Browsers without vibration support, including iPhone Safari, hide the setting.
 
 ## Motion

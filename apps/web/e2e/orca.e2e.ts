@@ -1,4 +1,4 @@
-import { DETAILED, expect, openDockTab, savePreferences, test } from "./fixtures";
+import { DETAILED, expect, openDockTab, openSettingsGroup, savePreferences, test } from "./fixtures";
 
 /**
  * The suite orca (docs/ORCA.md): one shared pet for Josh, Joel and Arav.
@@ -172,7 +172,8 @@ test.describe("Tide's strip, for a bar without its tab", () => {
     await expect(bar.locator("animate")).toHaveCount(0);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/?view=settings", { waitUntil: "networkidle" });
-    await page.getByRole("switch", { name: "Ocean motion" }).click();
+    await openSettingsGroup(page, "Customize the look");
+    await page.getByRole("switch", { name: /^Ocean motion/ }).click();
     await page.goto("/?view=upcoming", { waitUntil: "networkidle" });
     await expect(bar.locator(".orca-body")).toHaveCSS("animation-name", "none");
     await expect(bar.locator("animate")).toHaveCount(0);

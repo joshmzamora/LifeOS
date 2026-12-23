@@ -95,7 +95,7 @@ export function LifeOSApp() {
     if (!preferencesReady || !document.documentElement.hasAttribute("data-lifeos-new")) return;
     const timer = window.setTimeout(() => {
       document.documentElement.removeAttribute("data-lifeos-new");
-      window.dispatchEvent(new Event("lifeos:open-profiles"));
+      window.dispatchEvent(new CustomEvent("lifeos:open-profiles", { detail: { ask: true } }));
     }, motionToken("--t-open").duration + 500);
     return () => window.clearTimeout(timer);
   }, [preferencesReady]);

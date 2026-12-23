@@ -61,7 +61,12 @@ export async function openDockTab(page: Page, name: "Events" | "Gym" | "Chores" 
   await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).click();
 }
 
-/** Opens a screen from the More section of the profile sheet. */
+/** Opens one of Settings' rows. */
+export async function openSettingsGroup(page: Page, name: "Customize the look" | "Tabs" | "Gym and Chores" | "Use Pod on another device" | "Advanced"): Promise<void> {
+  await page.locator(".settings-group > summary", { hasText: name }).click();
+}
+
+/** Opens a screen from the profile sheet. */
 export async function openMoreScreen(page: Page, name: "To Do" | "Campus hours" | "Settings"): Promise<void> {
   await page.locator(".profile-corner").getByRole("button").click();
   await page.getByRole("dialog", { name: "Profiles" }).getByRole("button", { name: new RegExp(`^${name}`) }).click();
