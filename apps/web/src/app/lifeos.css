@@ -1204,7 +1204,7 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .lifeos-profile-links svg:first-child { color: var(--accent); }
 .lifeos-profile-links svg:last-child { color: var(--text-2); }
 .lifeos-profile-sites { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.lifeos-profile-sites > a { display: grid; justify-items: center; gap: 6px; padding-block: 4px; font-size: var(--fs-micro); font-weight: 600; text-align: center; }
+.lifeos-profile-sites > a { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; padding-block: 4px; font-size: var(--fs-micro); font-weight: 600; text-align: center; }
 .lifeos-profile-sites > a > span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: var(--r-md); background: var(--fill-2); color: var(--accent); }
 .mobile-profiles-surface_header > .profile-switch { width: auto; padding-inline: 16px; border-radius: var(--r-full); background: var(--fill-2); font-size: var(--fs-sub); font-weight: 600; }
 .profile-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

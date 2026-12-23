@@ -7,7 +7,7 @@ describe("mobile profiles accessibility", () => {
   it("opens as the shared sheet on phone, tablet, and desktop", () => {
     const component = read("./mobile-profiles-surface.tsx");
     expect(component).toContain('className="sheet-backdrop"');
-    expect(component).toContain('aria-label="Profiles"');
+    expect(component).toContain('aria-label={asking || choosing ? "Who are you?" : "Profiles"}');
   });
 
   it("is a real modal surface with focus entry, trapping, Escape close, and focus restoration", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { resolvePersonalProfile, setPersonalProfileOverride } from "@/lib/personalization/personal-profile";
+import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile, setPersonalProfileOverride } from "@/lib/personalization/personal-profile";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { getWorkspaceId, setWorkspaceId, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 
@@ -20,6 +20,10 @@ export const PROFILES: Array<{ id: ProfileId; label: string; initial: string }> 
 ];
 
 function workspaceKey(profileId: ProfileId): string { return `lifeos.profile-workspace.${profileId}.v1`; }
+/** Read past the profile storage, which always names someone. iOS can carry the choice over from the website. */
+function profileChosen(): boolean {
+  try { return window.localStorage.getItem(PERSONAL_PROFILE_STORAGE_KEY) !== null; } catch { return true; }
+}
 /** Nobody, for someone only looking around: their private workspace must never be filed under a roommate. */
 function currentProfileId(): ProfileId | null {
   try {
@@ -67,7 +71,7 @@ export function useMobileProfilesSurface() {
       setActiveProfile(active);
       rememberCurrentWorkspace(active);
     };
-    const show = (event: Event) => { syncProfile(); setAsking(Boolean((event as CustomEvent<{ ask?: boolean }>).detail?.ask)); setOpen(true); root.dataset.lifeosProfilesView = "true"; };
+    const show = (event: Event) => { syncProfile(); setAsking(Boolean((event as CustomEvent<{ ask?: boolean }>).detail?.ask) && !profileChosen()); setOpen(true); root.dataset.lifeosProfilesView = "true"; };
     const hide = () => { setOpen(false); delete root.dataset.lifeosProfilesView; };
     window.addEventListener("lifeos:open-profiles", show);
     window.addEventListener("lifeos:close-profiles", hide);
@@ -82,6 +86,8 @@ export function useMobileProfilesSurface() {
   async function selectProfile(profileId: ProfileId) {
     if (switching) return;
     if (profileId === activeProfile) {
+      // On a new install this answers the question, even when the guess was right.
+      if (asking) setPersonalProfileOverride(profileLocalStorage(), profileId);
       window.dispatchEvent(new Event("lifeos:close-profiles"));
       return;
     }
@@ -96,5 +102,11 @@ export function useMobileProfilesSurface() {
     } catch { setSwitching(null); }
   }
 
-  return { open, asking, activeProfile, switching, selectProfile };
+  /** Someone visiting: nobody's profile, and a private workspace of their own. */
+  function lookAround() {
+    setPersonalProfileOverride(profileLocalStorage(), null);
+    window.location.reload();
+  }
+
+  return { lookAround, open, asking, activeProfile, switching, selectProfile };
 }

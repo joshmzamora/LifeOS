@@ -47,12 +47,21 @@ it("lists the screens that aren't tabs, keeps switching behind one button, and o
     expect(host.querySelector(".profile-people")).toBeNull();
     await act(async () => host.querySelector<HTMLButtonElement>(".profile-switch")!.click());
     expect(names(".profile-people button")).toEqual(["JJosh", "JJoel", "AArav"]);
+    // Closed from outside, as opening a screen does, it starts on the one line again. A chosen profile is never asked for.
+    await act(async () => { window.dispatchEvent(new Event("lifeos:close-profiles")); });
+    await open({ ask: true });
+    expect(host.querySelector("h2")!.textContent).toBe("Joel");
     // The guess a new install starts with is not shown as anyone's choice.
+    localStorage.clear();
+    document.cookie = "lifeos_workspace_bridge=; Max-Age=0; Path=/";
     await act(async () => { window.dispatchEvent(new Event("lifeos:close-profiles")); });
     await open({ ask: true });
     expect(host.querySelector("h2")!.textContent).toBe("Who are you?");
     expect(host.querySelectorAll(".profile-people [data-active]")).toHaveLength(0);
     expect(host.querySelector(".lifeos-profile-links")).toBeNull();
+    // A stray tap can't answer it.
+    await act(async () => host.querySelector(".sheet-backdrop")!.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true })));
+    expect(host.querySelector("h2")).not.toBeNull();
   } finally {
     await act(async () => root.unmount());
     host.remove();

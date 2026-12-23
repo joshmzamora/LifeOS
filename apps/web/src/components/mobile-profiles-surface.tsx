@@ -31,12 +31,13 @@ const UTD_LINKS: Array<{ label: string; href: string; icon: typeof BookOpen }> =
 const PROFILE_FOCUSABLE = 'button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 export function MobileProfilesSurface() {
-  const { open, asking, activeProfile, switching, selectProfile } = useMobileProfilesSurface();
+  const { lookAround, open, asking, activeProfile, switching, selectProfile } = useMobileProfilesSurface();
   const { tabs } = usePreferences();
   const [choosing, setChoosing] = useState(false);
   const surfaceRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
-  const close = () => { setChoosing(false); window.dispatchEvent(new Event("lifeos:close-profiles")); };
+  // A new install has to be answered: closed by a stray tap, it would quietly be Josh's.
+  const close = () => { if (!asking) window.dispatchEvent(new Event("lifeos:close-profiles")); };
   const me = PROFILES.find(({ id }) => id === activeProfile);
   const screens = SCREENS.filter((tab) => !tabs.includes(tab));
 
@@ -54,7 +55,7 @@ export function MobileProfilesSurface() {
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        close();
+        if (!asking) window.dispatchEvent(new Event("lifeos:close-profiles"));
         return;
       }
       if (event.key !== "Tab") return;
@@ -74,15 +75,17 @@ export function MobileProfilesSurface() {
       const restore = restoreFocusRef.current;
       restoreFocusRef.current = null;
       if (restore?.isConnected) restore.focus({ preventScroll: true });
+      // However it closed, it opens on the one line again.
+      setChoosing(false);
     };
-  }, [open]);
+  }, [open, asking]);
 
   if (!open) return null;
 
   const people = (
     <div className="profile-people" role="group" aria-label="Choose a profile">
       {PROFILES.map(({ id, label, initial }) => (
-        <button key={id} type="button" data-active={(!asking && activeProfile === id) || undefined} disabled={Boolean(switching)} onClick={() => { if (activeProfile === id && !asking) setChoosing(false); else void selectProfile(id); }}>
+        <button key={id} type="button" data-active={(!asking && activeProfile === id) || undefined} aria-pressed={!asking && activeProfile === id} disabled={Boolean(switching)} onClick={() => { if (activeProfile === id && !asking) setChoosing(false); else void selectProfile(id); }}>
           <span className={styles.avatar} aria-hidden="true">{initial}</span>{switching === id ? "Switching…" : label}
         </button>
       ))}
@@ -91,17 +94,18 @@ export function MobileProfilesSurface() {
 
   return (
     <div className="sheet-backdrop" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) close(); }}>
-      <section ref={surfaceRef} className={styles.surface} role="dialog" aria-modal="true" aria-label="Profiles" tabIndex={-1}>
+      <section ref={surfaceRef} className={styles.surface} role="dialog" aria-modal="true" aria-label={asking || choosing ? "Who are you?" : "Profiles"} tabIndex={-1}>
         {asking ? <>
           <header className={styles.header}><h2>Who are you?</h2></header>
           {people}
+          <button type="button" className="event-more" onClick={lookAround}>Just looking around</button>
         </> : <>
           <header className={styles.header}>
             {/* Someone looking around isn't one of them, and isn't shown who lives here until they say so. */}
             {choosing ? <h2>Who are you?</h2> : <>
               <span className={styles.avatar} aria-hidden="true">{me?.initial ?? "Y"}</span>
               <h2>{me?.label ?? "Just looking"}</h2>
-              <button type="button" className="profile-switch" onClick={() => setChoosing(true)}>{me ? "Switch" : "I live here"}</button>
+              <button type="button" className="profile-switch" onClick={() => { setChoosing(true); surfaceRef.current?.focus({ preventScroll: true }); }}>{me ? "Switch" : "I live here"}</button>
             </>}
             <button type="button" aria-label="Close profiles" onClick={close}><X size={18} aria-hidden="true" /></button>
           </header>

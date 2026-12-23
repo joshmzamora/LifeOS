@@ -4,7 +4,7 @@ The bridge reads assignments from the separately installed `canvas-session-mcp` 
 
 After the LifeOS version with Canvas pairing is deployed:
 
-1. In LifeOS Settings → Calendar, select **Copy private workspace key**. The key grants workspace access; keep it private.
+1. In LifeOS Settings → Advanced, select **Copy private workspace key**. The key grants workspace access; keep it private.
 2. In PowerShell, from this checkout, run `./scripts/install-canvas-bridge.ps1 -DataDirectory <private-local-directory>`. Choose a persistent directory in your own Windows user profile. The installer encrypts the key for your Windows account, copies the bridge there, and creates a task every 15 minutes.
 3. Check Windows Task Scheduler → **LifeOS Canvas Sync** for the task result. If the Canvas login expires, run the existing `canvas-session-mcp login` command and the next scheduled run will retry.
 
