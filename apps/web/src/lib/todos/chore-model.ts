@@ -2,7 +2,7 @@ import type { Task } from "@lifeos/core";
 import { displayDate } from "@/lib/dates/display-date";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 
-export type ChoreFrequency = "daily" | "weekly" | "biweekly" | "monthly";
+export type ChoreFrequency = "once" | "daily" | "weekly" | "biweekly" | "monthly";
 export type ChoreScope = "personal" | "shared";
 export type ChoreAssignee = "josh" | "joel" | "arav" | "unassigned";
 export type ChoreView = "mine" | "all" | ChoreAssignee;
@@ -27,6 +27,7 @@ export const CHORE_PROFILES: Array<{ id: Exclude<ChoreAssignee, "unassigned">; l
 ];
 
 export const CHORE_FREQUENCIES: Array<{ id: ChoreFrequency; label: string }> = [
+  { id: "once", label: "Once" },
   { id: "daily", label: "Daily" },
   { id: "weekly", label: "Weekly" },
   { id: "biweekly", label: "Every 2 weeks" },
@@ -68,7 +69,7 @@ export function choreMeta(task: Task): ChoreMeta {
   const rawFrequency = readNoteValue(task.notes, CHORE_FREQUENCY_PREFIX);
   const rawAssignee = readNoteValue(task.notes, CHORE_ASSIGNEE_PREFIX);
   const scope: ChoreScope = rawScope === "personal" ? "personal" : "shared";
-  const frequency: ChoreFrequency = rawFrequency === "daily" || rawFrequency === "biweekly" || rawFrequency === "monthly"
+  const frequency: ChoreFrequency = rawFrequency === "once" || rawFrequency === "daily" || rawFrequency === "biweekly" || rawFrequency === "monthly"
     ? rawFrequency
     : "weekly";
   const assignee: ChoreAssignee = rawAssignee === "josh" || rawAssignee === "joel" || rawAssignee === "arav"
@@ -91,6 +92,7 @@ export function buildChoreNotes(meta: ChoreMeta, existingNotes?: string): string
 export function nextChoreDue(frequency: ChoreFrequency, from = new Date()): string {
   const next = new Date(from);
   if (!Number.isFinite(next.getTime())) return nextChoreDue(frequency, new Date());
+  if (frequency === "once") return firstChoreDue(next);
   if (frequency === "daily") next.setDate(next.getDate() + 1);
   else if (frequency === "weekly") next.setDate(next.getDate() + 7);
   else if (frequency === "biweekly") next.setDate(next.getDate() + 14);
@@ -102,6 +104,77 @@ export function nextChoreDue(frequency: ChoreFrequency, from = new Date()): stri
   }
   next.setHours(20, 0, 0, 0);
   return next.toISOString();
+}
+
+/** A new chore is for today. Its repeats are counted from when it gets done. */
+export function firstChoreDue(now = new Date()): string {
+  const due = new Date(now);
+  due.setHours(20, 0, 0, 0);
+  // Added late in the evening, it is still for today.
+  if (due.getTime() <= now.getTime()) due.setHours(23, 59, 0, 0);
+  return due.toISOString();
+}
+
+const dayStart = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate()).getTime();
+const daysFrom = (from: Date, to: Date) => Math.round((dayStart(to) - dayStart(from)) / 86_400_000);
+const dueDate = (task: Task): Date | null => {
+  const due = new Date(task.due ?? "");
+  return Number.isFinite(due.getTime()) ? due : null;
+};
+
+/**
+ * What belongs on today's list: what is due, what is still open from before, and what got done today.
+ * The next round of a repeating chore exists as soon as this one is done, but it waits in `later`.
+ */
+export function choresForToday(tasks: Task[], now: Date): { today: Task[]; later: Task[] } {
+  const today: Task[] = [];
+  const later: Task[] = [];
+  for (const task of tasks) {
+    if (task.completed) {
+      const done = new Date(task.completedAt ?? task.updatedAt);
+      if (Number.isFinite(done.getTime()) && daysFrom(done, now) === 0) today.push(task);
+      continue;
+    }
+    const due = dueDate(task);
+    (due && daysFrom(now, due) > 0 ? later : today).push(task);
+  }
+  const order = (left: Task, right: Task) => (dueDate(left)?.getTime() ?? 0) - (dueDate(right)?.getTime() ?? 0) || left.title.localeCompare(right.title);
+  return { today: today.sort((left, right) => Number(left.completed) - Number(right.completed) || order(left, right)), later: later.sort(order) };
+}
+
+/** When a chore that isn't for today comes up: "Tomorrow", "Wednesday", "Jan 6". */
+export function dayAhead(task: Task, now: Date): string {
+  const due = dueDate(task);
+  if (!due) return "";
+  const days = daysFrom(now, due);
+  if (days === 1) return "Tomorrow";
+  return days < 7 ? due.toLocaleDateString("en-US", { weekday: "long" }) : due.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/** Beside a chore on today's list: how often, or since when it has been waiting. */
+export function todayNote(task: Task, now: Date): string {
+  const { frequency } = choreMeta(task);
+  const due = dueDate(task);
+  const waiting = due ? daysFrom(due, now) : 0;
+  // A missed day of a daily chore is over; today's is all there is to do.
+  if (task.completed || waiting <= 0 || frequency === "daily") return frequency === "once" ? "" : frequencyLabel(frequency);
+  if (waiting === 1) return "Since yesterday";
+  return `Since ${due!.toLocaleDateString("en-US", waiting < 7 ? { weekday: "long" } : { month: "short", day: "numeric" })}`;
+}
+
+/** The repeat that finishing `task` added, so taking it back can remove it again. */
+export function nextOccurrenceOf(task: Task, chores: Task[]): Task | undefined {
+  const meta = choreMeta(task);
+  if (!task.completed || meta.frequency === "once") return undefined;
+  const done = new Date(task.completedAt ?? task.updatedAt);
+  const due = dueDate(task);
+  if (!Number.isFinite(done.getTime())) return undefined;
+  const next = Date.parse(nextChoreDue(meta.frequency, due && due > done ? due : done));
+  return chores.find((other) => {
+    const theirs = choreMeta(other);
+    return other.id !== task.id && !other.completed && other.title === task.title && Date.parse(other.due ?? "") === next
+      && theirs.scope === meta.scope && theirs.frequency === meta.frequency && theirs.assignee === meta.assignee;
+  });
 }
 
 export function frequencyLabel(frequency: ChoreFrequency): string {

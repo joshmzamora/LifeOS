@@ -112,6 +112,7 @@ export function RoommatesView() {
 
   const togglePrivate = (task: Task) => toggleChoreTask(task, store.data.tasks.filter(isChore), {
     toggle: async (id) => { await store.toggleTask(id); }, create: createTask,
+    remove: async (id) => { await store.deleteTask(id); },
   });
   const deletePrivate = async (id: string) => { await store.deleteTask(id); };
 
@@ -119,7 +120,7 @@ export function RoommatesView() {
     return (
       <div className={styles.view} data-roommates-view="true">
         <header className={styles.header}><h1 className="lifeos-page-title">Chores</h1></header>
-        <SimpleChores privateTasks={store.data.tasks} onTogglePrivate={togglePrivate} onDeletePrivate={deletePrivate} />
+        <SimpleChores privateTasks={store.data.tasks} onTogglePrivate={togglePrivate} onDeletePrivate={deletePrivate} onCreatePrivate={createTask} onUpdatePrivate={updateTask} />
       </div>
     );
   }

@@ -4,6 +4,14 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-23: private chores wait for their day
+
+Josh about "Just you": "the dates are gonna weird, I shouldn't be seeing stuff ahead of time".
+
+- Finishing a repeating private chore saves its next round at once, and the list showed it in the same place with a date a week away. It looked as if checking did nothing.
+- The next round is still saved at once, so nothing is lost offline. It is only shown on its day, and **Later** has it for whoever wants to get ahead.
+- Shared chores work differently on purpose: they reset for everyone on the same day.
+
 ## 2026-12-23: Tide gets its own place
 
 Josh didn't know where Tide should go, called the 3D model "kinda bland", and said its screen "should not be scrollable… everything should fit onto one screen".

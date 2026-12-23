@@ -12,6 +12,7 @@ import {
   choreMeta,
   choreTaskInput as taskInput,
   isChore,
+  firstChoreDue,
   nextChoreDue as nextDue,
   type ChoreAssignee,
   type ChoreFrequency,
@@ -62,7 +63,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
     try {
       await onCreateTask({
         title,
-        due: nextDue(frequency),
+        due: firstChoreDue(),
         priority: "normal",
         schedulingType: "flexible",
         notes: buildChoreNotes({ scope, frequency, assignee }),
@@ -102,7 +103,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
     setBusy(task.id);
     setMessage(null);
     try {
-      await toggleChoreTask(task, chores, { toggle: onToggleTask, create: (input) => onCreateTask(input, false, true) });
+      await toggleChoreTask(task, chores, { toggle: onToggleTask, create: (input) => onCreateTask(input, false, true), remove: onDeleteTask });
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Pod could not complete and roll this chore forward.");
     } finally {
