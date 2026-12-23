@@ -112,3 +112,19 @@ test("swiping back walks through the tabs, Gym and Dining included", async ({ pa
     await expect(heading(page, tab)).toBeVisible();
   }
 });
+
+test("a keyboard arriving after focus reveals the covered task search", async ({ page }) => {
+  await page.goto("/?view=todo");
+  const search = page.getByRole("searchbox", { name: "Search tasks" });
+  await search.focus();
+  // Let the focus-only check expire before simulating the keyboard resizing the viewport.
+  await page.waitForTimeout(250);
+  await search.evaluate(field => {
+    field.scrollIntoView = () => { field.dataset.revealed = "true"; };
+    const viewport = window.visualViewport!;
+    Object.defineProperty(viewport, "height", { configurable: true, value: field.getBoundingClientRect().top - 4 });
+    viewport.dispatchEvent(new Event("resize"));
+  });
+  await expect(page.locator("html")).toHaveAttribute("data-lifeos-keyboard", "true");
+  await expect(search).toHaveAttribute("data-revealed", "true");
+});
