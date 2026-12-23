@@ -334,7 +334,24 @@ describe("trackers changed on two devices", () => {
     const server = cloud({ accent: "pink", textSize: "large" }, 2, "preferences");
     await queuePersonalStateSync("preferences", { accent: "tab", textSize: "small" }, { accent: "tab", textSize: "standard" });
     await flushPersonalState("preferences");
-    expect(server.state.payload).toEqual({ accent: "pink", textSize: "small" });
+    expect(server.state.payload).toMatchObject({ accent: "pink", textSize: "small" });
+  });
+
+  it("neither lets an older version drop a look, nor an updated device undo By tab", async () => {
+    const quiet = { accent: "ink", lettering: "clean", corners: "soft", motion: "calm" };
+    // The older version didn't know Ink and saved what was left of it.
+    const server = cloud({ accent: "tab", tideBar: false }, 3, "preferences");
+    await queuePersonalStateSync("preferences", { ...quiet, tideBar: true, textSize: "large" }, { ...quiet, tideBar: true, textSize: "small" });
+    await flushPersonalState("preferences");
+    expect(server.state.payload).toMatchObject({ ...quiet, textSize: "large", tideBar: false });
+  });
+
+  it("keeps By tab when another device chose it and this one only just updated", async () => {
+    const pod = { accent: "pod", lettering: "round", corners: "soft", motion: "bouncy" };
+    const server = cloud({ ...pod, accent: "tab" }, 3, "preferences");
+    await queuePersonalStateSync("preferences", { ...pod, textSize: "large" }, { accent: "tab", textSize: "small" });
+    await flushPersonalState("preferences");
+    expect(server.state.payload).toMatchObject({ accent: "tab", textSize: "large" });
   });
 
   it("restores from the server when the browser lost its own copy", async () => {

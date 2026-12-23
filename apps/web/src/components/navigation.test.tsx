@@ -19,7 +19,7 @@ function mount(activeView: AppView, onChange = vi.fn(), onUtdShortcut = vi.fn<(s
   return { host, button, onChange, onUtdShortcut, cleanup: () => { act(() => root.unmount()); host.remove(); } };
 }
 
-function touch(button: HTMLButtonElement, type: "pointerdown" | "pointerup", x: number, y: number) {
+function touch(button: HTMLButtonElement, type: string, x: number, y: number) {
   const event = new Event(type, { bubbles: true, cancelable: true });
   Object.defineProperties(event, { pointerType: { value: "touch" }, pointerId: { value: 1 }, clientX: { value: x }, clientY: { value: y } });
   act(() => button.dispatchEvent(event));
@@ -55,17 +55,33 @@ describe("navigation", () => {
     } finally { nav.cleanup(); }
   });
 
-  it("moves one tab on a horizontal dock swipe and ignores vertical scrolls", () => {
+  it("opens the tab under a finger that slides along the bar, and nothing on a vertical or cancelled one", () => {
     const nav = mount("upcoming");
+    const opened = vi.fn();
+    window.addEventListener("lifeos:open-profiles", opened);
+    // Slots of 80px, as laid out on a phone.
+    const slots = [...nav.host.querySelectorAll<HTMLElement>("[data-slot], .lifeos-profile-avatar-item")];
+    slots.forEach((slot, index) => Object.defineProperties(slot, { offsetLeft: { value: index * 80 }, offsetWidth: { value: 80 } }));
+    Object.defineProperty(nav.host.querySelector("nav"), "clientWidth", { value: 400 });
+    Object.defineProperty(nav.host.querySelector(".nav-lens"), "offsetWidth", { value: 80 });
     try {
       const calendar = nav.button("Calendar");
-      touch(calendar, "pointerdown", 180, 600);
-      touch(calendar, "pointerup", 100, 600);
-      expect(nav.onUtdShortcut).toHaveBeenCalledExactlyOnceWith("gym");
-      touch(calendar, "pointerdown", 180, 600);
-      touch(calendar, "pointerup", 180, 540);
-      expect(nav.onUtdShortcut).toHaveBeenCalledTimes(1);
-    } finally { nav.cleanup(); }
+      const slide = (x: number, y = 600, end = "pointerup") => {
+        touch(calendar, "pointerdown", 40, 600);
+        touch(calendar, "pointermove", (40 + x) / 2, (600 + y) / 2);
+        touch(calendar, "pointermove", x, y);
+        touch(calendar, end, x, y);
+      };
+      slide(200);
+      expect(nav.onChange).toHaveBeenCalledExactlyOnceWith("roommates");
+      slide(44, 500);
+      slide(290, 600, "pointercancel");
+      expect(nav.onChange).toHaveBeenCalledTimes(1);
+      expect(nav.onUtdShortcut).not.toHaveBeenCalled();
+      slide(360);
+      expect(opened).toHaveBeenCalledOnce();
+      expect(nav.host.querySelector("[data-under]")).toBeNull();
+    } finally { window.removeEventListener("lifeos:open-profiles", opened); nav.cleanup(); }
   });
 
   it("opens Profiles from the profile button and sets the tab accent", () => {
@@ -119,6 +135,20 @@ describe("navigation", () => {
         nav.draw();
         expect(nav.tabs()).toEqual(["gym", "chores", "calendar", "dining"]);
         expect(nav.onChange).not.toHaveBeenCalled();
+      } finally { nav.cleanup(); vi.useRealTimers(); }
+    });
+
+    it("slides or edits, never both, when a resting thumb drifts a little", () => {
+      vi.useFakeTimers();
+      const nav = editable();
+      try {
+        const gym = nav.button("Gym");
+        press(gym, "pointerdown", 90);
+        press(gym, "pointermove", 99);
+        act(() => { vi.advanceTimersByTime(600); });
+        press(gym, "pointerup", 99);
+        expect(nav.host.querySelector(".nav-editor")).toBeNull();
+        expect(nav.host.querySelector("[data-held], [data-under]")).toBeNull();
       } finally { nav.cleanup(); vi.useRealTimers(); }
     });
 

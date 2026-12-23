@@ -195,7 +195,7 @@ function eventOrder(event: UtdEventCandidate, now: Date): number {
 export function EventsCard() {
   const { value, failed } = useLive(loadEvents);
   const { now } = useSuite();
-  if (!value) return <p className="home-note" role="status">{failed ? "Events couldn’t load. LifeOS will try again by itself." : "Loading events…"}</p>;
+  if (!value) return <p className="home-note" role="status">{failed ? "Events couldn’t load. Pod will try again by itself." : "Loading events…"}</p>;
   const events = value.filter((event) => !isOngoingUpcomingEvent(event) && Date.parse(event.end) > now.getTime())
     .sort((left, right) => eventOrder(left, now) - eventOrder(right, now)).slice(0, 6);
   if (!events.length) return <p className="home-note">No upcoming events.</p>;
@@ -225,7 +225,7 @@ async function loadMenu(): Promise<UtdDiningMenuPeriod[]> {
 export function DiningCard() {
   const { now } = useSuite();
   const { value, failed } = useLive(loadMenu, dallasDate());
-  if (!value) return <p className="home-note" role="status">{failed ? "The menu couldn’t load. LifeOS will try again by itself." : "Loading the menu…"}</p>;
+  if (!value) return <p className="home-note" role="status">{failed ? "The menu couldn’t load. Pod will try again by itself." : "Loading the menu…"}</p>;
   const periodId = preferredDiningMenuPeriodId(value, dallasDate(), now);
   const period = value.find((item) => item.id === periodId);
   if (!period) return <p className="home-note">No menu is posted for today.</p>;

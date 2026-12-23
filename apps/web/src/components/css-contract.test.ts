@@ -69,7 +69,11 @@ describe("LifeOS stylesheet", () => {
   it("takes every color from a token", () => {
     // White and black masks, and the white switch knob, are the same in both themes.
     const literal = used.filter(({ property, value }) => !property.startsWith("mask") && /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\boklch\(/i.test(value));
-    expect(literal.map(({ where }) => where).filter((where) => !where.startsWith(".gym-surface_switch > i"))).toEqual([]);
+    expect(literal.map(({ where }) => where).filter((where) => !where.startsWith(".gym-surface_switch > i")
+      // Mixed on the element, so its hue can move on its own.
+      && !where.includes("--glow-color")
+      // Each vibe shows its own colors, whatever is chosen now.
+      && !where.startsWith(".settings-vibes"))).toEqual([]);
   });
 
   it("takes every radius from a token", () => {
@@ -78,14 +82,14 @@ describe("LifeOS stylesheet", () => {
     expect(literal.map(({ where }) => where).filter((where) => !where.startsWith(".lifeos-launch-mark"))).toEqual([]);
   });
 
-  it("moves everything on one curve at three speeds", () => {
+  it("takes every curve and speed from a token", () => {
     const motion = used.filter(({ property }) => /^(transition|animation)/.test(property) && property !== "animation-name");
     const offSystem = motion.filter(({ value }) => value !== "none" && !/ infinite$/.test(value)
       && (/\d(ms|s)\b/.test(value) || /cubic-bezier|\bease\b|\bease-|\blinear\b/.test(value.replace(/var\([^)]*\)/g, ""))));
     expect(motion.length).toBeGreaterThan(10);
     expect(offSystem.map(({ where }) => where)).toEqual([]);
     // Scripted gestures use the same curve.
-    for (const path of ["../lib/pwa/native-app-chrome-runtime.ts", "../lib/pwa/native-app-chrome-gestures.ts", "../lib/pwa/sheet-motion.ts", "../lib/pwa/screen-motion.ts", "../lib/pwa/list-motion.ts", "../lib/pwa/segment-motion.ts"]) {
+    for (const path of ["../lib/pwa/native-app-chrome-runtime.ts", "../lib/pwa/native-app-chrome-gestures.ts", "../lib/pwa/sheet-motion.ts", "../lib/pwa/screen-motion.ts", "../lib/pwa/list-motion.ts", "../lib/pwa/segment-motion.ts", "../lib/pwa/entrance.ts", "../lib/pwa/dock-lens.ts", "../lib/pwa/burst.ts"]) {
       expect(readFileSync(new URL(path, import.meta.url), "utf8")).not.toMatch(/cubic-bezier|ms ease/);
     }
   });

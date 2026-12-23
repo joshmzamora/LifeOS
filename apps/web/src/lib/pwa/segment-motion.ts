@@ -4,6 +4,7 @@
  * lifeos.css draws the highlight as the chosen button's own ::before, so the control is right
  * without this. Here the new highlight only starts where the old one was.
  */
+import { enterAfter } from "@/lib/pwa/entrance";
 import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 
 const chosen = (button: Element) => button.matches('[data-active="true"], [aria-pressed="true"]');
@@ -31,11 +32,12 @@ export function installSegmentMotion(): () => void {
       if (!before || !after || !after.animate || prefersStill()) continue;
       const from = visualLeft(before) - after.offsetLeft;
       if (!from) continue;
+      if (after.parentElement!.matches("[data-switches-content]")) enterAfter(after.parentElement!, from < 0 ? "right" : "left");
       const widths = Math.abs(before.offsetWidth - after.offsetWidth) > 1
         ? [{ width: `${before.offsetWidth}px` }, { width: `${after.offsetWidth}px` }] : [{}, {}];
       const animation = after.animate(
         [{ transform: `translateX(${from}px)`, ...widths[0] }, { transform: "translateX(0)", ...widths[1] }],
-        { ...motionToken("--t-state"), pseudoElement: "::before" },
+        { ...motionToken("--t-spring", "--spring"), pseudoElement: "::before" },
       );
       sliding.set(after, { animation, from });
     }

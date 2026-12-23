@@ -95,11 +95,11 @@ export function RoutineDetailsForm({
             </div>
           </fieldset>
 
-          <div className="form-row form-row-three">
+          <div className="form-row">
             <label className="field"><span>Preferred start</span><input type="time" name="preferredStart" defaultValue={draftString(draft, "preferredStart", routine?.preferredWindow.start ?? "07:00")} required /></label>
             <label className="field"><span>Preferred end</span><input type="time" name="preferredEnd" defaultValue={draftString(draft, "preferredEnd", routine?.preferredWindow.end ?? "08:00")} required /></label>
-            <label className="field"><span>Estimate</span><input type="number" inputMode="numeric" name="estimatedMinutes" min={5} step={5} defaultValue={draftString(draft, "estimatedMinutes", String(routine?.estimatedMinutes ?? 30))} required /></label>
           </div>
+          <label className="field"><span>Estimate</span><input type="number" inputMode="numeric" name="estimatedMinutes" min={5} step={5} defaultValue={draftString(draft, "estimatedMinutes", String(routine?.estimatedMinutes ?? 30))} required /></label>
 
           <fieldset className="scheduling-type">
             <legend>Scheduling type</legend>

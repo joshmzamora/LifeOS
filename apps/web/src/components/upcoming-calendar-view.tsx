@@ -217,7 +217,7 @@ export function UpcomingCalendarView({
         </div>
       </header>
 
-      <nav className={`lifeos-segmented ${styles.viewNav} lifeos-calendar-display-options`} aria-label="Upcoming views">
+      <nav data-switches-content="" className={`lifeos-segmented ${styles.viewNav} lifeos-calendar-display-options`} aria-label="Upcoming views">
         <button type="button" data-active={displayMode === "for-you"} aria-pressed={displayMode === "for-you"} onClick={() => changeDisplayMode("for-you")}>
           <Sparkles size={15} /> For You
         </button>
@@ -291,7 +291,7 @@ export function UpcomingCalendarView({
       )}
 
       {loading && !response ? (
-        <div className={styles.loadingState}>Loading Upcoming…</div>
+        <div className="suite-skeleton upcoming-skeleton" role="status" aria-label="Loading events"><span /><span /><span /></div>
       ) : feedMissing ? null : displayMode === "for-you" ? (
         showEmptyWeek ? null : <UpcomingForYou
           nextTimedId={filtered.find(event => !event.allDay && Date.parse(event.start) > now)?.externalId}

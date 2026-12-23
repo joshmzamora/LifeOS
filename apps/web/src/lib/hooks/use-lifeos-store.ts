@@ -118,7 +118,7 @@ type WorkspaceSnapshotChangeDetail = {
 function mutationErrorMessage(error: unknown): string {
   return error instanceof Error && error.message.trim()
     ? error.message
-    : "LifeOS could not sync this saved change.";
+    : "Pod could not sync this saved change.";
 }
 
 function isStaleProposal(error: unknown): boolean {
@@ -147,7 +147,7 @@ async function retryRejected(
 ): Promise<ApplyLifeChangeProposalResponse | null> {
   for (let attemptsLeft = 2; ; attemptsLeft -= 1) {
     const server = await repository.getSnapshot();
-    if (repository.lastReadSource !== "worker") throw new TypeError("LifeOS can’t reach your workspace.");
+    if (repository.lastReadSource !== "worker") throw new TypeError("Pod can’t reach your workspace.");
     if (isSupersededOfflineMutation(server, record)) return null;
     try {
       const proposal = await requestLifeChangeProposal(record.command, { workspaceId });
@@ -252,7 +252,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       } catch {
         await loadOfflineMutationState(workspaceId);
         setConnection("unavailable");
-        setError("LifeOS can’t reach your workspace yet. Check your connection and try again.");
+        setError("Pod can’t reach your workspace yet. Check your connection and try again.");
         return undefined;
       }
     })();
@@ -649,7 +649,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
 
   const toggleTask = useCallback((id: string) => {
     const task = dataRef.current.tasks.find((item) => item.id === id);
-    if (!task) return Promise.reject(new Error("That task no longer exists. LifeOS refreshed your current plan."));
+    if (!task) return Promise.reject(new Error("That task no longer exists. Pod refreshed your current plan."));
     return executeRoutineMutation(
       { kind: "set_task_status", taskId: id, status: task.completed ? "open" : "completed" },
       task.completed ? "Reopen this task." : "Complete this task.",

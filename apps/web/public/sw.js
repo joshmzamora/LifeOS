@@ -3,7 +3,7 @@
  * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
  */
 const CACHE_PREFIX = "lifeos-shell-";
-const CACHE_NAME = `${CACHE_PREFIX}v36`;
+const CACHE_NAME = `${CACHE_PREFIX}v37`;
 const APP_SHELL = [
   "/",
   "/manifest.webmanifest",
@@ -18,8 +18,9 @@ async function saveShellAssets(cache, shell) {
   const html = await shell.text();
   const assets = new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((match) => match[1].replaceAll("&amp;", "&")));
   await Promise.all([...assets].map(async (asset) => {
-    if (await caches.match(asset)) return;
-    const response = await fetch(asset);
+    if (await cache.match(asset)) return;
+    // The version before this one may have it, but its cache is about to be deleted.
+    const response = await caches.match(asset) ?? await fetch(asset);
     if (!response.ok) throw new Error(`Missing app file: ${asset}`);
     await cache.put(asset, response);
   }));

@@ -3,18 +3,23 @@
  * Read root AGENTS.md and the nearest scoped AGENTS.md before changing this module.
  */
 import type { Metadata, Viewport } from "next";
-import Script from "next/script";
 import type { ReactNode } from "react";
 import { NativeAppChrome } from "@/components/native-app-chrome";
 import { NativeMotion } from "@/components/native-motion";
 import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
+import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { dallasSolarTheme } from "@/lib/preferences/solar-appearance";
 import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
 import { APPLE_STARTUP_IMAGES } from "./apple-startup-images";
 import "./lifeos.css";
 
+/** Set before the first paint, or a computer would open in blue and turn into its own colors. */
+const LOOK_ATTRIBUTES = ([["lifeosAccent", "accent"], ["lifeosText", "textSize"], ["lifeosLettering", "lettering"], ["lifeosCorners", "corners"], ["lifeosMotion", "motion"]] as const)
+  .map(([name, key]) => [name, key, DEFAULT_PREFERENCES[key]]);
 // One solar function for first paint and the hydrated app avoids a theme flash.
 const APPEARANCE_INIT = `(() => {
+  // The Worker build wraps every inner function in this helper, also in the copy below.
+  const __name = (named) => named;
   const dallasSolarTheme = (${dallasSolarTheme.toString()});
   try {
     const selected = (localStorage.getItem("lifeos.personal-profile.v1") ?? ${JSON.stringify(configuredPersonalProfileId() ?? "none")}).trim().toLowerCase();
@@ -29,23 +34,49 @@ const APPEARANCE_INIT = `(() => {
     root.dataset.lifeosAppearance = appearance;
     root.dataset.lifeosTheme = resolved;
     root.style.colorScheme = resolved;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", resolved === "dark" ? "#0b0b0d" : "#f2f3f6");
+    // Made here and not by React, which would add its own beside one that was already changed.
+    const meta = document.head.appendChild(document.createElement("meta"));
+    meta.name = "theme-color";
+    meta.content = resolved === "dark" ? "#0b0b0d" : "#f2f3f6";
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + ".v1:lifeos.preferences") ?? (profile === "josh" ? localStorage.getItem("lifeos.preferences") : null) ?? "{}") || {}; } catch {}
+    // The same reading of older copies as withLook (lib/preferences/preferences.ts).
+    if (!saved.lettering && saved.accent === "tab") saved.accent = undefined;
+    for (const [name, key, usual] of ${JSON.stringify(LOOK_ATTRIBUTES)}) {
+      root.dataset[name] = typeof saved[key] === "string" ? saved[key] : usual;
+    }
   } catch {}
+})();`;
+
+/** Whether this is the installed app, a phone browser or a computer. */
+const MODE_INIT = `(() => {
+  const ua = navigator.userAgent;
+  const appleMobile = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const androidOrTablet = /Android|Tablet|Silk|Kindle/i.test(ua) || (/CrOS/i.test(ua) && matchMedia("(pointer: coarse)").matches);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  document.documentElement.dataset.lifeosMobileBrowser = String((appleMobile || androidOrTablet) && !standalone);
+  document.documentElement.dataset.lifeosStandalone = String(standalone);
+  const desktop = matchMedia("(min-width: 900px)");
+  const syncDesktop = () => {
+    if (desktop.matches && !standalone) document.documentElement.dataset.lifeosDesktopWeb = "true";
+    else delete document.documentElement.dataset.lifeosDesktopWeb;
+  };
+  syncDesktop();
+  desktop.addEventListener("change", syncDesktop);
 })();`;
 
 export const metadata: Metadata = {
   title: {
-    default: "LifeOS",
-    template: "%s | LifeOS",
+    default: "Pod",
+    template: "%s | Pod",
   },
-  description: "A calm, AI-independent schedule for your actual life.",
-  applicationName: "LifeOS",
+  description: "Food, gym, chores and what's open, for the people you live with.",
+  applicationName: "Pod",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "LifeOS",
-    // Launch frame per iPhone size and theme (scripts/generate-launch-images.mjs).
+    title: "Pod",
+    // The first frame of the opening, per iPhone size (scripts/generate-brand-images.mjs).
     startupImage: APPLE_STARTUP_IMAGES,
   },
   formatDetection: {
@@ -70,29 +101,11 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#0b0b0d" />
-        <Script id="lifeos-appearance-init" strategy="beforeInteractive">
-          {APPEARANCE_INIT}
-        </Script>
+        {/* Plain, so it runs before anything is painted. next/script waits for the app's own code, and until
+            then the app would show in the wrong theme and without its opening. */}
+        <script id="lifeos-init" dangerouslySetInnerHTML={{ __html: `${APPEARANCE_INIT}\n${MODE_INIT}` }} />
       </head>
       <body>
-        <Script id="lifeos-mobile-app-mode" strategy="beforeInteractive">
-          {`(() => {
-            const ua = navigator.userAgent;
-            const appleMobile = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-            const androidOrTablet = /Android|Tablet|Silk|Kindle/i.test(ua) || (/CrOS/i.test(ua) && matchMedia("(pointer: coarse)").matches);
-            const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-            document.documentElement.dataset.lifeosMobileBrowser = String((appleMobile || androidOrTablet) && !standalone);
-            document.documentElement.dataset.lifeosStandalone = String(standalone);
-            const desktop = matchMedia("(min-width: 900px)");
-            const syncDesktop = () => {
-              if (desktop.matches && !standalone) document.documentElement.dataset.lifeosDesktopWeb = "true";
-              else delete document.documentElement.dataset.lifeosDesktopWeb;
-            };
-            syncDesktop();
-            desktop.addEventListener("change", syncDesktop);
-          })();`}
-        </Script>
         <NativeMotion />
         <NativeAppChrome />
         {children}

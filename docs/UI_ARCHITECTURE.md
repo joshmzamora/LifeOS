@@ -31,7 +31,10 @@ The last dock button is the current profile. It opens `mobile-profiles-surface.t
 | Opening Profiles | dispatch `lifeos:open-profiles` |
 | Background preloading | `lib/navigation/view-preload.ts` |
 | Native gestures, dock hiding | `lib/pwa/native-app-chrome-*.ts` |
-| Sheets, list rows and segmented controls moving | `native-motion.tsx` installs `lib/pwa/sheet-motion.ts`, `list-motion.ts` and `segment-motion.ts` |
+| Sheets, list rows, segmented controls, arriving content and check sprays | `native-motion.tsx` installs `lib/pwa/sheet-motion.ts`, `list-motion.ts`, `segment-motion.ts`, `entrance.ts` and `burst.ts` |
+| The tab bar's highlight | `lib/pwa/dock-lens.ts`, driven by `navigation.tsx` |
+| Vibes, color, lettering, corners, motion | `lib/preferences/vibes.ts`, `settings-customize.tsx`, tokens in `lifeos.css` section 1 |
+| The mark, icons and launch images | `lib/brand/mark.ts`, `pod-mark.tsx`, `scripts/generate-brand-images.mjs` |
 | Screens sliding over a tab, swiping back | `lib/pwa/screen-motion.ts`; `lifeos-app.tsx` decides where Back goes |
 
 `AppView` is `upcoming | roommates | utd | todo | settings`; `UtdSection` is `gym | hours | dining`. A tab is a view plus, for UTD, a section.

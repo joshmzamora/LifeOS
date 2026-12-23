@@ -41,9 +41,9 @@ async function calendarFeedRequest(
 
 function currentProfileLabel(): string {
   try {
-    return resolvePersonalProfile(profileLocalStorage())?.label || "LifeOS";
+    return resolvePersonalProfile(profileLocalStorage())?.label || "Pod";
   } catch {
-    return "LifeOS";
+    return "Pod";
   }
 }
 
@@ -58,7 +58,7 @@ export function CalendarFeedSettings() {
   const copyBridgeKey = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(getWorkspaceId());
-      setMessage("Workspace key copied. Keep it private: it allows access to your LifeOS workspace.");
+      setMessage("Workspace key copied. Keep it private: it allows access to your Pod workspace.");
     } catch {
       setMessage("Could not copy the workspace key. Check clipboard permissions and try again.");
     }
@@ -171,7 +171,7 @@ export function CalendarFeedSettings() {
           <div>
             <strong>Outlook calendar subscription</strong>
             <p>
-              One private <code>.ics</code> link for the same events you see in LifeOS. Outlook can subscribe to it and receive calendar changes automatically.
+              One private <code>.ics</code> link for the same events you see in Pod. Outlook can subscribe to it and receive calendar changes automatically.
             </p>
           </div>
         </div>
@@ -186,12 +186,12 @@ export function CalendarFeedSettings() {
         ) : feed.enabled ? (
           <>
             <div className={styles.linkRow}>
-              <input className="lifeos-field" aria-label="LifeOS ICS subscription link" readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} />
+              <input className="lifeos-field" aria-label="Pod ICS subscription link" readOnly value={feedUrl} onFocus={(event) => event.currentTarget.select()} />
               <button type="button" className={`lifeos-action ${styles.primary}`} onClick={() => void copy()}>
                 {copied ? <Check aria-hidden="true" size={15} /> : <Copy aria-hidden="true" size={15} />}
                 {copied ? "Copied" : "Copy link"}
               </button>
-              <a href={feedUrl} target="_blank" rel="noreferrer" aria-label="Open LifeOS ICS feed">
+              <a href={feedUrl} target="_blank" rel="noreferrer" aria-label="Open Pod ICS feed">
                 <ExternalLink aria-hidden="true" size={15} /> Open
               </a>
             </div>

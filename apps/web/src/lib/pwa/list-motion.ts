@@ -33,6 +33,12 @@ export function installListMotion(): () => void {
   const growing = new WeakMap<HTMLElement, Animation>();
   const gliding = new WeakMap<HTMLElement, Animation>();
   let scrolledAt = -Infinity;
+  const scrolls = new WeakMap<Element, number>();
+  /** To Do scrolls along when rows change above what is being read; those rows are already in place. */
+  const scrolledAlong = (list: HTMLElement) => {
+    const scroller = list.closest(".workspace, .utd-hub_content");
+    return Boolean(scroller && scroller.scrollTop !== (scrolls.get(scroller) ?? 0));
+  };
 
   const glide = (list: HTMLElement, before: Layout) => {
     const box = list.getBoundingClientRect();
@@ -50,7 +56,7 @@ export function installListMotion(): () => void {
     const added = [...after.rows.keys()].filter((row) => !before.rows.has(row));
     const removed = [...before.rows.keys()].filter((row) => !after.rows.has(row));
     const quiet = !before.rows.size || !before.height || !after.height || added.length > MOST_CHANGED || removed.length > MOST_CHANGED
-      || performance.now() - scrolledAt < SCROLL_QUIET_MS || prefersStill() || document.documentElement.dataset.lifeosMove;
+      || performance.now() - scrolledAt < SCROLL_QUIET_MS || scrolledAlong(list) || prefersStill() || document.documentElement.dataset.lifeosMove;
     if (quiet) return;
 
     const moves = [...after.rows].flatMap(([row, top]) => {
@@ -61,7 +67,7 @@ export function installListMotion(): () => void {
     const resized = Math.abs(height - after.height) >= 2;
     if (!moves.length && !resized) return;
 
-    const timing = motionToken("--t-sheet");
+    const timing = motionToken("--t-spring", "--glide");
     for (const { row, from } of moves) {
       gliding.get(row)?.cancel();
       const animation = row.animate([{ transform: `translateY(${from}px)` }, { transform: "translateY(0)" }], { ...timing, composite: "add" });
@@ -103,7 +109,10 @@ export function installListMotion(): () => void {
   });
   observer.observe(document.body, { childList: true, subtree: true });
 
-  const onScroll = () => { scrolledAt = performance.now(); };
+  const onScroll = (event: Event) => {
+    scrolledAt = performance.now();
+    if (event.target instanceof Element) scrolls.set(event.target, event.target.scrollTop);
+  };
   document.addEventListener("scroll", onScroll, { capture: true, passive: true });
   return () => {
     observer.disconnect();

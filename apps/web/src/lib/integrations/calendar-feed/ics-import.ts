@@ -478,7 +478,7 @@ function expandRecurringMaster(
     : count
       ? Number.POSITIVE_INFINITY
       : Math.max(Date.parse(master.start.iso), now.getTime()) + 366 * 86_400_000;
-  if (!recurrence.until && !count) warnings.push(`“${master.title}” has no recurrence end date, so LifeOS imported occurrences for the next year.`);
+  if (!recurrence.until && !count) warnings.push(`“${master.title}” has no recurrence end date, so Pod imported occurrences for the next year.`);
   const weekStartsOn = DAY_INDEX[(rule.WKST ?? "MO").toUpperCase()] ?? 1;
   const exceptionByKey = new Map(exceptions.filter((item) => item.recurrenceIdKey).map((item) => [item.recurrenceIdKey!, item]));
   const result: OutlookIcsImportItem[] = [];
@@ -564,7 +564,7 @@ export function parseOutlookIcs(text: string, now = new Date()): OutlookIcsImpor
       continue;
     }
     items.push(...expandRecurringMaster(master, exceptions, warnings, now));
-    if (masters.length > 1) warnings.push(`Outlook contained multiple master events for ${uid.slice(0, 12)}…; LifeOS used the first one.`);
+    if (masters.length > 1) warnings.push(`Outlook contained multiple master events for ${uid.slice(0, 12)}…; Pod used the first one.`);
   }
 
   return {

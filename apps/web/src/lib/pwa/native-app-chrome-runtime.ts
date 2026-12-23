@@ -13,6 +13,7 @@ import {
   latestPointerSample,
   type TaskSwipeGesture,
 } from "@/lib/pwa/native-app-chrome-gestures";
+import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { canSwipeBack, startSwipeBack, type SwipeBack } from "@/lib/pwa/screen-motion";
 
 const COMPACT_ENTER_PX = 18;
@@ -50,7 +51,6 @@ export function installNativeAppChrome(): (() => void) | undefined {
     let edgeBack: EdgeBack | null = null;
     let taskSwipeGesture: TaskSwipeGesture | null = null;
 
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // The visible tab's scroller drives the compact Tide bar (html[data-lifeos-scrolled]).
     // UTD tabs (Gym, Dining) scroll .utd-hub_content; the rest scroll .workspace.
     const activeScroller = (): HTMLElement | null => {
@@ -103,6 +103,20 @@ export function installNativeAppChrome(): (() => void) | undefined {
       }
     };
 
+    // Newer iPhone software can start an installed app below the status bar, reports no safe area for
+    // it (WebKit bugs 301994 and 313800) and blurs the top of the page. lifeos.css makes the room.
+    const syncLetterbox = () => {
+      // The keyboard may shrink the window too, and the page must not jump while someone types.
+      if (keyboardOpen) return;
+      const probe = document.body.appendChild(document.createElement("i"));
+      probe.style.cssText = "position:fixed;visibility:hidden;height:env(safe-area-inset-top)";
+      const inset = probe.offsetHeight;
+      probe.remove();
+      const below = window.screen.height - window.innerHeight;
+      const boxed = standalone && (navigator as Navigator & { standalone?: boolean }).standalone === true && inset === 0 && window.innerHeight > window.innerWidth && below >= 40 && below <= 80;
+      root.toggleAttribute("data-lifeos-letterbox", boxed);
+    };
+
     const queueViewportSync = () => {
       if (viewportFrame !== 0) return;
       viewportFrame = window.requestAnimationFrame(syncViewport);
@@ -138,7 +152,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
       if (!(target instanceof Element)) return;
       if (!target.closest(".view-header")) return;
       if (target.closest("button, a, input, select, textarea, [role='button'], [contenteditable='true']")) return;
-      workspace.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" });
+      workspace.scrollTo({ top: 0, behavior: prefersStill() ? "auto" : "smooth" });
     };
 
     const handleFocusIn = (event: FocusEvent) => {
@@ -298,7 +312,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
       const dx = sample.clientX - gesture.startX;
       const elapsed = Math.max(1, gesture.lastAt - gesture.previousAt);
       const velocityX = (gesture.lastX - gesture.previousX) / elapsed;
-      finishTaskSwipeGesture(gesture, taskSwipeAction(dx, velocityX), reducedMotion);
+      finishTaskSwipeGesture(gesture, taskSwipeAction(dx, velocityX), prefersStill());
     };
 
     const handlePointerCancel = (event: PointerEvent) => {
@@ -309,7 +323,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
       if (taskSwipeGesture?.pointerId === event.pointerId) {
         const gesture = taskSwipeGesture;
         taskSwipeGesture = null;
-        finishTaskSwipeGesture(gesture, null, reducedMotion);
+        finishTaskSwipeGesture(gesture, null, prefersStill());
       }
     };
 
@@ -330,6 +344,11 @@ export function installNativeAppChrome(): (() => void) | undefined {
     document.addEventListener("pointercancel", handlePointerCancel, { passive: true, capture: true });
 
     syncViewport();
+    syncLetterbox();
+    window.addEventListener("pageshow", syncLetterbox, { passive: true });
+    window.addEventListener("orientationchange", syncLetterbox, { passive: true });
+    // Turning the phone can report the old size first.
+    window.addEventListener("resize", syncLetterbox, { passive: true });
 
     return () => {
       if (scrollFrame !== 0) window.cancelAnimationFrame(scrollFrame);
@@ -337,6 +356,10 @@ export function installNativeAppChrome(): (() => void) | undefined {
       observer?.disconnect();
       document.removeEventListener("scroll", handleScroll, true);
       delete root.dataset.lifeosScrolled;
+      window.removeEventListener("pageshow", syncLetterbox);
+      window.removeEventListener("orientationchange", syncLetterbox);
+      window.removeEventListener("resize", syncLetterbox);
+      root.removeAttribute("data-lifeos-letterbox");
       window.removeEventListener("pageshow", handlePageShow);
       window.removeEventListener("resize", queueViewportSync);
       window.removeEventListener("orientationchange", queueViewportSync);

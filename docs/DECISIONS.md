@@ -4,9 +4,19 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-22: LifeOS becomes Pod, and everyone makes it theirs
+
+Josh: "LifeOS feels very computerized". After some thirty names he chose **Pod**: a small group that sticks together. It must not lean on Tide the orca, which stays one feature with its own look, so Tide's standings tab became Crew and the orca leap moved from the app's opening to Tide's screen.
+
+- **Mark.** The word as three linked rings, for three roommates. Upside down it is still "pod", so the opening turns it over. Green and lime rather than the first sketch's orange, which looked like Claude's own brand.
+- **Personal.** Josh wants "the user can choose the colors, choose the animations, choose the vibe". Vibes are ready-made sets; color, lettering, corners and motion can each be changed. The icon can't follow, as iPhone fixes it when the app is added.
+- **Tabs may move now.** The rule that tabs switch without animation made the app feel "miles away from being a proper thing". Content now arrives with a spring, but the tab itself still opens at once and takes taps.
+- **Calendar** is "kind of iffy" to him next to food, hours, gym and chores. It is still the first tab; ask before moving it.
+- Saved accents of `tab`, the old default, read as `pod` (`withLook` in `preferences.ts`). A copy without `lettering` comes from an older version, which also drops looks it doesn't know when it saves; such a copy never overrides a chosen look.
+
 ## 2026-12-22: motion first, glass only on what floats
 
-Josh wants the installed app to feel like a regular one, and asked whether glassmorphism is right for it. Glass stays on controls that float over content (the dock, toasts). Cards and lists sit on a nearly flat backdrop with nothing to blur, Apple advises against glass in the content layer, and the November glass layer had already been folded back. What felt like a website was motion: sheets rose smoothly but vanished in one frame and ignored a finger. So motion comes first: sheets, then full screens, then small moments, then slightly clearer glass on the dock. Tabs still switch instantly, as in iPhone apps.
+Josh wants the installed app to feel like a regular one, and asked whether glassmorphism is right for it. Glass stays on controls that float over content (the dock, toasts). Cards and lists sit on a nearly flat backdrop with nothing to blur, Apple advises against glass in the content layer, and the November glass layer had already been folded back. What felt like a website was motion: sheets rose smoothly but vanished in one frame and ignored a finger. So motion comes first: sheets, then full screens, then small moments, then slightly clearer glass on the dock (64% light, 62% dark, from 84% and 82%). Its quiet labels got stronger at the same time, so on every screen they read better than before: at worst about 6.7:1 in light and 5.4:1 in dark, over a filled button. Tabs still switch instantly, as in iPhone apps.
 
 ## 2026-12-16: a desktop version of its own
 

@@ -9,10 +9,18 @@ export const MAX_TABS = 5;
 
 /** Simple shows only what to do next. Detailed adds XP, quests, programs and filters. */
 export type ScreenLayout = "simple" | "detailed";
-export const ACCENTS = ["tab", "blue", "green", "purple", "orange", "pink", "teal"] as const;
+export const ACCENTS = ["pod", "tab", "blue", "green", "purple", "orange", "pink", "teal", "ink"] as const;
 export type Accent = typeof ACCENTS[number];
 export const TEXT_SIZES = ["small", "standard", "large"] as const;
 export type TextSize = typeof TEXT_SIZES[number];
+/** The face of titles, names, buttons and numbers. All of them are already on the phone. */
+export const LETTERINGS = ["round", "clean", "bookish", "typed", "poster"] as const;
+export type Lettering = typeof LETTERINGS[number];
+export const CORNERS = ["soft", "round", "sharp"] as const;
+export type Corners = typeof CORNERS[number];
+/** How everything moves. The phone's own Reduce Motion always wins. */
+export const MOTIONS = ["bouncy", "calm", "snappy", "off"] as const;
+export type Motion = typeof MOTIONS[number];
 
 /** Cards on Home, the dashboard computers open on. */
 export const HOME_CARDS = ["todo", "chores", "gym", "calendar", "dining", "tide"] as const;
@@ -38,6 +46,9 @@ export interface LifeOSPreferences {
   tideBar: boolean;
   accent: Accent;
   textSize: TextSize;
+  lettering: Lettering;
+  corners: Corners;
+  motion: Motion;
 }
 
 export interface PreferenceStorage {
@@ -61,8 +72,11 @@ export const DEFAULT_PREFERENCES: LifeOSPreferences = {
   gymLayout: "simple",
   choresLayout: "simple",
   tideBar: true,
-  accent: "tab",
+  accent: "pod",
   textSize: "standard",
+  lettering: "round",
+  corners: "soft",
+  motion: "bouncy",
 };
 
 const TIME_PATTERN = /^(\d{2}):(\d{2})$/;
@@ -86,6 +100,59 @@ export function normalizeTabs(value: unknown): TabKey[] {
 
 function homeCards(value: unknown, fallback: HomeCardId[]): HomeCardId[] {
   return Array.isArray(value) ? [...new Set(value)].filter((card): card is HomeCardId => HOME_CARDS.includes(card as HomeCardId)) : [...fallback];
+}
+
+/**
+ * A copy without lettering was saved by a version from before looks. "By tab" was only its default (and what
+ * it made of colors it didn't know), so it says nothing: keep what this device knows, or Pod's own look.
+ * Every device reads such a copy the same way, so none can undo a look another one chose.
+ */
+export function withLook(value: unknown, known: Partial<LifeOSPreferences> = DEFAULT_PREFERENCES): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value) || "lettering" in value) return value;
+  const { accent, lettering, corners, motion } = { ...DEFAULT_PREFERENCES, ...known };
+  const saved = (value as { accent?: unknown }).accent;
+  return { ...value, accent: saved === undefined || saved === "tab" ? accent : saved, lettering, corners, motion };
+}
+
+const LOOK = ["accent", "lettering", "corners", "motion"] as const;
+const hasLook = (value: unknown) => Boolean(value) && typeof value === "object" && "lettering" in (value as object);
+
+/**
+ * What to save or sync. A look nobody chose yet is left out, so an assumed one can never replace a chosen
+ * one on another device: `previous` is the copy being replaced, and it knows whether one was chosen.
+ */
+export function savedForm(preferences: LifeOSPreferences, previous: unknown): Partial<LifeOSPreferences> {
+  if (hasLook(previous)) return preferences;
+  const assumed = normalizePreferences(withLook(previous ?? {}));
+  if (LOOK.some((key) => preferences[key] !== assumed[key])) return preferences;
+  const rest: Partial<LifeOSPreferences> = { ...preferences };
+  for (const key of LOOK) delete rest[key];
+  const accent = (previous as Partial<LifeOSPreferences> | null)?.accent;
+  return accent === undefined ? rest : { ...rest, accent };
+}
+
+function readSaved(storage: PreferenceStorage): unknown {
+  try { return JSON.parse(storage.getItem(PREFERENCES_STORAGE_KEY) ?? "null"); } catch { return null; }
+}
+
+/** This device's copy for the other devices. */
+export function preferencesToSync(storage: PreferenceStorage): Partial<LifeOSPreferences> {
+  const preferences = loadPreferences(storage);
+  return savedForm(preferences, readSaved(storage));
+}
+
+/** Another device's copy, as this one should save it. */
+export function preferencesFromSync(payload: unknown, storage: PreferenceStorage): Partial<LifeOSPreferences> {
+  const local = readSaved(storage);
+  return hasLook(payload) || hasLook(local)
+    ? normalizePreferences(withLook(payload, normalizePreferences(local)))
+    : savedForm(normalizePreferences(withLook(payload)), payload);
+}
+
+/** Merges what two devices changed. A look counts only from the side where one was chosen. */
+export function mergePreferences(merge: (base: unknown, local: unknown, remote: unknown) => unknown, base: unknown, local: unknown, remote: unknown): unknown {
+  if (!hasLook(local) && !hasLook(remote)) return merge(base, local, remote);
+  return merge(withLook(base), withLook(local), withLook(remote, withLook(local) as Partial<LifeOSPreferences>));
 }
 
 export function normalizePreferences(value: unknown): LifeOSPreferences {
@@ -116,6 +183,9 @@ export function normalizePreferences(value: unknown): LifeOSPreferences {
     tideBar: record.tideBar !== false,
     accent: oneOf(ACCENTS, record.accent, DEFAULT_PREFERENCES.accent),
     textSize: oneOf(TEXT_SIZES, record.textSize, DEFAULT_PREFERENCES.textSize),
+    lettering: oneOf(LETTERINGS, record.lettering, DEFAULT_PREFERENCES.lettering),
+    corners: oneOf(CORNERS, record.corners, DEFAULT_PREFERENCES.corners),
+    motion: oneOf(MOTIONS, record.motion, DEFAULT_PREFERENCES.motion),
   };
 }
 
@@ -133,7 +203,7 @@ function migrateWeekStartPreference(
 
   const migrated = { ...preferences, weekStartsOn: 0 as const };
   try {
-    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(migrated));
+    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(savedForm(migrated, readSaved(storage))));
     storage.setItem(SUNDAY_WEEK_START_MIGRATION_KEY, "true");
   } catch {
     // Preferences remain usable in memory when persistent browser storage is unavailable.
@@ -151,7 +221,7 @@ export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
 
   if (!serialized) return migrateWeekStartPreference(storage, { ...DEFAULT_PREFERENCES });
   try {
-    return migrateWeekStartPreference(storage, normalizePreferences(JSON.parse(serialized)));
+    return migrateWeekStartPreference(storage, normalizePreferences(withLook(JSON.parse(serialized))));
   } catch {
     return migrateWeekStartPreference(storage, { ...DEFAULT_PREFERENCES });
   }
@@ -159,7 +229,7 @@ export function loadPreferences(storage: PreferenceStorage): LifeOSPreferences {
 
 export function savePreferences(storage: PreferenceStorage, preferences: LifeOSPreferences): void {
   try {
-    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(normalizePreferences(preferences)));
+    storage.setItem(PREFERENCES_STORAGE_KEY, JSON.stringify(savedForm(normalizePreferences(preferences), readSaved(storage))));
     // An explicit save is necessarily post-migration. Mark it so a fresh or
     // partially initialized store cannot later overwrite the user's chosen
     // Monday week start with the one-time Sunday migration.

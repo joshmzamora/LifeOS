@@ -293,6 +293,6 @@ describe("Outlook ICS import of real exports", () => {
     expect(dates).not.toContain("2024-09-16");
     expect(dates).toContain("2026-12-07");
     expect(dates.at(-1)).toBe("2027-11-29");
-    expect(result.warnings).toEqual(["“Standing meeting” has no recurrence end date, so LifeOS imported occurrences for the next year."]);
+    expect(result.warnings).toEqual(["“Standing meeting” has no recurrence end date, so Pod imported occurrences for the next year."]);
   });
 });

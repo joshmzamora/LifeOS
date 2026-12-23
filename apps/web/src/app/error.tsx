@@ -16,7 +16,7 @@ export default function AppError({ error }: { error: unknown }) {
     /* eslint-disable @next/next/no-html-link-for-pages */
     <div className="app-error lifeos-empty" role="alert">
       <h1 className="lifeos-page-title">This screen didn’t load</h1>
-      <p>LifeOS may have been updated, or the connection dropped. Your saved data is safe.</p>
+      <p>Pod may have been updated, or the connection dropped. Your saved data is safe.</p>
       <button type="button" className="lifeos-action button-primary" disabled={reloading}
         onClick={() => { setReloading(true); void reloadApp(); }}>{reloading ? "Reloading…" : "Reload"}</button>
       {/* Reload returns to the same screen, which can't load while offline. */}

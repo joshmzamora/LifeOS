@@ -778,7 +778,7 @@ function boundedReplan(
       if (candidateRoutine && stableStringify(candidateRoutine.planned) === stableStringify(planned.length ? planned : undefined)) {
         return candidateRoutine;
       }
-      return withAudit({ ...routine, planned: planned.length ? planned : undefined, updatedAt: command.receivedAt }, command, "replan", "Bounded routine schedule replanned by LifeOS.");
+      return withAudit({ ...routine, planned: planned.length ? planned : undefined, updatedAt: command.receivedAt }, command, "replan", "Bounded routine schedule replanned by Pod.");
     }),
   };
 
@@ -852,10 +852,10 @@ function riskFor(intent: AtomicLifeOSIntent, changes: ProposedEntityChange[]): L
     confirmation,
     reasons: [
       level === "destructive"
-        ? "Deletes a saved LifeOS entity."
+        ? "Deletes a saved Pod entity."
         : level === "schedule_impacting"
           ? "Changes committed or proposed schedule timing."
-          : "Changes saved LifeOS data and can be reversed exactly.",
+          : "Changes saved Pod data and can be reversed exactly.",
       `${changes.length} entity change${changes.length === 1 ? "" : "s"} will apply atomically.`,
     ],
     reversible: true,
@@ -924,7 +924,7 @@ function buildChanges(
       schedule = result.schedule;
       schedulerActions.push({ ...result.action, kind: "evaluate" });
     } else {
-      changes = [{ kind: "entity_change", entityType: "task", entityId: task.id, before: null, after: task, reason: "Creates a task using LifeOS-owned defaults." }];
+      changes = [{ kind: "entity_change", entityType: "task", entityId: task.id, before: null, after: task, reason: "Creates a task using Pod-owned defaults." }];
     }
   } else if (intent.kind === "schedule_task") {
     const task = taskToSchedule(snapshot, intent, command);
@@ -973,7 +973,7 @@ function buildChanges(
     const normalized = canonicalRoutineDraft(intent.routine, proposalId, missing, clarifications, defaultedFields);
     if (missing.length === 0) {
       const routine = withAudit(createRoutineEntity(normalized, { id: generatedId(command.id, "routine"), now: command.receivedAt }), command, "create_routine", `Created routine “${normalized.title}”.`);
-      changes = [{ kind: "entity_change", entityType: "routine", entityId: routine.id, before: null, after: routine, reason: "Creates a recurring LifeOS routine." }];
+      changes = [{ kind: "entity_change", entityType: "routine", entityId: routine.id, before: null, after: routine, reason: "Creates a recurring Pod routine." }];
     }
   } else if (intent.kind === "update_routine") {
     const existing = requireEntity<Routine>(snapshot, "routine", requiredString(intent.routineId, "intent.routineId"));
@@ -1092,7 +1092,7 @@ function buildChanges(
   } else if (intent.kind === "make_room") {
     const task = createTask(intent.task, command, generatedId(command.id, "task"), proposalId, missing, clarifications, defaultedFields);
     if (task.estimatedMinutes === undefined) {
-      addMissing(missing, clarifications, proposalId, "task.estimatedMinutes", "Making room requires a duration estimate.", "How much time should LifeOS make room for?", "duration", "requested_outcome");
+      addMissing(missing, clarifications, proposalId, "task.estimatedMinutes", "Making room requires a duration estimate.", "How much time should Pod make room for?", "duration", "requested_outcome");
     }
     if (missing.length === 0) {
       const candidate = { ...snapshot, tasks: [...snapshot.tasks, task] };
@@ -1135,7 +1135,7 @@ export async function createLifeChangeProposal(
     if (!exactMatch && !notificationRetry) {
       throw new ProposalRequestError(
         "invalid_command",
-        "This command id was already used for a different LifeOS request.",
+        "This command id was already used for a different Pod request.",
         409,
       );
     }
@@ -1181,7 +1181,7 @@ export async function createLifeChangeProposal(
 
 function applySummary(proposal: LifeChangeProposal): string {
   const count = proposal.mutations.length;
-  return `Applied ${count} LifeOS change${count === 1 ? "" : "s"}.`;
+  return `Applied ${count} Pod change${count === 1 ? "" : "s"}.`;
 }
 
 function applyResponse(
@@ -1216,7 +1216,7 @@ export async function applyLifeChangeProposal(
   }
   const [revision, snapshot] = await Promise.all([store.getWorkspaceRevision(), store.getSnapshot()]);
   if (revision !== record.proposal.baseline.workspaceRevision || fingerprint(snapshot) !== record.proposal.baseline.stateFingerprint) {
-    throw new ProposalRequestError("stale_proposal", "Your LifeOS workspace changed after this preview. Review a fresh proposal before applying it.", 409);
+    throw new ProposalRequestError("stale_proposal", "Your Pod workspace changed after this preview. Review a fresh proposal before applying it.", 409);
   }
   for (const change of record.proposal.mutations) {
     const current = entityFromSnapshot(snapshot, change.entityType, change.entityId) ?? null;
@@ -1238,7 +1238,7 @@ export async function applyLifeChangeProposal(
     proposal: { ...record.proposal, status: "applied", appliedChangeSetId: changeSet.id },
   };
   if (!await store.commitLifeChangeProposal(committed, changeSet)) {
-    throw new ProposalRequestError("stale_proposal", "Your LifeOS workspace changed while this proposal was being applied.", 409);
+    throw new ProposalRequestError("stale_proposal", "Your Pod workspace changed while this proposal was being applied.", 409);
   }
   return applyResponse("applied", committed, changeSet);
 }
@@ -1249,7 +1249,7 @@ export async function undoChangeSet(
   options: { now?: () => Date } = {},
 ): Promise<UndoChangeSetResponse> {
   const changeSet = await store.getChangeSet(changeSetId);
-  if (!changeSet) throw new ProposalRequestError("change_set_not_found", "LifeOS change set was not found.", 404);
+  if (!changeSet) throw new ProposalRequestError("change_set_not_found", "Pod change set was not found.", 404);
   if (changeSet.undoneAt) {
     return {
       status: "already_undone",
@@ -1257,13 +1257,13 @@ export async function undoChangeSet(
       proposalId: changeSet.proposalId,
       undoneAt: changeSet.undoneAt,
       revision: await store.getWorkspaceRevision(),
-      summary: `Already undid ${changeSet.changes.length} LifeOS change${changeSet.changes.length === 1 ? "" : "s"}.`,
+      summary: `Already undid ${changeSet.changes.length} Pod change${changeSet.changes.length === 1 ? "" : "s"}.`,
     };
   }
   const undoneAt = (options.now ?? (() => new Date()))().toISOString();
   const revision = await store.commitUndo(changeSet, undoneAt);
   if (revision === undefined) {
-    throw new ProposalRequestError("undo_conflict", "A changed entity was edited later, so LifeOS will not overwrite the newer state.", 409);
+    throw new ProposalRequestError("undo_conflict", "A changed entity was edited later, so Pod will not overwrite the newer state.", 409);
   }
   return {
     status: "undone",
@@ -1271,7 +1271,7 @@ export async function undoChangeSet(
     proposalId: changeSet.proposalId,
     undoneAt,
     revision,
-    summary: `Undid ${changeSet.changes.length} LifeOS change${changeSet.changes.length === 1 ? "" : "s"}.`,
+    summary: `Undid ${changeSet.changes.length} Pod change${changeSet.changes.length === 1 ? "" : "s"}.`,
   };
 }
 

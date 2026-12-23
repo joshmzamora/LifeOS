@@ -66,7 +66,7 @@ test.describe("Suite orca on iPhone", () => {
     await expect(sheet.locator('.orca-scene[data-act="hoop"]')).toBeVisible();
     await expect(sheet.getByRole("button", { name: /Spin unlocks/ })).toBeDisabled();
     await expect(sheet.locator(".orca-sheet_hero p")).toHaveText(growth);
-    await sheet.getByRole("button", { name: "Pod", exact: true }).click();
+    await sheet.getByRole("button", { name: "Crew", exact: true }).click();
     await expect(sheet.getByText("You claimed a reward")).toBeVisible();
     await page.reload({ waitUntil: "networkidle" });
     await bar.click();

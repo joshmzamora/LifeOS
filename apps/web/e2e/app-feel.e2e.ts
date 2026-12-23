@@ -43,17 +43,21 @@ test.describe("iPhone app feel", () => {
     }
   });
 
-  test("every tab has the same title and switches without a page animation", async ({ page }) => {
+  test("every tab has the same title, and its content arrives without holding up the tab", async ({ page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await page.evaluate(() => {
       const target = document as Document & { startViewTransition?: unknown };
-      target.startViewTransition = () => { throw new Error("Tabs switch instantly"); };
+      target.startViewTransition = () => { throw new Error("Tabs never wait for a page transition"); };
     });
     const looks = new Set<string>();
     for (const tab of ["Gym", "Chores", "Dining", "Calendar"] as const) {
       await openDockTab(page, tab);
       const title = page.getByRole("heading", { name: tab, level: 1 });
       await expect(title).toBeVisible();
+      await expect.poll(() => title.evaluate((element) => {
+        for (let node: Element | null = element; node; node = node.parentElement) if (node.getAnimations().some(({ playState }) => playState === "running")) return false;
+        return true;
+      })).toBe(true);
       looks.add(await title.evaluate((element) => {
         const style = getComputedStyle(element);
         return [style.fontSize, style.fontWeight, style.color, Math.round(element.getBoundingClientRect().left)].join(" ");
@@ -65,10 +69,83 @@ test.describe("iPhone app feel", () => {
   test("every iPhone size has a launch image that loads", async ({ page, request }) => {
     await page.goto("/");
     const images = page.locator('link[rel="apple-touch-startup-image"]');
-    await expect(images).toHaveCount(22);
+    await expect(images).toHaveCount(11);
     const first = await images.first().getAttribute("href");
     const response = await request.get(first ?? "");
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toBe("image/png");
+  });
+
+  test("the highlight of the tab bar follows a finger and opens the tab it is let go on", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { name: "Calendar", level: 1 })).toBeVisible();
+    // The bar comes up with the end of the opening.
+    await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
+    const center = async (name: string) => { const box = (await page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true }).boundingBox())!; return { x: box.x + box.width / 2, y: box.y + box.height / 2 }; };
+    const lens = async () => { const box = (await page.locator(".mobile-nav-wrap .nav-lens").boundingBox())!; return box.x + box.width / 2; };
+    const [from, to] = [await center("Calendar"), await center("Dining")];
+    await expect.poll(async () => Math.abs(await lens() - from.x)).toBeLessThan(3);
+    await page.evaluate(async ({ from, to }) => {
+      const target = document.elementFromPoint(from.x, from.y)!;
+      const send = (type: string, x: number) => target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, pointerType: "touch", clientX: x, clientY: from.y }));
+      send("pointerdown", from.x);
+      for (let step = 1; step <= 10; step += 1) { send("pointermove", from.x + (to.x - from.x) * step / 10); await new Promise(requestAnimationFrame); }
+      send("pointerup", to.x);
+    }, { from, to });
+    await expect(page.getByRole("heading", { name: "Dining", level: 1 })).toBeVisible();
+    await expect.poll(async () => Math.abs(await lens() - to.x)).toBeLessThan(3);
+  });
+
+  test("the highlight glides to a tapped tab instead of jumping", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
+    await expect(page.locator(".mobile-nav-wrap .nav-lens")).toBeVisible();
+    const seen = await page.evaluate(async () => {
+      const bar = document.querySelector<HTMLElement>(".mobile-nav-wrap")!;
+      const lens = bar.querySelector<HTMLElement>(".nav-lens")!;
+      const left = () => lens.getBoundingClientRect().left;
+      const from = left();
+      bar.querySelector<HTMLElement>('[data-section="dining"]')!.click();
+      const places: number[] = [];
+      for (let frame = 0; frame < 60; frame += 1) { await new Promise(requestAnimationFrame); places.push(left()); }
+      const to = places.at(-1)!;
+      return places.filter((x) => x > from + (to - from) * .1 && x < from + (to - from) * .9).length;
+    });
+    expect(seen).toBeGreaterThan(1);
+  });
+
+  test("the theme and look are there before anything is painted", async ({ page }) => {
+    // Without the app's code, only the page's own script can have set them.
+    await page.route(/_next\/static\/.*\.js/, (route) => route.abort());
+    await page.addInitScript(() => {
+      localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.appearance.v1", "light");
+      localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.preferences", JSON.stringify({ accent: "pink", lettering: "typed", corners: "sharp", motion: "calm" }));
+    });
+    await page.goto("/", { waitUntil: "load" });
+    for (const [name, value] of [["theme", "light"], ["accent", "pink"], ["lettering", "typed"], ["corners", "sharp"], ["motion", "calm"], ["text", "standard"]]) {
+      await expect(page.locator("html")).toHaveAttribute(`data-lifeos-${name}`, value);
+    }
+  });
+
+  test("the opening's ring opens into the app and lets taps through", async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+    await page.goto("/");
+    const seen = await page.evaluate(async () => {
+      const holes: number[] = [];
+      let through = false;
+      const start = performance.now();
+      while (performance.now() - start < 8_000) {
+        const splash = document.querySelector(".lifeos-launch-screen[data-opening]");
+        if (splash) {
+          const style = getComputedStyle(splash);
+          holes.push(parseFloat(style.getPropertyValue("--hole")));
+          through ||= style.pointerEvents === "none";
+        } else if (holes.length) break;
+        await new Promise(requestAnimationFrame);
+      }
+      return { widest: Math.max(...holes), through, gone: !document.querySelector(".lifeos-launch-screen") };
+    });
+    expect(seen.widest).toBeGreaterThan(200);
+    expect(seen).toMatchObject({ through: true, gone: true });
   });
 });

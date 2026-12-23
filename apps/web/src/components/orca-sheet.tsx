@@ -5,6 +5,7 @@
  * goals, who helped, quests, tricks, your badges and recent moments.
  * This is where gym and chores meet: both feed the same orca and ledger.
  */
+import { TideArrival } from "@/components/tide-arrival";
 import { Check, CircleDot, Fish, Flame, Heart, LockKeyhole, Pencil, Play, Sparkles, Target, Trophy, Zap } from "lucide-react";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { ModalSheet } from "@/components/modal-sheet";
@@ -59,7 +60,7 @@ export function OrcaSheet({ state, viewer, level, badges, quests, now, onClose }
   const [range, setRange] = useState<"week" | "all">("week");
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(state.name);
-  const [page, setPage] = useState<"Week" | "Rewards" | "Pod">("Week");
+  const [page, setPage] = useState<"Week" | "Rewards" | "Crew">("Week");
   const [preview, setPreview] = useState<{ id: OrcaAct; key: number; message: string }>({ id: null, key: 0, message: "" });
   const lagoon = useRef<HTMLButtonElement>(null);
   const drag = useRef<{ start: number; moved: boolean } | null>(null);
@@ -117,6 +118,7 @@ export function OrcaSheet({ state, viewer, level, badges, quests, now, onClose }
 
   return (
     <ModalSheet label={`${state.name}, the suite orca`} onClose={onClose} className="orca-sheet">
+      <TideArrival />
       <div className="orca-sheet_hero" data-mood={state.mood}>
         <button type="button" ref={lagoon} className="tide-lagoon"
           aria-label={`Pet ${state.name}. Drag sideways to swim.`}
@@ -159,8 +161,8 @@ export function OrcaSheet({ state, viewer, level, badges, quests, now, onClose }
         Drag to swim · Tap to pet
       </div>
 
-      <div className="lifeos-segmented" role="group" aria-label="Orca details">
-        {(["Week", "Rewards", "Pod"] as const).map((tab) => (
+      <div className="lifeos-segmented" data-switches-content="" role="group" aria-label="Orca details">
+        {(["Week", "Rewards", "Crew"] as const).map((tab) => (
           <button type="button" key={tab} aria-pressed={page === tab}
             onClick={() => setPage(tab)}>{tab}</button>
         ))}
@@ -238,10 +240,10 @@ export function OrcaSheet({ state, viewer, level, badges, quests, now, onClose }
         )}
       </>}
 
-      {page === "Pod" && <>
-        <section className="orca-sheet_section" aria-label="The pod">
+      {page === "Crew" && <>
+        <section className="orca-sheet_section" aria-label="The crew">
           <div className="suite-section-title orca-range">
-            <h3>The pod</h3>
+            <h3>The crew</h3>
             <div className="lifeos-segmented suite-range-switch" role="group" aria-label="Range">
               <button type="button" aria-pressed={range === "week"} onClick={() => setRange("week")}>This week</button>
               <button type="button" aria-pressed={range === "all"} onClick={() => setRange("all")}>All time</button>

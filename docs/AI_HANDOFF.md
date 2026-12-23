@@ -23,7 +23,7 @@ Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons 
 - **Tide:** never punishes absence, weekly goals only, one celebration per moment (`docs/ORCA.md`).
 - **To Do:** opens on the profile's shared task lists with their flat phone picker. Open document opens the private rich-text document. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
-- **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the launch splash, regenerate the iOS launch images with `apps/web/scripts/generate-launch-images.mjs`.
+- **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the opening or the mark, regenerate the icons and iOS launch images with `apps/web/scripts/generate-brand-images.mjs`.
 - **Notifications** stay removed.
 - **Shared exceptions stay narrow:** each profile's To Do list and the all-profile shared suite are intentionally unauthenticated (honor system). Never extend either to Calendar or Gym details.
 - **Retired surfaces** (Today, Inbox, Plan Day, Notes, Coordinator, browser bridge, UTD popup, rest timers) stay retired unless Josh explicitly brings one back.

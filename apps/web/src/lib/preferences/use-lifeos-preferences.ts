@@ -8,6 +8,7 @@ import {
   loadPreferences,
   normalizePreferences,
   savePreferences,
+  withLook,
   type LifeOSPreferences,
 } from "@/lib/preferences/preferences";
 import {
@@ -29,7 +30,7 @@ export function useLifeOSPreferences() {
   useEffect(() => {
     const onRemotePreferences = (event: Event) => {
       const detail = (event as CustomEvent<{ namespace: string; payload: unknown }>).detail;
-      if (detail?.namespace === "preferences") setPreferences(normalizePreferences(detail.payload));
+      if (detail?.namespace === "preferences") setPreferences(normalizePreferences(withLook(detail.payload)));
     };
     const onStorage = (event: StorageEvent) => {
       if (profileStorageEventKey(event.key) === PREFERENCES_STORAGE_KEY) {

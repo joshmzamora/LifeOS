@@ -75,7 +75,7 @@ export function ItemDetailsForm({
       <section className="add-sheet" data-editor-kind={kind} data-editor-stage="details" data-sheet-edited={hasText ? "" : undefined} role="dialog" aria-modal="true" aria-labelledby="add-sheet-title" tabIndex={-1}>
         <header className="sheet-header">
           <div>
-            <p className="eyebrow">{editing ? "Manage LifeOS item" : "Add to LifeOS"}</p>
+            <p className="eyebrow">{editing ? "Manage Pod item" : "Add to Pod"}</p>
             <h2 id="add-sheet-title">
               {editing ? `Edit ${kind}` : kind === "event" ? "New event" : "New task"}
             </h2>
@@ -87,10 +87,10 @@ export function ItemDetailsForm({
 
         {!editing && (
           <div className="kind-switch" aria-label="Item type">
-            <button type="button" data-active={kind === "event"} onClick={() => onSelectKind("event")}>
+            <button type="button" aria-pressed={kind === "event"} onClick={() => onSelectKind("event")}>
               <CalendarPlus aria-hidden="true" size={17} /> Event
             </button>
-            <button type="button" data-active={kind === "task"} onClick={() => onSelectKind("task")}>
+            <button type="button" aria-pressed={kind === "task"} onClick={() => onSelectKind("task")}>
               <CheckSquare2 aria-hidden="true" size={17} /> Task
             </button>
           </div>
@@ -166,7 +166,7 @@ export function ItemDetailsForm({
               <input type="checkbox" name="planNow" defaultChecked={draftHas(draft, "planNow", true)} />
               <span>
                 <strong>Find time for this task</strong>
-                <small>LifeOS will show where it fits before saving anything.</small>
+                <small>Pod will show where it fits before saving anything.</small>
               </span>
             </label>
           )}
@@ -223,7 +223,7 @@ export function ItemDetailsForm({
                   name="notes"
                   rows={3}
                   defaultValue={draftString(draft, "notes", editing?.notes ?? "")}
-                  placeholder="Anything LifeOS should remember about this?"
+                  placeholder="Anything Pod should remember about this?"
                 />
               </label>
             </div>

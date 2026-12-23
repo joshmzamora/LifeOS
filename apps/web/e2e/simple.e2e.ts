@@ -66,7 +66,7 @@ test.describe("Simple Gym and Chores on iPhone", () => {
   });
 });
 
-test.describe("Customizing LifeOS on iPhone", () => {
+test.describe("Customizing Pod on iPhone", () => {
   const labels = /^(Calendar|Gym|Chores|Dining|Tide|Hours|To Do|Settings|Josh)$/;
 
   test("hold a tab to move, remove and add tabs, and they stay after a reload", async ({ page }) => {
@@ -94,7 +94,7 @@ test.describe("Customizing LifeOS on iPhone", () => {
     await expect(page.getByRole("dialog", { name: /the suite orca$/ })).toBeVisible();
   });
 
-  test("Settings switches layouts, color and the screen LifeOS opens on", async ({ browser, page }) => {
+  test("Settings switches layouts, color and the screen Pod opens on", async ({ browser, page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await openMoreScreen(page, "Settings");
     await page.getByLabel("Gym layout").selectOption("detailed");
@@ -114,7 +114,23 @@ test.describe("Customizing LifeOS on iPhone", () => {
 
     await page.getByRole("button", { name: "Reset look, tabs and layouts" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Reset", exact: true }).click();
-    await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "tab");
+    await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "pod");
     await expect(page.getByLabel("Gym layout")).toHaveValue("simple");
+  });
+
+  test("a vibe changes color, lettering, corners and motion together, and each can be changed alone", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await openMoreScreen(page, "Settings");
+    const vibe = (name: string) => page.getByRole("radiogroup", { name: "Vibe" }).getByRole("radio", { name });
+    await expect(vibe("Pod")).toHaveAttribute("aria-checked", "true");
+    await vibe("Arcade").click();
+    for (const [name, value] of [["accent", "purple"], ["lettering", "typed"], ["corners", "sharp"], ["motion", "snappy"]]) {
+      await expect(page.locator("html")).toHaveAttribute(`data-lifeos-${name}`, value);
+    }
+    await page.getByLabel("Corners").selectOption("round");
+    await expect(vibe("Arcade")).toHaveAttribute("aria-checked", "false");
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-lifeos-corners", "round");
+    await expect(page.locator("html")).toHaveAttribute("data-lifeos-lettering", "typed");
   });
 });

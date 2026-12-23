@@ -9,8 +9,9 @@ import {
   planningDayHours,
   planningRulesForPreferences,
   PREFERENCES_STORAGE_KEY,
-  savePreferences,
+  savePreferences, preferencesFromSync, preferencesToSync, withLook
 } from "./preferences";
+import { VIBES, vibeOf } from "./vibes";
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const values = new Map(Object.entries(initial));
@@ -148,6 +149,50 @@ describe("LifeOS preferences", () => {
     expect(load({ tabs: [] }).tabs).toEqual(DEFAULT_PREFERENCES.tabs);
     expect(load({ tabs: [...TAB_KEYS] }).tabs).toHaveLength(MAX_TABS);
     // Tide is a sheet, so it can't be the screen the app opens on.
-    expect(load({ startTab: "tide", gymLayout: "huge", accent: "red" })).toMatchObject({ startTab: "calendar", gymLayout: "simple", accent: "tab" });
+    expect(load({ startTab: "tide", gymLayout: "huge", accent: "red" })).toMatchObject({ startTab: "calendar", gymLayout: "simple", accent: "pod" });
+    expect(load({ lettering: "comic", corners: "sharp", motion: "wild" })).toMatchObject({ lettering: "round", corners: "sharp", motion: "bouncy" });
+  });
+
+  it("reads a copy from before looks the same way on every device, and leaves a color someone picked", () => {
+    const old = (accent: string) => { const copy: Record<string, unknown> = { ...DEFAULT_PREFERENCES, accent }; for (const key of ["lettering", "corners", "motion"]) delete copy[key]; return copy; };
+    const load = (value: unknown) => loadPreferences({ getItem: (key) => key === PREFERENCES_STORAGE_KEY ? JSON.stringify(value) : "true", setItem: () => undefined });
+    expect(load(old("tab")).accent).toBe("pod");
+    expect(load(old("pink")).accent).toBe("pink");
+    expect(load({ ...DEFAULT_PREFERENCES, accent: "tab" }).accent).toBe("tab");
+    // An older version turned Quiet into "By tab" and dropped the rest.
+    const quiet = { ...DEFAULT_PREFERENCES, accent: "ink", lettering: "clean", motion: "calm" } as const;
+    expect(withLook(old("tab"), quiet)).toMatchObject({ accent: "ink", lettering: "clean", motion: "calm" });
+    expect(withLook(old("blue"), quiet)).toMatchObject({ accent: "blue", lettering: "clean" });
+  });
+
+  it("never saves a look nobody chose, so it can't replace one chosen on another device", () => {
+    const old: Record<string, unknown> = { ...DEFAULT_PREFERENCES, accent: "tab" };
+    for (const key of ["lettering", "corners", "motion"]) delete old[key];
+    const device = (saved: unknown) => {
+      const values = new Map<string, string>([["lifeos.preferences.sunday-week-start.v1", "true"]]);
+      if (saved) values.set(PREFERENCES_STORAGE_KEY, JSON.stringify(saved));
+      return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value); } };
+    };
+    // A computer that updates after the phone picked Quiet shows Pod, but says so to nobody.
+    const computer = device(old);
+    expect(loadPreferences(computer).accent).toBe("pod");
+    expect(preferencesToSync(computer)).toMatchObject({ accent: "tab" });
+    savePreferences(computer, { ...loadPreferences(computer), textSize: "large" });
+    expect(preferencesToSync(computer)).toMatchObject({ accent: "tab", textSize: "large" });
+    expect(preferencesToSync(computer)).not.toHaveProperty("lettering");
+    const phone = device({ ...DEFAULT_PREFERENCES, accent: "ink", lettering: "clean", motion: "calm" });
+    expect(preferencesFromSync(preferencesToSync(computer), phone)).toMatchObject({ accent: "ink", lettering: "clean", motion: "calm", textSize: "large" });
+    // Neither chose: it stays open. Then a real choice travels, "By tab" included.
+    expect(preferencesFromSync(old, device(old))).not.toHaveProperty("lettering");
+    savePreferences(computer, { ...loadPreferences(computer), accent: "tab" });
+    expect(preferencesToSync(computer)).toMatchObject({ accent: "tab", lettering: "round" });
+    expect(preferencesFromSync(preferencesToSync(computer), device(old))).toMatchObject({ accent: "tab", lettering: "round" });
+    expect(preferencesToSync(device(null))).not.toHaveProperty("accent");
+  });
+
+  it("names the vibe that matches every choice, and none after a change", () => {
+    expect(vibeOf(DEFAULT_PREFERENCES)?.id).toBe("pod");
+    for (const { id, look } of VIBES) expect(vibeOf(normalizePreferences({ ...DEFAULT_PREFERENCES, ...look }))?.id).toBe(id);
+    expect(vibeOf({ ...DEFAULT_PREFERENCES, corners: "sharp" })).toBeUndefined();
   });
 });

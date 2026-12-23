@@ -51,7 +51,7 @@ describe("manual task fallback", () => {
   it("uses human product copy in the advanced fallback", () => {
     const html = renderTaskSheet();
     expect(html).toContain("How flexible is it?");
-    expect(html).toContain("LifeOS will show where it fits before saving anything.");
+    expect(html).toContain("Pod will show where it fits before saving anything.");
     expect(html).not.toContain("deterministic schedule preview");
   });
 });

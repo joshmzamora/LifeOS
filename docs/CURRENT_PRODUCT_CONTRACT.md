@@ -2,7 +2,9 @@
 
 Current release: Josh, Joel and Arav share one customizable shell on phone and desktop: up to five tabs (Calendar, Gym, Chores and Dining by default), Tide the suite orca, and a profile button that opens Profiles (including Tide, Campus hours and Settings). Gym and Chores default to a Simple checklist/next-workout layout, with Detailed XP/quest/program views available in Settings. Calendar is Upcoming discovery for everyone; saved My Calendar events remain in storage but have no screen.
 
-This file describes how LifeOS behaves **today**. It is the single current UX specification. Source code and tests decide what is true. When this file disagrees with them, fix this file.
+The app is called **Pod**. The repository, Worker, storage keys, saved markers (`LifeOS list: …`) and request headers keep the old name LifeOS, because renaming them would lose or break saved data; never show that name on screen.
+
+This file describes how Pod behaves **today**. It is the single current UX specification. Source code and tests decide what is true. When this file disagrees with them, fix this file.
 
 Rules for editing this file:
 
@@ -12,7 +14,7 @@ Rules for editing this file:
 
 ## Product shape
 
-LifeOS is a personal scheduling, tasks, routines and campus companion. It is used mostly as an **installed iPhone PWA**. Desktop is a supported second surface with a sidebar, keyboard shortcuts and denser layouts.
+Pod is for the people who share a suite: what there is to eat, what is open, the gym, chores and quick UT Dallas links, with tasks and a calendar beside them. It is used mostly as an **installed iPhone PWA**. Desktop is a supported second surface with a sidebar, keyboard shortcuts and denser layouts.
 
 Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are each profile's To Do list, which opens on any device that picks that profile (see [To Do](#to-do)), and the shared suite (see [Chores and Tide](#chores-and-tide)), which is shared across all three profiles for suite chores, XP summaries and Tide's name only.
 
@@ -25,12 +27,13 @@ Deterministic domain commands and the scheduler own real commitments. Upcoming a
 Phone and desktop share one design, owned by `app/lifeos.css` and described in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md).
 
 - Every tab opens with the same large title, one line of detail and at most one control on the right. Calendar and Dining share the same previous / Today / next stepper.
-- Content sits in one kind of translucent card over a soft backdrop tinted by the tab's accent: blue Calendar, green Gym, violet Chores, amber Dining. The accents differ only in hue.
-- The primary action is filled with the accent. Everything else is neutral.
+- Content sits in one kind of translucent card over a soft backdrop in the accent's color, which melts and drifts when the tab changes. Pod's own colors are deep green and lime. **By tab** gives Calendar blue, Gym green, Chores violet and Dining amber.
+- The primary action is filled with the accent. The one thing to do next (Simple Gym) sits on deep ground with a button in the second color. Everything else is neutral.
+- Tide is a feature with its own ocean look. Nothing else in Pod uses it.
 - Every overlay is the same sheet: it rises from the bottom on phones and centers on desktop. Confirmations use it too, never a browser dialog.
 - Sheets leave the way they came, however they are closed, and the page behind works at once. On a phone a sheet follows a finger pulling it down from any part that isn't scrolled: a flick or a long pull closes it, a short pull springs back. A form with typed text resists and stays, on its review step too, and confirmations need a button. The next step of a flow takes the last one's place without rising again.
 - Every success moment (+XP, badge, level, PR) is the same toast above the dock. It dismisses itself.
-- All motion uses one curve at three speeds. Tabs switch instantly; full screens and sheets slide. Finishing something fills its circle and draws the tick, list rows glide to their new places, and the highlight of a segmented control slides to the new choice. Reduced motion and reduced transparency are honored.
+- Motion has one curve and two springs. A new tab's content arrives block by block from the side it is on, already usable. Full screens and sheets slide. Finishing something fills its circle, draws the tick and throws a small spray; list rows glide to their new places; the highlights of the tab bar and of segmented controls flow to the new choice, and what they switch comes from that side. What is loading shimmers. Reduced motion, reduced transparency and increased contrast are honored.
 - Desktop replaces the dock with a sidebar holding the same items, and uses extra columns where they help. Keyboard, hover and focus states are first-class.
 - Hierarchy is content-first. Spend the first screenful on content, not controls, helper copy or decoration.
 
@@ -48,8 +51,8 @@ Calendar labels the next timed event in For You as Next up. Compact recommendati
 ## Navigation and shell
 
 - **Dock (phone) and sidebar (desktop)** hold up to five customizable tabs (`tabs` preference; default Calendar `upcoming`, Gym `utd#gym`, Chores `roommates`, Dining `utd#dining`) plus the current profile button last. `navigation.tsx` owns both.
-  - The dock is a floating blurred glass capsule. Tabs navigate on touch release, with no selected-tab animation delay. Horizontal dock swipes and arrow/Home/End keys move between tabs.
-  - Tapping the tab you're already on scrolls it back to the top. Tabs switch instantly with no page animation.
+  - The dock is a floating blurred glass capsule. Its highlight flows to the tab you open, whose icon draws itself. Tabs open on touch release. A finger sliding along the bar carries the highlight with it, and letting go opens what is under it. Arrow/Home/End keys move between tabs.
+  - Tapping the tab you're already on scrolls it back to the top. The tab opens at once; only its paint is behind.
   - A screen that isn't a tab slides in over the tab it opened from, on phones, and **Back** slides it away. In the installed app a swipe from the left edge does the same under the finger, showing the last screen behind it, and can be abandoned. On a tab it goes back through the tabs used before, Gym, Dining and Campus hours included.
   - Press and hold any tab (450ms), right-click it, or choose **Edit on the tab bar** in Settings to reorder tabs by dragging (or arrow keys), remove tabs (at least one remains), add destinations (Calendar, Gym, Chores, Dining, Tide, Hours, To Do, Settings; max 5) or reset to default.
   - The Dining, Gym and Hours tabs always select their UTD section, even when another section is showing.
@@ -300,8 +303,8 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 - **Tide:** opens Tide's sheet from Profiles → More (or a Tide tab if added to the bar).
 - **Campus hours** (`utd-hours-panel.tsx` inside `utd-hub.tsx`): see [Hours](#hours).
 - **Settings** (`settings-view.tsx` + `settings-customize.tsx`):
-  - **Look:** Appearance (Sunset, Light, Dark, System; Sunset follows Dallas/UTD sunrise and sunset without location permission), Color (`By tab` or one solid accent: Blue, Green, Purple, Orange, Pink, Teal), Text size (`Small`, `Standard`, `Large`) and Touch feedback.
-  - **Tabs:** reorder, remove or add up to five tabs, choose which tab LifeOS opens on (`startTab`), or jump to inline editing on the tab bar.
+  - **Look:** a **Vibe** (Pod, Sunday, Bubblegum, Varsity, Arcade, Quiet) sets color, lettering, corners and motion together, and each can then be changed alone. Color: Pod, `By tab`, Blue, Green, Purple, Orange, Pink, Teal or Ink. Lettering: Round, Clean, Bookish, Typed or Poster, all already on the phone. Corners: Soft, Extra round or Sharp. Motion: Bouncy, Calm, Snappy or Off. Also Appearance (Sunset, Light, Dark, System; Sunset follows Dallas/UTD sunrise and sunset without location permission), Text size and Touch feedback. Looks belong to a profile and sync with it.
+  - **Tabs:** reorder, remove or add up to five tabs, choose which tab Pod opens on (`startTab`), or jump to inline editing on the tab bar.
   - **Gym and Chores:** switch Gym layout and Chores layout between Simple and Detailed, change Workout split (`Upper / Lower`, `Push / Pull / Legs`, `All my workouts`) and switch Weights in (`Pounds`/`Kilograms`).
   - **Tide:** toggle **Show Tide above Calendar and Dining**, toggle **Ocean motion** (device-local) and open Tide.
   - **Calendar and devices:** Week starts, Planning day, Time format, subscription feed create/copy/regenerate/disable, ICS import, Link devices and the private workspace key for the optional local Canvas bridge.
@@ -314,22 +317,19 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 
 ## Motion
 
-- Content segmented controls, Profiles rows, Settings choices and action buttons ease color and background changes over 100–160ms. Motion never moves layout and never applies to the dock or sidebar. The one exception is the Tide bar easing to its compact height while a phone tab scrolls (see `docs/ORCA.md`).
-- `ModalSheet` dialogs fade in over 160ms, opacity only.
-- Reduced motion makes every change immediate.
+- The rules are under [Design language](#design-language); the parts are in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). Motion never delays a tap.
+- Reduced motion on the phone, or **Motion: Off** in Settings, makes every change immediate.
 - Destructive confirmations consume Escape before the editor beneath them can. While an action is pending, Escape does nothing.
 - Interrupted sheet drags stay with the pointer that started them. A removed sheet never sends a late dismissal to a newer surface.
 
 ## PWA startup and offline
 
-- The Home Screen icon is an opaque, full-bleed blue tile with the splash's dark "L" (`public/apple-touch-icon.png`, `icon-*.png`, `icon*.svg`). An installed copy keeps its old icon until it is removed and added to the Home Screen again.
-- The installed app draws under the iOS status bar, whose icons are always white. In the light theme the band behind them stays dark (`--status-tint`) so they stay readable.
+- The Home Screen icon is the word "pod" as three linked rings, lime on deep green with a white middle ring (`src/lib/brand/mark.ts`, `public/apple-touch-icon.png`, `icon-*.png`, `icon*.svg`). It doesn't follow a profile's colors: iPhone fixes a web app's icon when it is added, and an installed copy keeps its old one until it is removed and added again.
+- The installed app draws under the iOS status bar, whose icons are white there; in the light theme the band behind them stays dark (`--status-tint`). Newer iPhone software can instead start the app below the status bar, report no safe area and blur the top of the page (WebKit bugs 301994 and 313800). `native-app-chrome-runtime.ts` detects that (`data-lifeos-letterbox`), the band is left out and the page keeps clear of the blur.
 - The service worker serves the cached home shell immediately and refreshes it in the background. An uncached first launch uses the network. Other navigations are network-first.
-- iOS shows a launch image matching the in-app splash for every iPhone size, in light and dark (`public/launch/`, `src/app/apple-startup-images.ts`). Regenerate it with `apps/web/scripts/generate-launch-images.mjs` after changing the splash.
-- A minimal splash appears only in installed mobile and tablet standalone mode. It follows the phone's Light/Dark setting, like the iOS launch image before it, whatever LifeOS appearance is chosen.
-  - It clears as soon as navigation is restored, including when cached data is shown. It then fades out over the app in about a quarter second and ignores taps while it fades.
-  - It has no artificial minimum and fails open after seven seconds.
-  - It respects reduced motion.
+- iOS shows a launch image for every iPhone size (`public/launch/`, `src/app/apple-startup-images.ts`): the first frame of the opening. Regenerate icons and launch images with `apps/web/scripts/generate-brand-images.mjs` after changing either.
+- The opening appears only in the installed app on phones and tablets. The rings sway while navigation and preferences are restored, with a 7-second limit; it never waits for the network.
+  - Once per launch the word turns over, which reads the same, and its middle ring opens into the app, whose content arrives as it does (about 1.2 seconds, following Motion). A tap skips it. After a reload, and with reduced motion, it only fades.
 - If the server rejects a change made offline, a quiet bar above the screen says "1 change didn't save" and what it was, with **Retry** and **Discard**. It stays, on every screen except the full-screen workout and across reloads, until one of them clears it. Retry never undoes a newer edit: if the item was changed or deleted since, the old change is dropped. Discard waits for a connection. Shared To Do and the shared chores have their own queues and don't use this bar.
 - If a screen can't load, usually because an update removed a file an open app still needs, "This screen didn't load" replaces the app with **Reload** and **Open Calendar**. Reload first has the service worker download the current version, which replaces the saved one only when complete. Nothing reloads by itself or clears saved data.
 - Cached content shows first, then refreshes quietly. Don't add startup waterfalls or forced reloads.

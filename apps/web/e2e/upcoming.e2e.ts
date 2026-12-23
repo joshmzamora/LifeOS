@@ -78,6 +78,20 @@ test.describe("Upcoming on iPhone", () => {
     await expect(page.getByText("E2E Career Fair Prep").filter({ visible: true })).not.toHaveCount(0);
   });
 
+  test("Week makes room for a day with several all-day events above the hours", async ({ page }) => {
+    const allDay = ["Career Fair", "Closing Date", "Art Exhibit", "Food Drive"].map((title, index) => ({
+      ...event(`all-day-${index}`, `E2E ${title}`, 8, 0, "optional"), allDay: true, end: new Date("2026-12-09T00:00:00-06:00").toISOString(),
+    }));
+    await page.route("**/api/integrations/utd/events**", (route) => route.fulfill({ json: { events: [...FEED.events, ...allDay] } }));
+    await page.route("**/api/upcoming/events**", (route) => route.fulfill({ json: { events: [] } }));
+    await page.goto("/?view=upcoming");
+    await page.getByRole("navigation", { name: "Upcoming views" }).getByRole("button", { name: "Week" }).click();
+    const more = page.getByRole("button", { name: /more all-day events on December 8/ });
+    await expect(more).toBeVisible();
+    const bottom = await more.evaluate((element) => element.getBoundingClientRect().bottom);
+    expect(await page.locator(".upcoming-calendar-view_timeRail").evaluate((element) => element.getBoundingClientRect().top)).toBeGreaterThanOrEqual(bottom);
+  });
+
   test("student picks combine with search and clear with the other filters", async ({ page }) => {
     await serveFeed(page);
     await page.route("**/api/integrations/utd/events**", route => route.fulfill({ json: { events: [

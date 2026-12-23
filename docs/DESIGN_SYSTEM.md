@@ -20,16 +20,22 @@ Owner: `apps/web/src/app/lifeos.css`, the only stylesheet. It styles phone and d
 2. **Join a part.** To make a new card, row or button, add its class to that part's selector list in section 3. Section 5 then only positions it. For new markup prefer the shared classes: `lifeos-page-header`, `lifeos-page-title`, `lifeos-stepper`, `lifeos-segmented`, `lifeos-filters`, `lifeos-action`, `lifeos-field`, `lifeos-panel`, `lifeos-toast`, `lifeos-empty`.
 3. **No `!important`.** Parts use `:where()`, so a plain class in section 5 already wins. If a rule doesn't apply, fix the order or the selector.
 4. **One stylesheet, one layout breakpoint.** Write for the phone first. Section 6 is the only place that rearranges for desktop.
-5. **Blur is for floating chrome** (dock, toast). Scrolling cards use `--fill`. Write unprefixed `backdrop-filter`; the build adds `-webkit-`.
+5. **Blur is for floating chrome** (dock, toast): `--chrome`, `--blur`, the lit edge `--chrome-edge`, and `--chrome-text` for quiet labels, because anything can pass below. Check labels at 4.5:1 over real content before making it clearer. Reduced transparency and increased contrast make it solid. Scrolling cards use `--fill`. Write unprefixed `backdrop-filter`; the build adds `-webkit-`.
 6. **44px targets on phones** (`--tap`). If a control looks smaller, extend it with a pseudo-element. `e2e/touch-targets.e2e.ts` hit-tests them.
 
 ## Color
 
-Each tab has one accent, `--accent`, built from one formula. Only `--hue` changes: Calendar 252, Gym 155, Chores 295, Dining 75. `navigation.tsx` sets `data-lifeos-tab` on `<html>`, and `lifeos-app.tsx` sets `data-lifeos-accent` (supporting `tab` or solid overrides using `--swatch-*` hues) and `data-lifeos-text` (`small`, `standard`, `large`), so sheets and toasts match too. Use `--accent` for the primary action, the selected tab and progress; `--accent-soft` for tinted surfaces. `--good`, `--warn` and `--bad` are for status only.
+There is one accent at a time, `--accent`, with `--on-accent`, `--pop` (the second color: the middle ring, buttons on deep ground, sprays) and `--deep-1` to `--deep-3` (deep ground). `lifeos-app.tsx` puts the profile's choices on `<html>` (`data-lifeos-accent`, `-lettering`, `-corners`, `-motion`, `-text`), so sheets and toasts match too. `pod` and `ink` name their colors; every other choice only sets `--hue`, and `tab` lets the open tab set it (Calendar 252, Gym 155, Chores 295, Dining 75; `navigation.tsx` sets `data-lifeos-tab`). `--brand-*` is the mark itself and no setting changes it. Use `--accent` for the primary action, the selected state and links.
+
+## Making it yours
+
+A vibe (`lib/preferences/vibes.ts`) fills in color, lettering, corners and motion. Each of those only swaps tokens, so a screen that uses tokens follows every combination: `--font-voice` for titles, names, buttons and numbers, `--r-*` for corners, `--spring`, `--glide` and `--t-*` for motion. Never write a font family, a radius or a duration in a screen.
 
 ## Motion
 
-One curve (`--ease`), three speeds: `--t-press` for touch, `--t-state` for color and reveal, `--t-sheet` for overlays. Tide's tricks use `--t-show`. Sheets rise on phones and scale in on desktop. Tabs switch instantly. A screen opened over a tab slides through `lib/pwa/screen-motion.ts`, which uses view transitions and is skipped where they are missing. Rows of a list and the highlight of `.lifeos-segmented` move by themselves (`lib/pwa/list-motion.ts`, `lib/pwa/segment-motion.ts`), so a screen just changes its state; a new kind of list joins the selector there. Scripted motion takes its curve and speed from the tokens (`lib/pwa/motion-tokens.ts`). Reduced motion collapses all four durations and stops the orca's idle swim.
+`--ease` for color and movement under a finger; `--spring` for small things that arrive (icons, checks, blocks of a screen), `--glide` for big ones (sheets, list rows). Speeds: `--t-press`, `--t-state`, `--t-sheet`, `--t-spring`, `--t-open` for the opening, `--t-show` for Tide's tricks. Scripts read them through `lib/pwa/motion-tokens.ts`, whose `prefersStill()` covers the phone's setting and Motion: Off.
+
+These move by themselves, so a screen only changes its state: a tab's content (`entrance.ts`; mark a control whose content should come from its side with `data-switches-content`), rows of a list (`list-motion.ts`), `.lifeos-segmented` (`segment-motion.ts`), the tab bar (`dock-lens.ts`), finished checks (`burst.ts`), sheets (`sheet-motion.ts`) and screens opened over a tab (`screen-motion.ts`, which uses view transitions and is skipped where they are missing). A new kind of list or check joins the selector there.
 
 ## Overlays
 
@@ -39,7 +45,7 @@ Every overlay is the same sheet. Use `ModalSheet`, `ConfirmActionSheet` or a `sh
 
 ## Verifying a change
 
-Run `css-contract.test.ts` and `npm run test:e2e`, then look at 320, 390 and 430px, short landscape and desktop in both themes. WebKit emulation doesn't show real safe areas or the keyboard, so confirm those on an installed iPhone. After changing the splash or `--bg`, run `node scripts/generate-launch-images.mjs` from `apps/web`.
+Run `css-contract.test.ts` and `npm run test:e2e`, then look at 320, 390 and 430px, short landscape and desktop in both themes. WebKit emulation doesn't show real safe areas or the keyboard, so confirm those on an installed iPhone. After changing the mark or the opening, run `node scripts/generate-brand-images.mjs` from `apps/web`.
 
 ## Tide
 

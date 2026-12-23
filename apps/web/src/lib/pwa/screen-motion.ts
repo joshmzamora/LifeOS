@@ -6,6 +6,7 @@
  * Without view transitions every move still happens, just without the slide.
  */
 import { flushSync } from "react-dom";
+import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { isDesktop } from "@/lib/hooks/use-desktop";
 
 type Move = "push" | "pop" | "swipe";
@@ -56,7 +57,7 @@ export function canSwipeBack(): boolean {
 
 function canMove(): boolean {
   return typeof document.startViewTransition === "function" && document.visibilityState !== "hidden"
-    && !isDesktop() && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    && !isDesktop() && !prefersStill();
 }
 
 function skip(): void {

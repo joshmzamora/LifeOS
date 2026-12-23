@@ -1,10 +1,10 @@
-# LifeOS
+# Pod
 
-LifeOS is an AI-independent personal scheduling and task system built with Next.js and Cloudflare Workers. The app keeps calendar data, tasks, routines, WorkSessions, and profile-specific state under LifeOS control; deterministic application logic owns scheduling and mutations.
+Pod (the repository, Worker and saved data keep its earlier name, LifeOS) is an AI-independent personal scheduling and task system built with Next.js and Cloudflare Workers. The app keeps calendar data, tasks, routines, WorkSessions, and profile-specific state under LifeOS control; deterministic application logic owns scheduling and mutations.
 
 ## Current product
 
-LifeOS is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav start with the same four customizable tabs (up to five):
+Pod is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav start with the same four customizable tabs (up to five):
 
 - **Calendar** — UTD event discovery (Upcoming) with schedule-fit checks.
 - **Gym** — Rec Center West hours and the workout log (Simple next-workout home by default, or Detailed splits/routines/history/progress).
