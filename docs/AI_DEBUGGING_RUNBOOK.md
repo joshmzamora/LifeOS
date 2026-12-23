@@ -14,7 +14,6 @@ Read `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/RUNTIME_DATA_FLOW.md` first. This 
 
 | Symptom | Start at | Before changing |
 | --- | --- | --- |
-| Mobile + appears on To Do / UTD | `components/lifeos-navigation-shell.tsx`, `lib/hooks/use-app-navigation.ts` | Check restored view; + should be Calendar/Upcoming only; test first-frame flash |
 | PWA waits forever | `components/mobile-pwa-launch-screen.tsx`, `lib/hooks/use-lifeos-store.ts` | Distinguish cached-ready from live refresh; preserve seven-second fail-open |
 | Old UI still appears after merge | deployed revision, `public/sw.js`, `components/service-worker-registrar.tsx` | Confirm actual device is serving current build; do not assume code regression |
 | To Do draft disappears/duplicates | `todo-task-composer.tsx`, `lib/todos/todo-draft.ts`, `lib/hooks/use-shared-todos.ts` | Trace queue-before-ack; preserve unsaved suffix and profile scope |

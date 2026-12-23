@@ -56,39 +56,42 @@ const utc = (value: unknown) => typeof value === "string" ? Date.parse(`${value.
 export function parseTribe(value: unknown, source: DallasSource): UtdEventCandidate[] {
   const events = (value as { events?: unknown } | null)?.events;
   if (!Array.isArray(events)) return [];
-  return events.flatMap((raw): UtdEventCandidate[] => {
-    const event = (raw ?? {}) as TribeEvent;
-    const [start, end] = [utc(event.utc_start_date), utc(event.utc_end_date)];
-    const title = plainText(event.title);
-    const url = httpsUrl(event.url);
-    if (!event.id || !title || !url || !Number.isFinite(start)) return [];
-    const place = event.venue && !Array.isArray(event.venue) ? event.venue : undefined;
-    const venue = plainText(place?.venue);
-    const image = event.image ? httpsUrl(Object.values(event.image.sizes ?? {}).filter(({ width = 0 }) => width >= 480 && width <= 1024)
-      .sort((left, right) => (right.width ?? 0) - (left.width ?? 0))[0]?.url) ?? httpsUrl(event.image.url) : undefined;
-    const cost = plainText(event.cost).slice(0, 80);
-    const description = plainText(event.description).slice(0, 600);
-    const miles = milesFromCampus(place?.geo_lat, place?.geo_lng);
-    const tags = (event.categories ?? []).map(({ name }) => plainText(name)).filter(Boolean);
-    return [{
-      externalId: `${source}:${event.id}`,
-      title,
-      start: new Date(start).toISOString(),
-      end: new Date(end > start ? end : start + HOUR).toISOString(),
-      allDay: event.all_day === true,
-      url,
-      sourceIds: [source],
-      ingestionSource: "official",
-      location: [venue || DALLAS_SOURCES[source], plainText(place?.address), plainText(place?.city)].filter(Boolean).join(" · "),
-      venue: venue || DALLAS_SOURCES[source],
-      ...(description ? { description } : {}),
-      ...(image ? { image } : {}),
-      ...(cost ? { cost } : {}),
-      ...(/^free$/i.test(cost) ? { free: true } : {}),
-      ...(miles !== undefined ? { miles } : {}),
-      ...(tags.length ? { tags } : {}),
-    }];
-  });
+  // One odd entry must not take the whole calendar with it.
+  return events.flatMap((raw) => { try { return parseTribeEvent(raw, source); } catch { return []; } });
+}
+
+function parseTribeEvent(raw: unknown, source: DallasSource): UtdEventCandidate[] {
+  const event = (raw ?? {}) as TribeEvent;
+  const [start, end] = [utc(event.utc_start_date), utc(event.utc_end_date)];
+  const title = plainText(event.title);
+  const url = httpsUrl(event.url);
+  if (!event.id || !title || !url || !Number.isFinite(start)) return [];
+  const place = event.venue && !Array.isArray(event.venue) ? event.venue : undefined;
+  const venue = plainText(place?.venue);
+  const image = event.image ? httpsUrl(Object.values(event.image.sizes ?? {}).filter(({ width = 0 }) => width >= 480 && width <= 1024)
+    .sort((left, right) => (right.width ?? 0) - (left.width ?? 0))[0]?.url) ?? httpsUrl(event.image.url) : undefined;
+  const cost = plainText(event.cost).slice(0, 80);
+  const description = plainText(event.description).slice(0, 600);
+  const miles = milesFromCampus(place?.geo_lat, place?.geo_lng);
+  const tags = (event.categories ?? []).map(({ name }) => plainText(name)).filter(Boolean);
+  return [{
+    externalId: `${source}:${event.id}`,
+    title,
+    start: new Date(start).toISOString(),
+    end: new Date(end > start ? end : start + HOUR).toISOString(),
+    allDay: event.all_day === true,
+    url,
+    sourceIds: [source],
+    ingestionSource: "official",
+    location: [venue || DALLAS_SOURCES[source], plainText(place?.address), plainText(place?.city)].filter(Boolean).join(" · "),
+    venue: venue || DALLAS_SOURCES[source],
+    ...(description ? { description } : {}),
+    ...(image ? { image } : {}),
+    ...(cost ? { cost } : {}),
+    ...(/^free$/i.test(cost) ? { free: true } : {}),
+    ...(miles !== undefined ? { miles } : {}),
+    ...(tags.length ? { tags } : {}),
+  }];
 }
 
 const game = (source: DallasSource, id: number, start: number, title: string, venue: string, miles: number, url: string): UtdEventCandidate => ({

@@ -10,6 +10,7 @@ Josh: "they already have their own calendar", "I don't think they need an agenda
 
 - **One feed instead of three views.** Week, Agenda, the schedule checks and their filters are gone. An event goes to Apple or Google Calendar with a tap.
 - **Dallas joins campus.** Only sources with an open feed. Visit Plano uses the same software as Comet Calendar. Ticketmaster and SeatGeek would add concerts and the Mavericks, but need a key Josh has to create.
+- **One saved copy of Dallas.** The site runs on `workers.dev`, which has no edge cache, so a Durable Object keeps each source's list, as it does for dining menus.
 - **Rules pick, not a model.** They are free, instant, work offline and can be read and tested. Out of 303 listings that day, 83 were left, led by a free trivia night.
 - **I'm in.** Suite plans are what a shared app can do that a calendar can't. They live in the shared suite, like chores.
 - The view ID `upcoming` and tab key `calendar` stay, because saved tabs and links use them.

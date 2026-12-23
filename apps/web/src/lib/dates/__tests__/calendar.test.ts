@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Event } from "@lifeos/core";
-import { expandEvents, getWeekDays, startOfWeek } from "../calendar";
+import { expandEvents, startOfWeek } from "../calendar";
 
 const baseEvent: Event = {
   id: "class-1",
@@ -18,7 +18,6 @@ describe("calendar helpers", () => {
     const monday = startOfWeek(new Date(2026, 7, 9));
     expect(monday.getDay()).toBe(1);
     expect(monday.getDate()).toBe(3);
-    expect(getWeekDays(monday)).toHaveLength(7);
   });
 
   it("expands weekly events inside the requested range", () => {

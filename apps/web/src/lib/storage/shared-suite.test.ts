@@ -192,6 +192,7 @@ describe("shared-suite operations", () => {
     it("gathers who is in, once each, and forgets a plan nobody is in for", () => {
       const both = apply(none, join("josh"), join("joel"), join("joel"));
       expect(both.plans).toEqual([{ ...plan, title: "Trivia Night", going: ["josh", "joel"] }]);
+      expect(apply(none, join("josh", { allDay: true, source: "visit-plano" })).plans).toMatchObject([{ allDay: true, source: "visit-plano" }]);
       const leave = (actor: string) => ({ kind: "leave-plan", planId: plan.id, actor });
       expect(apply(both, leave("josh")).plans).toMatchObject([{ going: ["joel"] }]);
       expect(apply(both, leave("josh"), leave("joel"), leave("joel")).plans).toEqual([]);

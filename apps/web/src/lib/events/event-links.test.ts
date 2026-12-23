@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { GET } from "@/app/api/events/ics/route";
-import { appleCalendarPath, googleCalendarUrl } from "./event-links";
+import { appleCalendarPath, canExport, googleCalendarUrl } from "./event-links";
 import { descriptionText, fullWhenText, metaText, whenText } from "./event-text";
 
 const NOW = Date.parse("2026-12-22T18:00:00Z");
@@ -16,6 +16,9 @@ it("hands an event to Apple Calendar as a file and to Google as a link", async (
   const day = { ...entry, allDay: true, start: "2026-12-31T06:00:00.000Z", end: "2027-01-01T06:00:00.000Z" };
   expect(new URL(googleCalendarUrl(day)).searchParams.get("dates")).toBe("20261231/20270101");
   expect(await GET(new Request(`https://pod.example${appleCalendarPath(day)}`)).text()).toContain("DTEND;VALUE=DATE:20270101");
+  // WordPress ends its last day one second early.
+  expect(new URL(googleCalendarUrl({ ...day, end: "2027-01-03T05:59:59.000Z" })).searchParams.get("dates")).toBe("20261231/20270103");
+  expect([canExport(entry), canExport({ ...entry, url: "http://a.b" })]).toEqual([true, false]);
 });
 
 it("refuses anything that isn't an event, and never lets one line become two", async () => {

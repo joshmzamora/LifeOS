@@ -29,11 +29,6 @@ export function addDays(date: Date, days: number): Date {
   return result;
 }
 
-export function getWeekDays(anchor: Date, weekStartsOn: WeekStartsOn = 1): Date[] {
-  const weekStart = startOfWeek(anchor, weekStartsOn);
-  return Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
-}
-
 export function toDateInputValue(date: Date): string {
   const year = date.getFullYear();
   const month = `${date.getMonth() + 1}`.padStart(2, "0");

@@ -1,6 +1,6 @@
 /** How an event reads on screen. Times are Dallas times, whatever the phone's own zone is. */
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import { dallasDay, isRunning, priceLabel } from "@/lib/events/picks";
+import { dallasDay, daysAfter, isRunning, priceLabel } from "@/lib/events/picks";
 
 const zone = { timeZone: "America/Chicago" } as const;
 const clock = new Intl.DateTimeFormat("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
@@ -15,7 +15,7 @@ const fromDay = (day: string) => new Date(`${day}T18:00:00Z`);
 
 export function dayHeading(day: string, now: number): string {
   if (day === dallasDay(now)) return "Today";
-  if (day === dallasDay(now + DAY)) return "Tomorrow";
+  if (day === daysAfter(dallasDay(now), 1)) return "Tomorrow";
   return long.format(fromDay(day));
 }
 
@@ -28,7 +28,7 @@ export function whenText(event: UtdEventCandidate, now: number): string {
   const today = day <= dallasDay(now);
   const evening = Number(new Intl.DateTimeFormat("en-US", { ...zone, hour: "numeric", hourCycle: "h23" }).format(new Date(start))) >= 17;
   const name = today ? evening && !event.allDay ? "Tonight" : "Today"
-    : day === dallasDay(now + DAY) ? "Tomorrow"
+    : day === daysAfter(dallasDay(now), 1) ? "Tomorrow"
       : start - now < 6 * DAY ? weekday.format(new Date(start)) : date.format(new Date(start));
   return `${name} · ${event.allDay ? "All day" : clockText(event.start)}`;
 }
@@ -47,7 +47,7 @@ export const repeatText = (event: UtdEventCandidate) => event.lastDay && !isRunn
 export const milesText = (event: UtdEventCandidate) =>
   event.miles === undefined ? null : event.miles < 0.6 ? "On campus" : `${event.miles < 10 ? event.miles.toFixed(1).replace(".0", "") : Math.round(event.miles)} mi`;
 
-export const placeText = (event: UtdEventCandidate) => event.venue ?? event.location?.split(" · ")[0];
+export const placeText = (event: UtdEventCandidate) => event.venue ?? event.location?.split(" · ")[0] ?? event.organizer;
 export const metaText = (event: UtdEventCandidate) => [placeText(event), milesText(event), priceLabel(event)].filter(Boolean).join(" · ");
 /** Feeds are cut at 600 characters; end on a whole word. */
 export const descriptionText = (text: string) => text.length < 600 ? text : `${text.replace(/\s+\S*$/, "")}…`;

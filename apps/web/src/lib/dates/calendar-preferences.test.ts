@@ -1,19 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { formatClockTime, getWeekDays, localDayTimestamp } from "./calendar";
+import { formatClockTime, localDayTimestamp } from "./calendar";
 
 describe("calendar preferences", () => {
-  it("builds week boards from the configured first weekday", () => {
-    const anchor = new Date(2026, 7, 12, 12, 0);
-    const mondayWeek = getWeekDays(anchor, 1);
-    const sundayWeek = getWeekDays(anchor, 0);
-
-    expect(mondayWeek[0].getDay()).toBe(1);
-    expect(mondayWeek[0].getDate()).toBe(10);
-    expect(sundayWeek[0].getDay()).toBe(0);
-    expect(sundayWeek[0].getDate()).toBe(9);
-  });
-
-
   it("normalizes local calendar dates to a stable midnight timestamp", () => {
     expect(localDayTimestamp(new Date(2026, 7, 12, 18, 45)))
       .toBe(new Date(2026, 7, 12).getTime());

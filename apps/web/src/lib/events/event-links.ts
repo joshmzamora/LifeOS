@@ -6,8 +6,11 @@ export interface CalendarEntry { title: string; start: string; end: string; url:
 const DAY = 86_400_000;
 const stamp = (time: string) => new Date(time).toISOString().replace(/[-:]|\.\d{3}/g, "");
 const dayStamp = (time: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(time)).replaceAll("-", "");
-/** The day after the last one, as calendars expect for all-day events. */
-const dayAfter = (entry: CalendarEntry) => dayStamp(Math.max(Date.parse(entry.start) + DAY + DAY / 24, Date.parse(entry.end)));
+/** The day after the last one, as calendars expect for all-day events. Some feeds end at 23:59:59, some at midnight. */
+const dayAfter = (entry: CalendarEntry) => {
+  const last = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(Math.max(Date.parse(entry.start), Date.parse(entry.end) - 1)));
+  return new Date(Date.parse(`${last}T12:00:00Z`) + DAY).toISOString().slice(0, 10).replaceAll("-", "");
+};
 
 export function appleCalendarPath(entry: CalendarEntry): string {
   const query = new URLSearchParams({ title: entry.title, start: entry.start, end: entry.end, url: entry.url });
@@ -24,6 +27,9 @@ export function googleCalendarUrl(entry: CalendarEntry): string {
 }
 
 export const directionsUrl = (place: string) => `https://maps.apple.com/?${new URLSearchParams({ q: place.replaceAll(" · ", ", ") })}`;
+
+/** Whether Apple Calendar would get a file. */
+export const canExport = (entry: CalendarEntry) => parseCalendarEntry(new URLSearchParams(appleCalendarPath(entry).split("?")[1])) !== null;
 
 /** Reads what appleCalendarPath wrote. Anything else is refused. */
 export function parseCalendarEntry(query: URLSearchParams): CalendarEntry | null {

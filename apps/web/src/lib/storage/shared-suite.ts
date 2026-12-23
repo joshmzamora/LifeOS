@@ -72,6 +72,9 @@ export interface SharedPlan {
   url: string;
   venue?: string;
   image?: string;
+  allDay?: boolean;
+  /** Which calendar it came from, such as "visit-plano". */
+  source?: string;
   going: SuitePersonId[];
 }
 
@@ -191,6 +194,8 @@ export function parsePlan(value: unknown): Omit<SharedPlan, "going"> | null {
     id: plan.id, title, start: plan.start, end: plan.end, url: plan.url,
     ...(venue ? { venue } : {}),
     ...(webAddress(plan.image) ? { image: plan.image } : {}),
+    ...(plan.allDay === true ? { allDay: true } : {}),
+    ...(typeof plan.source === "string" && /^[\w-]{1,40}$/.test(plan.source) ? { source: plan.source } : {}),
   };
 }
 

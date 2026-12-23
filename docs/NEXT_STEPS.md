@@ -47,14 +47,6 @@ Only update a tracker that exists, except before trackers have ever been set up.
 
 **Done when:** a test removes the tracker, finishes a workout, and the tracker stays gone.
 
-### 8. Show every date of a repeating UTD event
-
-`app/api/integrations/utd/events/route.ts` asks the campus calendar for `distinct=true`, which returns a repeating event once. One check on 2026-12-16 found 4 events where the full list had 25.
-
-Ask for every date, then give each one its own ID, so Week and Agenda show them all. Keep For You to one entry per event so it doesn't fill with repeats. Check the page limit still covers the whole range.
-
-**Done when:** a test with a weekly event shows each date in Week and Agenda, and one entry in For You.
-
 ### 9. Make Gym logging faster on phones
 
 [Issue #667](https://github.com/joshmzamora/LifeOS/issues/667) (`agent-ready`) has the likely slow spots and the rules. Measure first with `npm run test:perf` in `apps/web`, fix the biggest one, and never delay saving to gain speed.
@@ -71,7 +63,7 @@ To Do still builds class lists from `lib/personalization/josh-courses.ts`, and f
 
 ### 11. Free reserved time when a shared task is finished
 
-Planned work sessions count as busy (`workSessionBlocksTime` in `lib/planning/calendar-availability.ts`). Finishing the matching task in the shared list doesn't end its session, so Calendar can still report a conflict.
+Planned work sessions count as busy (`workSessionBlocksTime` in `lib/planning/calendar-availability.ts`). Finishing the matching task in the shared list doesn't end its session, so planning can still report a conflict.
 
 **Done when:** a test finishes a shared task and its future planned time is free again, while past sessions are unchanged.
 

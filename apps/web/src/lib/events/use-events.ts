@@ -16,6 +16,9 @@ async function loadSavedByAssistant(): Promise<UtdEventCandidate[]> {
 
 const FEEDS = [UPCOMING_FULL_CACHE, DALLAS_EVENTS_CACHE];
 const REFRESH_MS = 5 * 60_000;
+/** After a list that failed or came in part. */
+const RETRY_MS = 30_000;
+const PATIENCE_MS = 3_000;
 
 function savedEvents(cache: (typeof FEEDS)[number]): UtdEventCandidate[] | null {
   const feed = readClientViewSnapshot<UpcomingFeed>(cache.key, cache.maxAgeMs);
@@ -41,32 +44,40 @@ export function useEvents() {
   const [problem, setProblem] = useState<boolean[]>(() => FEEDS.map(() => false));
   const [waiting, setWaiting] = useState(true);
   const [extra, setExtra] = useState<UtdEventCandidate[]>([]);
+  /** The first card must not change under a finger: wait a moment for both lists before showing one. */
+  const [patient, setPatient] = useState(true);
   const loadedAt = useRef(0);
 
   const load = useCallback(async (force = false) => {
     loadedAt.current = Date.now();
     void loadSavedByAssistant().then((events) => setExtra((old) => old.length || events.length ? events : old), () => undefined);
-    await Promise.all(FEEDS.map(async (cache, index) => {
+    const whole = await Promise.all(FEEDS.map(async (cache, index) => {
       const put = <T,>(list: T[], value: T) => list.map((old, at) => at === index ? value : old);
       try {
         const { events, complete } = await loadFeed(cache, force);
         setLists((old) => put(old, events as UtdEventCandidate[] | null));
         setProblem((old) => put(old, !complete));
+        return complete;
       } catch {
         setProblem((old) => put(old, true));
+        return false;
       }
     }));
     setWaiting(false);
+    if (whole.includes(false)) loadedAt.current = Date.now() - REFRESH_MS + RETRY_MS;
   }, []);
 
   useEffect(() => {
     // Coming back to the tab or the app refreshes a list older than five minutes.
     const loadIfOld = () => { if (document.visibilityState !== "hidden" && Date.now() - loadedAt.current > REFRESH_MS) void load(); };
     const timer = window.setTimeout(loadIfOld, 0);
+    const patience = window.setTimeout(() => setPatient(false), PATIENCE_MS);
     document.addEventListener("visibilitychange", loadIfOld);
-    return () => { window.clearTimeout(timer); document.removeEventListener("visibilitychange", loadIfOld); };
+    window.addEventListener("online", loadIfOld);
+    return () => { window.clearTimeout(timer); window.clearTimeout(patience); window.removeEventListener("online", loadIfOld); document.removeEventListener("visibilitychange", loadIfOld); };
   }, [load]);
 
   const events = useMemo(() => lists.some(Boolean) || extra.length ? dedupeUpcomingEvents([...lists.flatMap((list) => list ?? []), ...extra]) : null, [lists, extra]);
-  return { events, waiting, problem: !waiting && problem.some(Boolean), retry: () => load(true) };
+  const complete = lists.every(Boolean) || !waiting || !patient;
+  return { events: complete ? events : null, waiting, problem: !waiting && problem.some(Boolean), retry: () => load(true) };
 }
