@@ -2,7 +2,7 @@
 import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { parseSuiteOperation, projectSuite, type SuiteSnapshot } from "@/lib/storage/shared-suite";
+import { SHARED_CHORE_LIMIT, parseSuiteOperation, projectSuite, type SuiteSnapshot } from "@/lib/storage/shared-suite";
 import { generateInstances } from "@/lib/suite/suite-model";
 import { useSharedSuite, type SharedSuite } from "./use-shared-suite";
 
@@ -127,5 +127,24 @@ describe("shared suite sync", () => {
     expect(server.instances.find((item) => item.id === trash.id)!.completedBy).toBe("josh");
     expect(server.xpEvents).toHaveLength(1);
     expect(suite.status).toBe("All changes saved");
+  });
+});
+
+describe("moving an original chore to the shared list", () => {
+  const draft = { kind: "save-chore", choreId: "task:1", title: "Dishes", assignee: null, repeat: "once" } as const;
+  it("keeps the original offline and confirms one copy on retry", async () => {
+    online = false;
+    await act(async () => { await expect(suite.copyChore(draft)).rejects.toThrow("pending"); });
+    expect(suite.snapshot.chores).toHaveLength(1);
+    online = true;
+    await act(async () => { await suite.copyChore(draft); });
+    expect(server.chores).toMatchObject([{ id: "task:1", title: "Dishes" }]);
+  });
+  it("keeps the original if a roommate filled the last slot before sync", async () => {
+    server.chores = Array.from({ length: SHARED_CHORE_LIMIT }, (_, i) => ({
+      id: "other:" + i, title: "Laundry", assignee: null, repeat: "weekly", completedAt: null, completedBy: null,
+    }));
+    await act(async () => { await expect(suite.copyChore(draft)).rejects.toThrow("confirm"); });
+    await act(async () => { await expect(suite.copyChore(draft)).rejects.toThrow("full"); });
   });
 });

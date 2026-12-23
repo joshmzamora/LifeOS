@@ -18,6 +18,8 @@ import {
   emptySuiteSnapshot,
   parseSuiteOperation,
   parseSuiteSnapshot,
+  retainedChores,
+  SHARED_CHORE_LIMIT,
   projectSuite,
   readSuiteQueue,
   sameSuiteSnapshot,
@@ -68,6 +70,7 @@ export interface SharedSuite {
   /** Current time to the minute, so weeks and ages advance even when the snapshot doesn't change. */
   now: Date;
   mutate(op: SuiteOperationDraft): SuiteOperation;
+  copyChore(draft: Extract<SuiteOperationDraft, { kind: "save-chore" }>): Promise<void>;
   completeInstance(instanceId: string, actor: XpEvent["actor"]): void;
   uncompleteInstance(instanceId: string, actor: XpEvent["actor"]): void;
   reassignInstance(instanceId: string, assignee: XpEvent["actor"]): void;
@@ -199,6 +202,23 @@ export function useSharedSuite(): SharedSuite {
     return op;
   }, [getStorage, redraw, sync]);
 
+  // Sharing moves a task between two stores. Only an acknowledged copy can replace the original.
+  const copyChore = useCallback<SharedSuite["copyChore"]>(async (draft) => {
+    const chores = rendered.current.chores ?? [];
+    if (!chores.some((item) => item.id === draft.choreId) && retainedChores(chores, Date.now()).length >= SHARED_CHORE_LIMIT) {
+      throw new Error("The shared list is full. Your original chore is still here.");
+    }
+    const op = mutate(draft);
+    await sync();
+    const copy = base.current.chores?.find((item) => item.id === draft.choreId);
+    if (!alive.current || readSuiteQueue(getStorage()).some((item) => item.id === op.id)) {
+      throw new Error("Sharing is pending. Your original is safe. Retry when connected.");
+    }
+    if (op.kind !== "save-chore" || !copy || copy.title !== op.title || copy.assignee !== op.assignee || copy.repeat !== op.repeat) {
+      throw new Error("Couldn’t confirm the shared copy. Your original chore is still here.");
+    }
+  }, [getStorage, mutate, sync]);
+
   const completeInstance = useCallback<SharedSuite["completeInstance"]>((instanceId, actor) => {
     const instance = rendered.current.instances.find(item => item.id === instanceId);
     if (instance?.completedAt) return;
@@ -283,5 +303,5 @@ export function useSharedSuite(): SharedSuite {
   }, [getScope, getStorage, redraw, sync, tick]);
 
   const issue = status === LOAD_FAILED ? "load" : status === SAVE_FAILED ? "storage" : undefined;
-  return { snapshot, status, issue, ready, now, mutate, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };
+  return { snapshot, status, issue, ready, now, mutate, copyChore, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };
 }

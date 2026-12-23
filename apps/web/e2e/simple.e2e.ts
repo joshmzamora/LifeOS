@@ -68,6 +68,31 @@ test.describe("Simple Gym and Chores on iPhone", () => {
     await expect(next.getByRole("heading", { name: "Lower A" })).toBeVisible();
   });
 
+  test("moving a chore keeps the original until the suite accepts it", async ({ page }) => {
+    const title = uniqueTitle("Scrub sink");
+    await page.goto("/?view=roommates", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Add a chore" }).click();
+    const form = page.getByRole("dialog", { name: "Add a chore" });
+    await form.getByLabel("Chore name").fill(title);
+    await form.getByRole("button", { name: "Just me" }).click();
+    await expect(form.getByText("Only you see this.", { exact: true })).toBeVisible();
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    const original = page.getByRole("list", { name: "Private chores for today" }).getByRole("button", { name: title });
+    const share = async () => {
+      await expect(original).toBeVisible();
+      await hold(page, original);
+      await page.getByText("Share with roommates", { exact: true }).click();
+    };
+    await page.route("**/api/shared-suite", route => route.request().method() === "POST" ? route.abort() : route.continue());
+    await share();
+    await expect(page.getByText(/Sharing is pending/)).toBeVisible();
+    await expect(original).toBeVisible();
+    await page.unroute("**/api/shared-suite");
+    await share();
+    await expect(original).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Your chores" }).getByRole("button", { name: title })).toHaveCount(1);
+  });
+
   test("a chore just for you leaves when it is done and comes back when it is due", async ({ page }) => {
     const title = uniqueTitle("Wash sheets");
     await page.goto("/", { waitUntil: "networkidle" });
