@@ -1,5 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
-import { expect, openMoreScreen, test } from "./fixtures";
+import { expect, openMoreScreen, openSettingsGroup, test } from "./fixtures";
 
 /** Drags one finger down from the top of the sheet, a frame at a time. */
 async function pull(page: Page, sheet: Locator, distance: number, { release = true } = {}) {
@@ -40,7 +40,7 @@ test("a sheet slides away when it closes, and the page behind works at once", as
   const sheet = page.getByRole("dialog", { name: "Profiles" });
   await expect(sheet).toBeVisible();
   await page.waitForTimeout(900);
-  expect(await framesWhileClosing(page, "Profiles", () => sheet.getByRole("button", { name: "Close profiles" }).click())).toBeGreaterThan(5);
+  expect(await framesWhileClosing(page, "Josh", () => sheet.getByRole("button", { name: "Close profiles" }).click())).toBeGreaterThan(5);
   await expect(page.locator(".sheet-exit")).toHaveCount(0);
 
   await openProfiles(page);
@@ -66,6 +66,7 @@ test("a sheet follows the finger, springs back from a short pull and closes from
 test("a form with typed text resists the pull, so nothing typed is lost", async ({ page }) => {
   await page.goto("/");
   await openMoreScreen(page, "Settings");
+  await openSettingsGroup(page, "Advanced");
   await page.getByRole("button", { name: "Add routine" }).first().click();
   const title = page.getByPlaceholder("Upper body workout");
   await title.fill("Stretch");
@@ -80,6 +81,7 @@ test("a form with typed text resists the pull, so nothing typed is lost", async 
 test("the review step keeps what was typed before it", async ({ page }) => {
   await page.goto("/");
   await openMoreScreen(page, "Settings");
+  await openSettingsGroup(page, "Advanced");
   await page.getByRole("button", { name: "Add routine" }).first().click();
   const title = page.getByPlaceholder("Upper body workout");
   await title.fill("Stretch");

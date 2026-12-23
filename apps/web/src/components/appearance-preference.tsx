@@ -1,7 +1,6 @@
 "use client";
 import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
-import { Clock3, Monitor, Moon, Sun } from "lucide-react";
 import { useSyncExternalStore, type KeyboardEvent } from "react";
 import {
   APPEARANCE_CHANGE_EVENT,
@@ -10,18 +9,12 @@ import {
   saveAppearance,
   type LifeOSAppearance,
 } from "@/lib/preferences/appearance";
-import { appearancePreferenceStyles as styles } from "@/components/lifeos-style-classes";
 
-const OPTIONS: Array<{
-  value: LifeOSAppearance;
-  label: string;
-  description: string;
-  icon: typeof Monitor;
-}> = [
-  { value: "sunset", label: "Auto", description: "Dallas sunrise and sunset", icon: Clock3 },
-  { value: "system", label: "System", description: "Match this device", icon: Monitor },
-  { value: "light", label: "Light", description: "Always use light mode", icon: Sun },
-  { value: "dark", label: "Dark", description: "Always use dark mode", icon: Moon },
+const OPTIONS: Array<{ value: LifeOSAppearance; label: string }> = [
+  { value: "sunset", label: "Auto" },
+  { value: "system", label: "System" },
+  { value: "light", label: "Light" },
+  { value: "dark", label: "Dark" },
 ];
 
 function subscribeToAppearance(onStoreChange: () => void): () => void {
@@ -62,24 +55,10 @@ export function AppearancePreference() {
   }
 
   return (
-    <div className={styles.grid} role="radiogroup" aria-label="Appearance" onKeyDown={handleKeys}>
-      {OPTIONS.map(({ value, label, description, icon: Icon }) => (
-        <button
-          key={value}
-          type="button"
-          role="radio"
-          aria-checked={appearance === value}
-          tabIndex={appearance === value ? 0 : -1}
-          data-selected={appearance === value}
-          onClick={() => choose(value)}
-        >
-          <span className={styles.icon}><Icon aria-hidden="true" size={18} /></span>
-          <span className={styles.copy}>
-            <strong>{label}</strong>
-            <small>{description}</small>
-          </span>
-          <span className={styles.check} aria-hidden="true" />
-        </button>
+    <div className="lifeos-segmented" role="radiogroup" aria-label="Appearance" onKeyDown={handleKeys}>
+      {OPTIONS.map(({ value, label }) => (
+        <button key={value} type="button" role="radio" aria-checked={appearance === value} tabIndex={appearance === value ? 0 : -1}
+          data-active={appearance === value} title={value === "sunset" ? "Light and dark with the Dallas sun" : undefined} onClick={() => choose(value)}>{label}</button>
       ))}
     </div>
   );

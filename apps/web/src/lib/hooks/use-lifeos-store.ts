@@ -442,6 +442,8 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       }
     }, 60_000) : undefined;
     window.addEventListener("online", reconnect);
+    // Losing the connection shows at once, not at the next time the app comes back.
+    window.addEventListener("offline", requestResumeRefresh);
     window.addEventListener("pageshow", requestResumeRefresh);
     document.addEventListener("visibilitychange", requestResumeRefresh);
     return () => {
@@ -450,6 +452,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
       if (resumeTimer !== undefined) window.clearTimeout(resumeTimer);
       window.removeEventListener("lifeos:tasks-synced", requestResumeRefresh);
       window.removeEventListener("online", reconnect);
+      window.removeEventListener("offline", requestResumeRefresh);
       window.removeEventListener("pageshow", requestResumeRefresh);
       document.removeEventListener("visibilitychange", requestResumeRefresh);
     };

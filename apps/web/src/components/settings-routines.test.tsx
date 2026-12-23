@@ -1,3 +1,4 @@
+/** @vitest-environment jsdom */
 import type { Routine } from "@lifeos/core";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -38,21 +39,19 @@ function renderSettings(routines: Routine[]): string {
 }
 
 describe("routine management UI", () => {
-  it("marks exactly one settings section as current for the sticky section nav", () => {
-    const html = renderSettings([routine()]);
-    expect(html.match(/aria-current="location"/g)).toHaveLength(1);
-    expect(html).toMatch(/href="#appearance-settings" aria-current="location"/);
-    expect(html).toMatch(/href="#routine-settings">Routines<span>1<\/span>/);
-    expect(html).toContain("Ocean motion");
-    expect(html).not.toContain("todo-settings");
+  it("fits one screen: vibes, light and dark, and five rows that open", () => {
+    const page = new DOMParser().parseFromString(renderSettings([routine()]), "text/html");
+    expect([...page.querySelectorAll(".settings-group > summary")].map((row) => row.textContent)).toEqual(["Customize the look", "Tabs", "Gym and Chores", "Use Pod on another device", "Advanced"]);
+    expect(page.querySelectorAll(".settings-group[open]")).toHaveLength(0);
+    expect(page.querySelector("[aria-label='Look']")!.textContent).toContain("Auto");
   });
 
   it("offers routine creation from an empty settings state without removed recovery or coordinator setup", () => {
     const html = renderSettings([]);
     expect(html).toContain("Routines");
     expect(html).toContain("Add routine");
-    expect(html).toContain("No routines yet");
-    expect(html).toContain("Calendar");
+    expect(html).toContain("None yet.");
+    expect(html).toContain("Loading calendar link");
     expect(html).not.toContain("Backup and recovery");
     expect(html).not.toContain("Download backup");
     expect(html).not.toContain("Restore backup");

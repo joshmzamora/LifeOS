@@ -407,9 +407,7 @@ summary::-webkit-details-marker { display: none; }
   .gym-surface_progressCards > div, .gym-surface_prList, .gym-surface_settingsList, .gym-surface_emptyInline, .gym-trend, .gym-surface_weightChart, .gym-surface_plateResult,
   .suite-instances,
   .chore-board_list,
-  .dhw-location-summary, .dhw-menu-grid > section,
-  .mobile-profiles-surface_list,
-  .settings-section, .preferences_preferenceList, .simple-todo-view_section > ul:not(:empty), .hours-overview > div, .hours-area-group > div, .tracker-group, .doc-paper
+  .dhw-location-summary, .dhw-menu-grid > section, .preferences_preferenceList, .simple-todo-view_section > ul:not(:empty), .hours-overview > div, .hours-area-group > div, .tracker-group, .doc-paper
 ) {
   border: 1px solid var(--line);
   border-radius: var(--r-lg);
@@ -423,7 +421,7 @@ summary::-webkit-details-marker { display: none; }
   .gym-surface_prList > div, .gym-surface_settingsList > *, .gym-program-exercises > li,
   .gym-surface_exerciseLibrary > button,
   .suite-instance, .chore-board_chore,
-  .dhw-item-list > article, .mobile-profiles-surface_profile
+  .dhw-item-list > article
 ) {
   --press: none;
   display: flex;
@@ -437,13 +435,13 @@ summary::-webkit-details-marker { display: none; }
 :where(
   .event-row, .gym-rcw-routine, .gym-home-routine-line, .gym-surface_prList > div, .gym-surface_settingsList > *, .gym-program-exercises > li,
   .gym-surface_exerciseLibrary > button,
-  .suite-instance, .chore-board_chore, .dhw-item-list > article, .mobile-profiles-surface_profile
+  .suite-instance, .chore-board_chore, .dhw-item-list > article
 ):not(:first-child), .gym-home-routine-line + .gym-home-program-link { border-top: 1px solid var(--line); }
 :where(
-  .event-list, .gym-home-routines, .gym-surface_settingsList, .mobile-profiles-surface_list, .dhw-menu-grid > section
+  .event-list, .gym-home-routines, .gym-surface_settingsList, .dhw-menu-grid > section
 ) { overflow: hidden; }
 :where(
-  .event-row, .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .mobile-profiles-surface_profile, .dhw-category-heading, .gym-surface_historySummary
+  .event-row, .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .dhw-category-heading, .gym-surface_historySummary
 ):active { background: var(--fill-2); opacity: 1; }
 
 /* Two-line copy: title over detail. */
@@ -452,11 +450,11 @@ summary::-webkit-details-marker { display: none; }
   .gym-rcw-routine > span, .gym-surface_rowCopy, .gym-home-program-link > span, .gym-home-recent > span:first-child,
   .gym-programs-routine-top > div, .gym-program-card-heading > div, .gym-routine-exercise-name,
   .gym-surface_prList span, .gym-surface_exerciseLibrary span,
-  .suite-instance-copy, .chore-board_choreBody, .dhw-location-summary > div > span:last-child, .mobile-profiles-surface_copy,
+  .suite-instance-copy, .chore-board_choreBody, .dhw-location-summary > div > span:last-child,
   .item-management_proposalTask > div, .item-management_proposalSchedule > div, .item-management_quickTaskPreview > div
 ) { display: grid; flex: 1; gap: 2px; min-width: 0; }
 :where(.event-row_copy, .rcw-summary-copy, .rcw-active-session > div, .gym-rcw-routine > span, .gym-surface_rowCopy,
-  .gym-home-recent, .gym-programs-routine-top, .gym-program-card-heading, .gym-routine-exercise-name, .gym-surface_prList, .gym-surface_exerciseLibrary, .suite-instance-copy, .dhw-location-summary, .mobile-profiles-surface_copy
+  .gym-home-recent, .gym-programs-routine-top, .gym-program-card-heading, .gym-routine-exercise-name, .gym-surface_prList, .gym-surface_exerciseLibrary, .suite-instance-copy, .dhw-location-summary
 ) strong { font-size: var(--fs-body); line-height: 1.28; overflow-wrap: anywhere; }
 :where(.app-shell, dialog, .sheet-backdrop, .sheet-exit, .confirm-action-sheet_backdrop) :where(small, p) { color: var(--text-2); }
 :where(.app-shell, dialog, .sheet-exit, .confirm-action-sheet_backdrop) :where(p) { font-size: var(--fs-sub); }
@@ -599,7 +597,7 @@ summary::-webkit-details-marker { display: none; }
 .lifeos-stepper > button { display: grid; place-items: center; min-width: var(--tap); height: var(--tap); font-size: var(--fs-sub); font-weight: 600; }
 
 /* Filter chips: one scrolling line, bleeding to the screen edge */
-:is(.lifeos-filters, .todo-mobile-menu, .utd-discovery_shortcuts, .hours-day-strip, .settings-workspace_sectionNav) {
+:is(.lifeos-filters, .todo-mobile-menu, .utd-discovery_shortcuts, .hours-day-strip) {
   display: flex;
   gap: 8px;
   margin-inline: calc(var(--bleed, var(--gutter)) * -1);
@@ -608,8 +606,8 @@ summary::-webkit-details-marker { display: none; }
   overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
-:is(.lifeos-filters, .todo-mobile-menu, .utd-discovery_shortcuts, .hours-day-strip, .settings-workspace_sectionNav)::-webkit-scrollbar { display: none; }
-:is(.lifeos-filters, .todo-mobile-menu, .utd-discovery_shortcuts, .hours-day-strip, .settings-workspace_sectionNav) > :is(button, a) {
+:is(.lifeos-filters, .todo-mobile-menu, .utd-discovery_shortcuts, .hours-day-strip)::-webkit-scrollbar { display: none; }
+:is(.lifeos-filters, .todo-mobile-menu, .utd-discovery_shortcuts, .hours-day-strip) > :is(button, a) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -681,7 +679,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 :where([data-state="conflict"]):where(small, span) { color: var(--warn); }
 
 /* Icon tile at the start of a row */
-:where(.calendar-feed-settings_icon, .appearance-preference_icon, .gym-surface_rowIcon, .gym-programs-routine-icon, .gym-home-hero-symbol, .gym-program-order, .mobile-profiles-surface_avatar, .item-management_proposalIcon) {
+:where(.calendar-feed-settings_icon, .gym-surface_rowIcon, .gym-programs-routine-icon, .gym-home-hero-symbol, .gym-program-order, .mobile-profiles-surface_avatar, .item-management_proposalIcon) {
   display: grid;
   flex: none;
   place-items: center;
@@ -879,7 +877,6 @@ html[data-lifeos-standalone="true"] .app-shell::after {
 .app-main > .lifeos-workspace-banner { margin: var(--page-t) var(--gutter) 0; }
 .app-main > .lifeos-workspace-banner > span { flex-basis: 120px; }
 .app-main > .lifeos-workspace-banner + .workspace { --page-t: 14px; }
-.app-main > .lifeos-workspace-banner + .workspace .settings-workspace_sectionNav { top: calc(-1 * var(--page-t)); }
 .app-shell[data-active-view="utd"] .lifeos-workspace-banner { margin: var(--page-t) var(--gutter) 0; }
 html[data-lifeos-keyboard="true"] { --page-b: 24px; }
 
@@ -1199,42 +1196,42 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .orca-steps [data-filled] { background: var(--accent); }
 
 /* --- Profiles sheet --- */
-.lifeos-profile-group { display: grid; gap: 8px; }
-.lifeos-profile-group > h3 { padding-left: 4px; color: var(--text-2); font-size: var(--fs-note); font-weight: 600; }
 .lifeos-profile-links { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--fill); }
-.lifeos-profile-links > button { --press: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 14px; }
+.lifeos-profile-links > button { --press: none; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 54px; padding: 8px 16px; font-size: var(--fs-body); }
 .lifeos-profile-links > button + button { border-top: 1px solid var(--line); }
 .lifeos-profile-links > button:active { background: var(--fill-2); opacity: 1; }
-.lifeos-profile-links > button > svg { color: var(--text-2); }
-.lifeos-profile-link-icon { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent); }
-.lifeos-profile-link-copy { display: grid; flex: 1; min-width: 0; }
-.lifeos-profile-link-copy > small { color: var(--text-2); font-size: var(--fs-note); }
-.lifeos-profile-sites { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.lifeos-profile-sites > a { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 0 14px; border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-sub); font-weight: 600; }
-.lifeos-profile-sites > a > svg:first-child { color: var(--accent); }
-.lifeos-profile-sites > a > span { flex: 1; }
-.lifeos-profile-sites > a > svg:last-child { color: var(--text-2); }
+.lifeos-profile-links strong { flex: 1; font-weight: 600; }
+.lifeos-profile-links svg:first-child { color: var(--accent); }
+.lifeos-profile-links svg:last-child { color: var(--text-2); }
+.lifeos-profile-sites { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.lifeos-profile-sites > a { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; padding-block: 4px; font-size: var(--fs-micro); font-weight: 600; text-align: center; }
+.lifeos-profile-sites > a > span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: var(--r-md); background: var(--fill-2); color: var(--accent); }
+.mobile-profiles-surface_header > .profile-switch { width: auto; padding-inline: 16px; border-radius: var(--r-full); background: var(--fill-2); font-size: var(--fs-sub); font-weight: 600; }
+.profile-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.profile-people > button { display: grid; justify-items: center; gap: 8px; padding: 14px 6px 12px; border: 2px solid transparent; border-radius: var(--r-lg); background: var(--fill-2); font-weight: 650; }
+.profile-people > [data-active] { border-color: var(--accent); }
 
 /* --- More screens (opened from Profiles) --- */
 /* Settings */
-.settings-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-.settings-workspace_sectionNav { position: sticky; top: calc(var(--safe-t) - var(--page-t)); z-index: 5; padding-block: 8px 14px; background: linear-gradient(var(--bg) 80%, transparent); }
-html[data-lifeos-scrolled="false"] .settings-workspace_sectionNav { background: none; } /* Nothing is under it yet, and the page glow shows. */
-.settings-section h2 { scroll-margin-top: 76px; }
-.settings-workspace_sectionNav > a { white-space: nowrap; }
-.settings-workspace_sectionNav > a > span { color: var(--text-2); font-weight: 500; }
-.settings-workspace_settingsGrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
-.settings-section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; }
-.settings-section > h2, .routine-management_settingsSectionHeading h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -.02em; }
-.settings-motion { display: flex; align-items: center; gap: 10px; }
-.settings-motion .orca-scene { width: 56px; height: 40px; border-radius: var(--r-sm); }
-.settings-look { background: linear-gradient(140deg, var(--accent-soft), transparent 60%), var(--fill); }
-.settings-workspace_sectionNav > a[aria-current] { background: var(--accent-soft); color: var(--accent); }
+/* One row per group. It opens in place, and only one at a time. */
+.settings-groups { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--fill); }
+.settings-group + .settings-group { border-top: 1px solid var(--line); }
+.settings-group > summary { --press: none; display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 10px 18px; font-size: var(--fs-body); }
+.settings-group > summary > strong { flex: 1; font-weight: 600; }
+.settings-group > summary > svg:first-child { color: var(--accent); }
+.settings-group > summary > svg:last-child { color: var(--text-2); transition: transform var(--t-state) var(--ease); }
+.settings-group[open] > summary > svg:last-child { transform: rotate(90deg); }
+.settings-group > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 18px 20px; animation: lifeos-reveal var(--t-state) var(--ease); }
+.settings-group .lifeos-action { justify-self: start; }
+.settings-look { display: grid; gap: 14px; margin-bottom: 4px; }
+.settings-routines { display: grid; gap: 12px; margin-top: 6px; }
+.settings-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; } /* Nothing is under it yet, and the page glow shows. */
+.routine-management_settingsSectionHeading h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -.02em; }
 .settings-view { grid-template-columns: minmax(0, 1fr); }
 .settings-vibes { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
 .settings-vibes > button { display: grid; justify-items: center; gap: 8px; padding: 6px 6px 10px; border: 2px solid transparent; border-radius: var(--r-lg); color: var(--text); font-family: var(--font-voice); font-size: var(--fs-sub); font-weight: 700; }
 .settings-vibes > [aria-checked="true"] { border-color: var(--accent); }
-.settings-vibes i { --pop: var(--brand-ring); display: grid; place-items: center; width: 100%; aspect-ratio: 1.15; padding-inline: 12%; border-radius: var(--r-md); background: var(--brand-ground); color: var(--brand-letter); }
+.settings-vibes i { --pop: var(--brand-ring); display: grid; place-items: center; width: 100%; aspect-ratio: 1.4; padding-inline: 14%; border-radius: var(--r-md); background: var(--brand-ground); color: var(--brand-letter); }
 .settings-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .settings-colors > button { display: grid; justify-items: center; gap: 6px; min-height: 68px; padding: 10px 4px; border: 1px solid transparent; border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-note); font-weight: 600; }
 .settings-colors > [aria-checked="true"] { border-color: var(--accent-line); background: var(--accent-soft); }
@@ -1252,9 +1249,6 @@ html[data-lifeos-scrolled="false"] .settings-workspace_sectionNav { background: 
 .settings-tabs > li > span > svg { color: var(--accent); }
 .settings-tabs > li > div { display: flex; }
 .settings-tabs > li button { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; color: var(--text-2); }
-.settings-section > .lifeos-action, .settings-reset { justify-self: start; }
-.settings-reset { margin-top: 18px; }
-.settings-look .appearance-preference_grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 148px), 1fr)); }
 .preferences_preferenceRow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; font-size: var(--fs-body); }
 .preferences_preferenceList { overflow: hidden; box-shadow: none; }
 .preferences_preferenceRow { padding: 4px 16px; }
@@ -1264,7 +1258,6 @@ html[data-lifeos-scrolled="false"] .settings-workspace_sectionNav { background: 
 .preferences_preferenceRow:has(> .preferences_timeRange) { flex-wrap: wrap; }
 .preferences_timeRange { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding-bottom: 8px; }
 .preferences_timeRange input { flex: 1 0 auto; width: auto; padding-inline: 10px; }
-.settings-workspace_subsectionDivider { height: 1px; margin-block: 6px; background: var(--line); }
 input[role="switch"] { position: relative; flex: none; width: 51px; height: 31px; border-radius: var(--r-full); background: var(--fill-3); appearance: none; transition: background-color var(--t-state) var(--ease); }
 input[role="switch"]::before { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--orca-belly); box-shadow: var(--edge); content: ""; transition: transform var(--t-state) var(--ease); }
 input[role="switch"]:checked { background: var(--accent); }
@@ -1276,19 +1269,12 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .routine-management_routineTitleRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .routine-management_routineActions { display: flex; gap: 4px; margin-left: -10px; }
 .routine-management_routineActions > button { min-width: 0; padding-inline: 10px; }
-.appearance-preference_grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
-.appearance-preference_grid > button { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 12px; border: 1px solid transparent; border-radius: var(--r-md); background: var(--fill-2); text-align: left; }
-.appearance-preference_grid > [aria-checked="true"] { border-color: var(--accent-line); background: var(--accent-soft); }
-.appearance-preference_copy { display: grid; flex: 1; min-width: 0; }
-.appearance-preference_copy > small { font-size: 12px; }
-.appearance-preference_check { color: var(--accent); }
-.appearance-preference_grid > :not([aria-checked="true"]) > .appearance-preference_check { visibility: hidden; }
 .calendar-feed-settings_card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; }
 .calendar-feed-settings_heading { display: flex; align-items: flex-start; gap: 12px; }
 .calendar-feed-settings_heading > div:last-child { display: grid; gap: 2px; }
 .calendar-feed-settings_actions, .calendar-feed-settings_linkRow, .calendar-feed-settings_enableRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .calendar-feed-settings_linkRow > input { flex: 1 1 180px; }
-:is(.settings-section .lifeos-action, .settings-reset > button, .calendar-feed-settings_actions > button) { max-width: 100%; white-space: normal; }
+:is( .calendar-feed-settings_actions > button) { max-width: 100%; white-space: normal; }
 .calendar-feed-settings_card code { padding: 1px 5px; border-radius: var(--r-sm); background: var(--fill-2); font-size: var(--fs-note); }
 .lifeos-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .lifeos-inline-summary { color: var(--text-2); font-size: var(--fs-note); }
@@ -2123,13 +2109,9 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .dhw-source > a { display: inline-flex; align-items: center; gap: 5px; min-height: var(--tap); }
 
 /* --- Profiles, confirm, install --- */
-.mobile-profiles-surface_profile { min-height: 66px; }
-.mobile-profiles-surface_avatar { width: 42px; height: 42px; background: var(--fill-2); color: var(--text); font-size: var(--fs-h3); }
-.mobile-profiles-surface_profile[data-active="true"] .mobile-profiles-surface_avatar { background: var(--accent); color: var(--on-accent); }
-.mobile-profiles-surface_check { color: var(--accent); }
-.lifeos-profile-appearance { display: grid; gap: 10px; }
-.lifeos-profile-appearance > strong { padding-left: 4px; }
-.lifeos-profile-appearance-options > button { padding-inline: 4px; }
+.mobile-profiles-surface_avatar { width: 42px; height: 42px; background: var(--accent); color: var(--on-accent); font-size: var(--fs-h3); }
+.mobile-profiles-surface_header > h2 { flex: 1; }
+.profile-people .mobile-profiles-surface_avatar { width: 52px; height: 52px; }
 .confirm-action-sheet_copy { display: grid; gap: 6px; padding: 4px 4px 2px; text-align: center; }
 .confirm-action-sheet_actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .confirm-action-sheet_actions > button { min-height: 50px; padding-inline: 10px; }
@@ -2172,7 +2154,6 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .orca-bar_meters > span { grid-template-columns: 14px auto clamp(42px, 9vw, 148px) auto; gap: 7px; }
   .orca-bar_meters .orca-steps { gap: 4px; }
   .orca-bar_meters .orca-steps i { height: 7px; }
-  .settings-workspace_settingsGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   .simple-todo-view_tasksDocument { display: block; columns: 320px 3; column-gap: 24px; }
   .simple-todo-view_tasksDocument > .simple-todo-view_section { display: inline-grid; width: 100%; margin-bottom: 20px; vertical-align: top; }
   .doc-paper { max-width: 820px; min-height: 70vh; margin-inline: auto; padding: 56px 64px; }
@@ -2185,6 +2166,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .sidebar .nav-editor { position: static; order: 1; margin-top: 8px; padding: 12px; border-radius: var(--r-lg); }
   .sidebar .nav-editor > header { display: grid; }
   .sidebar .nav-remove { top: 10px; right: 8px; left: auto; }
+  .lifeos-profile-links { display: none; }
   .profile-corner { display: none; }
   .app-main :is(.lifeos-page-header, .roommates-view_header, .tide-name) { padding-right: 0; }
   .sidebar .lifeos-profile-avatar-item { order: 2; }
@@ -2206,7 +2188,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .local-note { padding-left: 12px; font-size: 12px; }
   .app-shell .local-note { font-size: 12px; }
   .workspace, .utd-hub_content { scrollbar-width: thin; scrollbar-color: var(--fill-3) transparent; }
-  :is(.lifeos-filters, .todo-mobile-menu, .utd-discovery_shortcuts, .hours-day-strip, .settings-workspace_sectionNav) { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
+  :is(.lifeos-filters, .todo-mobile-menu, .utd-discovery_shortcuts, .hours-day-strip) { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
   .lifeos-segmented { width: fit-content; grid-auto-columns: minmax(96px, auto); }
   .lifeos-segmented > button { min-height: 34px; padding-inline: 18px; }
   :where(.suite-instance-check, .chore-board_check)::after { inset: -8px; }
@@ -2219,7 +2201,6 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .sheet-exit { --sheet-out: var(--t-state); }
   .sheet-exit > * { animation-name: lifeos-modal-out; }
   :where(dialog):is(.lifeos-modal-sheet, .simple-todo-view_taskActions) { inset: 0; width: min(520px, calc(100vw - 48px)); height: fit-content; margin: auto; padding-bottom: 20px; animation-name: lifeos-modal; }
-  .lifeos-profile-appearance-options { width: auto; grid-auto-columns: minmax(0, 1fr); }
 
   /* Calendar */
 
@@ -2274,7 +2255,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .hold-more:hover { background: var(--fill-2); color: var(--text); }
   :where(.simple-check, .simple-links > button, .simple-person > summary, .hold-menu_actions > button):hover { background: var(--fill-2); }
   :where(.sidebar .navigation-simple_item, .sidebar-theme-toggle):hover { background: var(--fill-2); color: var(--text); }
-  :where( .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .dhw-category-heading, .mobile-profiles-surface_profile, .lifeos-profile-links > button, .lifeos-profile-sites > a):hover { background: var(--fill-2); }
+  :where( .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .dhw-category-heading, .lifeos-profile-links > button, .lifeos-profile-sites > a):hover { background: var(--fill-2); }
 }
 
 /* Motion: Off in Settings does what the phone's Reduce Motion does (motion-tokens.ts reads both). */

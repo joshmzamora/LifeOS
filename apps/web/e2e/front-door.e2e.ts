@@ -76,7 +76,11 @@ test("looking around opens the app with a profile of its own, and the website st
   await expect(page.getByText("This list belongs to a suite.")).toBeVisible();
   await expect(page.getByText("Joel")).toHaveCount(0);
   await page.getByRole("button", { name: "Choose your name" }).click();
-  await expect(page.getByRole("dialog", { name: "Profiles" }).getByText("Current profile")).toHaveCount(0);
+  // Who lives here shows only after they say they do.
+  const sheet = page.getByRole("dialog", { name: "Profiles" });
+  await expect(sheet.getByText("Josh")).toHaveCount(0);
+  await sheet.getByRole("button", { name: "I live here" }).click();
+  await expect(page.getByRole("dialog", { name: "Who are you?" }).getByRole("button", { name: "Josh" })).toBeVisible();
   // Their private workspace is filed under nobody else's name.
   expect(await page.evaluate(() => ["josh", "joel", "arav"].map((id) => localStorage.getItem(`lifeos.profile-workspace.${id}.v1`)))).toEqual([null, null, null]);
 });
@@ -87,8 +91,15 @@ test("the installed app opens in its icon's colors and vibe, and asks who it is 
   await expect(page.locator("html")).toHaveAttribute("data-lifeos-icon", "arcade");
   await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "purple");
   await expect(page.locator("html")).toHaveAttribute("data-lifeos-lettering", "typed");
-  const profiles = page.getByRole("dialog", { name: /profile/i });
+  const profiles = page.getByRole("dialog", { name: "Who are you?" });
   await expect(profiles).toBeVisible();
+  await expect(profiles.getByRole("heading", { name: "Who are you?" })).toBeVisible();
+  // Only an answer closes it.
+  await page.keyboard.press("Escape");
+  await profiles.getByRole("button", { name: "Joel" }).click();
+  await expect(page.getByRole("button", { name: "Profile and more, current profile Joel" })).toBeVisible();
+  // The icon was their choice, so its look is theirs too.
+  await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "purple");
   await page.reload();
   await expect(page.locator("html")).toHaveAttribute("data-lifeos-icon", "arcade");
   await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);

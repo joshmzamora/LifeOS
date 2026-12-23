@@ -1,11 +1,4 @@
 /* Names for classes migrated from CSS Modules into the single LifeOS stylesheet. */
-export const appearancePreferenceStyles = {
-  "check": "appearance-preference_check",
-  "copy": "appearance-preference_copy",
-  "grid": "appearance-preference_grid",
-  "icon": "appearance-preference_icon",
-} as const;
-
 export const calendarFeedSettingsStyles = {
   "actions": "calendar-feed-settings_actions",
   "card": "calendar-feed-settings_card",
@@ -132,12 +125,7 @@ export const itemManagementStyles = {
 
 export const mobileProfilesSurfaceStyles = {
   "avatar": "mobile-profiles-surface_avatar",
-  "check": "mobile-profiles-surface_check",
-  "copy": "mobile-profiles-surface_copy",
   "header": "mobile-profiles-surface_header",
-  "headerActions": "mobile-profiles-surface_headerActions",
-  "list": "mobile-profiles-surface_list",
-  "profile": "mobile-profiles-surface_profile",
   "surface": "mobile-profiles-surface_surface",
 } as const;
 
@@ -191,10 +179,6 @@ export const routineManagementStyles = {
 } as const;
 
 export const settingsWorkspaceStyles = {
-  "calendarSection": "settings-workspace_calendarSection",
-  "sectionNav": "settings-workspace_sectionNav",
-  "settingsGrid": "settings-workspace_settingsGrid",
-  "subsectionDivider": "settings-workspace_subsectionDivider",
   "view": "settings-workspace_view",
 } as const;
 

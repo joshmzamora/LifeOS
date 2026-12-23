@@ -1,4 +1,4 @@
-import { expect, hold, openDockTab, openMoreScreen, test, uniqueTitle, startInApp } from "./fixtures";
+import { expect, hold, openDockTab, openMoreScreen, openSettingsGroup, test, uniqueTitle, startInApp } from "./fixtures";
 
 /** The default Gym and Chores: what to do next, and nothing else. */
 test.describe("Simple Gym and Chores on iPhone", () => {
@@ -150,8 +150,11 @@ test.describe("Customizing Pod on iPhone", () => {
   test("Settings switches layouts, color and the screen Pod opens on", async ({ browser, page }) => {
     await page.goto("/", { waitUntil: "networkidle" });
     await openMoreScreen(page, "Settings");
+    await openSettingsGroup(page, "Gym and Chores");
     await page.getByLabel("Gym layout").selectOption("detailed");
-    await page.getByLabel("On a phone, open").selectOption("gym");
+    await openSettingsGroup(page, "Tabs");
+    await page.getByLabel("Pod opens on").selectOption("gym");
+    await openSettingsGroup(page, "Customize the look");
     await page.getByRole("radio", { name: "Pink" }).click();
     await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "pink");
     const state = await page.context().storageState({ indexedDB: true });
@@ -165,6 +168,7 @@ test.describe("Customizing Pod on iPhone", () => {
     await expect(app.getByRole("group", { name: "Workout split" })).toBeVisible();
     await launch.close();
 
+    await openSettingsGroup(page, "Advanced");
     await page.getByRole("button", { name: "Reset look, tabs and layouts" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Reset", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "pod");
@@ -180,6 +184,7 @@ test.describe("Customizing Pod on iPhone", () => {
     for (const [name, value] of [["accent", "purple"], ["lettering", "typed"], ["corners", "sharp"], ["motion", "snappy"]]) {
       await expect(page.locator("html")).toHaveAttribute(`data-lifeos-${name}`, value);
     }
+    await openSettingsGroup(page, "Customize the look");
     await page.getByLabel("Corners").selectOption("round");
     await expect(vibe("Arcade")).toHaveAttribute("aria-checked", "false");
     await page.reload();

@@ -4,11 +4,11 @@
  * The parts of Settings that change how LifeOS looks and what it shows. Every
  * profile has the same choices; each one saves its own, and linked devices share them.
  */
-import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronRight, Dumbbell, Palette, PanelBottom, Plus, X, type LucideIcon } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { AppearancePreference } from "@/components/appearance-preference";
-import { DESTINATIONS, EDIT_TABS_EVENT, moveTab, openDestination } from "@/components/navigation";
-import { OrcaScene, setOceanMotion, useOceanMotion } from "@/components/orca-scene";
+import { DESTINATIONS, moveTab } from "@/components/navigation";
+import { setOceanMotion, useOceanMotion } from "@/components/orca-scene";
 import { preferencesStyles as styles } from "@/components/lifeos-style-classes";
 import { currentGymSplit, gymStateInUnit, loadGymState, saveGymState, selectGymSplit, type GymSplit, type GymState, type GymUnit } from "@/lib/gym/gym-model";
 import { isTouchFeedbackEnabled, isTouchFeedbackSupported, playHaptic, serverTouchFeedbackEnabled, serverTouchFeedbackSupported, setTouchFeedbackEnabled, subscribeTouchFeedback, subscribeTouchFeedbackSupport } from "@/lib/haptics";
@@ -17,13 +17,16 @@ import {
   ACCENTS, CORNERS, LETTERINGS, MAX_TABS, MOTIONS, TAB_KEYS, TEXT_SIZES,
   type Accent, type Corners, type Lettering, type LifeOSPreferences, type Motion, type TabKey, type TextSize,
 } from "@/lib/preferences/preferences";
+import { useDesktop } from "@/lib/hooks/use-desktop";
 import { VIBES, vibeOf } from "@/lib/preferences/vibes";
 import { PodMark } from "@/components/pod-mark";
 import { enterScreen } from "@/lib/pwa/entrance";
+import { prefersStill } from "@/lib/pwa/motion-tokens";
 
 interface SettingsCustomizeProps {
   preferences: LifeOSPreferences;
   onChange(patch: Partial<LifeOSPreferences>): void;
+  children?: ReactNode;
 }
 
 const ACCENT_LABELS: Record<Accent, string> = { pod: "Pod", tab: "By tab", blue: "Blue", green: "Green", purple: "Purple", orange: "Orange", pink: "Pink", teal: "Teal", ink: "Ink" };
@@ -80,10 +83,23 @@ function useGymSettings() {
   return { gym, update };
 }
 
-export function SettingsCustomize({ preferences, onChange }: SettingsCustomizeProps) {
+/** One row that opens in place. Only one is open at a time. */
+export function SettingsGroup({ label, icon: Icon, children }: { label: string; icon: LucideIcon; children: ReactNode }) {
+  return (
+    // One near the bottom opens under the tab bar, so it comes up to where it can be read.
+    <details className="settings-group" name="settings" onToggle={({ currentTarget }) => { if (currentTarget.open) currentTarget.scrollIntoView?.({ block: "start", behavior: prefersStill() ? "auto" : "smooth" }); }}>
+      <summary><Icon size={19} aria-hidden="true" /><strong>{label}</strong><ChevronRight size={17} aria-hidden="true" /></summary>
+      <div>{children}</div>
+    </details>
+  );
+}
+
+/** `children` are the rows that aren't about look or layout. */
+export function SettingsCustomize({ preferences, onChange, children }: SettingsCustomizeProps) {
   const { tabs } = preferences;
   const vibe = vibeOf(preferences)?.id;
   const motion = useOceanMotion();
+  const desktop = useDesktop();
   const { gym, update } = useGymSettings();
   const touchFeedback = useSyncExternalStore(subscribeTouchFeedback, isTouchFeedbackEnabled, serverTouchFeedbackEnabled);
   const touchFeedbackSupported = useSyncExternalStore(subscribeTouchFeedbackSupport, isTouchFeedbackSupported, serverTouchFeedbackSupported);
@@ -91,9 +107,7 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
 
   return (
     <>
-      <section className="settings-section settings-look" aria-labelledby="appearance-settings">
-        <h2 id="appearance-settings">Look</h2>
-        <p className={styles.preferenceNote}>Pick a vibe, then change any part of it below. It’s only for you. For a Home Screen icon to match, open Pod’s website in Safari and add it from there.</p>
+      <section className="settings-look" aria-label="Look">
         <div className="settings-vibes" role="radiogroup" aria-label="Vibe">
           {VIBES.map(({ id, label, look }) => (
             <button type="button" role="radio" key={id} aria-checked={vibe === id} data-icon={id} data-lettering={look.lettering} data-corners={look.corners}
@@ -107,6 +121,10 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
           ))}
         </div>
         <AppearancePreference />
+      </section>
+
+      <div className="settings-groups">
+      <SettingsGroup label="Customize the look" icon={Palette}>
         <div className="settings-colors" role="radiogroup" aria-label="Color">
           {ACCENTS.map((accent) => (
             <button type="button" role="radio" key={accent} aria-checked={preferences.accent === accent} data-color={accent} onClick={() => onChange({ accent })}>
@@ -123,12 +141,11 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
             setTouchFeedbackEnabled(enabled);
             if (enabled) playHaptic("selection");
           }} />}
+          <Toggle label="Ocean motion, on this device" checked={motion} onChange={setOceanMotion} />
         </div>
-      </section>
+      </SettingsGroup>
 
-      <section className="settings-section" aria-labelledby="tab-settings">
-        <h2 id="tab-settings">Tabs</h2>
-        <p className={styles.preferenceNote}>Press and hold any tab to move, remove or add one. You can do the same here.</p>
+      <SettingsGroup label="Tabs" icon={PanelBottom}>
         <ol className={`${styles.preferenceList} settings-tabs`} aria-label="Tabs in order">
           {tabs.map((tab, index) => {
             const { label, icon: Icon } = DESTINATIONS[tab];
@@ -151,17 +168,16 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
             </button>
           ))}
         </div>
-        {tabs.length >= MAX_TABS && <p className={styles.preferenceNote}>The bar holds {MAX_TABS} tabs. Remove one to add another.</p>}
+        {tabs.length >= MAX_TABS && <p className={styles.preferenceNote}>Five fit. Remove one to add another.</p>}
         <div className={styles.preferenceList}>
-          <Choice label="On a phone, open" value={preferences.startTab} options={screens} onChange={(startTab) => onChange({ startTab })} />
-          <Choice label="On a computer, open" value={preferences.desktopStartTab} options={screens} onChange={(desktopStartTab) => onChange({ desktopStartTab })} />
+          {desktop
+            ? <Choice label="Pod opens on" value={preferences.desktopStartTab} options={screens} onChange={(desktopStartTab) => onChange({ desktopStartTab })} />
+            : <Choice label="Pod opens on" value={preferences.startTab} options={screens} onChange={(startTab) => onChange({ startTab })} />}
+          {!tabs.includes("tide") && <Toggle label="Tide above Events and Dining" checked={preferences.tideBar} onChange={(tideBar) => onChange({ tideBar })} />}
         </div>
-        <button type="button" className="lifeos-action" onClick={() => window.dispatchEvent(new Event(EDIT_TABS_EVENT))}>Edit on the tab bar</button>
-      </section>
+      </SettingsGroup>
 
-      <section className="settings-section" aria-labelledby="screen-settings">
-        <h2 id="screen-settings">Gym and Chores</h2>
-        <p className={styles.preferenceNote}>Simple shows what to do next. Detailed adds XP, weekly quests, programs and filters.</p>
+      <SettingsGroup label="Gym and Chores" icon={Dumbbell}>
         <div className={styles.preferenceList}>
           <Choice label="Gym layout" value={preferences.gymLayout} options={LAYOUTS} onChange={(gymLayout) => onChange({ gymLayout })} />
           <Choice label="Chores layout" value={preferences.choresLayout} options={LAYOUTS} onChange={(choresLayout) => onChange({ choresLayout })} />
@@ -172,17 +188,10 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
               options={[{ id: "lb", label: "Pounds" }, { id: "kg", label: "Kilograms" }]} />
           </>}
         </div>
-      </section>
-
-      <section className="settings-section" aria-labelledby="tide-settings">
-        <h2 id="tide-settings">Tide</h2>
-        <div className={styles.preferenceList}>
-          {!preferences.tabs.includes("tide") && <Toggle label="Show Tide above Events and Dining" checked={preferences.tideBar} onChange={(tideBar) => onChange({ tideBar })} />}
-          <Toggle label={<span className="settings-motion"><OrcaScene act={null} />Ocean motion</span>} checked={motion} onChange={setOceanMotion} />
-        </div>
-        <p className={styles.preferenceNote}>Tide has its own tab. Take it out of your tabs above and it can sit over Events and Dining instead. Ocean motion is saved on this device only.</p>
-        <button type="button" className="lifeos-action" onClick={() => openDestination("tide")}>Open Tide</button>
-      </section>
+        <p className={styles.preferenceNote}>Detailed adds XP and quests.</p>
+      </SettingsGroup>
+      {children}
+      </div>
     </>
   );
 }
