@@ -6,9 +6,10 @@
  * utd-gym-panel.tsx adds splits, estimates, XP and the facility card.
  */
 import { prefersStill } from "@/lib/pwa/motion-tokens";
-import { Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, TrendingUp } from "lucide-react";
+import { ArrowUp, Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { MoreButton, useHoldMenu, type HoldMenu } from "@/components/hold-menu";
+import { coachPlan } from "@/lib/gym/gym-coach";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { completedSetCount, formatGymDate, type GymExerciseDefinition, type GymRoutine, type GymState } from "@/lib/gym/gym-model";
 import { playHaptic } from "@/lib/haptics";
@@ -60,10 +61,12 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours }: Si
           <ol>
             {shown.exerciseIds.map((id, index) => {
               const target = shown.targets?.[id];
+              const plan = coachPlan(state.history, id, state.unit, target);
               return (
                 <li key={`${id}-${index}`}>
                   <span>{library.find((exercise) => exercise.id === id)?.name ?? "Exercise"}</span>
-                  {target && <small>{target.sets} × {target.minReps}{target.maxReps !== target.minReps && `–${target.maxReps}`}</small>}
+                  {plan.weight ? <small className="simple-plan" data-kind={plan.kind}>{plan.kind === "up" && <ArrowUp size={14} strokeWidth={3} aria-label="Heavier than last time" />}{plan.weight} {state.unit} × {Math.min(...plan.reps)}</small>
+                    : target && <small>{target.sets} × {target.minReps}{target.maxReps !== target.minReps && `–${target.maxReps}`}</small>}
                 </li>
               );
             })}

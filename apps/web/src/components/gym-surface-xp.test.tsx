@@ -13,6 +13,8 @@ vi.mock("@/lib/storage/personal-state-client", () => ({
   gymPendingSync: async () => false, resolveGymSyncConflict: vi.fn(), queuePersonalStateSync: vi.fn(),
 }));
 
+vi.mock("@/lib/hooks/use-shared-suite", () => ({ useSuite: () => ({ snapshot: { xpEvents: [], instances: [], revision: 0, epochMonday: "" }, now: new Date() }) }));
+
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { PreferencesProvider } from "@/lib/preferences/use-lifeos-preferences";
 import { GymSurface } from "./gym-surface";
@@ -59,6 +61,7 @@ const deleteWorkout = async (name: string) => {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
   localStorage.clear();
   localStorage.setItem("lifeos.personal-profile.v1", "josh");
   applied = new Set();
