@@ -50,7 +50,9 @@ test.describe("An offline change the server rejects", () => {
 
   test("is still reported on another screen after a reload, and Discard drops it", async ({ page }) => {
     const { bar, routine } = await rejectOfflineChange(page);
-    await page.goto("/");
+    // A bare "/" reopens Settings, scrolled down, where the profile button is hidden.
+    await page.goto("/?view=upcoming");
+    await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
     await expect(bar).toBeVisible();
     await bar.getByRole("button", { name: "Discard" }).click();
     await expect(bar).toHaveCount(0);
