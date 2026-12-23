@@ -34,5 +34,7 @@ it("keeps only home games that are still on", () => {
   expect(parseStars({ games: [nhl(1, "DAL"), nhl(2, "CGY"), nhl(3, "DAL", { gameScheduleState: "PPD" }), nhl(4, "DAL", { startTimeUTC: "2027-02-24T01:00:00Z" })] }, NOW, NOW + 21 * DAY)).toMatchObject([{ externalId: "stars:1", title: "Stars vs Flames" }]);
   const mlb = (gamePk: number, home: number, detailedState = "Scheduled") => ({ gamePk, gameDate: "2026-12-24T01:00:00Z", status: { detailedState }, teams: { home: { team: { id: home } }, away: { team: { name: "Houston Astros" } } } });
   expect(parseRangers({ dates: [{ games: [mlb(1, 140), mlb(2, 117), mlb(3, 140, "Postponed")] }] }, NOW, NOW + 21 * DAY)).toMatchObject([{ title: "Rangers vs Houston Astros", venue: "Globe Life Field" }]);
-  expect([parseStars(null, 0, 1), parseRangers({ dates: "x" }, 0, 1)]).toEqual([[], []]);
+  // An error page isn't "no games", or it would replace the saved list.
+  expect(() => parseStars({ message: "maintenance" }, 0, 1)).toThrow();
+  expect(() => parseRangers({ dates: "x" }, 0, 1)).toThrow();
 });

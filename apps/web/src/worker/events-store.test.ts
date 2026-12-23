@@ -65,3 +65,27 @@ it("reports a source it has never reached", async () => {
   load.mockImplementation(async (source) => { if (source === "grandscape") throw new Error("down"); return [event(`${source}:1`)]; });
   expect(await get()).toMatchObject({ unavailable: false, incomplete: true, missing: ["Grandscape"] });
 });
+
+it("waits for today's list when the saved one is from another day, but not forever", async () => {
+  const { get, load } = setup();
+  await get();
+  later(14);
+  load.mockImplementation(async (source) => [event(`${source}:today`)]);
+  expect(ids(await get())).toContain("visit-plano:today");
+  later(24);
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-25T08:00:00Z"));
+  load.mockImplementation(() => new Promise(() => undefined));
+  const slow = get();
+  await vi.advanceTimersByTimeAsync(4_100);
+  expect(ids(await slow)).toContain("visit-plano:today");
+});
+
+it("answers without a source that hangs on the very first load", async () => {
+  vi.useFakeTimers();
+  const { get, load } = setup();
+  load.mockImplementation((source) => source === "stars" ? new Promise(() => undefined) : Promise.resolve([event(`${source}:1`)]));
+  const first = get();
+  await vi.advanceTimersByTimeAsync(10_100);
+  expect(await first).toMatchObject({ incomplete: true, missing: ["Dallas Stars"] });
+});

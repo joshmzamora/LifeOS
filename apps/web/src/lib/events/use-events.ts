@@ -46,6 +46,8 @@ export function useEvents() {
   const [extra, setExtra] = useState<UtdEventCandidate[]>([]);
   /** The first card must not change under a finger: wait a moment for both lists before showing one. */
   const [patient, setPatient] = useState(true);
+  /** Loads in a row that failed or came in part. */
+  const [tries, setTries] = useState(0);
   const loadedAt = useRef(0);
 
   const load = useCallback(async (force = false) => {
@@ -64,7 +66,7 @@ export function useEvents() {
       }
     }));
     setWaiting(false);
-    if (whole.includes(false)) loadedAt.current = Date.now() - REFRESH_MS + RETRY_MS;
+    setTries((count) => whole.includes(false) ? count + 1 : 0);
   }, []);
 
   useEffect(() => {
@@ -73,9 +75,18 @@ export function useEvents() {
     const timer = window.setTimeout(loadIfOld, 0);
     const patience = window.setTimeout(() => setPatient(false), PATIENCE_MS);
     document.addEventListener("visibilitychange", loadIfOld);
-    window.addEventListener("online", loadIfOld);
-    return () => { window.clearTimeout(timer); window.clearTimeout(patience); window.removeEventListener("online", loadIfOld); document.removeEventListener("visibilitychange", loadIfOld); };
+    return () => { window.clearTimeout(timer); window.clearTimeout(patience); document.removeEventListener("visibilitychange", loadIfOld); };
   }, [load]);
+
+  useEffect(() => {
+    if (!tries) return;
+    // Soon, then less often; at once when the connection is back or someone looks again.
+    const again = () => { if (document.visibilityState !== "hidden" && navigator.onLine !== false) void load(); };
+    const timer = window.setTimeout(again, Math.min(RETRY_MS * 2 ** (tries - 1), REFRESH_MS));
+    window.addEventListener("online", again);
+    document.addEventListener("visibilitychange", again);
+    return () => { window.clearTimeout(timer); window.removeEventListener("online", again); document.removeEventListener("visibilitychange", again); };
+  }, [tries, load]);
 
   const events = useMemo(() => lists.some(Boolean) || extra.length ? dedupeUpcomingEvents([...lists.flatMap((list) => list ?? []), ...extra]) : null, [lists, extra]);
   const complete = lists.every(Boolean) || !waiting || !patient;

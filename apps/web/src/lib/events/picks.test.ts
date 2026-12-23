@@ -28,6 +28,10 @@ describe("what an event is", () => {
     expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "None" }))).toBeNull();
     expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "$20 + $1.90 service fee" }))).toBe("From $20");
     expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "Adults: $16, Students: $12, Children (6-12): $6, Under 6: Free" }))).toBe("From $12");
+    expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "$15 Adults (13+); $12 Youth (3-12); $12 Military $12 Seniors (65+)" }))).toBe("From $15");
+    expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "$10 Seniors $20 Adults" }))).toBe("From $20");
+    expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "$20 plus $2 fee" }))).toBe("From $20");
+    expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "$42 to $108" }))).toBe("From $42");
     expect(priceLabel(event("Show", "2026-12-08T19:00", { cost: "$5 Early Bird. Free for UTD Comet Card Holders" }))).toBe("Free");
     expect(hasFreeFood(campus("Finals break", "2026-12-08T12:00", { description: "Lunch provided while it lasts." }))).toBe(true);
   });
@@ -67,6 +71,8 @@ describe("what is left out", () => {
     // Both calendars list the same game day.
     const day = [games("Women's Basketball vs Lamar"), campus("Comet Women's/Men's Basketball", "2026-12-10T17:30", { externalId: "localist:2:2" }), campus("Comet Men's Basketball", "2026-12-14T17:30", { externalId: "localist:3:3" })];
     expect(buildSections(day, { now: NOW }).count).toBe(2);
+    expect(buildSections(day, { now: NOW, query: "lamar" }).count).toBe(0);
+    expect(titleOf(campus("Comet Women's/Men's Basketball", "2026-12-10T17:30", { description: "UT Dallas vs. Angelo State. Doors open at five." }))).toBe("Comet Women's/Men's Basketball vs Angelo State");
   });
 
   it("keeps the dates a student needs apart, without the half-term ones", () => {

@@ -32,16 +32,22 @@ async function pages(url: (page: number) => string, count: (body: unknown) => un
   return found;
 }
 
+/** A calendar that renamed its fields would look empty, and the empty list would replace the saved one. */
+function understood(bodies: unknown[], events: UtdEventCandidate[]): UtdEventCandidate[] {
+  if (!events.length && bodies.some((body) => (body as { events: unknown[] }).events.length)) throw new Error("None of the events could be read");
+  return events;
+}
+
 export async function loadDallasSource(source: DallasSource, now = Date.now()): Promise<UtdEventCandidate[]> {
   const [today, last] = [dallasDay(now), dallasDay(now + DAYS * DAY)];
   if (source === "visit-plano") {
     const bodies = await pages((page) => `https://events.visitplano.com/api/2/events?days=${DAYS}&pp=100&distinct=true&page=${page}`, (body) => (body as { page?: { total?: unknown } }).page?.total);
-    return bodies.flatMap((body) => parseVisitPlano(body, now));
+    return understood(bodies, bodies.flatMap((body) => parseVisitPlano(body, now)));
   }
   if (source === "downtown-dallas" || source === "grandscape") {
     const host = source === "grandscape" ? "www.grandscape.com" : "downtowndallas.com";
     const bodies = await pages((page) => `https://${host}/wp-json/tribe/events/v1/events?per_page=50&page=${page}&start_date=${today}&end_date=${last}`, (body) => (body as { total_pages?: unknown }).total_pages);
-    return bodies.flatMap((body) => parseTribe(body, source));
+    return understood(bodies, bodies.flatMap((body) => parseTribe(body, source)));
   }
   if (source === "stars") {
     // The NHL names a season by both of its years, and a new one starts in the summer.

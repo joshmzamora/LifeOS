@@ -329,7 +329,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/hooks/use-app-navigation.test.ts` — Regression tests for use app navigation.
 - `apps/web/src/lib/hooks/use-app-navigation.ts` — History, URL, tab restoration and scroll state; `resolveView` redirects retired view IDs.
 - `apps/web/src/lib/hooks/use-desktop.ts` — The layout breakpoint for TypeScript; keep equal to section 6 of lifeos.css.
-- `apps/web/src/lib/hooks/use-lifeos-calendar-session.test.tsx` — Regression tests for selected date and week-anchor session state across midnight and reloads.
+- `apps/web/src/lib/hooks/use-lifeos-calendar-session.test.tsx` — The day a new item starts on follows midnight and nights in the background.
 - `apps/web/src/lib/hooks/use-lifeos-calendar-session.ts` — Reusable hooks module: use lifeos calendar session.
 - `apps/web/src/lib/hooks/use-lifeos-editors.ts` — Reusable hooks module: use lifeos editors.
 - `apps/web/src/lib/hooks/use-lifeos-store-offline-reads.test.tsx` — Regression tests for coalescing concurrent offline mutation reads and observing new edits on subsequent refreshes.
