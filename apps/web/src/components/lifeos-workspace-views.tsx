@@ -9,6 +9,8 @@ import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import { ChevronLeft } from "lucide-react";
 import dynamic from "next/dynamic";
 import { Activity, memo, type ReactNode } from "react";
+import { GuestChores } from "@/components/guest-chores";
+import { isGuest } from "@/lib/personalization/profile-access";
 import { EventsView as EventsViewComponent } from "@/components/events-view";
 import type { AppView } from "@/components/navigation";
 import { useDesktop } from "@/lib/hooks/use-desktop";
@@ -78,7 +80,7 @@ export function LifeOSWorkspaceViews({
 
       {shown("roommates") && (
         <Activity mode={mode("roommates")}>
-          <div className="view unified-campus-view"><RoommatesView /></div>
+          <div className="view unified-campus-view">{isGuest() ? <GuestChores /> : <RoommatesView />}</div>
         </Activity>
       )}
 

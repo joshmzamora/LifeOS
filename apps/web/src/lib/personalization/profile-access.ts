@@ -27,3 +27,6 @@ export function browserActiveProfileId(): string {
     return "josh";
   }
 }
+
+/** Someone who chose "Just look around" on the website: they have a profile of their own and no suite. */
+export const isGuest = () => typeof window !== "undefined" && document.documentElement.dataset.lifeosProfile === "none";

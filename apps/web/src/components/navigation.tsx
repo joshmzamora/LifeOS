@@ -425,7 +425,8 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
         const item = DESTINATIONS[tab];
         const Icon = item.icon;
         const selected = tab === active;
-        const preload = () => { if (item.view) preloadLifeOSView(item.view, item.section); };
+        // The website's demo has its own small screens.
+        const preload = () => { if (item.view && !given) preloadLifeOSView(item.view, item.section); };
         return (
           <span key={tab} className="nav-slot" data-slot="" data-held={drag?.tab === tab || undefined} style={slotStyle(tab)}>
             <button type="button" className={styles.item + " nav-item"}

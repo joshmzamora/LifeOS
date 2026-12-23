@@ -8,7 +8,7 @@ import { DESTINATIONS, Navigation, OPEN_TIDE_EVENT, tabKeyFor, type AppView, typ
 import { OrcaScene, type OrcaAct } from "@/components/orca-scene";
 import { buildSections } from "@/lib/events/picks";
 import { playHaptic } from "@/lib/haptics";
-import { DALLAS_EVENTS_CACHE, fetchClientViewSnapshot, isCompleteUpcomingFeed, isUsableUpcomingFeed, type UpcomingFeed } from "@/lib/integrations/utd/client-view-cache";
+import { DALLAS_EVENTS_CACHE, isUsableUpcomingFeed, type UpcomingFeed } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import type { TabKey } from "@/lib/preferences/preferences";
 import { enterAfter } from "@/lib/pwa/entrance";
@@ -41,8 +41,11 @@ function DemoEvents() {
   const [now] = useState(() => Date.now());
   useEffect(() => {
     let active = true;
-    fetchClientViewSnapshot<UpcomingFeed>(DALLAS_EVENTS_CACHE.key, DALLAS_EVENTS_CACHE.url, { ...DALLAS_EVENTS_CACHE, shouldCache: isCompleteUpcomingFeed })
-      .then((feed) => { if (active && isUsableUpcomingFeed(feed) && feed.events.length > 5) setEvents(feed.events); }, () => undefined);
+    // Not through the app's saved views: this page must leave nothing behind, or a newcomer would look like
+    // someone who already uses Pod (lookAround in front-door.tsx).
+    fetch(DALLAS_EVENTS_CACHE.url).then((response) => response.ok ? response.json() as Promise<UpcomingFeed> : null)
+      .then((feed) => { if (active && isUsableUpcomingFeed(feed) && feed.events.length > 5) setEvents(feed.events); })
+      .catch(() => undefined);
     return () => { active = false; };
   }, []);
   const { top, rest } = useMemo(() => {

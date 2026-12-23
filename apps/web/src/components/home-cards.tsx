@@ -22,6 +22,7 @@ import { dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { DHW_LOCATION_ID, diningMenuCache, fetchClientViewSnapshot, isCacheableDiningMenu } from "@/lib/integrations/utd/client-view-cache";
 import { preferredDiningMenuPeriodId, type UtdDiningMenuPeriod } from "@/lib/integrations/utd/dining";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
+import { isGuest } from "@/lib/personalization/profile-access";
 import { FISH_GOAL, HOOP_GOAL, orcaState } from "@/lib/suite/orca";
 import { isChore } from "@/lib/todos/chore-model";
 import { todoDueState, todoDueTime } from "@/lib/todos/simple-todo-model";
@@ -113,6 +114,7 @@ export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
 
 const nothing = async () => undefined;
 export function ChoresCard() {
+  if (isGuest()) return <p className="home-note">This list belongs to a suite.</p>;
   return <SimpleChores show="mine" privateTasks={[]} onTogglePrivate={nothing} onDeletePrivate={nothing} />;
 }
 

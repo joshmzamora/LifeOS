@@ -48,13 +48,37 @@ test("the demo plays: tabs, a checked chore, a started workout and Tide", async 
 });
 
 test("looking around opens the app with a profile of its own, and the website stays away after that", async ({ page }) => {
+  const events = Array.from({ length: 8 }, (_, index) => {
+    const start = Date.now() + (index + 1) * 3 * 3_600_000;
+    return { externalId: `real-${index}`, title: `Real Concert ${index}`, start: new Date(start).toISOString(), end: new Date(start + 3_600_000).toISOString(), allDay: false, venue: `Hall ${index}`, url: "https://example.com/e", sourceIds: ["visit-plano"] };
+  });
+  await page.route("**/api/events/dallas", (route) => route.fulfill({ json: { events } }));
+  const asked: string[] = [];
+  page.on("request", (request) => { if (request.url().includes("/_next/static/chunks/")) asked.push(request.url()); });
   await page.goto("/get");
+  const phone = page.getByRole("group", { name: "Demo" });
+  await expect(phone.locator(".event-poster")).toContainText("Real Concert");
+  await page.waitForLoadState("load");
+  const before = asked.length;
+  for (const tab of ["Gym", "Chores", "Dining"]) await phone.getByRole("button", { name: tab, exact: true }).click();
+  // The page saves nothing and doesn't fetch the app before someone wants it.
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  expect(asked.length).toBe(before);
   await page.getByRole("link", { name: "Just look around" }).click();
   await expect(page.locator(".app-shell")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("lifeos.personal-profile.v1"))).toBe("none");
   await page.goto("/");
   await expect(page.locator(".app-shell")).toBeVisible();
   await expect(page).not.toHaveURL(/get/);
+  // A stranger is nobody's roommate.
+  await expect(page.getByRole("button", { name: "Profile and more, current profile You" })).toBeVisible();
+  await page.locator(".mobile-nav-wrap").getByRole("button", { name: "Chores", exact: true }).click();
+  await expect(page.getByText("This list belongs to a suite.")).toBeVisible();
+  await expect(page.getByText("Joel")).toHaveCount(0);
+  await page.getByRole("button", { name: "Choose your name" }).click();
+  await expect(page.getByRole("dialog", { name: "Profiles" }).getByText("Current profile")).toHaveCount(0);
+  // Their private workspace is filed under nobody else's name.
+  expect(await page.evaluate(() => ["josh", "joel", "arav"].map((id) => localStorage.getItem(`lifeos.profile-workspace.${id}.v1`)))).toEqual([null, null, null]);
 });
 
 test("the installed app opens in its icon's colors and vibe, and asks who it is for once", async ({ page }) => {

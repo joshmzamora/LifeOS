@@ -309,9 +309,9 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 
 `/get` is what a browser sees first: what Pod is, a demo, and the icon to add. The installed app never shows it.
 
-- **Who sees it:** in a browser, `/` without a query goes to `/get` on a phone, and on a computer that has never opened Pod. **Just look around** opens the app there and is remembered (`pod.front-door.v1`). Someone new gets the private `none` profile, never a roommate's.
+- **Who sees it:** in a browser, `/` without a query goes to `/get` on a phone, and on a computer that has never opened Pod. **Just look around** opens the app there and is remembered (`pod.front-door.v1`). Someone new gets the private `none` profile, never a roommate's: the app calls them You, and Chores says the list belongs to a suite and offers to choose a name.
 - **The icon:** picking a color or a style changes the whole page, its lettering and corners included. Each of the 18 icons has its own address (`/get/varsity-rings`) whose head carries that icon, its launch images and its manifest. **Add to Home Screen** loads that address before it shows the steps, because iPhone reads the icon from the page as it was loaded. Browsers that can install by themselves do so instead.
-- **The demo** is a small phone made of the app's own tab bar, cards and rows. Events are real; the rest is made up and nothing is saved. Every destination needs a line of text there (`INSIDE` in `front-door-demo.tsx`), or the build fails.
+- **The demo** is a small phone made of the app's own tab bar, cards and rows. Events are real; the rest is made up. The page saves nothing and loads nothing of the app until someone opens it. Every destination needs a line of text there (`INSIDE` in `front-door-demo.tsx`), or the build fails.
 - **First launch of a new install:** it opens in the icon's color and takes on its vibe, unless the profile already has a look. Then Profiles opens once, to ask who it is for.
 - Both roads into the app are links; the page works without an account and asks for nothing.
 
