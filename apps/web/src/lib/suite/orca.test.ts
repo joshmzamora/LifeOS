@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { XpEvent } from "@/lib/storage/shared-suite";
-import { FISH_GOAL, HOOP_GOAL, ORCA_DEFAULT_NAME, TIDE_WORLD, orcaMood, orcaState, sinceLastVisit, stageForXp, tideHour, trickForWorkout } from "./orca";
+import { FISH_GOAL, HOOP_GOAL, ORCA_DEFAULT_NAME, TIDE_WORLD, orcaMood, orcaState, newsLine, stageForXp, tideHour, trickForWorkout, unseenMoments } from "./orca";
 
 const event = (id: string, actor: XpEvent["actor"], kind: XpEvent["kind"], xp: number, at: string, refId = id): XpEvent =>
   ({ id, actor, kind, xp, at, refId });
@@ -48,13 +48,16 @@ describe("shared orca", () => {
     expect(TIDE_WORLD.map(({ goals }) => goals)).toEqual([...TIDE_WORLD.map(({ goals }) => goals)].sort((a, b) => a - b));
   });
 
-  it("says what roommates did since the last visit, and nothing about you or a quiet time", () => {
+  it("says what roommates did since the last visit, late ones too, and nothing about you or a quiet time", () => {
     const state = orcaState({ xpEvents: [
       event("c1", "joel", "chore", 10, "2026-12-09T10:00:00Z"), event("c2", "joel", "chore", 10, "2026-12-09T11:00:00Z"),
       event("g1", "arav", "gym", 55, "2026-12-09T20:00:00Z"), event("c3", "josh", "chore", 10, "2026-12-10T10:00:00Z"),
     ] }, NOW);
-    expect(sinceLastVisit(state, "josh", "2026-12-08T00:00:00Z")).toBe("Joel fed Tide 2 times. Arav worked out.");
-    expect(sinceLastVisit(state, "josh", "2026-12-09T21:00:00Z")).toBeNull();
+    const since = (at: string, known: string[]) => newsLine(state, "josh", unseenMoments(state.moments, at, known));
+    expect(since("2026-12-08T00:00:00Z", [])).toBe("Joel fed Tide 2 times. Arav worked out.");
+    expect(since("2026-12-09T21:00:00Z", ["c1", "c2", "g1"])).toBeNull();
+    // Joel's phone was offline when the last visit happened.
+    expect(since("2026-12-09T21:00:00Z", ["c1", "g1"])).toBe("Joel fed Tide.");
   });
 
   it("follows the suite's own clock", () => {

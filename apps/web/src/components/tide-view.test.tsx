@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { emptySuiteSnapshot, type SuiteSnapshot, type XpEvent } from "@/lib/storage/shared-suite";
+import { orcaState } from "@/lib/suite/orca";
 import { readVisit, rememberVisit } from "@/lib/suite/orca-memory";
 
 const suite = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
@@ -13,7 +14,7 @@ vi.mock("./tide-water", async () => {
   return { TideWater: ({ ref, ...props }: { ref: React.Ref<unknown> }) => {
     useImperativeHandle(ref, () => ({ play: water.play, follow: vi.fn(), paint: vi.fn() }), []);
     return <div className="water" data-props={JSON.stringify(props)} />;
-  } };
+  }, useStillOcean: () => false };
 });
 import { TideView } from "./tide-view";
 
@@ -24,6 +25,7 @@ const renamePet = vi.fn();
 let host: HTMLDivElement;
 let root: Root;
 
+const visitedAt = (at: string, xpEvents: XpEvent[] = []) => rememberVisit(orcaState({ xpEvents }, new Date(at)), new Date(at));
 const show = async (xpEvents: XpEvent[], more: Partial<SuiteSnapshot> = {}) => {
   suite.value = { snapshot: { ...emptySuiteSnapshot(), xpEvents, ...more }, ready: true, now: NOW, postXp, renamePet };
   await act(async () => root.render(<TideView />));
@@ -55,7 +57,7 @@ afterEach(async () => {
 });
 
 it("greets you with what roommates did since your last visit, once", async () => {
-  rememberVisit({ at: "2026-12-09T00:00:00Z", goals: 0 });
+  visitedAt("2026-12-09T00:00:00Z");
   await show([event("c1", "joel", "chore", "2026-12-09T10:00:00Z")]);
   await wait(1_400);
   expect(line()).toBe("Joel fed Tide.");
@@ -77,8 +79,44 @@ it("reacts when a roommate does something while you watch", async () => {
   expect(line()).toContain("Arav trained Tide");
 });
 
+it("puts what the server adds while it opens into one greeting, and greets again on every visit", async () => {
+  visitedAt("2026-12-09T00:00:00Z");
+  const joel = event("c1", "joel", "chore", "2026-12-09T10:00:00Z");
+  const arav = event("g1", "arav", "gym", "2026-12-09T20:00:00Z");
+  await show([joel]);
+  await wait(600);
+  await show([joel, arav]);
+  await wait(800);
+  expect(line()).toBe("Joel fed Tide. Arav worked out.");
+  // Left before it said anything: nothing counts as told.
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  const later = event("c2", "arav", "chore", "2026-12-10T17:00:00Z");
+  await show([joel, arav, later]);
+  await wait(500);
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  await show([joel, arav, later]);
+  await wait(1_400);
+  expect(line()).toBe("Arav fed Tide.");
+});
+
+it("takes back what was undone, and stops chatting after a while", async () => {
+  await show([]);
+  await wait(1_400);
+  await show([event("c1", "josh", "chore", NOW.toISOString())]);
+  await wait(1);
+  expect(line()).toBe("You fed Tide · 1 of 6 fish");
+  await show([]);
+  expect(line()).toBe("Swim with Tide: drag anywhere.");
+  await tap("Ball");
+  expect(line()).toBe("Good catch.");
+  await wait(9_000);
+  expect(line()).toBe("Swim with Tide: drag anywhere.");
+});
+
 it("shows off something new the suite earned", async () => {
-  rememberVisit({ at: "2026-12-09T00:00:00Z", goals: 0 });
+  visitedAt("2026-12-09T00:00:00Z");
   await show(Array.from({ length: 6 }, (_, i) => event(`c${i}`, "joel", "chore", `2026-12-09T1${i}:00:00Z`)));
   await wait(1_400);
   expect(line()).toBe("New: kelp forest. A place to play hide and seek.");

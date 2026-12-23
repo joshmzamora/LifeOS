@@ -155,16 +155,24 @@ const random = (low: number, high: number) => low + Math.random() * (high - low)
 /** Seconds, after the moment it takes to come to the front. */
 const ACTS = { pet: 2.1, fish: 2.2, ball: 3.2, hoop: 2.2, spin: 1.7, splash: 1.9, flip: 2, roll: 1.8, ring: 2.6, leap: 2.8 };
 
-export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTMLCanvasElement, first: OceanOptions, signal: AbortSignal): Promise<Ocean | null> {
+export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTMLCanvasElement, first: OceanOptions, signal: AbortSignal, onLost: () => void): Promise<Ocean | null> {
   const water = waterCanvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "low-power" });
   const gl = tideCanvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" });
   if (!water || !gl) return null;
+  // iPhone takes the graphics memory of an app in the background. A canvas never gets it back by itself.
+  for (const [canvas, context] of [[tideCanvas, gl], [waterCanvas, water]] as const) {
+    if (context.isContextLost()) { onLost(); return null; }
+    canvas.addEventListener("webglcontextlost", () => { delete canvas.dataset.ready; onLost(); }, { signal, once: true });
+  }
   const seaProgram = buildProgram(water, screen, sea);
   const spriteProgram = buildProgram(gl, spriteVertex, spriteFragment);
   const asset = await orcaModel();
-  if (signal.aborted || !seaProgram || !spriteProgram || gl.isContextLost() || water.isContextLost()) return null;
-  const orca = createOrca(gl, asset);
-  if (!orca) return null;
+  const orca = signal.aborted || !seaProgram || !spriteProgram || gl.isContextLost() || water.isContextLost() ? null : createOrca(gl, asset);
+  if (!orca || !seaProgram || !spriteProgram) {
+    water.deleteProgram(seaProgram);
+    gl.deleteProgram(spriteProgram);
+    return null;
+  }
   const seaAt = Object.fromEntries(["view", "top", "middle", "deep", "sun", "stars"].map((name) => [name, water.getUniformLocation(seaProgram, name)]));
   const spriteAt = Object.fromEntries(["place", "look", "more", "tint"].map((name) => [name, gl.getUniformLocation(spriteProgram, name)]));
   const empty = gl.createVertexArray();
@@ -245,7 +253,22 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
   }
 
+  /** Ends a trick wherever it is. Tide goes on from there instead of jumping back. */
+  function stop() {
+    if (show?.ready) {
+      tide.x += last.x;
+      tide.y += last.y;
+      tide.yaw = near(tide.yaw + last.yaw);
+      tide.pitch = near(tide.pitch + last.pitch);
+      tide.bank = near(tide.bank + last.bank);
+    }
+    last = { yaw: 0, pitch: 0, bank: 0, x: 0, y: 0, jaw: 0, blink: 0 };
+    show = null;
+    drawFish = null;
+    blown = false;
+  }
   function start(act: keyof typeof ACTS) {
+    stop();
     show = { act, at: clock, ready: 0 };
     nextBlink = clock + 4;
     ball.x = 0;
@@ -330,7 +353,6 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
         if ((t > .3 && t < .42 || t > .62 && t < .78) && Math.random() < dt * 80) bubble(tide.x + random(-.4, .4), Math.min(reachY + .2, tide.y + extra.y), tide.z + random(-.3, .4), random(.015, .06), random(-.3, .3), random(.1, .7));
         break;
     }
-    if (show.act !== "ring") blown = false;
     return extra;
   }
   let drawFish: { x: number; y: number; turn: number } | null = null;
@@ -447,9 +469,9 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     if (signal.aborted || !visible || document.hidden || gl!.isContextLost() || water!.isContextLost()) { previous = 0; return; }
     const gap = previous ? (now - previous) / 1000 : 1 / 60;
     previous = now;
-    if (options.still) { pose(); render(last); return; }
-    // A phone that can't keep up gets fewer pixels before it gets fewer frames.
-    if (gap < .2) { frames++; spent += gap; if (frames === 90) { if (spent / frames > 1 / 42 && slow < 2) { slow++; measure(); } frames = 0; spent = 0; } }
+    if (options.still) { pose(); hold(); render(last); return; }
+    // A phone that can't keep up gets fewer pixels. Low Power Mode holds every phone at 30 frames, which is fine.
+    if (gap < .2) { frames++; spent += gap; if (frames === 90) { if (spent / frames > 1 / 26 && slow < 2) { slow++; measure(); } frames = 0; spent = 0; } }
     last = step(Math.min(gap, .05));
     render(last);
     request = requestAnimationFrame(frame);
@@ -462,6 +484,16 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     show = null;
     drawFish = null;
   }
+  /** With motion off a trick is one picture, from its best moment. */
+  let held: keyof typeof ACTS | null = null, letGo = 0;
+  function hold() {
+    if (!held) return;
+    Object.assign(ball, { x: .95, y: .62, vy: 0 });
+    show = { act: held, at: clock, ready: clock - ACTS[held] * (held === "ring" ? .3 : held === "fish" ? .46 : held === "spin" || held === "roll" ? .4 : .5) };
+    last = perform(clock, 0);
+    tide.jaw = last.jaw;
+    tide.blink = Math.max(tide.blink, last.blink);
+  }
   function wake() { if (!request && !signal.aborted) request = requestAnimationFrame(frame); }
 
   const sizes = new ResizeObserver(() => { measure(); wake(); });
@@ -469,12 +501,12 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
   const seen = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; wake(); });
   seen.observe(tideCanvas);
   document.addEventListener("visibilitychange", wake, { signal });
-  for (const canvas of [tideCanvas, waterCanvas]) canvas.addEventListener("webglcontextlost", () => { delete canvas.dataset.ready; }, { signal });
   measure();
   wake();
 
   function release() {
     cancelAnimationFrame(request);
+    window.clearTimeout(letGo);
     sizes.disconnect();
     seen.disconnect();
     orca!.release();
@@ -493,13 +525,29 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
       if (woke) goal.until = 0;
       wake();
     },
-    play(act) { if (!options.still) start(act); },
-    follow(point) { finger = options.still ? null : point; if (point) show = null; else goal.until = clock + .9; },
+    play(act) {
+      if (!options.still) { start(act); return; }
+      held = act;
+      window.clearTimeout(letGo);
+      letGo = window.setTimeout(() => { held = null; wake(); }, 1_700);
+      wake();
+    },
+    follow(point) {
+      if (options.still) return;
+      if (point && show) stop();
+      if (!point && finger) goal.until = clock + .9;
+      finger = point;
+    },
     paint(context, w, h) {
-      render(last);
+      // In the middle and in full, wherever it was swimming.
+      const [before, extra] = [{ ...tide }, last];
+      Object.assign(tide, { x: 0, y: .1, z: 0, yaw: .5, pitch: .1, bank: .08, bend: .1, blink: 0, jaw: 0 });
+      render({ yaw: 0, pitch: 0, bank: 0, x: 0, y: 0, jaw: 0, blink: 0 });
       // Filled edge to edge, like the screen, whatever the shape.
       const zoom = Math.max(w / width, h / height);
       for (const canvas of [waterCanvas, tideCanvas]) context.drawImage(canvas, (w - width * zoom) / 2, (h - height * zoom) / 2, width * zoom, height * zoom);
+      Object.assign(tide, before);
+      render(extra);
     },
     release,
   };

@@ -8,11 +8,11 @@ import { Award, Check, ChevronLeft, CircleDot, Dumbbell, Fish, Heart, LockKeyhol
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import type { OrcaAct } from "@/components/orca-scene";
 import { WorldThingIcon } from "@/components/tide-world";
-import { TideWater, type TideWaterHandle } from "@/components/tide-water";
+import { TideWater, useStillOcean, type TideWaterHandle } from "@/components/tide-water";
 import { playHaptic } from "@/lib/haptics";
 import { parsePetName } from "@/lib/storage/shared-suite";
 import { leaderboard, questEventId } from "@/lib/suite/gamification";
-import { FISH_GOAL, HOOP_GOAL, TIDE_WORLD, momentLine, sinceLastVisit, tideHour, trickForWorkout, type OrcaState, type WorldThingId } from "@/lib/suite/orca";
+import { FISH_GOAL, HOOP_GOAL, TIDE_WORLD, momentLine, newsLine, orcaState, recentMomentIds, tideHour, trickForWorkout, unseenMoments, type OrcaMoment, type OrcaState, type WorldThingId } from "@/lib/suite/orca";
 import { readVisit, rememberCelebrated, rememberVisit } from "@/lib/suite/orca-memory";
 import { mondayKeyOf, personLabel } from "@/lib/suite/suite-model";
 import { makePostcard, sharePostcard } from "@/lib/suite/tide-postcard";
@@ -33,11 +33,16 @@ function Goal({ label, value, goal, icon: Icon }: { label: string; value: number
 }
 
 /** Something to say when nothing happened. */
-function smallTalk(state: OrcaState, asleep: boolean): string {
+function smallTalk(state: OrcaState, asleep: boolean, still: boolean): string {
   if (asleep) return `Shh. ${state.name} is asleep.`;
-  if (state.nextThing && state.mood === "thrilled") return state.moodLine;
-  return `Swim with ${state.name}: drag anywhere.`;
+  if (state.mood === "thrilled") return state.moodLine;
+  return still ? `Tap ${state.name} to say hi.` : `Swim with ${state.name}: drag anywhere.`;
 }
+
+interface Said { text: string; key: number; /** Taken back when this is undone. */ moment?: string }
+/** How long an answer to a tap stays. News stays until something else is said. */
+const CHAT_MS = 8_000;
+const GREET_MS = 1_300;
 
 export function TideView({ onBack }: { onBack?: () => void }) {
   const { suite, now, viewer, state, quests, badges, level, milestones } = useTide();
@@ -46,7 +51,8 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   const [renaming, setRenaming] = useState(false);
   const [draft, setDraft] = useState(state.name);
   const [woken, setWoken] = useState(false);
-  const [line, setLine] = useState<{ text: string; key: number }>({ text: smallTalk(state, asleep), key: 0 });
+  const still = useStillOcean();
+  const [said, setSaid] = useState<Said | null>(null);
   const [playing, setPlaying] = useState<{ act: OrcaAct; count: number }>({ act: null, count: 0 });
   const [fresh, setFresh] = useState<WorldThingId | null>(null);
   const [chosen, setChosen] = useState<string | null>(null);
@@ -82,43 +88,65 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     return () => observer.disconnect();
   }, []);
 
-  function say(text: string) { setLine((previous) => ({ text, key: previous.key + 1 })); }
-  function play(act: Act, text: string) {
+  const count = useRef(0);
+  const quiet = useRef(0);
+  function say(text: string, news?: OrcaMoment) {
+    window.clearTimeout(quiet.current);
+    setSaid({ text, key: ++count.current, moment: news?.id });
+    if (!news) quiet.current = window.setTimeout(() => setSaid(null), CHAT_MS);
+  }
+  function play(act: Act, text: string, news?: OrcaMoment) {
     water.current?.play(act);
     setPlaying((previous) => ({ act, count: previous.count + 1 }));
-    setWoken(true);
-    say(text);
+    if (!news) setWoken(true);
+    say(text, news);
+  }
+  const line = said && (!said.moment || state.moments.some(({ id }) => id === said.moment)) ? said : { text: smallTalk(state, asleep && !woken, still), key: 0 };
+
+  /** A roommate's news gets the animation of the latest thing in it. At night Tide sleeps on. */
+  function tell(moments: OrcaMoment[], text: string) {
+    const latest = moments.find(({ kind }) => kind !== "quest") ?? moments[0];
+    if (asleep) { say(text, latest); return; }
+    play(latest.kind === "quest" ? "splash" : latest.kind === "fed" ? "fish" : trickForWorkout(state.lifetimeHoops), text, latest);
+  }
+  function remember() {
+    for (const { id } of state.moments) known.current.add(id);
+    rememberVisit(state);
+    rememberCelebrated(state, milestones);
   }
 
-  // Greets whoever opens the screen with what happened since their last visit, once.
+  // Greets whoever opens the screen with what happened since their last visit, every time it is opened.
+  // It waits a moment, so what the server has to add is part of it.
   const greeted = useRef(false);
-  const newest = state.moments[0]?.id;
   const known = useRef(new Set<string>());
-  useEffect(() => {
-    if (!suite.ready) return;
-    const first = !greeted.current;
-    // By id, not time: a phone that was offline sends older ones. An undone one brings back one already known.
-    const arrived = !first && newest !== undefined && !known.current.has(newest);
-    for (const { id } of state.moments) known.current.add(id);
-    if (!first && !arrived) return;
+  function greet() {
     greeted.current = true;
     const visit = readVisit();
+    const fresh = visit ? unseenMoments(state.moments, visit.at, visit.moments) : [];
     const added = visit ? state.world.filter(({ goals }) => goals > visit.goals).at(-1) : undefined;
-    const news = visit && first ? sinceLastVisit(state, viewer, visit.at) : null;
-    const latest = state.moments[0];
-    const timer = window.setTimeout(() => {
-      rememberVisit({ at: [new Date().toISOString(), latest?.at ?? ""].sort().at(-1)!, goals: state.goalsMet });
-      rememberCelebrated(state, milestones);
-      if (added) { setFresh(added.id); play("spin", `New: ${added.label.toLowerCase()}. ${added.line}`); playHaptic("celebration"); }
-      else if (arrived && latest.kind === "quest") play("splash", momentLine(latest, state, viewer));
-      else if (arrived) { play(latest.kind === "fed" ? "fish" : trickForWorkout(state.lifetimeHoops), momentLine(latest, state, viewer)); playHaptic("confirm"); }
-      else if (news && !asleep) play(state.moments.find(({ actor, kind }) => actor !== viewer && kind !== "quest")?.kind === "trained" ? trickForWorkout(state.lifetimeHoops) : "fish", news);
-      else if (news) say(news);
-    }, first ? 1_300 : 0);
-    return () => window.clearTimeout(timer);
-    // A new moment, or the screen opening, is what this reacts to.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [suite.ready, newest]);
+    const news = newsLine(state, viewer, fresh);
+    remember();
+    if (added) { setFresh(added.id); play("spin", `New: ${added.label.toLowerCase()}. ${added.line}`, state.moments[0]); playHaptic("celebration"); }
+    else if (news) tell(fresh.filter(({ actor }) => actor !== viewer), news);
+  }
+  /** While it is open, what arrives plays at once. By id, not time: a phone that was offline sends older ones. */
+  function react() {
+    if (!greeted.current) return;
+    const arrived = state.moments.filter(({ id }) => !known.current.has(id));
+    if (!arrived.length) return;
+    remember();
+    tell(arrived, arrived.length > 1 ? newsLine(state, viewer, arrived) ?? momentLine(arrived[0], state, viewer) : momentLine(arrived[0], state, viewer));
+    playHaptic("confirm");
+  }
+  const latest = useRef({ greet, react });
+  useLayoutEffect(() => { latest.current = { greet, react }; });
+  useEffect(() => {
+    if (!suite.ready) return;
+    const timer = window.setTimeout(() => latest.current.greet(), GREET_MS);
+    return () => { window.clearTimeout(timer); window.clearTimeout(quiet.current); greeted.current = false; setSaid(null); setFresh(null); };
+  }, [suite.ready]);
+  const recent = recentMomentIds(state.moments).join();
+  useEffect(() => { latest.current.react(); }, [recent]);
 
   useEffect(() => {
     if (!playing.act) return;
@@ -136,6 +164,8 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     const box = event.currentTarget.getBoundingClientRect();
     return { x: event.clientX - box.left, y: event.clientY - box.top };
   }
+  /** The edge belongs to swiping back. */
+  const fromEdge = (x: number) => onBack !== undefined && x < 24;
   const pet = () => { playHaptic("tap"); play("pet", asleep && !woken ? `${state.name} woke up for you.` : `${state.name} loves that.`); };
   function claim() {
     if (!viewer || !claimable) return;
@@ -151,7 +181,9 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   async function postcard() {
     playHaptic("selection");
     try {
-      const file = await makePostcard(state, now, (context, width, height) => water.current?.paint(context, width, height) ?? false);
+      // Weeks turn over on Sunday evening here. An empty new one sends the week that just ended.
+      const week = state.fish + state.hoops > 0 ? now : new Date(now.getTime() - 2 * 86_400_000);
+      const file = await makePostcard(orcaState(suite.snapshot, week), week, (context, width, height) => water.current?.paint(context, width, height) ?? false);
       if (file) await sharePostcard(file);
     } catch { say("The postcard didn’t work. Try again?"); }
   }
@@ -166,7 +198,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
       <TideWater ref={water} daytime={daytime} asleep={asleep && !woken} scale={state.stage.scale} act={playing.act} replay={playing.count} world={world} fresh={fresh} {...covered} />
       <button type="button" ref={stage} className="tide-stage" aria-label={`Pet ${state.name}. Drag to swim together.`}
         onPointerDown={(event) => {
-          if (!event.isPrimary || event.button !== 0) return;
+          if (!event.isPrimary || event.button !== 0 || fromEdge(event.clientX)) return;
           event.currentTarget.setPointerCapture(event.pointerId);
           drag.current = { x: event.clientX, y: event.clientY, moved: false };
         }}
@@ -174,7 +206,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
           const start = drag.current;
           if (!start || !event.isPrimary) return;
           if (!start.moved && Math.hypot(event.clientX - start.x, event.clientY - start.y) < 8) return;
-          if (!start.moved) { start.moved = true; setWoken(true); say(`${state.name} is following you.`); }
+          if (!start.moved) { start.moved = true; if (!still) { setWoken(true); say(`${state.name} is following you.`); } }
           water.current?.follow(pointAt(event));
         }}
         onPointerCancel={() => { drag.current = null; water.current?.follow(null); }}
@@ -191,11 +223,11 @@ export function TideView({ onBack }: { onBack?: () => void }) {
             </form>
           ) : (
             <div>
-              <h1>{state.name}<button type="button" aria-label={`Rename ${state.name}`} onClick={() => { setDraft(state.name); setRenaming(true); }}><Pencil size={15} aria-hidden="true" /></button></h1>
+              <h1 data-long={state.name.length > 12 || undefined}><span>{state.name}</span><button type="button" aria-label={`Rename ${state.name}`} onClick={() => { setDraft(state.name); setRenaming(true); }}><Pencil size={15} aria-hidden="true" /></button></h1>
               <p>{state.stage.label} · {state.totalXp.toLocaleString("en-US")} XP</p>
             </div>
           )}
-          {!renaming && <button type="button" className="tide-round" data-today={now.getDay() === 0 || undefined} onClick={() => void postcard()} aria-label="Send a postcard of the week"><Share size={18} aria-hidden="true" /></button>}
+          {!renaming && <button type="button" className="tide-round" data-today={(now.getUTCDay() === 0 && state.fish + state.hoops > 0) || undefined} onClick={() => void postcard()} aria-label="Send a postcard of the week"><Share size={18} aria-hidden="true" /></button>}
         </div>
         <div className="tide-goals">
           <Goal label="Chores" value={state.fish} goal={FISH_GOAL} icon={Fish} />

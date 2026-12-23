@@ -42,7 +42,7 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 - The strip labels both activity counts and shows the total XP ready to claim. Growth, level and badge announcements share the activity toast. Replaying tricks on Rewards never posts XP.
 - Mood compares this week's progress with how much of the week has passed: thrilled, happy, content or waiting.
 - The bar remembers what this device has already shown in profile-scoped localStorage (`lifeos.orca.seen.v1` for the newest moment, `lifeos.orca.milestones.v1` for stage, level and badges). On first load it records the current state without playing anything.
-- Opening the screen compares with this person's last visit on this device (`lifeos.orca.visit.v1`): something new in the world is shown off first, else one line says what roommates did ("Joel fed Tide 2 times. Arav worked out."). While it is open, a new moment plays at once. Either way it counts as celebrated, so the strip doesn't repeat it.
+- Opening the screen, every time, compares with this person's last visit on this device (`lifeos.orca.visit.v1`, by moment ID as well as time, for phones that were offline). It waits 1.3 seconds so the server's part is in it. Then something new in the world is shown off first, else one line says what roommates did ("Joel fed Tide 2 times. Arav worked out."). While it is open, a new moment plays at once. Either way it counts as celebrated, so the strip doesn't repeat it. A line goes away when its moment is undone.
 - While the full-screen workout log covers the app, or on a screen without celebrations (Home, Settings, Simple Gym and Chores), a toast waits until the next screen that has them.
 - On an installed phone, the strip eases from 62 to 46 points once the visible tab scrolls past 18 points, and back near the top (8 points). `native-app-chrome-runtime.ts` sets `data-lifeos-scrolled` on `<html>`.
 
@@ -52,8 +52,8 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 - **Tide steers itself.** It picks somewhere to go, turns toward it, leans and bends into the turn, and its tail works as hard as the speed needs. Every third time or so it comes to look at you. It blinks, breathes, blows bubbles and rows with its flippers. It never swims straight at you or away, because that hides its shape.
 - **A trick starts at the front.** Tide first comes to the middle, so tricks look the same wherever it was. They live in `perform` in `tide-ocean.ts`; the small portraits have simpler versions.
 - **The hour is real.** Sunset light around dawn and dusk, dark water at night, asleep from 11 PM to 6:30 AM on the phone's clock. It doesn't follow the app's light or dark appearance.
-- **Two canvases.** The water is soft, so it is drawn at half size; Tide is drawn sharp on a clear canvas above the world. A phone that can't keep up gets fewer pixels, never fewer frames. Nothing is drawn while the tab is hidden.
-- **Standing still.** Reduce Motion, Motion: Off and Settings → Ocean motion show one quiet picture. Tapping still answers in words.
+- **Two canvases.** The water is soft, so it is drawn at half size; Tide is drawn sharp on a clear canvas above the world. A phone below 26 frames a second gets fewer pixels; Low Power Mode's 30 is fine. Controls are plain glass without blur, because blur over water that moves is redone in every frame. A canvas that loses its graphics memory, as in a phone's background, is replaced. Nothing is drawn while the tab is hidden.
+- **Standing still.** Reduce Motion, Motion: Off and Settings → Ocean motion show one quiet picture. A trick is then one picture from its best moment, for as long as it would have taken.
 
 ## Styling
 

@@ -1075,8 +1075,10 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .orca-steps i { height: 6px; border-radius: var(--r-full); background: var(--fill-3); }
 
 /* --- Tide's own screen (tide-view.tsx): water edge to edge, controls floating on it, no scrolling --- */
-.app-shell[data-active-view="tide"] .workspace { padding: 0; overflow: hidden; }
-.tide-view { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; height: 100%; overflow: clip; padding: calc(var(--safe-t) + 12px) var(--gutter) calc(var(--dock-h) + var(--dock-b) + 12px); color: var(--on-photo); isolation: isolate; }
+.app-shell[data-active-view="tide"] .workspace { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.app-shell[data-active-view="tide"] .workspace > .lifeos-workspace-banner { margin: calc(var(--safe-t) + 10px) var(--gutter) 10px; }
+.lifeos-workspace-banner ~ .tide-view { --safe-t: 0px; }
+.tide-view { position: relative; display: grid; flex: 1; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); min-height: 0; overflow: clip; padding: calc(var(--safe-t) + 12px) var(--gutter) calc(var(--dock-h) + var(--dock-b) + 12px); color: var(--on-photo); isolation: isolate; }
 .tide-water { position: absolute; inset: 0; z-index: -1; overflow: clip; background: linear-gradient(var(--tide-shallows), var(--tide-sea) 45%, var(--tide-deep)); }
 .tide-water > canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity var(--t-sheet) var(--ease); }
 .tide-water > canvas[data-ready] { opacity: 1; }
@@ -1091,6 +1093,8 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .tide-head { display: grid; gap: 10px; }
 .tide-name { display: flex; align-items: center; gap: 10px; min-height: 50px; }
 .tide-name > div { flex: 1; min-width: 0; }
+.tide-name h1 > span { min-width: 0; overflow-wrap: anywhere; }
+.tide-name h1[data-long] { font-size: var(--fs-h3); }
 .tide-name h1 { display: flex; align-items: center; font-size: var(--fs-title); font-weight: 800; line-height: 1.05; }
 .tide-name h1 > button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin-block: -8px; opacity: .8; }
 .tide-name p { color: inherit; font-size: var(--fs-sub); font-weight: 600; }
@@ -1185,7 +1189,10 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .tide-aurora > i:nth-child(3) { left: 58%; animation-duration: calc(var(--t-sea) * 21); }
 @keyframes tide-curtain { from { transform: translateX(-9%) skewX(-28deg) scaleY(.85); } to { transform: translateX(14%) skewX(-12deg) scaleY(1.15); } }
 /* Something new arrives. */
-.tide-world [data-fresh] { animation: tide-found var(--t-open) var(--spring) backwards; }
+.tide-floor [data-fresh], .tide-aurora[data-fresh] { animation: tide-found var(--t-open) var(--spring) backwards; }
+.tide-jelly[data-fresh] { animation: tide-found var(--t-open) var(--spring) backwards, tide-float calc(var(--t-sea) * 6) var(--sway) var(--t-open) infinite alternate; }
+/* What swims comes by right away. */
+.tide-world > :is(.tide-turtle, .tide-whale)[data-fresh] { animation-delay: var(--t-press); }
 @keyframes tide-found { from { opacity: 0; transform: translateY(70px) scale(.5); } }
 [data-still] .tide-world :is(*, *::after) { animation: none; }
 .orca-steps [data-filled] { background: var(--accent); }

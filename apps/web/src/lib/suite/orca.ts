@@ -202,9 +202,9 @@ export function tideHour(now: Date): { daytime: "day" | "dusk" | "night"; asleep
   };
 }
 
-/** What roommates did for Tide since this phone last visited, in one line. Null when it was quiet. */
-export function sinceLastVisit(state: OrcaState, viewer: SuitePersonId | null, since: string): string | null {
-  const news = state.moments.filter((moment) => moment.at > since && moment.actor !== viewer && moment.kind !== "quest");
+/** What roommates did for Tide, in one line. Null when it was only you, or nobody. */
+export function newsLine(state: OrcaState, viewer: SuitePersonId | null, moments: OrcaMoment[]): string | null {
+  const news = moments.filter((moment) => moment.actor !== viewer && moment.kind !== "quest");
   if (!news.length) return null;
   const people = SUITE_PEOPLE.filter((person) => news.some((moment) => moment.actor === person));
   const parts = people.map((person) => {

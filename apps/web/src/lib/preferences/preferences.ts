@@ -151,16 +151,27 @@ export function preferencesToSync(storage: PreferenceStorage): Partial<LifeOSPre
   return savedForm(preferences, readSaved(storage));
 }
 
+/** A copy from a version without the Tide tab says nothing about it, so what this device chose stands. */
+function withTideTab(value: unknown, local: unknown): unknown {
+  if (!isRecord(value) || value.tideTab || !isRecord(local) || !local.tideTab) return value;
+  const tabs = normalizeTabs(value.tabs);
+  const untouched = tabs.join() === TABS_BEFORE_TIDE && normalizeTabs(local.tabs).includes("tide");
+  return { ...value, tideTab: true, tabs: untouched ? [...tabs, "tide"] : tabs };
+}
+const isRecord = (value: unknown): value is Record<string, unknown> => Boolean(value) && typeof value === "object" && !Array.isArray(value);
+
 /** Another device's copy, as this one should save it. */
-export function preferencesFromSync(payload: unknown, storage: PreferenceStorage): Partial<LifeOSPreferences> {
+export function preferencesFromSync(incoming: unknown, storage: PreferenceStorage): Partial<LifeOSPreferences> {
   const local = readSaved(storage);
+  const payload = withTideTab(incoming, local);
   return hasLook(payload) || hasLook(local)
     ? normalizePreferences(withLook(payload, normalizePreferences(local)))
     : savedForm(normalizePreferences(withLook(payload)), payload);
 }
 
 /** Merges what two devices changed. A look counts only from the side where one was chosen. */
-export function mergePreferences(merge: (base: unknown, local: unknown, remote: unknown) => unknown, base: unknown, local: unknown, remote: unknown): unknown {
+export function mergePreferences(merge: (base: unknown, local: unknown, remote: unknown) => unknown, base: unknown, local: unknown, theirs: unknown): unknown {
+  const remote = withTideTab(theirs, local);
   if (!hasLook(local) && !hasLook(remote)) return merge(base, local, remote);
   return merge(withLook(base), withLook(local), withLook(remote, withLook(local) as Partial<LifeOSPreferences>));
 }

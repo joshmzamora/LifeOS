@@ -8,8 +8,8 @@ const MILESTONE_KEY = "lifeos.orca.milestones.v1";
 const VISIT_KEY = "lifeos.orca.visit.v1";
 
 export interface Milestones { stage: string; level: number; badges: string[] }
-/** `goals` is how much of the world was there. */
-export interface Visit { at: string; goals: number }
+/** What was known then: the recent moments, and how much of the world was there. */
+export interface Visit { at: string; goals: number; moments: string[] }
 
 function read<T>(key: string): T | null {
   try { return JSON.parse(profileLocalStorage().getItem(key) ?? "null") as T | null; } catch { return null; }
@@ -34,6 +34,10 @@ export function rememberCelebrated(state: OrcaState, milestones: Milestones): vo
 
 export function readVisit(): Visit | null {
   const visit = read<Visit>(VISIT_KEY);
-  return visit && typeof visit.at === "string" && typeof visit.goals === "number" ? visit : null;
+  return visit && typeof visit.at === "string" && typeof visit.goals === "number" && Array.isArray(visit.moments) ? visit : null;
 }
-export const rememberVisit = (visit: Visit) => write(VISIT_KEY, visit);
+export function rememberVisit(state: OrcaState, now = new Date()): void {
+  // A phone with a fast clock can have sent something from a little later.
+  const at = [now.toISOString(), state.moments[0]?.at ?? ""].sort().at(-1)!;
+  write(VISIT_KEY, { at, goals: state.goalsMet, moments: recentMomentIds(state.moments).slice(0, 200) } satisfies Visit);
+}

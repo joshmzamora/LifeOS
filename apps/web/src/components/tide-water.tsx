@@ -1,7 +1,7 @@
 "use client";
 
 /** The ocean with Tide in it. Without WebGL, the drawn Tide (orca-scene.tsx) swims here instead. */
-import { useEffect, useImperativeHandle, useRef, useSyncExternalStore, type Ref } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore, type Ref } from "react";
 import { OrcaScene, useOceanMotion, type OrcaAct } from "@/components/orca-scene";
 import { TideWorld } from "@/components/tide-world";
 import type { Ocean, OceanOptions } from "@/components/tide-ocean";
@@ -23,13 +23,24 @@ interface TideWaterProps extends Pick<OceanOptions, "daytime" | "asleep" | "scal
   ref?: Ref<TideWaterHandle>;
 }
 
+/** Reduce Motion, Motion: Off and Ocean motion all make it one picture. */
+export function useStillOcean(): boolean {
+  const moves = useOceanMotion();
+  return useSyncExternalStore(onStillChange, prefersStill, () => true) || !moves;
+}
+
+/** Longer than a good connection needs, so the drawn Tide is not seen first every time. */
+const DRAWN_AFTER_MS = 2_500;
+
 export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, world, fresh, ref }: TideWaterProps) {
   const water = useRef<HTMLCanvasElement>(null);
   const tide = useRef<HTMLCanvasElement>(null);
   const ocean = useRef<Ocean | null>(null);
   const wanted = useRef<Exclude<OrcaAct, "swim" | null> | null>(null);
-  const moves = useOceanMotion();
-  const still = useSyncExternalStore(onStillChange, prefersStill, () => true) || !moves;
+  const still = useStillOcean();
+  /** A canvas that lost its graphics memory is replaced by a new one. */
+  const [life, setLife] = useState(0);
+  const [drawn, setDrawn] = useState(false);
   const options = useRef<OceanOptions>({ daytime, asleep, scale, still, top, bottom });
 
   useEffect(() => {
@@ -39,18 +50,31 @@ export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, wo
 
   useEffect(() => {
     const controller = new AbortController();
+    const { signal } = controller;
+    const drawnAfter = window.setTimeout(() => setDrawn(true), DRAWN_AFTER_MS);
+    let again = 0;
+    const revive = () => {
+      ocean.current = null;
+      if (signal.aborted) return;
+      const renew = () => { if (!document.hidden) { window.clearTimeout(again); again = window.setTimeout(() => setLife((count) => count + 1), 300); } };
+      renew();
+      document.addEventListener("visibilitychange", renew, { signal });
+    };
     void import("@/components/tide-ocean")
-      .then(({ mountOcean }) => controller.signal.aborted ? null : mountOcean(water.current!, tide.current!, options.current, controller.signal))
+      .then(({ mountOcean }) => signal.aborted ? null : mountOcean(water.current!, tide.current!, options.current, signal, revive))
       .then((mounted) => {
-        if (!mounted || controller.signal.aborted) return;
+        if (signal.aborted) return;
+        window.clearTimeout(drawnAfter);
+        setDrawn(!mounted);
+        if (!mounted) return;
         ocean.current = mounted;
         mounted.set(options.current);
         if (wanted.current) mounted.play(wanted.current);
         wanted.current = null;
       })
-      .catch(() => undefined); // The drawn Tide stays.
-    return () => { controller.abort(); ocean.current = null; };
-  }, []);
+      .catch(() => { if (!signal.aborted) setDrawn(true); });
+    return () => { controller.abort(); window.clearTimeout(drawnAfter); window.clearTimeout(again); ocean.current = null; };
+  }, [life]);
 
   useImperativeHandle(ref, () => ({
     play(next) { if (ocean.current) ocean.current.play(next); else wanted.current = next; },
@@ -60,10 +84,10 @@ export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, wo
 
   return (
     <div className="tide-water" data-daytime={daytime} data-still={still || undefined}>
-      <canvas ref={water} aria-hidden="true" />
-      <OrcaScene act={act} replay={replay} scale={scale} size="sheet" />
+      <canvas key={`water-${life}`} ref={water} aria-hidden="true" />
+      {drawn && <OrcaScene act={act} replay={replay} scale={scale} size="sheet" />}
       <TideWorld has={world} fresh={fresh} />
-      <canvas ref={tide} aria-hidden="true" />
+      <canvas key={`tide-${life}`} ref={tide} aria-hidden="true" />
     </div>
   );
 }

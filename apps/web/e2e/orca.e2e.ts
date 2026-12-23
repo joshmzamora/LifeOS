@@ -87,6 +87,28 @@ test.describe("Tide's own screen", () => {
     await expect(page.locator(".tide-water animate")).toHaveCount(0);
   });
 
+  test("comes back after the phone takes its graphics memory, and makes room for a banner", async ({ page, context }) => {
+    await page.goto("/?view=tide", { waitUntil: "networkidle" });
+    test.skip(await page.evaluate(() => !document.createElement("canvas").getContext("webgl2")), "No WebGL here");
+    await expect(page.locator(water)).toHaveCount(2, { timeout: 20_000 });
+    await page.evaluate((canvases) => document.querySelectorAll<HTMLCanvasElement>(canvases).forEach((canvas) => {
+      canvas.dataset.old = "";
+      canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!.loseContext();
+    }), water);
+    await expect(page.locator(`${water}:not([data-old])`)).toHaveCount(2, { timeout: 20_000 });
+
+    await context.setOffline(true);
+    await page.evaluate(() => {
+      const banner = document.createElement("div");
+      banner.className = "connection-banner lifeos-workspace-banner";
+      banner.textContent = "You’re offline. You can read your saved data; changes will resume when Pod reconnects.";
+      document.querySelector(".workspace")!.prepend(banner);
+    });
+    const [foot, dock] = await page.evaluate(() => [document.querySelector(".tide-foot")!.getBoundingClientRect().bottom, document.querySelector(".mobile-nav-wrap")!.getBoundingClientRect().top]);
+    expect(foot).toBeLessThanOrEqual(dock);
+    await context.setOffline(false);
+  });
+
   test("a new name reaches another profile", async ({ browser, page }) => {
     const name = `Orca ${Date.now().toString(36).slice(-4)}`;
     const rename = async (to: string) => {

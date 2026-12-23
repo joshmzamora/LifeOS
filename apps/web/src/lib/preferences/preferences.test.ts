@@ -160,6 +160,14 @@ describe("LifeOS preferences", () => {
     expect(normalizePreferences({ ...normalizePreferences({ tabs: before }), tabs: before }).tabs).toEqual(before);
     expect(normalizePreferences({ tabs: ["gym", "calendar", "chores", "dining"] }).tabs).toHaveLength(4);
     expect(normalizePreferences({ tabs: before, tideBar: false }).tabs).toEqual(before);
+    // A device on the older version sends its copy without the mark. It can't bring the tab back, or take it away.
+    const sent = { ...DEFAULT_PREFERENCES, tabs: before, tideTab: undefined };
+    const onto = (tabs: string[]) => {
+      const saved = JSON.stringify({ ...DEFAULT_PREFERENCES, tabs });
+      return preferencesFromSync(sent, { getItem: () => saved, setItem: () => undefined }).tabs;
+    };
+    expect(onto(before)).toEqual(before);
+    expect(onto([...before, "tide"])).toEqual([...before, "tide"]);
   });
 
   it("reads a copy from before looks the same way on every device, and leaves a color someone picked", () => {

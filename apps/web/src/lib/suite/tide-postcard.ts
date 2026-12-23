@@ -4,8 +4,9 @@ import { personLabel } from "@/lib/suite/suite-model";
 
 const WIDTH = 1080, HEIGHT = 1350;
 
+const count = (value: number, one: string) => `${value} ${one}${value === 1 ? "" : "s"}`;
+
 export function postcardLines(state: OrcaState): string[] {
-  const count = (value: number, one: string) => `${value} ${one}${value === 1 ? "" : "s"}`;
   return state.helpers.filter(({ fish, hoops }) => fish + hoops > 0)
     .sort((a, b) => b.fish + b.hoops - a.fish - a.hoops)
     .map(({ actor, fish, hoops }) => `${personLabel(actor)}  ${[fish && count(fish, "chore"), hoops && count(hoops, "workout")].filter(Boolean).join(", ")}`);
@@ -40,7 +41,7 @@ export async function makePostcard(state: OrcaState, now: Date, paint: (context:
   write(now.toLocaleDateString("en-US", { month: "long", day: "numeric" }), 76, 212, 40, 600, .85);
   const lines = postcardLines(state);
   const top = HEIGHT - 96 - lines.length * 62;
-  write(`${state.fish} chores, ${state.hoops} workouts`, 72, top - 28, 68, 800);
+  write(`${count(state.fish, "chore")}, ${count(state.hoops, "workout")}`, 72, top - 28, 68, 800);
   lines.forEach((line, index) => write(line, 76, top + 40 + index * 62, 42, 600, .92));
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
   return blob && new File([blob], "tide.png", { type: "image/png" });
