@@ -52,7 +52,7 @@ test("a favorite follows the same dish across days and meal swipes stay inside D
   await page.route("**/api/integrations/utd/dining/menu**", menuFor);
   await page.goto("/?view=utd#dining");
   await page.getByRole("button", { name: "Breakfast", exact: true }).click();
-  const grill = page.getByRole("button", { name: /Grill/ }).first();
+  const grill = page.getByRole("button", { name: /^Grill/ });
   await grill.click();
   await page.getByRole("button", { name: "Favorite E2E Breakfast Dish" }).click();
   await page.getByRole("button", { name: "Next day" }).click();
@@ -67,4 +67,27 @@ test("a favorite follows the same dish across days and meal swipes stay inside D
   await expect(page.getByRole("button", { name: "Lunch", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(grill).not.toContainText("♥");
   await expect(page).toHaveURL(/#dining/);
+});
+
+test("a favorite opens the right meal and station even when sides are hidden", async ({ page }) => {
+  await page.route("**/api/integrations/utd/dining/menu**", menuFor);
+  await page.goto("/?view=utd#dining");
+  const meal = (name: string) => page.getByRole("button", { name, exact: true });
+  await meal("Dinner").click();
+  await page.locator(".dhw-sides").click();
+  await page.getByRole("button", { name: /^Condiments/ }).click();
+  const heart = meal("Favorite E2E Ketchup");
+  await heart.click();
+  await page.reload();
+  await meal("Breakfast").click();
+  await expect(heart).toHaveCount(0);
+  const shortcuts = page.getByRole("group", { name: "Favorites on the menu" });
+  await expect(shortcuts.getByRole("button")).toHaveCount(3);
+  await shortcuts.getByRole("button", { name: "Show E2E Ketchup at Condiments for Dinner" }).click();
+  await expect(meal("Dinner")).toHaveAttribute("aria-pressed", "true");
+  await expect(shortcuts.getByRole("button").first()).toContainText("Dinner · Condiments");
+  await expect(heart).toBeFocused();
+  await expect(heart).toBeInViewport();
+  await heart.click();
+  await expect(shortcuts).toHaveCount(0);
 });

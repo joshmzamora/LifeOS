@@ -73,12 +73,13 @@ beforeEach(() => {
   vi.stubGlobal("matchMedia", vi.fn(() => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() })));
   fetchMock.mockReset();
   fetchMock.mockImplementation(async (key) => snapshots.get(key) as never);
-  host = document.createElement("div");
+  host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
 
 afterEach(async () => {
   await act(async () => { root.unmount(); });
+  host.remove();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -388,13 +389,43 @@ it("puts the meal ahead of extras and keeps device hearts out of other profiles"
     expect(station("Grill")?.textContent).toContain("Breakfast eggs, Dinner roll");
     await click(station("Grill"));
     await click(host.querySelector<HTMLButtonElement>('[aria-label="Favorite Dinner roll"]'));
-    expect(host.textContent).toContain("On the menu · Dinner roll");
+    expect(host.querySelector('[aria-label="Show Dinner roll at Grill for Breakfast"]')).not.toBeNull();
     await act(async () => {
       localStorage.setItem(key, "arav");
       window.dispatchEvent(new Event("storage"));
     });
-    expect(host.textContent).not.toContain("On the menu · Dinner roll");
+    expect(host.querySelector(".dhw-favorites")).toBeNull();
     expect(host.querySelector('[aria-label="Favorite Dinner roll"]')?.getAttribute("aria-pressed")).toBe("false");
+  } finally {
+    localStorage.removeItem("pod.dining.favorites.v1.joel");
+    if (before === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, before);
+  }
+});
+
+it("limits favorite shortcuts to dietary matches and never carries them into another date", async () => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  const tomorrow = menuFor("2026-11-15", "Oats", "Rice");
+  tomorrow.periods[0].categories = tomorrow.periods[0].categories.filter(category => category.id !== "bakery");
+  snapshots.set(tomorrow.date, tomorrow);
+  const key = "lifeos.personal-profile.v1";
+  const before = localStorage.getItem(key);
+  localStorage.setItem(key, "joel");
+  localStorage.setItem("pod.dining.favorites.v1.joel", JSON.stringify(["breakfast eggs", "toast", "lunch pasta"]));
+  try {
+    await mount();
+    const favorites = () => host.querySelectorAll(".dhw-favorites button");
+    expect(favorites()).toHaveLength(3);
+    await click(buttonNamed("Vegan"));
+    expect(favorites()).toHaveLength(1);
+    expect(favorites()[0].textContent).toContain("Toast");
+    await click(favorites()[0] as HTMLButtonElement);
+    expect(buttonNamed("Vegan")?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Favorite Toast");
+    await click(buttonNamed("All"));
+    expect(favorites()).toHaveLength(3);
+    await click(host.querySelector<HTMLButtonElement>('[aria-label="Next day"]'));
+    expect(favorites()).toHaveLength(0);
   } finally {
     localStorage.removeItem("pod.dining.favorites.v1.joel");
     if (before === null) localStorage.removeItem(key);

@@ -5,6 +5,7 @@
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
+import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { playHaptic } from "@/lib/haptics";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Heart, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
@@ -291,13 +292,14 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
     : periodId;
   const activePeriod = menu?.periods.find((period) => period.id === resolvedPeriodId) ?? menu?.periods[0];
   const collapseScope = `${date}:${activePeriod?.id ?? ""}`;
+  const jump = useRef<{ scope: string; station: string; dish: string } | null>(null);
   const previousCollapseScope = useRef(collapseScope);
   useLayoutEffect(() => {
     if (previousCollapseScope.current === collapseScope) return;
     previousCollapseScope.current = collapseScope;
     if (followCurrentPeriod) preparedMeal.current = collapseScope;
-    // A clock-driven meal switch must open the first station for that meal,
-    // not keep breakfast's station IDs (or expand every new lunch station).
+    // A shortcut has already opened its destination. Only reset implicit meal changes.
+    if (jump.current?.scope === collapseScope) return;
     setCollapsedCategories(initialCollapsedCategories(menu?.periods ?? [], activePeriod?.id ?? ""));
   }, [collapseScope, followCurrentPeriod, menu?.periods, activePeriod?.id]);
   const today = dallasDate();
@@ -340,8 +342,42 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
   };
 
   const narrowed = Boolean(menuQuery || dietFilter !== "all");
-  const returning = [...new Set(filteredCategories.flatMap(category => category.items
-    .filter(item => favorites.has(dishKey(item.name))).map(item => item.name)))];
+  // Look only in the selected day's menu. During a search keep the same scope as the results.
+  const returning = useMemo(() => {
+    if (!favorites.size || !menu || !activePeriod) return [];
+    // Start with the selected meal, then later meals, then the rest of the day.
+    const index = menu.periods.indexOf(activePeriod);
+    const periods = narrowed ? [activePeriod] : [...menu.periods.slice(index), ...menu.periods.slice(0, index)];
+    return periods.flatMap(period => {
+      const categories = period === activePeriod ? filteredCategories : period.categories;
+      return categories.flatMap(category => category.items
+        .filter(item => favorites.has(dishKey(item.name)))
+        .map(item => ({ period, category, item })));
+    });
+  }, [menu, favorites, narrowed, activePeriod, filteredCategories]);
+
+  function revealFavorite({ period, category, item }: typeof returning[number]) {
+    jump.current = { scope: `${date}:${period.id}`, station: category.id, dish: item.id };
+    if (period !== activePeriod) choosePeriod(period.id);
+    if (isSideStation(category.name)) setShowSides(true);
+    setCollapsedCategories(current => {
+      const next = new Set(current);
+      next.delete(category.id);
+      return next;
+    });
+  }
+
+  const grid = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const target = jump.current;
+    jump.current = null;
+    if (!target || target.scope !== collapseScope) return;
+    const row = [...(grid.current?.querySelectorAll<HTMLElement>("article[data-liked]") ?? [])]
+      .find(node => node.dataset.station === target.station && node.dataset.dish === target.dish);
+    row?.querySelector("button")?.focus({ preventScroll: true });
+    row?.scrollIntoView?.({ block: "center", behavior: prefersStill() ? "instant" : "smooth" });
+  });
+
   const foods = filteredCategories.filter((category) => !isSideStation(category.name));
   const sides = foods.length && !narrowed ? filteredCategories.filter((category) => isSideStation(category.name)) : [];
   const clearFilters = () => { setMenuQuery(""); setDietFilter("all"); };
@@ -371,7 +407,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
           <ChevronDown size={16} aria-hidden data-open={!collapsed || undefined} />
         </button>
         {!collapsed && <div className="dhw-item-list">{category.items.map((item) => (
-          <article key={item.id} data-liked={favorites.has(dishKey(item.name)) || undefined}>
+          <article key={item.id} data-station={category.id} data-dish={item.id} data-liked={favorites.has(dishKey(item.name)) || undefined}>
             <div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div>
             <div>{item.calories && <span>{item.calories} cal</span>}{typeof item.proteinGrams === "number" && <span>{item.proteinGrams} g protein</span>}{dietMarks(item.labels).map(([, mark, name]) => <em key={mark} title={name}><span aria-hidden="true">{mark}</span><span className="lifeos-visually-hidden">{name}</span></em>)}
               <button type="button" className="dish-heart" aria-label={`Favorite ${item.name}`} aria-pressed={favorites.has(dishKey(item.name))} onClick={() => toggleDish(item.name)}><Heart size={19} aria-hidden="true" /></button>
@@ -422,13 +458,26 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
               {availableDietFilters.map((filter) => <button type="button" key={filter.id} aria-pressed={dietFilter === filter.id} data-active={dietFilter === filter.id} onClick={() => setDietFilter(filter.id)}>{filter.label}</button>)}
             </nav>}
           </div>
-          {returning.length > 0 && <p className="dhw-loved" role="status">♥ On the menu · {returning.join(" · ")}</p>}
+          {returning.length > 0 && (
+            <div className="dhw-favorites" role="group" aria-label="Favorites on the menu" key={collapseScope}>
+              {returning.map(match => {
+                const { period, category, item } = match;
+                return (
+                  <button key={JSON.stringify([period.id, category.id, item.id])} type="button"
+                    aria-label={`Show ${item.name} at ${category.name} for ${period.name}`} onClick={() => revealFavorite(match)}>
+                    <Heart size={16} fill="currentColor" aria-hidden="true" />
+                    <span><strong>{item.name}</strong><small>{period.name} · {category.name}</small></span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           {refreshing && <span className="lifeos-visually-hidden" role="status">Updating menu</span>}
           {narrowed && filteredCategories.length > 0 && !showMenuOptions && <div className="dhw-results-note"><span>Showing matches only</span><button type="button" onClick={clearFilters}>Clear</button></div>}
           {filteredCategories.length === 0 ? (
             <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No dishes match</strong><button type="button" onClick={clearFilters}>Show the full menu</button></div>
           ) : (
-            <div className="dhw-menu-grid"
+            <div className="dhw-menu-grid" ref={grid}
               onTouchStart={({ touches }) => {
                 const touch = touches[0];
                 swipe.current = touches.length === 1 && touch.clientX > 32 && touch.clientX < window.innerWidth - 32 ? { x: touch.clientX, y: touch.clientY } : null;

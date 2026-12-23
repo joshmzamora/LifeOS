@@ -196,7 +196,7 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 
 - **The food first.** Under the title: whether the hall is open and until when, only for today. Then the meals, then one row per station with its first dishes, so the menu reads without opening anything. A tap shows the rest with descriptions, calories and VG / V / GF. Salad bar, sauces and drinks wait behind one row. A computer shows every station open.
 - **A closed day** with no menu says "Closed today" once and lists the places that do open today.
-- Swipe horizontally across dishes to move one meal, leaving edge navigation alone. Open a station to heart a dish. Matching names appear above the current filtered menu and first in station previews. Common condiments and dinner rolls come after the meal. Show protein only when explicitly supplied in grams.
+- Swipe horizontally across dishes to move one meal, leaving edge navigation alone. Open a station to heart a dish. A row above the menu shows favorites for the selected date with each meal and station. Tap one to open that meal, reveal the station (even hidden sides) and focus the matching dish. A search or dietary filter limits shortcuts to the current results. Favorites still lead station previews. Common condiments and dinner rolls come after the meal. Show protein only when explicitly supplied in grams.
 - Search and dietary filters are behind one button beside the meals.
 - The menu is requested independently of open-status and campus-status fetches. A status failure never erases cached dishes.
 - The cache is keyed by **location and day**:
