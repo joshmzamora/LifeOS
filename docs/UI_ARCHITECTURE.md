@@ -9,7 +9,7 @@ app/page.tsx
 └─ components/lifeos-app.tsx            shell: PreferencesProvider, SharedSuiteProvider, routes, editors
    ├─ lifeos-navigation-shell.tsx       desktop sidebar + phone dock (both render navigation.tsx; customizable tabs)
    └─ .app-main
-      ├─ orca-bar.tsx                   Tide strip (Events, Dining; Detailed Gym/Chores when tideBar is on) + sheet
+      ├─ orca-bar.tsx                   Tide's toasts, and its strip when Tide isn't a tab
       └─ main.workspace
          └─ lifeos-workspace-views.tsx  keeps visited screens mounted (React Activity)
             ├─ events-view.tsx          Events tab: posters, rows, the event's sheet
@@ -38,7 +38,7 @@ The last dock button is the current profile. It opens `mobile-profiles-surface.t
 | The website and its demo | `app/get/`, `front-door.tsx`, `front-door-demo.tsx`; the first-visit rule is in `app/layout.tsx`, the first launch in `lib/brand/first-launch.ts` |
 | Screens sliding over a tab, swiping back | `lib/pwa/screen-motion.ts`; `lifeos-app.tsx` decides where Back goes |
 
-`AppView` is `upcoming | roommates | utd | todo | settings`; `UtdSection` is `gym | hours | dining`. A tab is a view plus, for UTD, a section.
+`AppView` is `home | upcoming | roommates | utd | tide | todo | settings`; `UtdSection` is `gym | hours | dining`. A tab is a view plus, for UTD, a section.
 
 ## Feature owners
 
@@ -48,7 +48,7 @@ The last dock button is the current profile. It opens `mobile-profiles-surface.t
 | Events (view id `upcoming`) | `events-view.tsx` | `lib/events/` (`picks.ts` decides, `use-events.ts` loads, `event-text.ts` words), `app/api/events/` |
 | Gym | `simple-gym.tsx`, `gym-focus.tsx`, `gym-recap.tsx`, `utd-gym-panel.tsx`, `gym-surface.tsx`, `gym-home-view.tsx`, `gym-*.tsx` | `lib/gym/`, `lib/suite/post-xp.ts` |
 | Chores | `roommates-view.tsx`, `simple-chores.tsx`, `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/`, `lib/todos/finish-chore.ts` |
-| Tide | `orca-bar.tsx`, `orca-sheet.tsx`, `orca-scene.tsx`, `orca-renderer.ts` | `lib/suite/orca.ts` |
+| Tide | `tide-view.tsx`, `tide-water.tsx`, `tide-ocean.ts`, `tide-world.tsx`, `orca-model.ts`, `orca-bar.tsx`, `orca-scene.tsx`, `orca-renderer.ts` | `lib/suite/orca.ts`, `use-tide.ts`, `orca-memory.ts` |
 | Dining and Campus hours | `utd-hub.tsx`, `utd-campus-panel.tsx`, `utd-dining-*.tsx`, `utd-hours-panel.tsx` | `lib/integrations/utd/` |
 | To Do | `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `todo-task-actions.tsx` | `lib/todos/`, `lib/hooks/use-shared-todos.ts` |
 | Track | `tracker-dashboard-*.tsx` | `lib/trackers/` |

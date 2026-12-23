@@ -4,6 +4,15 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-23: Tide gets its own place
+
+Josh didn't know where Tide should go, called the 3D model "kinda bland", and said its screen "should not be scrollable… everything should fit onto one screen".
+
+- **A tab instead of a strip.** A strip on other screens had to be small, repeated and in the way, and the sheet behind it held everything else in one long scroll. A tab has room for the animal itself, and the other screens got their top back. Tide stays a feature: last in the bar, and removable.
+- **The model stayed.** It was never the problem: its eye was a smudge, its skin had no light on it and only the tail moved. It now has eyes, lids, a jaw, rowing flippers and light through water, and it decides for itself where to swim.
+- **The world grows with weekly goals.** Tricks used to run out in about two months and growth in three. Ten permanent things take four months or more, and nothing is ever lost.
+- **The list of recent moments and the weekly standings are gone.** One line says what happened since your last visit, which is what the list was read for.
+
 ## 2026-12-23: Gym tells you what to lift
 
 Josh agreed to a plan for Gym and asked for clean animations and a look at other gym apps. Reviews of Hevy, Strong, Alpha Progression and others complain most about taps per set, and praise last time's numbers beside the set and a target for the next one.

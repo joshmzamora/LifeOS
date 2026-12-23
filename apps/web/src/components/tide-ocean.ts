@@ -174,7 +174,8 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
   let width = 1, height = 1, density = 1, unit = 100, middle = 0, reachX = 1, reachY = 1;
   let request = 0, previous = 0, clock = 0, slow = 0, visible = true;
 
-  const tide = { x: -2.6, y: .25, z: -.9, yaw: .35, pitch: 0, bank: 0, speed: .9, bend: 0, phase: 0, reach: .3, flippers: 0, jaw: 0, blink: 0, asleep: options.asleep ? 1 : 0 };
+  // Swims in from the left, or is found asleep.
+  const tide = { x: options.asleep ? .1 : -2.6, y: options.asleep ? 0 : .25, z: options.asleep ? -.25 : -.9, yaw: .35, pitch: 0, bank: 0, speed: .9, bend: 0, phase: 0, reach: .3, flippers: 0, jaw: 0, blink: 0, asleep: options.asleep ? 1 : 0 };
   let goal = { x: 0, y: 0, z: 0, until: 0, look: false };
   let finger: { x: number; y: number } | null = null;
   let nextBlink = 1.5, blinking = 0, nextBreath = 3;

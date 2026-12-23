@@ -57,6 +57,8 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const nextTrick = useRef(0);
   const [covered, setCovered] = useState({ top: 120, bottom: 230 });
+  /** A phone on its side: the controls sit beside each other and the water behind both. */
+  const [sideways, setSideways] = useState(false);
   const world = useMemo(() => state.world.map(({ id }) => id), [state.world]);
   const learned = state.tricks.filter((trick) => trick.learned);
   const claimable = quests.find((quest) => quest.complete && !quest.claimed);
@@ -67,8 +69,10 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     const measure = () => {
       const box = stage.current?.getBoundingClientRect(), above = head.current?.getBoundingClientRect(), below = foot.current?.getBoundingClientRect();
       if (!box?.height || !above || !below) return;
+      const short = box.height < 480 && box.width > box.height * 1.3;
+      setSideways(short);
       setCovered((previous) => {
-        const next = { top: Math.round(above.bottom - box.top), bottom: Math.round(box.bottom - below.top) };
+        const next = short ? { top: 0, bottom: 70 } : { top: Math.round(above.bottom - box.top), bottom: Math.round(box.bottom - below.top) };
         return next.top === previous.top && next.bottom === previous.bottom ? previous : next;
       });
     };
@@ -158,7 +162,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   const thing = state.world.find(({ id }) => id === chosen);
 
   return (
-    <div className="tide-view" data-daytime={daytime} data-panel={panel ?? undefined}>
+    <div className="tide-view" data-daytime={daytime} data-panel={panel ?? undefined} data-sideways={sideways || undefined}>
       <TideWater ref={water} daytime={daytime} asleep={asleep && !woken} scale={state.stage.scale} act={playing.act} replay={playing.count} world={world} fresh={fresh} {...covered} />
       <button type="button" ref={stage} className="tide-stage" aria-label={`Pet ${state.name}. Drag to swim together.`}
         onPointerDown={(event) => {

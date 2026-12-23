@@ -49,7 +49,7 @@ Gym is a profile-scoped local snapshot paired with the existing workspace `gym` 
 
 ### Tide
 
-Tide (`lib/suite/orca.ts`, `docs/ORCA.md`) stores only its name: an optional `pet: { name }` on the suite snapshot, changed by a `rename-pet` operation through the same queue and Durable Object. Everything else it shows is derived on the client from the suite XP ledger. Each device keeps two profile-scoped localStorage keys, `lifeos.orca.seen.v1` and `lifeos.orca.milestones.v1`, so a celebration plays once per device.
+Tide (`lib/suite/orca.ts`, `docs/ORCA.md`) stores only its name: an optional `pet: { name }` on the suite snapshot, changed by a `rename-pet` operation through the same queue and Durable Object. Everything else it shows is derived on the client from the suite XP ledger. Each device keeps four profile-scoped localStorage keys (`lib/suite/orca-memory.ts`): `lifeos.orca.seen.v1`, `lifeos.orca.shown.v1`, `lifeos.orca.milestones.v1` and `lifeos.orca.visit.v1`, so a celebration plays once per device.
 
 ### Gym suite XP
 

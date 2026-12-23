@@ -51,14 +51,16 @@ test.describe("Tide's own screen", () => {
     await page.getByRole("button", { name: "Play Hoop jump" }).click();
     await expect(xp).toHaveText(before);
     await page.getByRole("button", { name: "Week", exact: true }).click();
-    const claim = page.getByRole("region", { name: "Week" }).getByRole("button", { name: /^Claim \d+ XP$/ }).first();
+    // The Chores tab stays mounted behind this one, with its own "Claimed".
+    const week = page.getByRole("region", { name: "Week" });
+    const claim = week.getByRole("button", { name: /^Claim \d+ XP$/ }).first();
     await claim.click();
-    await expect(page.getByText("Claimed", { exact: true }).first()).toBeVisible();
+    await expect(week.getByText("Claimed", { exact: true }).first()).toBeVisible();
     await expect(xp).not.toHaveText(before);
-    const claimed = await page.getByText("Claimed", { exact: true }).count();
+    const claimed = await week.getByText("Claimed", { exact: true }).count();
     await page.reload({ waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Week", exact: true }).click();
-    await expect(page.getByText("Claimed", { exact: true })).toHaveCount(claimed);
+    await expect(week.getByText("Claimed", { exact: true })).toHaveCount(claimed);
   });
 
   test("follows a finger, and a tap pets", async ({ page }) => {
