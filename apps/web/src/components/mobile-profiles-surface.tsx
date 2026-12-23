@@ -8,7 +8,7 @@
  */
 import { BookOpen, Check, ChevronRight, Clock3, CreditCard, ExternalLink, Fish, GraduationCap, LayoutGrid, Library, NotebookPen, Settings, X } from "lucide-react";
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { openDestination, type AppView, type UtdSection } from "@/components/navigation";
+import type { AppView, UtdSection } from "@/components/navigation";
 import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profiles-surface";
 import { mobileProfilesSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { APPEARANCE_CHANGE_EVENT, loadAppearance, saveAppearance, type LifeOSAppearance } from "@/lib/preferences/appearance";
@@ -35,8 +35,8 @@ const APPEARANCE_OPTIONS: Array<{ id: LifeOSAppearance; label: string }> = [
   { id: "system", label: "System" },
 ];
 
-const MORE_SCREENS: Array<{ label: string; detail: string; icon: typeof Clock3; view?: AppView; section?: UtdSection }> = [
-  { label: "Tide", detail: "The suite's orca, XP and standings", icon: Fish },
+const MORE_SCREENS: Array<{ label: string; detail: string; icon: typeof Clock3; view: AppView; section?: UtdSection }> = [
+  { label: "Tide", detail: "The suite's orca, XP and standings", icon: Fish, view: "tide" },
   { label: "To Do", detail: "The same list on every device", icon: NotebookPen, view: "todo" },
   { label: "Campus hours", detail: "What's open at UT Dallas", icon: Clock3, view: "utd", section: "hours" },
   { label: "Settings", detail: "Tabs, layouts, colors, calendar, devices", icon: Settings, view: "settings" },
@@ -130,8 +130,7 @@ export function MobileProfilesSurface() {
           <nav className="lifeos-profile-links" aria-label="More screens">
             {MORE_SCREENS.map(({ label, detail, icon: Icon, view, section }) => (
               <button key={label} type="button" onClick={() => {
-                if (view) window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view, section } }));
-                else { close(); openDestination("tide"); }
+                window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view, section } }));
               }}>
                 <span className="lifeos-profile-link-icon" aria-hidden="true"><Icon size={18} /></span>
                 <span className="lifeos-profile-link-copy"><strong>{label}</strong><small>{detail}</small></span>

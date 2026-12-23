@@ -18,22 +18,20 @@ import { playHaptic } from "@/lib/haptics";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
 /** Tabs: home, upcoming, utd (gym/dining) and roommates. More screens: todo, settings, utd#hours. */
-export type AppView = "home" | "upcoming" | "roommates" | "utd" | "todo" | "settings";
+export type AppView = "home" | "upcoming" | "roommates" | "utd" | "tide" | "todo" | "settings";
 export type UtdSection = "gym" | "hours" | "dining";
 /** Which accent and dock tab a screen belongs to. More screens share the profile button. */
-export type TabId = "home" | "calendar" | "gym" | "chores" | "dining" | "more";
+export type TabId = "home" | "calendar" | "gym" | "chores" | "dining" | "tide" | "more";
 
 export const LIFEOS_CORE_VIEW_CHANGED_EVENT = "lifeos:core-view-changed";
 
 export const EDIT_TABS_EVENT = "lifeos:edit-tabs";
-export const OPEN_TIDE_EVENT = "lifeos:open-tide";
 export const OPEN_COMMANDS_EVENT = "lifeos:open-commands";
 
 interface Destination {
   label: string;
   icon: typeof Ticket;
-  /** Tide is a sheet over the current screen, so it has no view. */
-  view?: AppView;
+  view: AppView;
   section?: UtdSection;
 }
 
@@ -43,7 +41,7 @@ export const DESTINATIONS: Record<TabKey, Destination> = {
   gym: { view: "utd", label: "Gym", icon: Dumbbell, section: "gym" },
   chores: { view: "roommates", label: "Chores", icon: ListChecks },
   dining: { view: "utd", label: "Dining", icon: UtensilsCrossed, section: "dining" },
-  tide: { label: "Tide", icon: Fish },
+  tide: { view: "tide", label: "Tide", icon: Fish },
   hours: { view: "utd", label: "Hours", icon: Clock3, section: "hours" },
   todo: { view: "todo", label: "To Do", icon: NotebookPen },
   settings: { view: "settings", label: "Settings", icon: Settings },
@@ -64,14 +62,14 @@ export function sidebarOrder(tabs: TabKey[]): { main: TabKey[]; rest: TabKey[] }
 
 export function openDestination(tab: TabKey): void {
   const { view, section } = DESTINATIONS[tab];
-  if (view) window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view, section } }));
-  else window.dispatchEvent(new Event(OPEN_TIDE_EVENT));
+  window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view, section } }));
 }
 
 export function tabFor(view: AppView, section: UtdSection): TabId {
   if (view === "home") return "home";
   if (view === "upcoming") return "calendar";
   if (view === "roommates") return "chores";
+  if (view === "tide") return "tide";
   if (view === "utd" && section !== "hours") return section;
   return "more";
 }
@@ -277,8 +275,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     if (item.section) {
       setSection(item.section);
       onUtdShortcut(item.section);
-    } else if (item.view) onChange(item.view);
-    else openDestination(tab);
+    } else onChange(item.view);
   }
 
   function openProfiles() {
@@ -426,11 +423,11 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
         const Icon = item.icon;
         const selected = tab === active;
         // The website's demo has its own small screens.
-        const preload = () => { if (item.view && !given) preloadLifeOSView(item.view, item.section); };
+        const preload = () => { if (!given) preloadLifeOSView(item.view, item.section); };
         return (
           <span key={tab} className="nav-slot" data-slot="" data-held={drag?.tab === tab || undefined} style={slotStyle(tab)}>
             <button type="button" className={styles.item + " nav-item"}
-              data-index={index} data-view={item.view ?? ""} data-section={item.section ?? ""}
+              data-index={index} data-view={item.view} data-section={item.section ?? ""}
               data-active={selected} aria-current={selected ? "page" : undefined}
               aria-label={editing ? `${item.label}, position ${index + 1} of ${tabs.length}. Arrow keys move it.` : item.label}
               onPointerEnter={preload} onFocus={preload} onTouchStart={preload}

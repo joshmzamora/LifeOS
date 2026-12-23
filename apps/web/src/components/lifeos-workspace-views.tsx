@@ -21,6 +21,7 @@ import type { LifeOSPreferences, TabKey } from "@/lib/preferences/preferences";
 const HomeView = dynamic(() => import("@/components/home-view").then((module) => module.HomeView));
 const RoommatesView = memo(dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView)));
 const UtdHub = memo(dynamic(() => import("@/components/utd-hub").then((module) => module.UtdHub)));
+const TideView = dynamic(() => import("@/components/tide-view").then((module) => module.TideView));
 const TodoWorkspace = dynamic(() => import("@/components/todo-workspace").then((module) => module.TodoWorkspace));
 const SettingsView = dynamic(() => import("@/components/settings-view").then((module) => module.SettingsView));
 const EventsView = memo(EventsViewComponent);
@@ -87,6 +88,12 @@ export function LifeOSWorkspaceViews({
       {shown("utd") && (
         <Activity mode={mode("utd")}>
           <div className="view unified-campus-view"><UtdHub onBack={back("hours")} /></div>
+        </Activity>
+      )}
+
+      {shown("tide") && (
+        <Activity mode={mode("tide")}>
+          <TideView onBack={back("tide")} />
         </Activity>
       )}
 

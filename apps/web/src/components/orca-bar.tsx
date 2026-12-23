@@ -7,37 +7,22 @@
  * a roommate's phone syncs an earlier one late.
  */
 import { ChevronRight, Dumbbell, EyeOff, Fish, Sparkles, Trophy } from "lucide-react";
-import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { OrcaScene, type OrcaAct } from "@/components/orca-scene";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import { playHaptic } from "@/lib/haptics";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
-import { evaluateBadges, levelForXp, questEventId, weeklyQuestProgress, xpTotals } from "@/lib/suite/gamification";
+import { questEventId, weeklyQuestProgress } from "@/lib/suite/gamification";
 import { FISH_GOAL, HOOP_GOAL, ORCA_STAGES, momentLine, orcaState, recentMomentIds, trickForWorkout, unseenMoments } from "@/lib/suite/orca";
+import { readCelebrated, rememberCelebrated } from "@/lib/suite/orca-memory";
+import { useTide } from "@/lib/suite/use-tide";
 import { useHoldMenu } from "@/components/hold-menu";
-import { OPEN_TIDE_EVENT } from "@/components/navigation";
+import { openDestination } from "@/components/navigation";
 import { isSuitePersonId, mondayKeyOf, type SuitePersonId } from "@/lib/suite/suite-model";
-
-const OrcaSheet = dynamic(() => import("@/components/orca-sheet").then((module) => module.OrcaSheet));
 
 /** Matches --t-show in lifeos.css plus a little settle time. */
 const ACT_MS = 1700;
 const TOAST_MS = 3200;
-const SEEN_KEY = "lifeos.orca.seen.v1";
-const SHOWN_KEY = "lifeos.orca.shown.v1";
-const MILESTONE_KEY = "lifeos.orca.milestones.v1";
-
-interface Milestones { stage: string; level: number; badges: string[] }
-
-function read<T>(key: string): T | null {
-  try { return JSON.parse(profileLocalStorage().getItem(key) ?? "null") as T | null; } catch { return null; }
-}
-function write(key: string, value: unknown): void {
-  try { profileLocalStorage().setItem(key, JSON.stringify(value)); } catch { /* Celebrations are optional. */ }
-}
-
 /** The full-screen Gym log covers the strip; wait until it closes to celebrate. */
 const covered = () => Boolean(document.querySelector(".gym-surface_shell")?.getClientRects().length);
 
@@ -95,43 +80,23 @@ export function ActivityQuest({ kind, actor }: { kind: "gym" | "chores"; actor?:
   );
 }
 
-/** The strip shows only when `visible`; the sheet opens from anywhere (Profiles, the tab bar). */
-export function OrcaBar({ visible = true, onHide }: { visible?: boolean; onHide?: () => void }) {
+/** The strip shows when `visible`, unless Tide has its own tab. Celebrations play over the screen either way. */
+export function OrcaBar({ visible = true, strip = visible, onHide }: { visible?: boolean; strip?: boolean; onHide?: () => void }) {
   const { bind, sheet: menu } = useHoldMenu();
-  const suite = useSuite();
-  const { now } = suite;
-  const [viewer] = useState<SuitePersonId | null>(() => {
-    const id = browserActiveProfileId();
-    return isSuitePersonId(id) ? id : null;
-  });
-  const state = useMemo(() => orcaState(suite.snapshot, now), [suite.snapshot, now]);
+  const { suite, viewer, state, quests, badges, milestones: current } = useTide();
   const [act, setAct] = useState<OrcaAct>(null);
   const [toast, setToast] = useState<{ key: string; text: string; xp?: number } | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const quests = useMemo(() => viewer ? weeklyQuestProgress(suite.snapshot, viewer, now) : [], [suite.snapshot, viewer, now]);
   const readyXp = quests.reduce((sum, q) => sum + (q.complete && !q.claimed ? q.rewardXp : 0), 0);
-  const level = levelForXp(viewer ? xpTotals(suite.snapshot.xpEvents)[viewer].total : 0);
-  const badges = useMemo(() => viewer ? evaluateBadges(suite.snapshot, viewer, now) : [], [suite.snapshot, viewer, now]);
   const recentIds = useMemo(() => recentMomentIds(state.moments), [state.moments]);
   const lastPlayed = useRef<string | null>(null);
 
   // Fold milestones into the same celebration. A reversal must never
   // announce growth, or replay a workout undone while the log was open.
   useEffect(() => {
-    // Without the strip there is nowhere to celebrate, so moments wait until it is back.
+    // Screens without Tide stay quiet; its moments wait for the next one that has it.
     if (!suite.ready || !visible) return;
-    const seen = read<string>(SEEN_KEY);
-    const previous = read<Milestones>(MILESTONE_KEY);
-    const stored = read<string[]>(SHOWN_KEY);
-    const shown = Array.isArray(stored) ? stored : null;
-    const current = { stage: state.stage.id, level: level.level, badges: badges.filter((b) => b.unlocked).map((b) => b.id) };
-    const latest = state.moments[0]?.at ?? new Date(0).toISOString();
-    const remember = () => {
-      write(MILESTONE_KEY, current);
-      // Never move back: a late moment is older than what was already shown.
-      if (!seen || latest > seen) write(SEEN_KEY, latest);
-      write(SHOWN_KEY, [...new Set([...recentIds, ...shown ?? []])].slice(0, 200));
-    };
+    const { seen, shown, milestones: previous } = readCelebrated();
+    const remember = () => rememberCelebrated(state, current);
     const fresh = seen ? unseenMoments(state.moments, seen, shown) : [];
     const newest = fresh[0];
     if (!newest) { remember(); return; }
@@ -151,7 +116,6 @@ export function OrcaBar({ visible = true, onHide }: { visible?: boolean; onHide?
       remember();
       if (lastPlayed.current === newest.id) return;
       lastPlayed.current = newest.id;
-      if (mine && newest.kind === "quest" && sheetOpen) return;
       setAct(newest.kind === "trained" ? trickForWorkout(state.lifetimeHoops) : newest.kind === "fed" ? "fish" : "splash");
       const summary = momentLine(newest, state, viewer);
       setToast({
@@ -167,12 +131,6 @@ export function OrcaBar({ visible = true, onHide }: { visible?: boolean; onHide?
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [recentIds.join(), suite.ready, visible]);
 
-  useEffect(() => {
-    const open = () => setSheetOpen(true);
-    window.addEventListener(OPEN_TIDE_EVENT, open);
-    return () => window.removeEventListener(OPEN_TIDE_EVENT, open);
-  }, []);
-
   // An undone moment takes its celebration with it.
   const celebrating = toast && state.moments.some((moment) => moment.id === toast.key) ? toast : null;
 
@@ -185,14 +143,14 @@ export function OrcaBar({ visible = true, onHide }: { visible?: boolean; onHide?
 
   return (
     <>
-      {visible && <section className="orca-bar" data-mood={state.mood} aria-label={`${state.name}, the suite orca`}>
+      {strip && <section className="orca-bar" data-mood={state.mood} aria-label={`${state.name}, the suite orca`}>
         <button type="button" className="orca-bar_open"
           aria-label={`${state.name}. This week the suite completed ${state.fish} chores and ${state.hoops} workouts. ${readyXp ? `${readyXp} XP ready to claim. ` : ""}Open details.`}
-          onClick={() => { playHaptic("selection"); setSheetOpen(true); }}
+          onClick={() => { playHaptic("selection"); openDestination("tide"); }}
           {...bind(() => ({
             title: state.name,
             actions: [
-              { label: `Open ${state.name}`, icon: Fish, onSelect: () => setSheetOpen(true) },
+              { label: `Open ${state.name}`, icon: Fish, onSelect: () => openDestination("tide") },
               { label: "Hide this bar", icon: EyeOff, onSelect: () => onHide?.() },
             ],
           }))}>
@@ -214,7 +172,6 @@ export function OrcaBar({ visible = true, onHide }: { visible?: boolean; onHide?
           {celebrating.xp ? <strong>+{celebrating.xp} XP</strong> : null}<span>{celebrating.text}</span>
         </div>
       )}
-      {sheetOpen && <OrcaSheet state={state} viewer={viewer} quests={quests} level={level} badges={badges} now={now} onClose={() => setSheetOpen(false)} />}
     </>
   );
 }

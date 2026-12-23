@@ -21,7 +21,7 @@ const MOST_BLOCKS = 12;
 /** Content that loads this soon after a screen opens arrives too, instead of popping in. */
 const LATE_MS = 5_000;
 /** These move by themselves, or hold their own scrolling. */
-const LEAVE_ALONE = "dialog, [role='dialog'], .sheet-backdrop, .lifeos-visually-hidden, .lifeos-toast";
+const LEAVE_ALONE = "dialog, [role='dialog'], .sheet-backdrop, .tide-water, .tide-stage, .lifeos-visually-hidden, .lifeos-toast";
 const SCREENS = ".workspace, .utd-hub_content";
 
 let playing: Animation[] = [];
