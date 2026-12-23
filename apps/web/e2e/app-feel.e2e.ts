@@ -10,6 +10,7 @@ test.describe("iPhone app feel", () => {
 
   test("long-press doesn't select controls, but typed text stays selectable", async ({ page }) => {
     await page.goto("/");
+    await page.getByRole("button", { name: "Search events" }).click();
     const userSelect = (selector: string) => page.locator(selector).first().evaluate((element) => getComputedStyle(element).webkitUserSelect);
     expect(await userSelect(".mobile-nav-wrap button")).toBe("none");
     expect(await userSelect(".workspace h1")).toBe("none");

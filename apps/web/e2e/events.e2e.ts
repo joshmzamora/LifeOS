@@ -65,6 +65,7 @@ test("I'm in reaches the roommates, and the event goes to the calendar someone a
   await expect(sheet.getByRole("link", { name: "Google Calendar" })).toHaveAttribute("href", /calendar\.google\.com/);
   await sheet.getByRole("button", { name: "Close" }).click();
   await expect(page.getByRole("region", { name: "Your plans" })).toContainText(title);
+  await expect(page.locator(".event-poster[data-lead]")).not.toContainText(title);
 
   const other = await browser.newContext({ baseURL: page.url(), serviceWorkers: "block" });
   const joel = await other.newPage();

@@ -122,7 +122,7 @@ function EventSheet({ event, me, going, onToggle, onHide, onClose }: SheetProps)
           {joined ? "You’re in" : "I’m in"}
         </button>
       )}
-      {going.length > 0 && <p className="event-sheet_going"><Going people={going} /> {going.map((person) => person === me ? "You" : personLabel(person)).join(", ")} {going.length === 1 && going[0] !== me ? "is" : "are"} in</p>}
+      {going.length > 0 && <p className="event-sheet_going"><Going people={going} /> {joined && going.length === 1 ? "Just you so far. Your roommates can see it." : `${going.filter((person) => person !== me).map(personLabel).join(" and ")} ${going.length === 1 || (joined && going.length === 2) ? "is" : "are"} in${joined ? " too" : ""}`}</p>}
       {event.description && <p className="event-sheet_text">{descriptionText(event.description)}</p>}
       <div className="event-sheet_links">
         <a className="lifeos-action" href={appleCalendarPath(entry)} target="_blank" rel="noreferrer"><CalendarPlus size={17} aria-hidden="true" /> Apple Calendar</a>
@@ -170,8 +170,12 @@ export function EventsView() {
   }, []);
 
   const searching = (query ?? "").trim().length > 0;
-  const sections = useMemo(() => buildSections(events ?? [], { now, filter, query: query ?? "", hidden: new Set(hidden) }), [events, now, filter, query, hidden]);
   const plans = useMemo(() => (snapshot.plans ?? []).filter((plan) => Date.parse(plan.end) > now).sort((left, right) => left.start.localeCompare(right.start)), [snapshot.plans, now]);
+  const showPlans = !searching && filter === "all" && plans.length > 0;
+  const shownPlans = useMemo(() => plans.slice(0, 5), [plans]);
+  // What is under "You're going" isn't suggested again below it.
+  const sections = useMemo(() => buildSections(events ?? [], { now, filter, query: query ?? "", hidden: new Set([...hidden, ...(showPlans ? shownPlans.map((plan) => plan.id) : [])]) }),
+    [events, now, filter, query, hidden, showPlans, shownPlans]);
   const goingTo = (event: UtdEventCandidate) => plans.find((plan) => plan.id === event.externalId)?.going ?? [];
 
   const toggle = useCallback((event: UtdEventCandidate, joined: boolean) => {
@@ -242,10 +246,10 @@ export function EventsView() {
         {problem && (
           <p className="simple-notice events-problem" role="status"><span>{events ? "Some events couldn’t load." : "Events couldn’t load."}</span><button type="button" className="lifeos-action" onClick={() => void retry()}>Try again</button></p>
         )}
-        {!searching && filter === "all" && plans.length > 0 && (
+        {showPlans && (
           <section aria-label="Your plans">
-            <h2>You’re going</h2>
-            <div className="event-list">{plans.slice(0, 4).map((plan) => {
+            <h2>{shownPlans.some(({ going }) => me && going.includes(me)) ? "You’re going" : "Your roommates are going"}</h2>
+            <div className="event-list">{shownPlans.map((plan) => {
               const event = events?.find((candidate) => candidate.externalId === plan.id) ?? eventOf(plan);
               return <EventRow key={plan.id} {...cardProps(event)} />;
             })}</div>

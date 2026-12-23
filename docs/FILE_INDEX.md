@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 541 files in 40 sections (including this index).
+**Coverage:** 530 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -37,6 +37,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/desktop.e2e.ts` — Desktop Playwright checks: wheel scrolling with fixed sidebar, Settings section links, and right-click/More menus.
 - `apps/web/e2e/device-link.e2e.ts` — Exercises pairing, calendar and preference sync across devices, and restoration of the original workspace.
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
+- `apps/web/e2e/events.e2e.ts` — Events on iPhone: order, filters, I'm in between roommates, failures.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
 - `apps/web/e2e/home.e2e.ts` — Desktop browser tests: Home cards, customizing, number keys and Ctrl+K.
@@ -52,7 +53,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/todo-document.e2e.ts` — iPhone editing, persistence, offline merge, and workspace isolation checks.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
 - `apps/web/e2e/touch-targets.e2e.ts` — iPhone WebKit 44x44px hit-area audit (hit-tested, not CSS strings) across the main phone screens, editors and an active workout.
-- `apps/web/e2e/upcoming.e2e.ts` — iPhone WebKit flows for Upcoming with a stubbed feed: three For You recommendations, search, failed-feed retry.
 - `apps/web/eslint.config.mjs` — eslint config project file.
 - `apps/web/next-env.d.ts` — next env d project file.
 - `apps/web/next.config.ts` — next config project file.
@@ -105,6 +105,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/api/change-sets/[id]/undo/route.ts` — API route for change sets/[id]/undo; inspect forwarding/scope.
 - `apps/web/src/app/api/commands/proposals/route.ts` — API route for commands/proposals; inspect forwarding/scope.
 - `apps/web/src/app/api/data/route.ts` — API route for data; inspect forwarding/scope.
+- `apps/web/src/app/api/events/dallas/route.ts` — Fetches the Dallas sources, each with its own time limit.
+- `apps/web/src/app/api/events/ics/route.ts` — One event as a calendar file; stores nothing.
 - `apps/web/src/app/api/integrations/utd/campus-status/route.ts` — API route for integrations/utd/campus status; inspect forwarding/scope.
 - `apps/web/src/app/api/integrations/utd/dining/menu/route.test.ts` — Regression tests for UTD Dining menu route validation and date-keyed caching.
 - `apps/web/src/app/api/integrations/utd/dining/menu/route.ts` — Server route for venue/date-specific UTD Dining menu data.
@@ -143,6 +145,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/desktop-gym-layout-contract.test.ts` — Regression tests for desktop gym layout contract.
 - `apps/web/src/components/device-link-settings.tsx` — Creates and accepts device invitations in Settings and restores the original workspace.
 - `apps/web/src/components/embedded-gym-surface.tsx` — UI module: embedded gym surface; style in app/lifeos.css.
+- `apps/web/src/components/events-view.tsx` — Events tab: the lead poster, tonight, the weekend rail, days, plans and an event's sheet.
 - `apps/web/src/components/gym-active-exercise-card.tsx` — UI module: gym active exercise card; style in app/lifeos.css.
 - `apps/web/src/components/gym-active-workout-view.tsx` — UI module: gym active workout view; style in app/lifeos.css.
 - `apps/web/src/components/gym-app-polish-contract.test.ts` — Regression tests for gym app polish contract.
@@ -161,7 +164,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-surface-xp.test.tsx` — Regression tests for Gym suite XP posting, reversals, restores and Simple-mode toast hiding.
 - `apps/web/src/components/gym-surface.tsx` — UI module: gym surface; style in app/lifeos.css.
 - `apps/web/src/components/hold-menu.tsx` — Shared 450ms press-and-hold, right-click and desktop More action sheet (`useHold`, `useHoldMenu`, `HoldMenuSheet`).
-- `apps/web/src/components/home-cards.test.ts` — Tests that Home keeps the last full event list when only part of a new one loads.
 - `apps/web/src/components/home-cards.tsx` — What each Home card shows, read from the same sources as its full screen.
 - `apps/web/src/components/home-view.tsx` — Home dashboard: card order, width, drag and Customize.
 - `apps/web/src/components/item-details-form.tsx` — UI module: item details form; style in app/lifeos.css.
@@ -232,19 +234,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/tracker-dashboard-v2.test.ts` — Regression tests for tracker dashboard v2.
 - `apps/web/src/components/tracker-dashboard-v2.tsx` — UI module: tracker dashboard v2; style in app/lifeos.css.
 - `apps/web/src/components/unified-lifeos-shell.test.ts` — Regression tests for unified lifeos shell.
-- `apps/web/src/components/upcoming-agenda.tsx` — UI module: upcoming agenda; style in app/lifeos.css.
-- `apps/web/src/components/upcoming-availability-recovery.test.tsx` — Upcoming Calendar UI regression test for visible retry recovery across For You, Week, and Agenda, including the mobile-hidden summary boundary.
-- `apps/web/src/components/upcoming-calendar-mode-types.ts` — UI module: upcoming calendar mode types; style in app/lifeos.css.
-- `apps/web/src/components/upcoming-calendar-sheets.tsx` — UI module: upcoming calendar sheets; style in app/lifeos.css.
-- `apps/web/src/components/upcoming-calendar-view-time.test.tsx` — Regression tests for Upcoming calendar time-window, overnight and midnight-rollover rendering.
-- `apps/web/src/components/upcoming-calendar-view.tsx` — UI module: upcoming calendar view; style in app/lifeos.css.
-- `apps/web/src/components/upcoming-event-menu.tsx` — Context and hold menu (`Details`, `Share`, `Official page`) shared across Upcoming Calendar views.
-- `apps/web/src/components/upcoming-for-you.tsx` — UI module: upcoming for you; style in app/lifeos.css.
-- `apps/web/src/components/upcoming-ongoing.tsx` — Upcoming "Ongoing" list for term-long event spans, shared by For You and Agenda.
-- `apps/web/src/components/upcoming-view.test.ts` — Regression tests for upcoming view.
-- `apps/web/src/components/upcoming-view.tsx` — Upcoming event discovery screen; events remain suggestions until explicitly added.
-- `apps/web/src/components/upcoming-week-grid.test.tsx` — Regression tests for Upcoming week day focusing and accessible date/event labels.
-- `apps/web/src/components/upcoming-week-grid.tsx` — UI module: upcoming week grid; style in app/lifeos.css.
 - `apps/web/src/components/use-managed-modal-keyboard.test.tsx` — Web accessibility regression for modal focus transfer, Tab wrapping, Escape and opener restoration.
 - `apps/web/src/components/use-managed-modal-keyboard.ts` — Web UI keyboard/focus owner for the non-native event editor and Calendar comparison modal.
 - `apps/web/src/components/utd-campus-loading.tsx` — UI module: utd campus loading; style in app/lifeos.css.
@@ -292,6 +281,18 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/dates/display-date.test.ts` — Regression tests for display date.
 - `apps/web/src/lib/dates/display-date.ts` — Reusable dates module: display date.
 - `apps/web/src/lib/dates/use-local-day.ts` — Shared local-midnight subscription for Today and overdue labels with Activity resume and focus handling.
+
+## apps/web/src/lib/events
+
+- `apps/web/src/lib/events/dallas-sources.test.ts` — Checks those parsers on real shapes and on nonsense.
+- `apps/web/src/lib/events/dallas-sources.ts` — Parsers for Visit Plano, Downtown Dallas, Grandscape and home games.
+- `apps/web/src/lib/events/event-links.test.ts` — Calendar files and links, refused input, and wording.
+- `apps/web/src/lib/events/event-links.ts` — Apple and Google Calendar links, the calendar file and directions.
+- `apps/web/src/lib/events/event-text.ts` — How an event's time, place and price read, in Dallas time.
+- `apps/web/src/lib/events/picks.test.ts` — Each picking rule, the sections and the filters.
+- `apps/web/src/lib/events/picks.ts` — What Events shows and in which order: kinds, prices, what is left out, sections.
+- `apps/web/src/lib/events/use-events.test.ts` — Partial lists never replace a saved whole one.
+- `apps/web/src/lib/events/use-events.ts` — Loads campus and Dallas apart, keeps whole lists, merges duplicates.
 
 ## apps/web/src/lib/gym
 
@@ -420,15 +421,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/planning/planning-window.ts` — The start and end of a local day, for scheduling requests.
 - `apps/web/src/lib/planning/transition-time.test.ts` — Regression tests for transition time.
 - `apps/web/src/lib/planning/transition-time.ts` — Reusable planning module: transition time.
-- `apps/web/src/lib/planning/upcoming-calendar-data.ts` — Reusable planning module: upcoming calendar data.
-- `apps/web/src/lib/planning/upcoming-calendar-layout.test.ts` — Regression tests for upcoming calendar layout.
-- `apps/web/src/lib/planning/upcoming-calendar-layout.ts` — Reusable planning module: upcoming calendar layout.
-- `apps/web/src/lib/planning/upcoming-calendar-preferences.ts` — Reusable planning module: upcoming calendar preferences.
-- `apps/web/src/lib/planning/upcoming-calendar-presentation.test.ts` — Regression tests for upcoming calendar presentation.
-- `apps/web/src/lib/planning/upcoming-calendar-presentation.ts` — Reusable planning module: upcoming calendar presentation.
-- `apps/web/src/lib/planning/upcoming-feed-freshness.test.tsx` — Regression tests for Upcoming feed cache reuse, background refresh and retry state.
-- `apps/web/src/lib/planning/use-upcoming-calendar-data.test.tsx` — React regression tests for overlapping Upcoming loads, retained full listings, and optional-source failures.
-- `apps/web/src/lib/planning/use-upcoming-calendar-data.ts` — Reusable planning module: use upcoming calendar data.
 
 ## apps/web/src/lib/preferences
 

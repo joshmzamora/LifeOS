@@ -1,4 +1,4 @@
-import { expect, openDockTab, openMoreScreen, test, uniqueTitle } from "./fixtures";
+import { expect, openMoreScreen, test, uniqueTitle } from "./fixtures";
 
 test("finished tasks leave one after another, and the rest close the gap", async ({ page }) => {
   await page.goto("/");
@@ -24,9 +24,9 @@ test("finished tasks leave one after another, and the rest close the gap", async
 test("the highlight of a segmented control ends on the last choice, however fast they come", async ({ page }) => {
   await page.goto("/");
   await page.locator(".orca-bar_open").click();
-  const views = page.locator(".orca-sheet .lifeos-segmented");
+  const views = page.getByRole("group", { name: "Orca details" });
   for (const name of ["Rewards", "Crew", "Week", "Crew"]) await views.getByRole("button", { name, exact: true }).click();
-  await expect(views.getByRole("button", { name: "Crew" })).toHaveAttribute("data-active", "");
+  await expect(views.getByRole("button", { name: "Crew" })).toHaveAttribute("aria-pressed", "true");
   await expect.poll(() => views.evaluate((nav) => nav.getAnimations({ subtree: true }).filter((animation) => animation.playState === "running").length)).toBe(0);
   expect(await views.evaluate((nav) => [...nav.children].map((option) => getComputedStyle(option, "::before").content !== "none"))).toEqual([false, false, true]);
 });

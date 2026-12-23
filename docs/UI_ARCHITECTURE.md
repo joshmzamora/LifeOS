@@ -9,10 +9,10 @@ app/page.tsx
 └─ components/lifeos-app.tsx            shell: PreferencesProvider, SharedSuiteProvider, routes, editors
    ├─ lifeos-navigation-shell.tsx       desktop sidebar + phone dock (both render navigation.tsx; customizable tabs)
    └─ .app-main
-      ├─ orca-bar.tsx                   Tide strip (Calendar, Dining; Detailed Gym/Chores when tideBar is on) + sheet
+      ├─ orca-bar.tsx                   Tide strip (Events, Dining; Detailed Gym/Chores when tideBar is on) + sheet
       └─ main.workspace
          └─ lifeos-workspace-views.tsx  keeps visited screens mounted (React Activity)
-            ├─ upcoming-view.tsx        Calendar tab (with upcoming-event-menu.tsx hold menu)
+            ├─ events-view.tsx          Events tab: posters, rows, the event's sheet
             ├─ utd-hub.tsx              Gym tab (#gym: simple-gym.tsx or utd-gym-panel.tsx), Dining tab (#dining), Campus hours (#hours)
             ├─ roommates-view.tsx       Chores tab: simple-chores.tsx (Simple) or suite-chores-board.tsx + added + chore-board.tsx (Detailed)
             ├─ todo-workspace.tsx       To Do (More screen): document → task lists → Track
@@ -44,7 +44,7 @@ The last dock button is the current profile. It opens `mobile-profiles-surface.t
 | Screen | Components | Logic and data |
 | --- | --- | --- |
 | Home (desktop) | `home-view.tsx`, `home-cards.tsx`, `command-palette.tsx` | `lib/hooks/use-desktop.ts`, `lib/preferences/preferences.ts` |
-| Calendar (Upcoming) | `upcoming-view.tsx`, `upcoming-calendar-view.tsx`, `upcoming-event-menu.tsx` | `lib/planning/upcoming-*.ts` |
+| Events (view id `upcoming`) | `events-view.tsx` | `lib/events/` (`picks.ts` decides, `use-events.ts` loads, `event-text.ts` words), `app/api/events/` |
 | Gym | `simple-gym.tsx`, `utd-gym-panel.tsx`, `gym-surface.tsx`, `gym-home-view.tsx`, `gym-*.tsx` | `lib/gym/`, `lib/suite/post-xp.ts` |
 | Chores | `roommates-view.tsx`, `simple-chores.tsx`, `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/`, `lib/todos/finish-chore.ts` |
 | Tide | `orca-bar.tsx`, `orca-sheet.tsx`, `orca-scene.tsx`, `orca-renderer.ts` | `lib/suite/orca.ts` |

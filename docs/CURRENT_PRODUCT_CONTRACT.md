@@ -1,6 +1,6 @@
 # Current product contract
 
-Current release: Josh, Joel and Arav share one customizable shell on phone and desktop: up to five tabs (Calendar, Gym, Chores and Dining by default), Tide the suite orca, and a profile button that opens Profiles (including Tide, Campus hours and Settings). Gym and Chores default to a Simple checklist/next-workout layout, with Detailed XP/quest/program views available in Settings. Calendar is Upcoming discovery for everyone; saved My Calendar events remain in storage but have no screen.
+Current release: Josh, Joel and Arav share one customizable shell on phone and desktop: up to five tabs (Events, Gym, Chores and Dining by default), Tide the suite orca, and a profile button that opens Profiles (including Tide, Campus hours and Settings). Gym and Chores default to a Simple checklist/next-workout layout, with Detailed XP/quest/program views available in Settings. Events is discovery for everyone; saved My Calendar events remain in storage but have no screen.
 
 The app is called **Pod**. The repository, Worker, storage keys, saved markers (`LifeOS list: …`) and request headers keep the old name LifeOS, because renaming them would lose or break saved data; never show that name on screen.
 
@@ -18,16 +18,16 @@ Pod is for the people who share a suite: what there is to eat, what is open, the
 
 Profiles: Josh, Joel and Arav. Each profile has its own workspace. The deliberate exceptions are each profile's To Do list, which opens on any device that picks that profile (see [To Do](#to-do)), and the shared suite (see [Chores and Tide](#chores-and-tide)), which is shared across all three profiles for suite chores, XP summaries and Tide's name only.
 
-Every profile starts with the same four tabs — **Calendar** (Upcoming discovery), **Gym**, **Chores** and **Dining** — and can customize which destinations sit in the bar (up to five, from Calendar, Gym, Chores, Dining, Tide, Hours, To Do and Settings), their order, the launch tab, the accent color, text size and Simple vs Detailed layouts. The profile button stays last and opens Profiles with the **More** screens (Tide, Campus hours, Settings), UT Dallas links and Appearance. Switching profiles keeps the open tab.
+Every profile starts with the same four tabs — **Events**, **Gym**, **Chores** and **Dining** — and can customize which destinations sit in the bar (up to five, from Events, Gym, Chores, Dining, Tide, Hours, To Do and Settings), their order, the launch tab, the accent color, text size and Simple vs Detailed layouts. The profile button stays last and opens Profiles with the **More** screens (Tide, Campus hours, Settings), UT Dallas links and Appearance. Switching profiles keeps the open tab.
 
-Deterministic domain commands and the scheduler own real commitments. Upcoming and AI discovery never write to the calendar by themselves.
+Deterministic domain commands and the scheduler own real commitments. Events never write to the calendar by themselves.
 
 ## Design language
 
 Phone and desktop share one design, owned by `app/lifeos.css` and described in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md).
 
-- Every tab opens with the same large title, one line of detail and at most one control on the right. Calendar and Dining share the same previous / Today / next stepper.
-- Content sits in one kind of translucent card over a soft backdrop in the accent's color, which melts and drifts when the tab changes. Pod's own colors are deep green and lime. **By tab** gives Calendar blue, Gym green, Chores violet and Dining amber.
+- Every tab opens with the same large title, one line of detail and at most one control on the right. Dining has a previous / Today / next stepper.
+- Content sits in one kind of translucent card over a soft backdrop in the accent's color, which melts and drifts when the tab changes. Pod's own colors are deep green and lime. **By tab** gives Events blue, Gym green, Chores violet and Dining amber.
 - The primary action is filled with the accent. The one thing to do next (Simple Gym) sits on deep ground with a button in the second color. Everything else is neutral.
 - Tide is a feature with its own ocean look. Nothing else in Pod uses it.
 - Every overlay is the same sheet: it rises from the bottom on phones and centers on desktop. Confirmations use it too, never a browser dialog.
@@ -36,8 +36,6 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 - Motion has one curve and two springs. A new tab's content arrives block by block from the side it is on, already usable. Full screens and sheets slide. Finishing something fills its circle, draws the tick and throws a small spray; list rows glide to their new places; the highlights of the tab bar and of segmented controls flow to the new choice, and what they switch comes from that side. What is loading shimmers. Reduced motion, reduced transparency and increased contrast are honored.
 - Desktop replaces the dock with a sidebar holding the same items, and uses extra columns where they help. Keyboard, hover and focus states are first-class.
 - Hierarchy is content-first. Spend the first screenful on content, not controls, helper copy or decoration.
-
-Calendar labels the next timed event in For You as Next up. Compact recommendations pair a date tile with the title, availability, time and venue. The next event uses a filled date tile.
 
 ### Baseline for every surface
 
@@ -50,79 +48,64 @@ Calendar labels the next timed event in For You as Next up. Compact recommendati
 
 ## Navigation and shell
 
-- **Dock (phone) and sidebar (desktop)** hold up to five customizable tabs (`tabs` preference; default Calendar `upcoming`, Gym `utd#gym`, Chores `roommates`, Dining `utd#dining`) plus the current profile button last. `navigation.tsx` owns both.
+- **Dock (phone) and sidebar (desktop)** hold up to five customizable tabs (`tabs` preference; default Events `upcoming`, Gym `utd#gym`, Chores `roommates`, Dining `utd#dining`) plus the current profile button last. `navigation.tsx` owns both.
   - The dock is a floating blurred glass capsule. Its highlight flows to the tab you open, whose icon draws itself. Tabs open on touch release. A finger sliding along the bar carries the highlight with it, and letting go opens what is under it. Arrow/Home/End keys move between tabs.
   - Tapping the tab you're already on scrolls it back to the top. The tab opens at once; only its paint is behind.
   - A screen that isn't a tab slides in over the tab it opened from, on phones, and **Back** slides it away. In the installed app a swipe from the left edge does the same under the finger, showing the last screen behind it, and can be abandoned. On a tab it goes back through the tabs used before, Gym, Dining and Campus hours included.
-  - Press and hold any tab (450ms), right-click it, or choose **Edit on the tab bar** in Settings to reorder tabs by dragging (or arrow keys), remove tabs (at least one remains), add destinations (Calendar, Gym, Chores, Dining, Tide, Hours, To Do, Settings; max 5) or reset to default.
+  - Press and hold any tab (450ms), right-click it, or choose **Edit on the tab bar** in Settings to reorder tabs by dragging (or arrow keys), remove tabs (at least one remains), add destinations (Events, Gym, Chores, Dining, Tide, Hours, To Do, Settings; max 5) or reset to default.
   - The Dining, Gym and Hours tabs always select their UTD section, even when another section is showing.
-  - A fresh launch without `?view=` or a saved session view opens the profile's `startTab` preference (Calendar by default). Reloads and explicit links stay on their own screen.
-- **Tide** (`orca-bar.tsx`) sits in a strip above Calendar and Dining by default, and above Gym and Chores when their layout is Detailed (`tideBar` preference). Simple Gym and Chores omit the strip, and More screens omit it. Holding the strip (or right-clicking) offers Open Tide or Hide this bar. Tide's sheet remains reachable from Profiles → More or a Tide tab. See [Chores and Tide](#chores-and-tide) and [`ORCA.md`](./ORCA.md).
+  - A fresh launch without `?view=` or a saved session view opens the profile's `startTab` preference (Events by default). Reloads and explicit links stay on their own screen.
+- **Tide** (`orca-bar.tsx`) sits in a strip above Events and Dining by default, and above Gym and Chores when their layout is Detailed (`tideBar` preference). Simple Gym and Chores omit the strip, and More screens omit it. Holding the strip (or right-clicking) offers Open Tide or Hide this bar. Tide's sheet remains reachable from Profiles → More or a Tide tab. See [Chores and Tide](#chores-and-tide) and [`ORCA.md`](./ORCA.md).
 - **Profiles** (`mobile-profiles-surface.tsx`) opens from the profile button as the shared sheet:
   - Josh, Joel and Arav, with a check on the current one. Switching reloads the app and keeps the open tab.
   - **More:** Tide, Campus hours, Settings. Screens open full screen with a **Back** link to the last tab unless that screen has been added to the tab bar; the profile button shows as selected when on a screen not in the tab bar.
   - **UT Dallas:** Galaxy, eLearning, CourseBook, Comet Card and Library open in a new tab.
   - **Appearance:** Sunset, Light, Dark, System.
   - Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener.
-- **Deep links:** `?view=` accepts the live views (`upcoming`, `roommates`, `utd`, `todo`, `settings`). Retired IDs redirect: `week`, `today` and `more` to Calendar; `campus` to UTD; `gym` to Chores; `track` and `inbox` to To Do (`lib/hooks/use-app-navigation.ts`). `#hours`, `#gym` and `#dining` pick the UTD section.
+- **Deep links:** `?view=` accepts the live views (`upcoming`, `roommates`, `utd`, `todo`, `settings`). Retired IDs redirect: `week`, `today` and `more` to Events; `campus` to UTD; `gym` to Chores; `track` and `inbox` to To Do (`lib/hooks/use-app-navigation.ts`). `#hours`, `#gym` and `#dining` pick the UTD section.
 - **There is no floating + and no global create action.** Editors open from the screen that owns them (Settings → Add routine, To Do task options).
 - **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. A hidden retained Gym never hides the dock on other screens.
-- **Retained screens:** `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state. Calendar loads eagerly; others lazy-load on first visit, and editors load when opened. Chores and Dining bundles warm after five quiet seconds (`lib/navigation/view-preload.ts`); a navigation touch starts its import immediately.
+- **Retained screens:** `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state. Events loads eagerly; others lazy-load on first visit, and editors load when opened. Chores and Dining bundles warm after five quiet seconds (`lib/navigation/view-preload.ts`); a navigation touch starts its import immediately.
 - **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the callout, and taps have no grey flash. Inputs, editors and Upcoming event descriptions stay selectable. `:hover` styles apply only on devices that really hover.
-- **Consistent press-and-hold menus (`hold-menu.tsx`):** press and hold (450ms) or right-click opens a shared `ModalSheet` action menu across Calendar events (Details, Share, Official page), the Tide bar (Open, Hide this bar), Simple Gym workouts (Start now, Edit workout, All my workouts), Simple Chores rows (Mark done/not done, Edit, Give to roommate / I'll do it, Remove for everyone, or Share/Remove on private chores), active workout exercise headers (exercise actions), and Gym history rows (Do it again, Edit, Delete). On hover-capable pointers, Simple Gym and Simple Chores rows also reveal a `More` (`⋯`) button for the same menu.
+- **Consistent press-and-hold menus (`hold-menu.tsx`):** press and hold (450ms) or right-click opens a shared `ModalSheet` action menu across events (I'm in, Share, Official page), the Tide bar (Open, Hide this bar), Simple Gym workouts (Start now, Edit workout, All my workouts), Simple Chores rows (Mark done/not done, Edit, Give to roommate / I'll do it, Remove for everyone, or Share/Remove on private chores), active workout exercise headers (exercise actions), and Gym history rows (Do it again, Edit, Delete). On hover-capable pointers, Simple Gym and Simple Chores rows also reveal a `More` (`⋯`) button for the same menu.
 - **One `<main className="workspace">` landmark.** A skip link jumps straight to it.
 - **First-use loading never drops a request:** Gym start/resume taps are kept until the lazily loaded screen mounts, then run once.
 
 ## Home and desktop
 
 - **Home** (`home-view.tsx`) is the dashboard a computer opens on: To Do, Your chores, Next workout, Coming up, Dining Hall West and Tide. Cards act on the same lists as the full screens and keep no copy. **Customize** allows dragging, and each card's ⋯ (or hold / right-click on its title) moves, widens or removes it. Cards, order and width are saved per profile. A phone can add Home as a tab; it is not one by default.
-- Settings has separate start screens: On a phone (Calendar) and On a computer (Home).
+- Settings has separate start screens: On a phone (Events) and On a computer (Home).
 - **Sidebar:** Home first, then the chosen tabs, a divider, then every remaining screen, so a computer shows no Back link. Only the chosen tabs can be moved or removed.
 - **Keyboard:** 1–9 open the sidebar screens in order. Ctrl+K (⌘K) opens the command palette: go to a screen, start a workout, switch profile or theme, or add the typed text as a task. Neither works while typing, in a sheet or in a full-screen workout; in the To Do document Ctrl+K still inserts a link.
 - To Do lists and Dining stations flow into columns on a wide screen.
 
-## Calendar (Upcoming)
+## Events
 
-Upcoming is **discovery, not commitment**. It never writes to a calendar: there is no floating +, no Add to My Calendar / Add anyway, and the hide-added filter is hidden. Schedule-fit checks still use that profile's own saved events.
+Events answers one question: what is worth leaving the house for, on campus and around Dallas? It is not a calendar. Everyone keeps their own, and Pod never keeps a second one. (Its code and links still say `upcoming` and its tab key is `calendar`; saved tabs depend on them.)
 
-**Modes**
+**What it shows**, top to bottom:
 
-- **For You** (default) answers "what should I pay attention to?" It shows three recommendations on phones and four on desktop, with Show more, then a short list of next events. Both skip events that have already ended. All events opens the Agenda.
-- **Ongoing events:** feeds sometimes publish a recurring meeting as one span covering the term (more than seven days, e.g. Aug 27 → Dec 10). These are listed in an **Ongoing** section at the end of For You and Agenda, shown as "Through Dec 10". They are never drawn in Week, recommended, counted in the week total or checked for conflicts. Their sheet points to the official page and offers no single "Add to My Calendar". Real multi-day events (a two-day conference, a weekend hackathon) stay in the week.
-- **Week** shows where events sit in time and what collides. Collision stacks are capped with +N overflow.
-  - On screens 820px wide or narrower, the horizontal grid aligns to the shared selected date, including after week navigation. Ordinary resizes and re-renders don't override a manual day swipe.
-  - Day headers support Left/Right/Home/End focus navigation. Activating a header opens that day.
-- **Agenda** is the chronological list.
+- **You're going:** events someone in the suite is in for, with their initials. These aren't suggested again below. An event that left its source still shows here until it is over.
+- One big card: the best thing tonight, or the best thing coming when tonight has nothing good.
+- **Also tonight** (Also today before 4 PM), **This weekend** as a rail of posters (Friday from 4 PM to Sunday), then day by day for three weeks.
+- **Open for a while:** exhibitions and term-long listings. **Dates to know:** the few academic dates a student needs, such as breaks and the last day to drop.
 
-**Ranking**
+**Picking** (`lib/events/picks.ts`, tested rule by rule)
 
-1. Explicit AI priority (`must_attend`, then `high_value`).
-2. Official Career, Engineering, Research, Innovation and Honors categories when AI metadata is missing.
-3. Free time raises rank. A conflict lowers rank but does not hide a high-value event.
+- Left out while browsing: notices, staff and Canvas training, info sessions and open houses for applicants, children's events, half-term registration dates. Search still finds them.
+- Ranked by kind, price, free food, photo, distance, one-off or repeating, and evening or weekend. Restaurant adverts rank last. No place or kind fills the list.
+- Something nightly or weekly shows once, as its next time. Home games each show.
+- An assistant's `priority` on a saved event still counts.
 
-**Controls**
+**Controls:** chips narrow by kind, price or campus; the search button finds by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event on this device.
 
-- The header subtitle is the week range and count (`Nov 15 – 21 · 12 events`).
-- When nothing shows for the week, one empty state offers Reset filters (if filters or search are active) or Next week.
-- Search, Free only and Filters share one 44px row, even on narrow phones. Category filters sit behind Filters, which exposes its expanded state.
-- The search clear button is a separate accessible control.
+**An event's sheet** has **I'm in**, which the roommates see at once, plus Apple Calendar, Google Calendar, Directions and the event's own page. Profiles outside the suite don't get I'm in.
 
-**Schedule-fit checks**
+**Photos** come straight from the organizers' servers, without a referrer. An event without one shows its kind on the profile's deep color.
 
-- Checks use the profile's saved events.
-- Loading and failure are distinct states, with a visible 44px retry in For You, Week and Agenda.
-- Unknown availability is never labeled free. While checks are loading or unavailable, Free only is paused with an explanation and events stay visible.
+**Failures:** campus and Dallas load apart. When one is down the other still shows, with **Try again**. Half a list never replaces a saved whole one, and an unavailable source is never shown as "nothing on".
 
-**Failures and caching**
-
-- A failed feed refresh shows a readable Retry events action. Raw errors are never shown, and an unavailable feed is never presented as "no events". If only part of the campus calendar loads, Calendar says so and offers the same action. Cached events stay visible.
-- Optional AI discovery never blocks Refresh.
-- After an Activity resume, event and availability results are reused for five minutes unless calendar data changed. Refresh always fetches.
-
-**Week anchor**
-
-- **Student picks** focuses discovery on student activities using the title, source and opening description. The Recommended shortcut and Filters checkbox control the same optional filter across views. It includes optional events and combines with category, search and schedule fit. Reset clears it.
-- Upcoming follows the week-start preference. The Today marker updates at local midnight, including after an Activity resume.
+Times are Dallas times whatever the phone's own zone.
 
 ## To Do
 
@@ -291,7 +274,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
   - **Private chores** below (`chore-board.tsx`): compact capture (name and Add together, assignment and repeat on demand) and a flat capsule filter (Mine, Everyone, each roommate, Unassigned), never a dropdown. A new chore stays visible; if the filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter.
 - **Shared added chores (`SharedChore`):** roommates can add shared chores (`Once`, `Daily`, `Weekly`, `Every 2 weeks`, `Monthly`) up to `SHARED_CHORE_LIMIT` (100) for themselves, a roommate, or Anyone. Added chores pay no XP so they never alter Tide or suite standings. Repeating chores reset automatically on the new `America/Chicago` day, Monday, two-week cycle or month; finished one-offs remain visible for the rest of the week.
 - **Detailed Gym & Tide:** in Detailed layout, Gym shows the current profile's weekly quest, next suite trick, last session duration and saved exercise targets, and Whole suite / Just mine filter rotations independently of custom chores.
-- **Tide** ([`ORCA.md`](./ORCA.md)) is the shared pet in the strip above Calendar and Dining (and above Gym and Chores in Detailed layout) when `tideBar` is enabled:
+- **Tide** ([`ORCA.md`](./ORCA.md)) is the shared pet in the strip above Events and Dining (and above Gym and Chores in Detailed layout) when `tideBar` is enabled:
   - Tide's day and night scene supports dragging, petting, ball tosses and replaying learned tricks without awarding XP. Settings → Tide → Ocean motion pauses ambient movement on this device.
   - Chores feed Tide (6 fish a week) and workouts train it (6 hoops a week). The strip shows the name, segmented weekly meters and counts for chores and workouts, and any XP ready to claim.
   - A new chore or workout from anyone plays once on each device while the bar is visible: a fish catch or a trick, then a toast ("+10 XP · You fed Tide · 1 of 6 fish"). Moments that arrived while away play one animation with "N more while you were away".
@@ -306,7 +289,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
   - **Look:** a **Vibe** (Pod, Sunday, Bubblegum, Varsity, Arcade, Quiet) sets color, lettering, corners and motion together, and each can then be changed alone. Color: Pod, `By tab`, Blue, Green, Purple, Orange, Pink, Teal or Ink. Lettering: Round, Clean, Bookish, Typed or Poster, all already on the phone. Corners: Soft, Extra round or Sharp. Motion: Bouncy, Calm, Snappy or Off. Also Appearance (Sunset, Light, Dark, System; Sunset follows Dallas/UTD sunrise and sunset without location permission), Text size and Touch feedback. Looks belong to a profile and sync with it.
   - **Tabs:** reorder, remove or add up to five tabs, choose which tab Pod opens on (`startTab`), or jump to inline editing on the tab bar.
   - **Gym and Chores:** switch Gym layout and Chores layout between Simple and Detailed, change Workout split (`Upper / Lower`, `Push / Pull / Legs`, `All my workouts`) and switch Weights in (`Pounds`/`Kilograms`).
-  - **Tide:** toggle **Show Tide above Calendar and Dining**, toggle **Ocean motion** (device-local) and open Tide.
+  - **Tide:** toggle **Show Tide above Events and Dining**, toggle **Ocean motion** (device-local) and open Tide.
   - **Calendar and devices:** Week starts, Planning day, Time format, subscription feed create/copy/regenerate/disable, ICS import, Link devices and the private workspace key for the optional local Canvas bridge.
     - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times.
     - Link devices lets a second device join the same profile's private workspace with a single-use code. Returning to the original workspace restores that device's separate data.
@@ -331,7 +314,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 - The opening appears only in the installed app on phones and tablets. The rings sway while navigation and preferences are restored, with a 7-second limit; it never waits for the network.
   - Once per launch the word turns over, which reads the same, and its middle ring opens into the app, whose content arrives as it does (about 1.2 seconds, following Motion). A tap skips it. After a reload, and with reduced motion, it only fades.
 - If the server rejects a change made offline, a quiet bar above the screen says "1 change didn't save" and what it was, with **Retry** and **Discard**. It stays, on every screen except the full-screen workout and across reloads, until one of them clears it. Retry never undoes a newer edit: if the item was changed or deleted since, the old change is dropped. Discard waits for a connection. Shared To Do and the shared chores have their own queues and don't use this bar.
-- If a screen can't load, usually because an update removed a file an open app still needs, "This screen didn't load" replaces the app with **Reload** and **Open Calendar**. Reload first has the service worker download the current version, which replaces the saved one only when complete. Nothing reloads by itself or clears saved data.
+- If a screen can't load, usually because an update removed a file an open app still needs, "This screen didn't load" replaces the app with **Reload** and **Open Events**. Reload first has the service worker download the current version, which replaces the saved one only when complete. Nothing reloads by itself or clears saved data.
 - Cached content shows first, then refreshes quietly. Don't add startup waterfalls or forced reloads.
 - **There are no notifications:** no permission prompts, push, reminders or chore alerts. Only one-time cleanup of old push subscriptions and a delete-only Durable Object alarm hook remain.
 

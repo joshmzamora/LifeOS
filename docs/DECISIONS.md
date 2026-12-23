@@ -4,6 +4,16 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-22: Calendar becomes Events
+
+Josh: "they already have their own calendar", "I don't think they need an agenda. I don't think they need a week", "For You is the best", and the events need "to be actually interesting". That week the list was museum displays repeated daily, university closings and master's info sessions.
+
+- **One feed instead of three views.** Week, Agenda, the schedule checks and their filters are gone. An event goes to Apple or Google Calendar with a tap.
+- **Dallas joins campus.** Only sources with an open feed. Visit Plano uses the same software as Comet Calendar. Ticketmaster and SeatGeek would add concerts and the Mavericks, but need a key Josh has to create.
+- **Rules pick, not a model.** They are free, instant, work offline and can be read and tested. Out of 303 listings that day, 83 were left, led by a free trivia night.
+- **I'm in.** Suite plans are what a shared app can do that a calendar can't. They live in the shared suite, like chores.
+- The view ID `upcoming` and tab key `calendar` stay, because saved tabs and links use them.
+
 ## 2026-12-22: LifeOS becomes Pod, and everyone makes it theirs
 
 Josh: "LifeOS feels very computerized". After some thirty names he chose **Pod**: a small group that sticks together. It must not lean on Tide the orca, which stays one feature with its own look, so Tide's standings tab became Crew and the orca leap moved from the app's opening to Tide's screen.
@@ -11,7 +21,7 @@ Josh: "LifeOS feels very computerized". After some thirty names he chose **Pod**
 - **Mark.** The word as three linked rings, for three roommates. Upside down it is still "pod", so the opening turns it over. Green and lime rather than the first sketch's orange, which looked like Claude's own brand.
 - **Personal.** Josh wants "the user can choose the colors, choose the animations, choose the vibe". Vibes are ready-made sets; color, lettering, corners and motion can each be changed. The icon can't follow, as iPhone fixes it when the app is added.
 - **Tabs may move now.** The rule that tabs switch without animation made the app feel "miles away from being a proper thing". Content now arrives with a spring, but the tab itself still opens at once and takes taps.
-- **Calendar** is "kind of iffy" to him next to food, hours, gym and chores. It is still the first tab; ask before moving it.
+- **Calendar** is "kind of iffy" to him; see the entry above.
 - Saved accents of `tab`, the old default, read as `pod` (`withLook` in `preferences.ts`). A copy without `lettering` comes from an older version, which also drops looks it doesn't know when it saves; such a copy never overrides a chosen look.
 
 ## 2026-12-22: motion first, glass only on what floats
