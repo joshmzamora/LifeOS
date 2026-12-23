@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 683 files in 41 sections (including this index).
+**Coverage:** 685 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -62,6 +62,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/playwright.config.ts` — Playwright config: iPhone 15 WebKit project against the local Worker started by e2e/start-worker.mjs.
 - `apps/web/playwright.perf.config.ts` — Playwright config for the opt-in `e2e/*.perf.ts` profiling specs; reuses the e2e Worker setup.
 - `apps/web/scripts/generate-brand-images.mjs` — Writes the app icons and iOS launch images from the mark and the running opening.
+- `apps/web/scripts/offline-assets.mjs` — Builds the list of versioned scripts and styles for offline updates.
 - `apps/web/tsconfig.json` — tsconfig configuration or tooling metadata.
 - `apps/web/vitest.config.mts` — vitest config mts project file.
 - `apps/web/wrangler.jsonc` — Cloudflare Worker assets, Durable Object bindings, exports, and observability.
@@ -267,6 +268,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/chore-board.test.tsx` — ChoreBoard component regression tests for post-create filter visibility; owned by web UI.
 - `apps/web/src/components/chore-board.tsx` — Private custom chore board used in Detailed Chores layout; style in app/lifeos.css.
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
+- `apps/web/src/components/comet-links.tsx` — UT Dallas shortcuts shared by Profiles, the desktop sidebar and keyboard search.
 - `apps/web/src/components/command-palette.tsx` — Ctrl+K palette and number-key navigation.
 - `apps/web/src/components/confirm-action-sheet.test.tsx` — Interaction regression tests for destructive confirmation keyboard isolation.
 - `apps/web/src/components/confirm-action-sheet.tsx` — UI module: confirm action sheet; style in app/lifeos.css.

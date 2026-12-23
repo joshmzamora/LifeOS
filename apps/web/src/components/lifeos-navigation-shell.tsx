@@ -1,6 +1,7 @@
 "use client";
 
 /** Desktop sidebar and phone dock, both rendering the same Navigation. */
+import { CometLinks } from "@/components/comet-links";
 import { PodMark } from "@/components/pod-mark";
 import { Search } from "lucide-react";
 import type { MouseEvent } from "react";
@@ -40,6 +41,7 @@ export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loa
         <button type="button" className="sidebar-search" onClick={() => window.dispatchEvent(new Event(OPEN_COMMANDS_EVENT))}>
           <Search size={15} aria-hidden="true" /><span>Go to or add</span><kbd aria-hidden="true">Ctrl K</kbd>
         </button>
+        <CometLinks />
         {navigation(true)}
         <AppearanceQuickToggle />
         {/* Only when something is up. */}

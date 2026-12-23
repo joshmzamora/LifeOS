@@ -26,6 +26,9 @@
   "devDependencies": {
     "esbuild": "^0.28.2"
   },
+  "overrides": {
+    "terser": "5.51.4"
+  },
   "engines": {
     "node": "22.x"
   }

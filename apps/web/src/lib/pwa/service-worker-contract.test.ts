@@ -68,10 +68,12 @@ describe("service worker offline fallback", () => {
         },
       },
       URL,
-      fetch: () => network,
+      fetch: (key: string) => key === "/pod-assets.json"
+        ? Response.json({ build: "fresh", files: ["/_next/static/chunks/gym.js"] }) : network,
       caches: {
         match: async (key: Request | string) => key === "/" ? new Response("cached LifeOS shell") : undefined,
         open: async () => ({
+          match: async () => new Response("saved"),
           put: async (key: Request | string, response: Response) => {
             updates.push(`${String(key)}:${await response.text()}`);
           },
@@ -150,6 +152,19 @@ describe("service worker offline fallback", () => {
     expect(lookups).toEqual([request, "/"]);
   });
 
+  it("leaves calendar subscriptions to the network even if opened as a page", () => {
+    let fetchListener: ((event: { request: Request }) => void) | undefined;
+    runInNewContext(readServiceWorker(), {
+      URL, self: {
+        location: { origin: "https://lifeos.example" },
+        addEventListener: (name: string, fn: typeof fetchListener) => { if (name === "fetch") fetchListener = fn; },
+      },
+    });
+    expect(fetchListener).toBeDefined();
+    // No respondWith or waitUntil available. A handled request would fail.
+    fetchListener!({ request: { url: "https://lifeos.example/calendar/feed.ics", method: "GET", mode: "navigate" } as Request });
+  });
+
   it("uses the cached app shell only for navigation requests", () => {
     const source = readServiceWorker();
 
@@ -165,13 +180,14 @@ describe("offline launch after an update", () => {
   type WorkerEvent = { waitUntil(work: Promise<unknown>): void; request?: Request; respondWith?(response: Promise<Response>): void };
 
   /** A worker with a real in-memory cache and a network that can drop individual files. */
-  function startWorker(offline: string[] = [], missing: string[] = [], older = new Map<string, Response>()) {
+  function startWorker(offline: string[] = [], missing: string[] = [], older = new Map<string, Response>(), build = "new") {
     const saved = new Map<string, Response>();
     const listeners = new Map<string, (event: WorkerEvent) => void>();
     const path = (key: Request | string) => new URL(typeof key === "string" ? key : key.url, "https://lifeos.example").pathname;
     const network = async (key: Request | string) => {
       if (offline.includes(path(key))) throw new TypeError("Load failed");
       if (missing.includes(path(key))) return new Response("", { status: 404 });
+      if (path(key) === "/pod-assets.json") return Response.json({ build, files: ["/_next/static/chunks/gym.js"] });
       return new Response(path(key) === "/" ? html("new") : path(key));
     };
     const cache = {
@@ -213,6 +229,24 @@ describe("offline launch after an update", () => {
     await open();
     expect(await saved.get("/")!.text()).toContain("new.js");
     expect([...saved.keys()]).toEqual(expect.arrayContaining(["/_next/static/new.js", "/_next/static/new.css"]));
+  });
+
+  it("includes Gym before a first visit and rejects a partial or mismatched release", async () => {
+    const gym = "/_next/static/chunks/gym.js";
+    const complete = startWorker();
+    await complete.dispatch("install");
+    expect(complete.saved.has(gym)).toBe(true);
+    for (const worker of [startWorker([], [gym]), startWorker(["/pod-assets.json"]), startWorker([], [], new Map(), "different-build")]) {
+      worker.saved.set("/", new Response(html("old")));
+      await worker.open();
+      expect(await worker.saved.get("/")!.text()).toContain("old.js");
+    }
+  });
+
+  it("never saves a bare shell on a cache miss", async () => {
+    const worker = startWorker([], ["/_next/static/chunks/gym.js"]);
+    await worker.open();
+    expect(worker.saved.has("/")).toBe(false);
   });
 
   it("copies files the version before had already saved, because its cache is deleted next", async () => {

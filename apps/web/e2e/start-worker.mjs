@@ -25,6 +25,7 @@ function waitFor(child) {
 // Locally, always rebuild so the tests never run against stale output.
 if (process.env.E2E_SKIP_BUILD !== "1" || !existsSync(join(webRoot, ".open-next", "worker.js"))) {
   await waitFor(run(["opennextjs-cloudflare", "build"]));
+  await waitFor(spawn(process.execPath, ["scripts/offline-assets.mjs"], { cwd: webRoot, stdio: "inherit" }));
 }
 
 rmSync(stateDir, { recursive: true, force: true });

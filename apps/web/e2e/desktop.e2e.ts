@@ -47,4 +47,16 @@ test.describe("LifeOS on a computer", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("region", { name: "Edit tabs" })).toHaveCount(0);
   });
+  test("Comet links work from the sidebar and keyboard search", async ({ page }) => {
+    await page.goto("/");
+    const links = page.locator(".sidebar").getByRole("navigation", { name: "Comet links" });
+    await expect(links.getByRole("link", { name: "Canvas" })).toHaveAttribute("href", "https://elearning.utdallas.edu/");
+    await expect(links.locator('a[target="_blank"][rel~="noopener"]')).toHaveCount(6);
+    await page.locator(".sidebar-search").click();
+    const input = page.getByRole("combobox", { name: "Go to or add" });
+    await input.fill("Orion");
+    await expect(page.getByRole("option", { name: /Galaxy/ })).toBeVisible();
+    await input.fill("eLearning");
+    await expect(page.getByRole("option", { name: /Canvas/ })).toBeVisible();
+  });
 });

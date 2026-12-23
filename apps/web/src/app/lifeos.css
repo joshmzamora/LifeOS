@@ -106,6 +106,7 @@
   --t-record: 2.3s;
   --t-open: 1250ms;
   --ease: cubic-bezier(.32, .72, 0, 1);
+  --t-wiggle: 165ms;
   --t-press: 120ms;
   --t-state: 220ms;
   --t-sheet: 380ms;
@@ -324,7 +325,7 @@ summary::-webkit-details-marker { display: none; }
 @keyframes lifeos-screen-return { from { opacity: .8; transform: translateX(-30%); } }
 @keyframes lifeos-modal { from { opacity: 0; transform: scale(.96); } }
 @keyframes lifeos-sheet-in { from { opacity: 0; transform: translateY(10px); } }
-@keyframes nav-wiggle { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+@keyframes nav-wiggle { from { transform: rotate(-2deg) translateY(-.6px); } to { transform: rotate(2deg) translateY(.6px); } }
 @keyframes lifeos-rise { from { opacity: 0; transform: translate(-50%, 16px); } }
 @keyframes lifeos-reveal { from { opacity: 0; transform: translateY(-6px); } }
 @keyframes lifeos-spin { to { transform: rotate(360deg); } }
@@ -970,20 +971,30 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 .nav-slot { position: relative; display: grid; min-width: 0; }
 [data-dragging] > .nav-slot { transition: transform var(--t-state) var(--ease); }
 [data-dragging] > .nav-slot[data-held] { z-index: 1; transition: none; }
-.nav-slot[data-held] > .nav-item { background: var(--fill-3); box-shadow: var(--shadow); }
-[data-editing] { touch-action: none; }
 [data-editing] > .nav-slot > .nav-item { --press: none; cursor: grab; }
-[data-editing] > .nav-slot:not([data-held]) > .nav-item { animation: nav-wiggle 300ms ease-in-out alternate infinite; }
-[data-editing] > .lifeos-profile-avatar-item { opacity: .35; }
-.nav-remove { position: absolute; top: -6px; left: 2px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 50%; background: var(--sheet); color: var(--text); }
+[data-editing] > .nav-slot:not([data-held]) > .nav-item { animation: nav-wiggle var(--t-wiggle) var(--sway) alternate infinite; }
+[data-editing] > .nav-slot:nth-of-type(even) > .nav-item { animation-direction: alternate-reverse; }
+[data-editing] > .nav-slot:nth-of-type(3n) > .nav-item { animation-delay: calc(-.6 * var(--t-wiggle)); }
+[data-editing] > .nav-lens { visibility: hidden; }
+[data-editing] > .nav-slot[data-held] > .nav-item { cursor: grabbing; color: var(--accent); background: var(--fill-3); box-shadow: var(--shadow); }
+.mobile-nav-wrap .nav-slot[data-held] > .nav-item { transform: translateY(-4px) scale(1.09); }
+.mobile-nav-wrap .navigation-simple_nav[data-editing] { touch-action: pan-y; }
+[data-editing] > .nav-slot { touch-action: none; }
+.nav-remove { position: absolute; top: -10px; left: 2px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 50%; background: var(--text); color: var(--sheet); }
 .nav-remove::after { position: absolute; inset: -12px; content: ""; }
-.nav-editor { position: absolute; right: 0; bottom: calc(100% + 22px); left: 0; display: grid; gap: 12px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--sheet); box-shadow: var(--shadow); animation: lifeos-sheet-in var(--t-state) var(--ease); }
+.nav-editor { position: absolute; right: 0; bottom: calc(100% + 24px); left: 0; display: grid; gap: 8px; max-height: calc(100dvh - var(--page-b) - var(--safe-t) - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 8px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--sheet); box-shadow: var(--shadow); animation: lifeos-sheet-in var(--t-state) var(--ease); }
 .nav-editor > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.nav-editor > header > div { display: grid; gap: 2px; min-width: 0; }
+.nav-editor > header > span { margin-right: auto; font-size: var(--fs-note); font-variant-numeric: tabular-nums; color: var(--text-2); }
+.nav-editor > small { color: var(--text-2); font-size: var(--fs-note); }
+.nav-editor_choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.nav-editor_choices > button { display: flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 6px 9px; border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-note); font-weight: 600; }
+.nav-editor_choices svg:first-child { color: var(--accent); }
+.nav-editor_choices svg:last-child { margin-left: auto; color: var(--text-2); }
 .nav-editor > header strong { font-size: var(--fs-h3); }
 .nav-editor_reset { justify-self: start; min-height: var(--tap); color: var(--text-2); font-size: var(--fs-note); font-weight: 600; }
 .navigation-simple_glyph { display: grid; place-items: center; height: 22px; }
 /* Your profile, beside the title. The bar keeps its room for tabs. */
+.profile-corner + .lifeos-workspace-banner, .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 54px; }
 .profile-corner { position: relative; z-index: 20; flex: none; height: 0; }
 .profile-corner > button { --press: scale(.88); position: absolute; top: calc(var(--page-t) + 7px); right: calc(max(var(--gutter), env(safe-area-inset-right)) - 4px); display: grid; place-items: center; width: 44px; height: 44px; transition: opacity var(--t-state) var(--ease), transform var(--t-press) var(--ease), visibility var(--t-state); }
 .profile-corner span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-body); font-weight: 750; }
@@ -1202,9 +1213,10 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .lifeos-profile-links strong { flex: 1; font-weight: 600; }
 .lifeos-profile-links svg:first-child { color: var(--accent); }
 .lifeos-profile-links svg:last-child { color: var(--text-2); }
-.lifeos-profile-sites { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.lifeos-profile-sites > a { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 6px; padding-block: 4px; font-size: var(--fs-micro); font-weight: 600; text-align: center; }
-.lifeos-profile-sites > a > span { display: grid; place-items: center; width: 50px; height: 50px; border-radius: var(--r-md); background: var(--fill-2); color: var(--accent); }
+.comet-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.comet-links > strong { display: flex; align-items: center; gap: 4px; grid-column: 1 / -1; font-size: var(--fs-note); color: var(--text-2); }
+.comet-links > a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; min-height: 58px; padding: 6px 2px; border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-micro); text-align: center; font-weight: 600; }
+.comet-links > a svg { color: var(--accent); }
 .mobile-profiles-surface_header > .profile-switch { width: auto; padding-inline: 16px; border-radius: var(--r-full); background: var(--fill-2); font-size: var(--fs-sub); font-weight: 600; }
 .profile-people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .profile-people > button { display: grid; justify-items: center; gap: 8px; padding: 14px 6px 12px; border: 2px solid transparent; border-radius: var(--r-lg); background: var(--fill-2); font-weight: 650; }
@@ -2012,8 +2024,8 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .simple-start { min-height: 56px; margin-top: 14px; font-size: var(--fs-h3); }
 .simple-links > button > span { flex: 1; font-size: var(--fs-body); }
 .simple-links > button > svg { color: var(--text-2); }
-.simple-choices, .nav-editor_choices { display: flex; flex-wrap: wrap; gap: 8px; }
-:is(.simple-choices, .nav-editor_choices) > button { display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); padding: 0 16px; border: 1px solid transparent; border-radius: var(--r-full); background: var(--fill-2); font-size: var(--fs-sub); font-weight: 600; }
+.simple-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.simple-choices > button { display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); padding: 0 16px; border: 1px solid transparent; border-radius: var(--r-full); background: var(--fill-2); font-size: var(--fs-sub); font-weight: 600; }
 .simple-choices > [aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 
 /* Hold menu, and its button for devices with a mouse (section 7 shows it) */
@@ -2132,7 +2144,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
     --fs-h3: 16px;
     --fs-body: 15px;
     --fs-sub: 14px;
-    --side: clamp(164px, 18vw, 224px);
+    --side: clamp(192px, 20vw, 248px);
     --page-t: calc(var(--safe-t) + 28px);
     --page-b: 48px;
   }
@@ -2168,12 +2180,15 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .sidebar { display: flex; flex-direction: column; gap: 6px; padding: calc(var(--safe-t) + 24px) 14px 18px; border-right: 1px solid var(--line); background: color-mix(in oklab, var(--fill) 60%, transparent); overflow-y: auto; }
   .brand-lockup { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding-left: 8px; font-size: 18px; }
   .brand-mark { width: 34px; height: 34px; padding: 1px; border-radius: var(--r-sm); background: var(--brand-ground); color: var(--brand-letter); }
-  .sidebar .navigation-simple_nav { display: flex; flex-direction: column; flex: 1; gap: 6px; }
-  .sidebar .nav-editor { position: static; order: 1; margin-top: 8px; padding: 12px; border-radius: var(--r-lg); }
-  .sidebar .nav-editor > header { display: grid; }
+  .sidebar .comet-links { grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); margin-bottom: 8px; }
+  .sidebar .comet-links > a { min-height: 52px; overflow-wrap: anywhere; }
+  .sidebar .navigation-simple_nav { display: flex; flex-direction: column; flex: 1; gap: 3px; }
+  .sidebar .nav-editor { position: fixed; inset: 0 auto 0 calc(var(--side) + 14px); z-index: 42; width: 350px; height: fit-content; max-height: calc(100dvh - 32px); margin-block: auto; }
+  .sidebar .nav-home-space { height: 42px; flex: none; }
   .sidebar .nav-remove { top: 10px; right: 8px; left: auto; }
   .lifeos-profile-links { display: none; }
   .profile-corner { display: none; }
+  .profile-corner + .lifeos-workspace-banner, .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 0; }
   .app-main :is(.lifeos-page-header, .roommates-view_header, .tide-name) { padding-right: 0; }
   .sidebar .lifeos-profile-avatar-item { order: 2; }
   .simple-hint_touch { display: none; }
@@ -2182,6 +2197,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .sidebar :is(.navigation-simple_item, .sidebar-theme-toggle) { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; border-radius: var(--r-md); color: var(--text-2); font-size: 15px; font-weight: 500; }
   .sidebar .navigation-simple_item[data-active="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .sidebar-search { display: flex; flex: none; align-items: center; gap: 9px; min-height: 38px; margin-bottom: 10px; padding: 0 12px; border-radius: var(--r-md); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-sub); }
+  .sidebar-search > span { white-space: nowrap; }
   .sidebar-search > span, .sidebar .navigation-simple_label { flex: 1; text-align: left; }
   .sidebar hr { flex: none; width: calc(100% - 24px); height: 1px; margin: 6px 12px; border: 0; background: var(--line); }
   .home-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); grid-auto-flow: dense; }
@@ -2258,8 +2274,9 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .hold-more { display: grid; }
   .hold-more:hover { background: var(--fill-2); color: var(--text); }
   :where(.simple-check, .simple-links > button, .simple-person > summary, .hold-menu_actions > button):hover { background: var(--fill-2); }
+  .nav-editor_choices > button:hover, .comet-links > a:hover { color: var(--accent); background: var(--accent-soft); }
   :where(.sidebar .navigation-simple_item, .sidebar-theme-toggle):hover { background: var(--fill-2); color: var(--text); }
-  :where( .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .dhw-category-heading, .lifeos-profile-links > button, .lifeos-profile-sites > a):hover { background: var(--fill-2); }
+  :where( .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .dhw-category-heading, .lifeos-profile-links > button):hover { background: var(--fill-2); }
 }
 
 /* Motion: Off in Settings does what the phone's Reduce Motion does (motion-tokens.ts reads both). */

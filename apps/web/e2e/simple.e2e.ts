@@ -192,3 +192,21 @@ test.describe("Customizing Pod on iPhone", () => {
     await expect(page.locator("html")).toHaveAttribute("data-lifeos-lettering", "typed");
   });
 });
+
+test("a full dock can swap a tab without losing the removed screen", async ({ page }) => {
+  await page.goto("/");
+  const dock = page.locator(".mobile-nav-wrap");
+  await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
+  await hold(page, dock.getByRole("button", { name: "Gym" }));
+  await dock.getByRole("button", { name: "Swap in To Do" }).click();
+  await dock.getByRole("button", { name: "Replace Gym with To Do" }).click();
+  await dock.getByRole("button", { name: "Done" }).click();
+  await expect(dock.locator("[data-index='1']")).toHaveAccessibleName("To Do");
+  await page.locator(".profile-corner button").click();
+  const sheet = page.getByRole("dialog", { name: "Profiles" });
+  await expect(sheet.getByRole("navigation", { name: "Comet links" }).getByRole("link")).toHaveCount(6);
+  await sheet.getByRole("button", { name: "Gym", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Next workout" })).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
+});

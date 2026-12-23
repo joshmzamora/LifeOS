@@ -8,8 +8,8 @@
  * Press and hold a tab (or right-click it) to move, remove or add tabs.
  * The dock commits taps on touch release so it feels immediate in Safari.
  */
-import { Clock3, Dumbbell, Fish, House, ListChecks, Minus, NotebookPen, Plus, Settings, Ticket, UtensilsCrossed } from "lucide-react";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { ArrowLeftRight, Clock3, Dumbbell, Fish, House, ListChecks, Minus, NotebookPen, Plus, Settings, Ticket, UtensilsCrossed } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { DEFAULT_PREFERENCES, MAX_TABS, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { createDockLens, type DockLens } from "@/lib/pwa/dock-lens";
@@ -115,6 +115,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
   const shortcut = (tab: TabKey) => <kbd aria-hidden="true">{[...main, ...rest].indexOf(tab) + 1}</kbd>;
   const navRef = useRef<HTMLElement>(null);
   const [editing, setEditing] = useState(false);
+  const [incoming, setIncoming] = useState<TabKey | null>(null);
   const [drag, setDragState] = useState<Drag | null>(null);
   const dragRef = useRef<Drag | null>(null);
   const hold = useRef<{ timer: number; x: number; y: number } | null>(null);
@@ -140,6 +141,13 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
   }
   useEffect(() => cancelHold, []);
 
+  const finishEditing = useCallback(() => {
+    dragRef.current = null;
+    setDragState(null);
+    setIncoming(null);
+    setEditing(false);
+  }, []);
+
   useEffect(() => {
     const open = () => {
       // Both copies hear this; only the visible one opens.
@@ -151,9 +159,9 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
 
   useEffect(() => {
     if (!editing) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setEditing(false); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") finishEditing(); };
     const onOutside = (event: PointerEvent) => {
-      if (!navRef.current?.contains(event.target as Node)) setEditing(false);
+      if (!navRef.current?.contains(event.target as Node)) finishEditing();
     };
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onOutside);
@@ -161,7 +169,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onOutside);
     };
-  }, [editing]);
+  }, [editing, finishEditing]);
 
   useLayoutEffect(() => {
     if (!lensRef.current || !navRef.current) return;
@@ -202,6 +210,9 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
   }
 
   function changeTabs(next: TabKey[], message: string) {
+    setIncoming(null);
+    if (next.join() === tabs.join()) return;
+    playHaptic("confirm");
     onTabsChange?.(next);
     setAnnouncement(message);
   }
@@ -403,6 +414,20 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
   }
 
   const addable = TAB_KEYS.filter((tab) => !tabs.includes(tab));
+  const full = tabs.length >= MAX_TABS;
+  const swap = full && incoming && addable.includes(incoming) ? incoming : null;
+  function selectChoice(tab: TabKey) {
+    const label = DESTINATIONS[tab].label;
+    if (swap) {
+      changeTabs(tabs.map((entry) => entry === tab ? swap : entry), `${DESTINATIONS[swap].label} replaced ${label}`);
+    } else if (full) {
+      playHaptic("selection");
+      setIncoming(tab);
+      setAnnouncement(`Choose a tab to replace with ${label}`);
+    } else {
+      changeTabs([...tabs, tab], `${label} added`);
+    }
+  }
 
   return (
     <nav ref={navRef} data-editing={editing || undefined} data-dragging={drag ? "" : undefined} className={styles.nav + " primary-nav"} data-lifeos-haptic="manual"
@@ -413,11 +438,13 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       onContextMenu={(event) => {
         if (!onTabsChange || !(event.target as Element).closest("button[data-index]")) return;
         event.preventDefault();
+        if (!editing) playHaptic("success");
         setEditing(true);
       }}
       onClickCapture={onClickCapture} onKeyDown={onKeyDown}>
       {!sidebar && <span ref={lensRef} className="nav-lens" aria-hidden="true" />}
-      {sidebar && !editing && !tabs.includes("home") && extra("home")}
+      {sidebar && !tabs.includes("home") && !editing && extra("home")}
+      {sidebar && !tabs.includes("home") && editing && <span className="nav-home-space" aria-hidden="true" />}
       {tabs.map((tab, index) => {
         const item = DESTINATIONS[tab];
         const Icon = item.icon;
@@ -446,7 +473,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
         );
       })}
       {sidebar && !editing && rest.length > 0 && <><hr aria-hidden="true" />{rest.map(extra)}</>}
-      {sidebar && <button type="button" className={styles.item + " nav-item lifeos-profile-avatar-item"} data-active={active === "profile"}
+      {sidebar && !editing && <button type="button" className={styles.item + " nav-item lifeos-profile-avatar-item"} data-active={active === "profile"}
         aria-label={`Profile and more, current profile ${profileName}`} onClick={openProfiles}>
         <span className="lifeos-profile-avatar-dot" aria-hidden="true">{profileName.charAt(0)}</span>
         <span className={styles.label}>{profileName}</span>
@@ -454,23 +481,26 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       {editing && (
         <section className="nav-editor" aria-label="Edit tabs">
           <header>
-            <div><strong>Edit tabs</strong><small>{tabs.length >= MAX_TABS ? "The bar is full. Remove one to add another." : "Drag to move. Tap one below to add it."}</small></div>
-            <button type="button" className="lifeos-action" onClick={() => setEditing(false)}>Done</button>
+            <strong>Edit tabs</strong>
+            <span>{tabs.length} of {MAX_TABS}</span>
+            <button type="button" className="lifeos-action button-primary" onClick={() => { playHaptic("success"); finishEditing(); }}>Done</button>
           </header>
-          {addable.length > 0 && (
-            <div className="nav-editor_choices">
-              {addable.map((tab) => {
-                const Icon = DESTINATIONS[tab].icon;
-                return (
-                  <button type="button" key={tab} aria-label={`Add ${DESTINATIONS[tab].label}`} disabled={tabs.length >= MAX_TABS}
-                    onClick={() => changeTabs([...tabs, tab], `${DESTINATIONS[tab].label} added`)}>
-                    <Icon size={18} aria-hidden="true" /> {DESTINATIONS[tab].label} <Plus size={15} aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <button type="button" className="nav-editor_reset" onClick={() => changeTabs([...DEFAULT_PREFERENCES.tabs], "Tabs reset")}>Reset to default</button>
+          <small>{swap ? `Which tab should ${DESTINATIONS[swap].label} replace?` : full ? "Drag to reorder or choose a swap below." : "Drag to reorder or add a tab below."}</small>
+          <div className="nav-editor_choices">
+            {(swap ? tabs : addable).map((tab) => {
+              const { icon: Icon, label } = DESTINATIONS[tab];
+              const Action = full ? ArrowLeftRight : Plus;
+              return (
+                <button type="button" key={tab} aria-label={swap ? `Replace ${label} with ${DESTINATIONS[swap].label}` : full ? `Swap in ${label}` : `Add ${label}`}
+                  onClick={() => selectChoice(tab)}>
+                  <Icon size={17} aria-hidden="true" /> {label} <Action size={14} aria-hidden="true" />
+                </button>
+              );
+            })}
+          </div>
+          <button type="button" className="nav-editor_reset" onClick={() => swap ? setIncoming(null) : changeTabs([...DEFAULT_PREFERENCES.tabs], "Tabs reset")}>
+            {swap ? "Cancel swap" : "Reset to default"}
+          </button>
         </section>
       )}
       <span className="lifeos-visually-hidden" aria-live="polite">{announcement}</span>
