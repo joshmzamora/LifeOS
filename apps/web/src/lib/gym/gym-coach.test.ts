@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { coachPlan, nextStop, withPlan, workoutGains, type CoachPlan, type Stop } from "./gym-coach";
+import { afterExercise, coachPlan, nextStop, withPlan, workoutGains, type CoachPlan, type Stop } from "./gym-coach";
 import type { ActiveGymWorkout, GymExerciseDefinition, GymSet, GymWorkoutExercise, GymWorkoutLog } from "./gym-model";
 
 let count = 0;
@@ -93,6 +93,21 @@ describe("a workout with the plan", () => {
       at = nextStop(workout, stop);
     }
     expect(order.join("")).toBe("abababc");
+  });
+
+  it("moves on by itself in order, and asks once something was skipped", () => {
+    const one = (id: string, completed: boolean) => exercise(id, [set(1, 1, { completed })]);
+    const after = (id: string, ...exercises: GymWorkoutExercise[]) => {
+      const { stop, ask } = afterExercise({ exercises }, { exerciseId: `x-${id}`, setId: "" });
+      return [stop?.exerciseId.slice(2), ask];
+    };
+    expect(after("a", one("a", true), one("b", false), one("c", false))).toEqual(["b", false]);
+    expect(after("c", one("a", true), one("b", false), one("c", true), one("d", false))).toEqual(["b", true]);
+    // Only one left: nothing to ask.
+    expect(after("c", one("a", true), one("b", false), one("c", true))).toEqual(["b", false]);
+    expect(after("b", one("a", true), one("b", true))).toEqual([undefined, false]);
+    const pair = { supersetGroup: "g" };
+    expect(after("c", one("a", false), one("b", true), { ...one("c", true), ...pair }, { ...one("d", false), ...pair })).toEqual(["d", false]);
   });
 
   it("moves to the next open set, through a superset, and ends", () => {

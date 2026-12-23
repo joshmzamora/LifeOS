@@ -9,7 +9,6 @@ import {
   useRef,
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
   allGymExercises,
@@ -44,7 +43,6 @@ import { loadNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-pr
 import { GymFocus } from "@/components/gym-focus";
 import { GymRecap } from "@/components/gym-recap";
 import { planExercise, withPlan, type Stop } from "@/lib/gym/gym-coach";
-import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
 import { useGymRuntime } from "@/lib/gym/use-gym-runtime";
 import { gymPendingSync, queuePersonalStateSync, resolveGymSyncConflict } from "@/lib/storage/personal-state-client";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
@@ -52,14 +50,13 @@ import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { GYM_TABS, GymDashboardViews, type GymView } from "@/components/gym-dashboard-views";
 import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
-import { GymExercisePicker } from "@/components/gym-overlays";
+import { GymExercisePicker, GymPlateCalculator } from "@/components/gym-overlays";
 import {
   convertBodyweightDraft,
   convertExercise,
   convertSetUnit,
   convertWorkoutLogUnit,
   finishLog,
-  incrementWorkoutSetWeight,
   hasRequiredGymSetValues,
   numberFromInput,
   patchGymSet,
@@ -67,7 +64,6 @@ import {
   previousSet,
   roundWeight,
   recordFinishedWorkout,
-  setCompletionAction,
   setType,
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
@@ -79,19 +75,7 @@ import { postGymXp } from "@/lib/suite/post-xp";
 
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
-type FocusedSet = { exerciseId: string; setId: string; setIndex: number };
 type PlateCalcState = { exerciseId: string; setId: string; target: number; bar: number };
-type SwipeState = {
-  pointerId: number;
-  exerciseId: string;
-  setId: string;
-  setIndex: number;
-  startX: number;
-  startY: number;
-  active: boolean;
-  offset: number;
-};
-const SET_TYPES: GymSetType[] = ["working", "warmup", "drop", "failure"];
 
 type GymSurfaceProps = {
   locationSettingsEnabled?: boolean;
@@ -130,30 +114,21 @@ export function GymSurface({
   const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [deletedSet, setDeletedSet] = useState<{ workoutId: string; exerciseId: string; set: GymSet; index: number; unit: GymUnit } | null>(null);
-  const [focusedSet, setFocusedSet] = useState<FocusedSet | null>(null);
-  const [exerciseMenuId, setExerciseMenuId] = useState<string | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<GymConfirmation | null>(null);
-  /** Simple workouts show one exercise at a time until someone asks for the list. */
-  const [listFor, setListFor] = useState<string | null>(null);
   /** Kept here, so closing Gym in the middle of a workout doesn't lose the place. */
   const [focusStop, setFocusStop] = useState<Stop | null>(null);
   const [recap, setRecap] = useState<{ log: GymWorkoutLog; xp: number | null } | null>(null);
-  const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
-  const swipeRef = useRef<SwipeState | null>(null);
   const finishingWorkoutIdRef = useRef<string | null>(null);
-  const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const active = state.activeWorkout;
-  const listView = active !== null && listFor === active.id;
   // A new workout ends the last one's finish screen for good.
   if (active && recap) setRecap(null);
   const { gymLayout } = usePreferences();
   const simple = gymLayout === "simple";
   const { clock, atGym, setAtGym, refreshClock, saveFailed } = useGymRuntime({
     state,
-    coached: simple,
     prefs,
     open,
     locationAutoOpenEnabled,
@@ -300,11 +275,8 @@ export function GymSurface({
   const startRoutine = (routine: GymRoutine) => {
     setState((current) => current.activeWorkout ? current : ({
       ...current,
-      activeWorkout: simple
-        ? withPlan(createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)), current.history, current.unit, library)
-        : createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)),
+      activeWorkout: withPlan(createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)), current.history, current.unit, library),
     }));
-    setListFor(null);
     setSessionWarning(null);
     setJustFinished(null);
     setView("workout");
@@ -448,15 +420,14 @@ export function GymSurface({
     return null;
   };
 
-  const completeSet = (exerciseId: string, setId: string, setIndex: number, intent: "toggle" | "complete" = "toggle") => {
+  const completeSet = (exerciseId: string, setId: string, setIndex: number) => {
     if (!active) return false;
     const exerciseIndex = active.exercises.findIndex((item) => item.id === exerciseId);
     const exercise = active.exercises[exerciseIndex];
     const currentSet = exercise?.sets.find((set) => set.id === setId);
     if (!exercise || !currentSet) return false;
 
-    const action = setCompletionAction(currentSet.completed, intent);
-    if (action === "undo") {
+    if (currentSet.completed) {
       updateSet(exerciseId, setId, { completed: false });
       playHaptic("confirm");
       return false;
@@ -464,14 +435,6 @@ export function GymSurface({
 
     const previous = previousSet(state.history, exercise.exerciseId, setIndex);
     const isCardio = exerciseIsCardio(exercise);
-    if (action === "unchanged" && !hasRequiredGymSetValues(currentSet, isCardio)) {
-      updateSet(exerciseId, setId, { completed: false });
-      setSessionWarning(isCardio
-        ? "Enter a duration for the cardio interval before completing it."
-        : "Enter reps before completing this set.");
-      return false;
-    }
-    if (action === "unchanged") return true;
     if (isCardio && (!currentSet.cardio?.durationSeconds || currentSet.cardio.durationSeconds <= 0)) {
       setSessionWarning("Enter a duration for the cardio interval before completing it.");
       return false;
@@ -542,34 +505,6 @@ export function GymSurface({
     setDeletedSet(null);
   };
 
-  const cycleSetType = (exerciseId: string, setId: string) => {
-    const exercise = active?.exercises.find((item) => item.id === exerciseId);
-    const current = exercise?.sets.find((set) => set.id === setId);
-    if (!current) return;
-    const index = SET_TYPES.indexOf(setType(current));
-    const next = SET_TYPES[(index + 1) % SET_TYPES.length];
-    updateSet(exerciseId, setId, { type: next });
-    playHaptic("selection");
-  };
-
-  const adjustWeight = (exerciseId: string, setId: string, delta: number) => {
-    updateActive((workout) => incrementWorkoutSetWeight(workout, exerciseId, setId, delta));
-    playHaptic("tap");
-  };
-
-  const fillPrevious = (exerciseId: string, setId: string, setIndex: number) => {
-    const exercise = active?.exercises.find((item) => item.id === exerciseId);
-    if (!exercise) return;
-    const previous = previousSet(state.history, exercise.exerciseId, setIndex);
-    if (!previous) return;
-    const patch = { weight: previous.weight, reps: previous.reps, cardio: previous.cardio ? { ...previous.cardio } : undefined };
-    updateSet(exerciseId, setId, patch);
-    // Copying can restore the only cardio metrics in an orphaned exercise.
-    const updatedExercise = { ...exercise, sets: exercise.sets.map((set) => set.id === setId ? { ...set, ...patch } : set) };
-    window.setTimeout(() => inputRefs.current[`${setId}-${exerciseIsCardio(updatedExercise) ? "duration" : "reps"}`]?.focus(), 0);
-    playHaptic("selection");
-  };
-
   const removeWorkoutExercise = (exerciseId: string) => {
     updateActive((workout) => {
       const removed = workout.exercises.find((exercise) => exercise.id === exerciseId);
@@ -581,7 +516,6 @@ export function GymSurface({
           .map((exercise) => group && exercise.supersetGroup === group ? { ...exercise, supersetGroup: undefined } : exercise),
       };
     });
-    setExerciseMenuId(null);
   };
 
   const moveExercise = (exerciseId: string, direction: -1 | 1) => {
@@ -621,7 +555,6 @@ export function GymSurface({
         }),
       };
     });
-    setExerciseMenuId(null);
     playHaptic("confirm");
   };
 
@@ -637,70 +570,6 @@ export function GymSurface({
       target,
       bar: state.unit === "lb" ? 45 : 20,
     });
-    setExerciseMenuId(null);
-  };
-
-  const openPlateForExercise = (exerciseId: string) => {
-    const exercise = active?.exercises.find((item) => item.id === exerciseId);
-    const set = exercise?.sets.find((item) => !item.completed) ?? exercise?.sets[0];
-    if (set) openPlateCalculator(exerciseId, set.id);
-  };
-
-  const onSetPointerDown = (event: ReactPointerEvent<HTMLDivElement>, exerciseId: string, setId: string, setIndex: number) => {
-    const target = event.target as Element;
-    if (target.closest("input, button, textarea, select")) return;
-    swipeRef.current = {
-      pointerId: event.pointerId,
-      exerciseId,
-      setId,
-      setIndex,
-      startX: event.clientX,
-      startY: event.clientY,
-      active: false,
-      offset: 0,
-    };
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-  };
-
-  const onSetPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const swipe = swipeRef.current;
-    if (!swipe || swipe.pointerId !== event.pointerId) return;
-    const dx = event.clientX - swipe.startX;
-    const dy = event.clientY - swipe.startY;
-    if (!swipe.active && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 1.15) swipe.active = true;
-    if (!swipe.active) return;
-    const offset = Math.max(-92, Math.min(92, dx));
-    swipe.offset = offset;
-    setSwipeOffsets((current) => ({ ...current, [swipe.setId]: offset }));
-  };
-
-  const finishSetSwipe = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const swipe = swipeRef.current;
-    if (!swipe || swipe.pointerId !== event.pointerId) return;
-    // Read the latest pointer position directly: React may not have committed
-    // the last move's visual state before a quick finger release.
-    const offset = swipe.offset;
-    swipeRef.current = null;
-    if (event.type !== "pointercancel") {
-      if (offset > 62) completeSet(swipe.exerciseId, swipe.setId, swipe.setIndex, "complete");
-      if (offset < -62) removeSet(swipe.exerciseId, swipe.setId);
-    }
-    setSwipeOffsets((current) => ({ ...current, [swipe.setId]: 0 }));
-  };
-
-  const onSetInputKey = (event: ReactKeyboardEvent<HTMLInputElement>, exerciseId: string, setId: string, setIndex: number, field: "weight" | "reps" | "duration", lastSet: boolean) => {
-    if (event.key !== "Enter") return;
-    event.preventDefault();
-    if (field === "weight") {
-      inputRefs.current[`${setId}-reps`]?.focus();
-      return;
-    }
-    // Keep focus on the invalid set so the user can correct it before advancing.
-    if (!completeSet(exerciseId, setId, setIndex, "complete")) return;
-    const exercise = active?.exercises.find((item) => item.id === exerciseId);
-    const next = exercise?.sets[setIndex + 1];
-    if (next) window.setTimeout(() => inputRefs.current[`${next.id}-${field === "duration" ? "duration" : "weight"}`]?.focus(), 0);
-    else if (lastSet) event.currentTarget.blur();
   };
 
   const openExercisePicker = (target: ExerciseTarget) => {
@@ -711,15 +580,15 @@ export function GymSurface({
   const addExerciseToTarget = (definition: GymExerciseDefinition) => {
     if (!exerciseTarget) return;
     if (exerciseTarget.kind === "workout") {
+      const added = planExercise(createWorkoutExercise(definition, latestExercisePerformance(state.history, definition.id)), state.history, state.unit, definition);
+      setFocusStop({ exerciseId: added.id, setId: "" });
       setState((current) => {
         if (!current.activeWorkout) return current;
-        const previous = latestExercisePerformance(current.history, definition.id);
-        const added = createWorkoutExercise(definition, previous);
         return {
           ...current,
           activeWorkout: {
             ...current.activeWorkout,
-            exercises: [...current.activeWorkout.exercises, simple ? planExercise(added, current.history, current.unit, definition) : added],
+            exercises: [...current.activeWorkout.exercises, added],
           },
         };
       });
@@ -871,7 +740,7 @@ export function GymSurface({
   const repeatWorkout = (log: GymWorkoutLog) => {
     setState((current) => current.activeWorkout ? current : {
       ...current,
-      activeWorkout: simple ? withPlan(createWorkoutFromHistory(log), current.history, current.unit, library) : createWorkoutFromHistory(log),
+      activeWorkout: withPlan(createWorkoutFromHistory(log), current.history, current.unit, library),
     });
     setJustFinished(null);
     setView("workout");
@@ -977,14 +846,40 @@ export function GymSurface({
 
   if (!open) return null;
 
-  if (active && simple && !listView && !exerciseTarget && active.exercises.length > 0) {
+  if (active) {
+    const undoRemoval = deletedSet?.workoutId === active.id;
     return (
       <>
         <GymFocus active={active} state={state} library={library} clock={clock} weightStep={weightStep} record={prToast}
           stop={focusStop} onStop={setFocusStop}
-          warning={sessionWarning ?? (saveFailed ? "This isn’t saving. Your phone may be out of storage." : syncConflict ? "Another device changed this workout. Open the list to merge." : null)}
-          onClose={() => setOpen(false)} onList={() => { playHaptic("selection"); setListFor(active.id); }} onFinish={completeWorkout}
-          onAddSet={addSet} onUpdateSet={updateSet} onCompleteSet={completeSet} />
+          warning={sessionWarning ?? (saveFailed ? "This isn’t saving. Your phone may be out of storage." : null)}
+          offer={syncConflict ? { text: "Another device changed this workout.", action: recovering ? "Merging…" : "Merge", busy: recovering, onAction: () => void recoverCloudHistory() }
+            : undoRemoval ? { text: "Set removed.", action: "Undo", onAction: restoreDeletedSet } : null}
+          edits={{
+            onRename: (name) => updateActive((workout) => ({ ...workout, name })),
+            onWorkoutNotes: (notes) => updateActive((workout) => ({ ...workout, notes })),
+            onAddExercise: () => { playHaptic("selection"); openExercisePicker({ kind: "workout" }); },
+            onDiscard: discardWorkout,
+            onMoveExercise: moveExercise,
+            onToggleSuperset: toggleSupersetWithNext,
+            onRemoveExercise: removeWorkoutExercise,
+            onExerciseNotes: (exerciseId, notes) => updateActive((workout) => ({ ...workout, exercises: workout.exercises.map((item) => item.id === exerciseId ? { ...item, notes } : item) })),
+            onRemoveSet: removeSet,
+            onOpenPlate: openPlateCalculator,
+            onUpdateSet: updateSet,
+          }}
+          onClose={() => setOpen(false)} onFinish={completeWorkout} onAddSet={addSet} onCompleteSet={completeSet} />
+        {exerciseTarget && (
+          <GymExercisePicker query={exerciseQuery} exercises={filteredExercises} library={library} onQuery={setExerciseQuery}
+            onClose={() => setExerciseTarget(null)} onSelect={addExerciseToTarget} onCreate={createCustomExercise} />
+        )}
+        {plateCalc && (
+          <GymPlateCalculator value={plateCalc} unit={state.unit}
+            onTarget={(target) => setPlateCalc((current) => current ? { ...current, target } : current)}
+            onBar={(bar) => setPlateCalc((current) => current ? { ...current, bar } : current)}
+            onClose={() => setPlateCalc(null)}
+            onUse={() => { updateSet(plateCalc.exerciseId, plateCalc.setId, { weight: roundWeight(plateCalc.target) }); setPlateCalc(null); }} />
+        )}
         {confirmationSheet}
       </>
     );
@@ -994,79 +889,6 @@ export function GymSurface({
     return <GymRecap log={recap.log} history={state.history} unit={state.unit} xp={recap.xp} onUndo={undoFinish}
       warning={saveFailed ? "This workout isn’t saved yet. Your phone may be out of storage. Export a backup from Past workouts." : null}
       onDone={() => { setRecap(null); if (simple && !saveFailed) setOpen(false); }} />;
-  }
-
-  if (active) {
-    return (
-      <>
-      <GymActiveWorkoutView
-        active={active}
-        state={state}
-        clock={clock}
-        prToast={prToast}
-        warning={syncConflict ? "Workout sync conflict: another device has newer changes. This device's edits are saved locally but not yet uploaded." : sessionWarning}
-        saveFailed={saveFailed}
-        deletedSet={deletedSet?.workoutId === active.id}
-        onUndoDeleteSet={restoreDeletedSet}
-        syncConflict={syncConflict}
-        onResolveSyncConflict={recoverCloudHistory}
-        recovering={recovering}
-        recoveryStatus={recoveryStatus}
-        library={library}
-        swipeOffsets={swipeOffsets}
-        focusedSetId={focusedSet?.setId ?? null}
-        weightStep={weightStep}
-        onClose={() => setOpen(false)}
-        onFocus={simple && active.exercises.length > 0 ? () => { playHaptic("selection"); setListFor(null); } : undefined}
-        onRename={(name) => updateActive((workout) => ({ ...workout, name }))}
-        onFinish={completeWorkout}
-        onDiscard={discardWorkout}
-        onOpenActions={setExerciseMenuId}
-        onPointerDown={onSetPointerDown}
-        onPointerMove={onSetPointerMove}
-        onPointerFinish={finishSetSwipe}
-        onCycleSetType={cycleSetType}
-        onFillPrevious={fillPrevious}
-        onRegisterInput={(setId, field, node) => { inputRefs.current[`${setId}-${field}`] = node; }}
-        onFocusSet={(exerciseId, setId, setIndex) => setFocusedSet({ exerciseId, setId, setIndex })}
-        onUpdateSet={updateSet}
-        onInputKey={onSetInputKey}
-        onCompleteSet={completeSet}
-        onAdjustWeight={adjustWeight}
-        onOpenPlate={openPlateCalculator}
-        onAddSet={addSet}
-        onExerciseNotes={(exerciseId, notes) => updateActive((workout) => ({
-          ...workout,
-          exercises: workout.exercises.map((item) => item.id === exerciseId ? { ...item, notes } : item),
-        }))}
-        onAddExercise={() => { playHaptic("selection"); openExercisePicker({ kind: "workout" }); }}
-        onWorkoutNotes={(notes) => updateActive((workout) => ({ ...workout, notes }))}
-        exerciseTarget={Boolean(exerciseTarget)}
-        exerciseQuery={exerciseQuery}
-        filteredExercises={filteredExercises}
-        onExerciseQuery={setExerciseQuery}
-        onCloseExercisePicker={() => setExerciseTarget(null)}
-        onSelectExercise={addExerciseToTarget}
-        onCreateExercise={createCustomExercise}
-        exerciseMenuId={exerciseMenuId}
-        onCloseExerciseMenu={() => setExerciseMenuId(null)}
-        onMoveExercise={moveExercise}
-        onToggleSuperset={toggleSupersetWithNext}
-        onOpenPlateForExercise={openPlateForExercise}
-        onRemoveExercise={removeWorkoutExercise}
-        plateCalc={plateCalc}
-        onPlateTarget={(target) => setPlateCalc((current) => current ? { ...current, target } : current)}
-        onPlateBar={(bar) => setPlateCalc((current) => current ? { ...current, bar } : current)}
-        onClosePlate={() => setPlateCalc(null)}
-        onUsePlate={() => {
-          if (!plateCalc) return;
-          updateSet(plateCalc.exerciseId, plateCalc.setId, { weight: roundWeight(plateCalc.target) });
-          setPlateCalc(null);
-        }}
-      />
-      {confirmationSheet}
-      </>
-    );
   }
 
   return (

@@ -4,6 +4,14 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-23: one workout screen
+
+Josh: "we have two competing UIs", and "the weakness of the new UI is that the user might not go in that order".
+
+- **The list is gone, in Detailed too.** Two ways to log the same set meant two places to look and two sets of bugs. What only the list could do moved into two sheets.
+- **Guess in order, ask out of order.** Moving on by itself saves a tap for whoever follows the plan. After a skip any guess is wrong about half the time, so the screen asks once per exercise and offers the skipped one first, because the taken machine may be free by then.
+- Simple and Detailed still differ in what surrounds the workout: home, programs, quests and charts.
+
 ## 2026-12-23: private chores wait for their day
 
 Josh about "Just you": "the dates are gonna weird, I shouldn't be seeing stuff ahead of time".

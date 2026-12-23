@@ -1,0 +1,132 @@
+"use client";
+
+/**
+ * Two sheets over the workout (gym-focus.tsx): the whole workout, to do things in any order, and everything
+ * else you can change about one exercise and one set.
+ */
+import { Calculator, Check, ChevronDown, ChevronUp, Ellipsis, History, Link2, Plus, Trash2, Unlink } from "lucide-react";
+import { ModalSheet } from "@/components/modal-sheet";
+import { isCardioWorkoutExercise, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymSetType, type GymWorkoutLog } from "@/lib/gym/gym-model";
+import { numberFromInput, previousSet, previousSetDisplayLabel, setType, supersetLabel } from "@/lib/gym/gym-surface-helpers";
+
+export interface WorkoutEdits {
+  onRename(name: string): void;
+  onWorkoutNotes(notes: string): void;
+  onAddExercise(): void;
+  onDiscard(): void;
+  onMoveExercise(exerciseId: string, direction: -1 | 1): void;
+  onToggleSuperset(exerciseId: string): void;
+  onRemoveExercise(exerciseId: string): void;
+  onExerciseNotes(exerciseId: string, notes: string): void;
+  onRemoveSet(exerciseId: string, setId: string): void;
+  onOpenPlate(exerciseId: string, setId: string): void;
+  onUpdateSet(exerciseId: string, setId: string, patch: Partial<GymSet>): void;
+}
+
+interface GymWorkoutListProps {
+  active: ActiveGymWorkout;
+  currentId: string | null;
+  /** The exercise offered first. With it, the sheet asks what is next instead of showing where you are. */
+  suggested: string | null;
+  edits: WorkoutEdits;
+  onPick(exerciseId: string): void;
+  onOptions(exerciseId: string): void;
+  onClose(): void;
+}
+
+export function GymWorkoutList({ active, currentId, suggested, edits, onPick, onOptions, onClose }: GymWorkoutListProps) {
+  const done = (sets: GymSet[]) => sets.filter((set) => set.completed).length;
+  // Asking what is next, what is finished only gets in the way.
+  const rows = active.exercises.map((exercise, index) => ({ exercise, index })).filter(({ exercise }) => !suggested || done(exercise.sets) < exercise.sets.length)
+    .sort((left, right) => Number(right.exercise.id === suggested) - Number(left.exercise.id === suggested) || left.index - right.index);
+  return (
+    <ModalSheet label={suggested ? "What’s next?" : "Your workout"} className="workout-list" onClose={onClose}>
+      {suggested ? <h2>What’s next?</h2>
+        : <input className="workout-list_name" aria-label="Workout name" value={active.name} enterKeyHint="done" onChange={(event) => edits.onRename(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />}
+      <ul aria-label="Exercises">
+        {rows.map(({ exercise, index }) => {
+          const logged = done(exercise.sets), total = exercise.sets.length, group = supersetLabel(active, exercise.supersetGroup);
+          const note = [logged === total ? "Done" : logged ? `${logged} of ${total} sets` : `${total} ${total === 1 ? "set" : "sets"}`, group, exercise.id === suggested && index < active.exercises.findIndex(({ id }) => id === currentId) ? "Skipped earlier" : null].filter(Boolean).join(" · ");
+          return (
+            <li key={exercise.id} data-current={!suggested && exercise.id === currentId || undefined} data-first={exercise.id === suggested || undefined}>
+              <button type="button" onClick={() => onPick(exercise.id)}>
+                <i data-done={logged === total || undefined} style={{ "--part": logged / total } as React.CSSProperties} aria-hidden="true">{logged === total ? <Check size={16} strokeWidth={3} /> : index + 1}</i>
+                <span><strong>{exercise.name}</strong><small>{note}</small></span>
+              </button>
+              {!suggested && <button type="button" className="workout-list_more" onClick={() => onOptions(exercise.id)} aria-label={`Change ${exercise.name}`}><Ellipsis size={19} aria-hidden="true" /></button>}
+            </li>
+          );
+        })}
+      </ul>
+      {!suggested && <>
+        <button type="button" className="lifeos-action workout-list_add" onClick={edits.onAddExercise}><Plus size={18} aria-hidden="true" />Add an exercise</button>
+        <textarea className="lifeos-field" aria-label="Workout notes" rows={1} placeholder="Notes about this workout" value={active.notes} onChange={(event) => edits.onWorkoutNotes(event.target.value)} />
+        <button type="button" className="workout-list_discard" onClick={edits.onDiscard}>Discard workout</button>
+      </>}
+    </ModalSheet>
+  );
+}
+
+const TYPES: Array<{ id: GymSetType; label: string }> = [{ id: "working", label: "Normal" }, { id: "warmup", label: "Warm-up" }, { id: "drop", label: "Drop set" }, { id: "failure", label: "To failure" }];
+
+interface GymExerciseOptionsProps {
+  active: ActiveGymWorkout;
+  exerciseId: string;
+  /** Without it, only the exercise. */
+  setId: string | null;
+  history: GymWorkoutLog[];
+  library: GymExerciseDefinition[];
+  edits: WorkoutEdits;
+  onClose(): void;
+}
+
+export function GymExerciseOptions({ active, exerciseId, setId, history, library, edits, onClose }: GymExerciseOptionsProps) {
+  const index = active.exercises.findIndex(({ id }) => id === exerciseId);
+  const exercise = active.exercises[index];
+  if (!exercise) return null;
+  const setIndex = exercise.sets.findIndex(({ id }) => id === setId);
+  const set = exercise.sets[setIndex];
+  const cardio = isCardioWorkoutExercise(exercise, library.find(({ id }) => id === exercise.exerciseId));
+  const before = set && previousSet(history, exercise.exerciseId, setIndex);
+  const change = (patch: Partial<GymSet>) => edits.onUpdateSet(exercise.id, set!.id, patch);
+  const metrics = { durationSeconds: null, distanceKm: null, ...set?.cardio };
+  const last = index === active.exercises.length - 1;
+  return (
+    <ModalSheet label={`Change ${exercise.name}`} className="hold-menu workout-options" onClose={onClose}>
+      <header><h2>{exercise.name}</h2></header>
+      {set && (
+        <section aria-label={`Set ${setIndex + 1}`}>
+          <h3>Set {setIndex + 1}</h3>
+          {cardio ? (
+            <div className="workout-options_fields">
+              <label><span>Incline %</span><input className="lifeos-field" inputMode="decimal" defaultValue={metrics.inclinePercent ?? ""} onChange={(event) => change({ cardio: { ...metrics, inclinePercent: numberFromInput(event.target.value) } })} /></label>
+              <label><span>Calories</span><input className="lifeos-field" inputMode="numeric" defaultValue={metrics.calories ?? ""} onChange={(event) => change({ cardio: { ...metrics, calories: numberFromInput(event.target.value) } })} /></label>
+            </div>
+          ) : (
+            <div className="simple-choices" role="group" aria-label="Kind of set">
+              {TYPES.map(({ id, label }) => <button type="button" key={id} aria-pressed={setType(set) === id} onClick={() => change({ type: id })}>{label}</button>)}
+            </div>
+          )}
+          <div className="hold-menu_actions">
+            {before && <button type="button" onClick={() => { change({ weight: before.weight, reps: before.reps, cardio: before.cardio ? { ...before.cardio } : undefined }); onClose(); }}><History size={19} aria-hidden="true" />{cardio ? "Same as last time" : `Same as last time: ${previousSetDisplayLabel(before)}`}</button>}
+            {!cardio && <button type="button" onClick={() => { onClose(); edits.onOpenPlate(exercise.id, set.id); }}><Calculator size={19} aria-hidden="true" />Plate calculator</button>}
+            {exercise.sets.length > 1 && <button type="button" data-destructive onClick={() => { onClose(); edits.onRemoveSet(exercise.id, set.id); }}><Trash2 size={19} aria-hidden="true" />Remove this set</button>}
+          </div>
+        </section>
+      )}
+      <section aria-label="Exercise">
+        {set && <h3>Exercise</h3>}
+        <textarea className="lifeos-field" rows={1} aria-label={`Notes for ${exercise.name}`} placeholder="Notes, like seat height 4" value={exercise.notes} onChange={(event) => edits.onExerciseNotes(exercise.id, event.target.value)} />
+        <div className="hold-menu_actions">
+          <button type="button" disabled={index === 0} onClick={() => edits.onMoveExercise(exercise.id, -1)}><ChevronUp size={19} aria-hidden="true" />Move earlier</button>
+          <button type="button" disabled={last} onClick={() => edits.onMoveExercise(exercise.id, 1)}><ChevronDown size={19} aria-hidden="true" />Move later</button>
+          <button type="button" disabled={!exercise.supersetGroup && last} onClick={() => { edits.onToggleSuperset(exercise.id); onClose(); }}>
+            {exercise.supersetGroup ? <Unlink size={19} aria-hidden="true" /> : <Link2 size={19} aria-hidden="true" />}{exercise.supersetGroup ? "Remove superset" : "Superset with the next one"}
+          </button>
+          <button type="button" data-destructive onClick={() => { edits.onRemoveExercise(exercise.id); onClose(); }}><Trash2 size={19} aria-hidden="true" />Remove exercise</button>
+        </div>
+      </section>
+      <button type="button" className="lifeos-action" onClick={onClose}>Done</button>
+    </ModalSheet>
+  );
+}

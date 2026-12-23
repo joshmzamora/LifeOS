@@ -48,7 +48,7 @@ const type = (field: HTMLInputElement, value: string) => act(() => {
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, value);
   field.dispatchEvent(new Event("input", { bubbles: true }));
 });
-const pointer = (node: Element, kind: string) => act(() => { node.dispatchEvent(new Event(kind, { bubbles: true, cancelable: true })); });
+const pointer = (node: Element, kind: string) => act(() => { node.dispatchEvent(new MouseEvent(kind, { bubbles: true, cancelable: true, button: 0 })); });
 const mount = (mode: "visible" | "hidden" = "visible") =>
   act(async () => { root.render(<PreferencesProvider value={{ ...DEFAULT_PREFERENCES, gymLayout: "detailed" }}>
     <Activity mode={mode}><GymSurface locationAutoOpenEnabled={false} /></Activity>
@@ -62,6 +62,9 @@ const applyRemote = (state: GymState) => act(async () => {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
+  HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
   localStorage.clear();
   localStorage.setItem("lifeos.personal-profile.v1", "josh");
   host = document.createElement("div");
@@ -75,17 +78,18 @@ afterEach(async () => {
   vi.clearAllMocks();
 });
 
+const logged = () => loadGymState().activeWorkout!.exercises[0].sets.map(({ completed }) => completed);
+const pause = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 450)); });
+
 describe("typing and stepping a weight", () => {
   it("shows stepper changes while the weight field keeps focus", async () => {
     saveGymState(gymState({ activeWorkout: active([set("s1")]) }));
     await mount();
     await openGym();
-    const weight = input("Bench Press set 1 weight");
+    const weight = input("Bench Press weight");
     act(() => weight.focus());
-    const plus = button("Increase Bench Press set 1 weight by 5");
-    // A touch on the stepper never blurs the field, so its draft stays open.
-    pointer(plus, "pointerdown");
-    pointer(plus, "pointerup");
+    pointer(button("More weight"), "pointerdown");
+    pointer(button("More weight"), "pointerup");
     expect(document.activeElement).toBe(weight);
     expect(weight.value).toBe("140");
     type(weight, "142.");
@@ -99,12 +103,32 @@ describe("typing and stepping a weight", () => {
     saveGymState(gymState({ activeWorkout: active([], { exercises: [run] }) }));
     await mount();
     await openGym();
-    const minutes = input("Treadmill interval 1 duration in minutes");
+    const minutes = input("Treadmill minutes");
     act(() => minutes.focus());
     for (const text of ["0", "0.", "0.5", "1.23456"]) {
       type(minutes, text);
       expect(minutes.value).toBe(text);
     }
+  });
+});
+
+describe("changing the workout from its sheets", () => {
+  it("removes a set and brings it back, and starts an empty workout with a question", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1"), set("s2")]) }));
+    await mount();
+    await openGym();
+    act(() => button("More").click());
+    act(() => button("Warm-up").click());
+    expect(loadGymState().activeWorkout!.exercises[0].sets[0].type).toBe("warmup");
+    act(() => button("Remove this set").click());
+    expect(logged()).toHaveLength(1);
+    act(() => button("Undo").click());
+    expect(loadGymState().activeWorkout!.exercises[0].sets.map(({ id }) => id)).toEqual(["s1", "s2"]);
+
+    act(() => button("More").click());
+    act(() => button("Remove exercise").click());
+    expect(host.textContent).toContain("What are you starting with?");
+    expect(button("Add an exercise")).toBeTruthy();
   });
 });
 
@@ -115,12 +139,12 @@ describe("the workout clock", () => {
     saveGymState(gymState({ activeWorkout: active([set("s1")]) }));
     await mount();
     await openGym();
-    expect(host.textContent).toContain("Active · 0 min");
+    expect(host.textContent).toContain("0 min");
     act(() => button("Close Gym").click());
     vi.setSystemTime(new Date("2026-11-02T15:20:00.000Z"));
     await openGym();
     await act(async () => { vi.advanceTimersByTime(1); });
-    expect(host.textContent).toContain("Active · 20 min");
+    expect(host.textContent).toContain("20 min");
   });
 });
 
@@ -133,7 +157,7 @@ describe("returning to a retained Gym screen", () => {
     const other = log("phone", [bench([set("p1", { completed: true })])], "2026-11-01T15:00:00.000Z");
     await applyRemote(gymState({ activeWorkout: active([set("s1")]), history: [other] }));
     await mount();
-    type(input("Bench Press set 1 reps"), "6");
+    type(input("Bench Press reps"), "6");
     const saved = loadGymState();
     expect(saved.activeWorkout!.exercises[0].sets[0].reps).toBe(6);
     expect(saved.history.map((entry) => entry.id)).toEqual(["phone"]);
@@ -183,10 +207,11 @@ describe("PR detection", () => {
     saveGymState(gymState({ activeWorkout: active([set("s1", { weight: 185 }), set("s2", { weight: 230 })]), history: [past] }));
     await mount();
     await openGym();
-    act(() => button("Bench Press, set 1: complete set").click());
-    expect(host.textContent).not.toContain("New PR");
-    act(() => button("Bench Press, set 2: complete set").click());
-    expect(host.textContent).toContain("Weight PR · 230 lb × 5");
+    act(() => button("Log set 1").click());
+    expect(host.textContent).not.toContain("New record");
+    await pause();
+    act(() => button("Log set 2").click());
+    expect(host.textContent).toMatch(/New record:? ?230 lb × 5/);
   });
 });
 
@@ -207,8 +232,8 @@ describe("merging a sync conflict", () => {
       applied: true, state: { ...(queued ?? gymState({ activeWorkout: active([set("s1")]) })), history: [remoteLog] },
     }));
     await conflict();
-    act(() => button("Bench Press, set 1: complete set").click());
-    await act(async () => { button("Merge histories").click(); });
+    act(() => button("Log set 1").click());
+    await act(async () => { button("Merge").click(); });
     const saved = loadGymState();
     expect(saved.history.map((entry) => entry.id)).toEqual(["phone"]);
     expect(saved.activeWorkout!.exercises[0].sets[0].completed).toBe(true);
@@ -222,8 +247,8 @@ describe("merging a sync conflict", () => {
     let finish!: (result: { applied: boolean; state: GymState }) => void;
     sync.resolveGymSyncConflict.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     await conflict();
-    await act(async () => { button("Merge histories").click(); });
-    act(() => button("Bench Press, set 1: complete set").click());
+    await act(async () => { button("Merge").click(); });
+    act(() => button("Log set 1").click());
     await act(async () => { finish({ applied: true, state: { ...before, history: [remoteLog] } }); });
     const saved = loadGymState();
     expect(saved.history.map((entry) => entry.id)).toEqual(["phone"]);
@@ -239,11 +264,11 @@ describe("a device that cannot store Gym changes", () => {
     await openGym();
     const full = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new DOMException("full", "QuotaExceededError"); });
     try {
-      act(() => button("Bench Press, set 1: complete set").click());
-      expect(host.textContent).toContain("Gym changes are not saved on this device");
+      act(() => button("Log set 1").click());
+      expect(host.textContent).toContain("This isn’t saving.");
       act(() => button("Close Gym").click());
       await openGym();
-      expect(host.textContent).toContain("1 / 1 sets");
+      expect(button("Finish workout")).toBeTruthy();
     } finally { full.mockRestore(); }
   });
 });

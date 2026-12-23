@@ -123,6 +123,22 @@ export function nextStop(workout: Pick<ActiveGymWorkout, "exercises">, after: St
   return open(current) ?? [...exercises.slice(at + 1), ...exercises.slice(0, at)].map(open).find(Boolean) ?? null;
 }
 
+/**
+ * Where to go once an exercise is finished. In order, that is clear. After doing things out of order it is
+ * anyone's guess, since the machine that was taken may be free now, so ask, with the skipped one first.
+ */
+export function afterExercise(workout: Pick<ActiveGymWorkout, "exercises">, after: Stop): { stop: Stop | null; ask: boolean } {
+  const stop = nextStop(workout, after);
+  const at = workout.exercises.findIndex(({ id }) => id === after.exerciseId);
+  const isOpen = (exercise: GymWorkoutExercise) => exercise.sets.some((set) => !set.completed);
+  const open = workout.exercises.filter(isOpen);
+  const together = workout.exercises.find(({ id }) => id === stop?.exerciseId)?.supersetGroup;
+  if (!stop || stop.exerciseId === after.exerciseId || together && together === workout.exercises[at]?.supersetGroup) return { stop, ask: false };
+  const skipped = workout.exercises.slice(0, Math.max(0, at)).find(isOpen);
+  if (!skipped) return { stop, ask: false };
+  return { stop: { exerciseId: skipped.id, setId: skipped.sets.find((set) => !set.completed)!.id }, ask: open.length > 1 };
+}
+
 export interface Gain { name: string; from: string; to: string; record: boolean }
 
 const best = (sets: GymSet[]) => sets.filter(isWorking).reduce<GymSet | null>((top, set) =>

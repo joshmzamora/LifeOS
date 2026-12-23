@@ -404,8 +404,7 @@ summary::-webkit-details-marker { display: none; }
   .gym-home-hero, .gym-home-overview, .gym-rcw-card, .gym-home-routines, .gym-home-recent,
   .gym-surface_routineCard, .gym-program-card, .gym-program-library-heading, .gym-programs-empty,
   .gym-routine-exercise, .gym-surface_historyCard, .gym-history-recovery,
-  .gym-surface_progressCards > div, .gym-surface_prList, .gym-surface_settingsList, .gym-surface_emptyInline, .gym-trend, .gym-surface_weightChart,
-  .gym-session-overview, .gym-surface_exerciseCard, .gym-surface_plateResult,
+  .gym-surface_progressCards > div, .gym-surface_prList, .gym-surface_settingsList, .gym-surface_emptyInline, .gym-trend, .gym-surface_weightChart, .gym-surface_plateResult,
   .suite-instances,
   .chore-board_list,
   .dhw-location-summary, .dhw-menu-grid > section,
@@ -422,7 +421,7 @@ summary::-webkit-details-marker { display: none; }
 :where(
   .event-row, .gym-rcw-routine, .gym-home-routine-line, .gym-home-program-link,
   .gym-surface_prList > div, .gym-surface_settingsList > *, .gym-program-exercises > li,
-  .gym-surface_exerciseLibrary > button, .gym-surface_actionList > button,
+  .gym-surface_exerciseLibrary > button,
   .suite-instance, .chore-board_chore,
   .dhw-item-list > article, .mobile-profiles-surface_profile
 ) {
@@ -437,15 +436,14 @@ summary::-webkit-details-marker { display: none; }
 }
 :where(
   .event-row, .gym-rcw-routine, .gym-home-routine-line, .gym-surface_prList > div, .gym-surface_settingsList > *, .gym-program-exercises > li,
-  .gym-surface_exerciseLibrary > button, .gym-surface_actionList > button,
+  .gym-surface_exerciseLibrary > button,
   .suite-instance, .chore-board_chore, .dhw-item-list > article, .mobile-profiles-surface_profile
 ):not(:first-child), .gym-home-routine-line + .gym-home-program-link { border-top: 1px solid var(--line); }
 :where(
-  .event-list, .gym-home-routines, .gym-surface_settingsList, .gym-surface_actionList, .mobile-profiles-surface_list, .dhw-menu-grid > section
+  .event-list, .gym-home-routines, .gym-surface_settingsList, .mobile-profiles-surface_list, .dhw-menu-grid > section
 ) { overflow: hidden; }
 :where(
-  .event-row, .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button,
-  .gym-surface_actionList > button, .mobile-profiles-surface_profile, .dhw-category-heading, .gym-surface_historySummary
+  .event-row, .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .mobile-profiles-surface_profile, .dhw-category-heading, .gym-surface_historySummary
 ):active { background: var(--fill-2); opacity: 1; }
 
 /* Two-line copy: title over detail. */
@@ -453,13 +451,12 @@ summary::-webkit-details-marker { display: none; }
   .event-row_copy, .routine-management_activeToggle > span, .item-management_planOption > span, .rcw-summary-copy, .rcw-summary-hours, .rcw-active-session > div,
   .gym-rcw-routine > span, .gym-surface_rowCopy, .gym-home-program-link > span, .gym-home-recent > span:first-child,
   .gym-programs-routine-top > div, .gym-program-card-heading > div, .gym-routine-exercise-name,
-  .gym-surface_prList span, .gym-surface_exerciseLibrary span, .gym-surface_exerciseHeader > div > div, .gym-session-overview-copy,
+  .gym-surface_prList span, .gym-surface_exerciseLibrary span,
   .suite-instance-copy, .chore-board_choreBody, .dhw-location-summary > div > span:last-child, .mobile-profiles-surface_copy,
   .item-management_proposalTask > div, .item-management_proposalSchedule > div, .item-management_quickTaskPreview > div
 ) { display: grid; flex: 1; gap: 2px; min-width: 0; }
 :where(.event-row_copy, .rcw-summary-copy, .rcw-active-session > div, .gym-rcw-routine > span, .gym-surface_rowCopy,
-  .gym-home-recent, .gym-programs-routine-top, .gym-program-card-heading, .gym-routine-exercise-name, .gym-surface_prList, .gym-surface_exerciseLibrary,
-  .gym-surface_exerciseHeader, .suite-instance-copy, .dhw-location-summary, .mobile-profiles-surface_copy
+  .gym-home-recent, .gym-programs-routine-top, .gym-program-card-heading, .gym-routine-exercise-name, .gym-surface_prList, .gym-surface_exerciseLibrary, .suite-instance-copy, .dhw-location-summary, .mobile-profiles-surface_copy
 ) strong { font-size: var(--fs-body); line-height: 1.28; overflow-wrap: anywhere; }
 :where(.app-shell, dialog, .sheet-backdrop, .sheet-exit, .confirm-action-sheet_backdrop) :where(small, p) { color: var(--text-2); }
 :where(.app-shell, dialog, .sheet-exit, .confirm-action-sheet_backdrop) :where(p) { font-size: var(--fs-sub); }
@@ -491,7 +488,7 @@ summary::-webkit-details-marker { display: none; }
 :where(
   .lifeos-action, .rcw-summary-actions > a, .rcw-plan-grid button, .gym-home-secondary, .gym-rcw-copy,
   .gym-programs-routine-actions > button:last-child, .gym-program-card-heading > button, .gym-routine-move > button,
-  .gym-surface_addRoutineExercise, .gym-surface_addExercise, .gym-session-dock-add, .gym-recovery-actions > button, .gym-surface_historyActions > button,
+  .gym-surface_addRoutineExercise, .gym-recovery-actions > button, .gym-surface_historyActions > button,
   .gym-history-edit-actions > [type="button"], .gym-programs-empty > button,
   .utd-campus-empty > :is(button, a), .confirm-action-sheet_actions > button:first-child,
   .add-button, .calendar-feed-settings_actions > button, .calendar-feed-settings_linkRow > button, .button-secondary, .doc-find > button, .hours-toolbar > button,
@@ -502,7 +499,7 @@ summary::-webkit-details-marker { display: none; }
 :where(
   .rcw-log, .rcw-active-session > button, .rcw-plan-grid > [data-next="true"] > button,
   .gym-home-primary, .gym-programs-start, .gym-program-copy-all, .gym-routine-detail-start,
-  .gym-surface_createRoutineRow > button, .gym-surface_weightEntry > button, .gym-surface_finishTop, .gym-session-dock-finish,
+  .gym-surface_createRoutineRow > button, .gym-surface_weightEntry > button,
   .gym-surface_useWeight, .gym-history-edit-actions > [type="submit"], .chore-board_composer > button, .roommates-view_save, .confirm-action-sheet_actions > button:last-child,
   .calendar-feed-settings_primary, .button-primary, .task-detail-primary, .doc-find > [type="submit"], .tracker-dialog-actions > .primary, .tracker-setup-actions > button:last-child
 ) { background: var(--accent); color: var(--on-accent); }
@@ -510,8 +507,8 @@ summary::-webkit-details-marker { display: none; }
 :where(
   .lifeos-action, .rcw-summary-actions > *, .rcw-active-session > button, .rcw-plan-grid button,
   .gym-home-actions > button, .gym-rcw-copy, .gym-programs-routine-actions > button, .gym-program-copy-all, .gym-program-card-heading > button,
-  .gym-routine-detail-start, .gym-routine-move > button, .gym-surface_deleteAction, .gym-surface_addRoutineExercise, .gym-surface_addExercise,
-  .gym-surface_createRoutineRow > button, .gym-surface_weightEntry > button, .gym-surface_finishTop, .gym-session-action-dock > button, .gym-surface_useWeight,
+  .gym-routine-detail-start, .gym-routine-move > button, .gym-surface_deleteAction, .gym-surface_addRoutineExercise,
+  .gym-surface_createRoutineRow > button, .gym-surface_weightEntry > button, .gym-surface_useWeight,
   .gym-recovery-actions > button, .gym-surface_historyActions > button, .gym-history-edit-actions > button, .gym-programs-empty > button, .chore-board_composer > button, .roommates-view_save,
   .utd-campus-empty > :is(button, a), .confirm-action-sheet_actions > button,
   .add-button, .calendar-feed-settings_actions > button, .calendar-feed-settings_linkRow > button, .calendar-feed-settings_enableRow > button, .button-secondary, .button-primary,
@@ -532,8 +529,7 @@ summary::-webkit-details-marker { display: none; }
 
 /* Text button: accent words, no fill. */
 :where(
-  .utd-campus-alert > button, .gym-undo-finish > button, .gym-session-warning > button, .gym-exercise-empty-filter > button,
-  .gym-surface_addSet, .gym-session-next, .gym-routine-detail-toolbar > button, .dhw-results-note > button,
+  .utd-campus-alert > button, .gym-undo-finish > button, .gym-session-warning > button, .gym-exercise-empty-filter > button, .gym-routine-detail-toolbar > button, .dhw-results-note > button,
   .chore-board_editDetails, .connection-banner > button, .error-banner > button, .lifeos-back-link,
   .routine-management_routineActions > button, .hours-menu-link, .utd-discovery_reset, .item-management_deleteButton, .tracker-undo > button
 ) {
@@ -550,12 +546,12 @@ summary::-webkit-details-marker { display: none; }
 }
 
 /* Destructive */
-:where(.routine-management_danger, .calendar-feed-settings_danger, .item-management_deleteButton, .simple-todo-view_taskDelete, .gym-surface_deleteAction, .gym-surface_destructiveAction, .gym-surface_historyActions > button:last-child, .gym-surface_sessionMeta > button) { color: var(--bad); }
+:where(.routine-management_danger, .calendar-feed-settings_danger, .item-management_deleteButton, .simple-todo-view_taskDelete, .gym-surface_deleteAction, .gym-surface_historyActions > button:last-child) { color: var(--bad); }
 :where(.confirm-action-sheet_actions > button.confirm-action-sheet_destructive) { background: var(--bad); color: var(--bg); }
 
 /* Icon button */
 :where( .gym-surface_iconButton,
-  .gym-surface_picker > header > button, .gym-surface_actionTitle > button, .gym-surface_exerciseHeader > button,
+  .gym-surface_picker > header > button, .gym-surface_actionTitle > button,
   .mobile-profiles-surface_header > button, .roommates-view_editor > header > button,
   .gym-routine-exercise-buttons > button, .gym-home-edit-routine, .chore-board_delete, .gym-history-quick-edit,
   .simple-todo-view_rowOptions, .simple-todo-view_moreActions > summary, .simple-todo-view_taskActions > header > button, .tracker-remove,
@@ -636,9 +632,7 @@ summary::-webkit-details-marker { display: none; }
   .simple-todo-view_listComposer input, .simple-todo-view_taskActions select, .tracker-dialog :is(input:not([type="checkbox"]), select),
   .chore-board_composer > input, .chore-board_composerOptions select, .chore-board_rowControls select,
   .gym-surface_createRoutineRow > input, .gym-surface_weightEntry > input, .gym-trend-select > select, .gym-surface_settingSelect > select,
-  .gym-routine-detail-heading input, .gym-routine-targets input, .gym-surface_plateFields input,
-  .gym-surface_setRow input, .gym-cardio-extra input, .gym-history-editor :is(input:not([type="checkbox"]), textarea),
-  .gym-surface_exerciseNotes > textarea, .gym-surface_workoutNotes > textarea, .preferences_timeRange input
+  .gym-routine-detail-heading input, .gym-routine-targets input, .gym-surface_plateFields input, .gym-history-editor :is(input:not([type="checkbox"]), textarea), .preferences_timeRange input
 ) {
   width: 100%;
   min-width: 0;
@@ -664,7 +658,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 
 /* Pills: small facts */
 :where(
-  .gym-rcw-chips > li, .gym-routine-next, .gym-surface_supersetTag, .gym-session-progress-percent, .chore-board_assigneeChip, .dhw-item-list em,
+  .gym-rcw-chips > li, .gym-routine-next, .chore-board_assigneeChip, .dhw-item-list em,
   .type-label, .routine-management_routineStatus, .hours-status, .hours-window-list > span, .hours-area-group > header > span, .simple-todo-view_sectionCount
 ) {
   display: inline-flex;
@@ -681,7 +675,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
   line-height: 1.35;
   white-space: nowrap;
 }
-:where( .gym-routine-next, .gym-surface_supersetTag, .gym-session-progress-percent, .hours-status[data-status="open"]
+:where( .gym-routine-next, .hours-status[data-status="open"]
 ) { background: var(--accent-soft); color: var(--accent); }
 :where([data-state="free"]):where(small, span) { color: var(--good); }
 :where([data-state="conflict"]):where(small, span) { color: var(--warn); }
@@ -727,7 +721,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 :where( .utd-campus-alert, .connection-banner, .error-banner) > span { flex: 1 1 200px; padding-block: 8px; }
 .utd-campus-alert > strong { flex-basis: 100%; padding-top: 8px; }
 .utd-campus-alert > strong + span { padding-top: 0; color: var(--text-2); }
-:where(.lifeos-empty, .lifeos-load-state, .utd-campus-empty, .gym-surface_emptyState, .gym-surface_emptyInline, .gym-home-empty, .gym-routines-empty, .gym-session-empty, .gym-exercise-empty-filter, .gym-programs-empty) {
+:where(.lifeos-empty, .lifeos-load-state, .utd-campus-empty, .gym-surface_emptyState, .gym-surface_emptyInline, .gym-home-empty, .gym-routines-empty, .gym-exercise-empty-filter, .gym-programs-empty) {
   display: grid;
   justify-items: center;
   gap: 10px;
@@ -760,7 +754,6 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 .burst > b { top: -14px; left: -14px; width: 28px; height: 28px; border: 3px solid var(--good); }
 
 /* Progress */
-:where(.gym-session-overview > progress) { display: block; width: 100%; height: 6px; overflow: hidden; border: 0; border-radius: var(--r-full); background: var(--fill-2); appearance: none; }
 progress::-webkit-progress-bar { background: transparent; }
 progress::-webkit-progress-value { border-radius: var(--r-full); background: var(--accent); transition: width var(--t-sheet) var(--ease); }
 progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--accent); }
@@ -924,7 +917,7 @@ html[data-lifeos-move="swipe"]::view-transition-old(dock), html[data-lifeos-move
 html[data-lifeos-move="swipe"]::view-transition-new(dock) { opacity: 0; }
 
 /* Navigation */
-.mobile-nav-wrap, .gym-surface_bottomTabs, .gym-session-action-dock {
+.mobile-nav-wrap, .gym-surface_bottomTabs {
   position: fixed;
   right: max(12px, env(safe-area-inset-right));
   bottom: var(--dock-b);
@@ -941,7 +934,7 @@ html[data-lifeos-move="swipe"]::view-transition-new(dock) { opacity: 0; }
   backdrop-filter: var(--blur);
   transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease);
 }
-html[data-lifeos-keyboard="true"] :is(.mobile-nav-wrap, .gym-surface_bottomTabs, .gym-session-action-dock) { opacity: 0; pointer-events: none; transform: translateY(24px); }
+html[data-lifeos-keyboard="true"] :is(.mobile-nav-wrap, .gym-surface_bottomTabs) { opacity: 0; pointer-events: none; transform: translateY(24px); }
 /* The Gym log has its own bar. Scoped to the tab because hidden tabs stay mounted. */
 html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap { visibility: hidden; }
 .mobile-nav-wrap .navigation-simple_nav, .gym-surface_bottomTabs { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; }
@@ -1662,10 +1655,10 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 
 /* --- Gym: full-screen log --- */
 .gym-surface_shell { position: fixed; inset: 0 0 auto; z-index: 50; display: grid; grid-template-rows: auto minmax(0, 1fr); height: var(--app-h); isolation: isolate; }
-:is(.gym-surface_topBar, .gym-surface_sessionTopBar) { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: var(--page-t) var(--gutter) 10px; }
+:is(.gym-surface_topBar) { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: var(--page-t) var(--gutter) 10px; }
 .gym-surface_atGym { display: inline-flex; align-items: center; gap: 4px; color: var(--accent); font-size: var(--fs-note); }
-:is(.gym-surface_mainScroll, .gym-surface_sessionScroll) { padding: 8px var(--gutter) var(--page-b); overflow: hidden auto; overscroll-behavior: contain; scroll-padding-block: 12px var(--page-b); mask-image: linear-gradient(transparent, #000 12px); }
-.gym-surface_mainScroll > :is(.gym-session-warning), .gym-surface_sessionScroll > * + * { margin-bottom: 14px; }
+:is(.gym-surface_mainScroll) { padding: 8px var(--gutter) var(--page-b); overflow: hidden auto; overscroll-behavior: contain; scroll-padding-block: 12px var(--page-b); mask-image: linear-gradient(transparent, #000 12px); }
+.gym-surface_mainScroll > :is(.gym-session-warning) { margin-bottom: 14px; }
 
 .gym-home-hero { display: grid; gap: 3px; padding: 18px; border-color: var(--accent-line); background: var(--accent-soft); }
 .gym-home-hero-top { display: flex; align-items: center; justify-content: space-between; }
@@ -1754,7 +1747,7 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 .gym-history-edit-set > label { flex: 1 1 64px; }
 .gym-history-edit-set > .gym-history-set-toggle { display: flex; flex: none; align-items: center; gap: 7px; min-height: var(--tap); }
 .gym-history-recovery > summary { --press: none; display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 16px; font-weight: 600; }
-.gym-history-recovery > summary::after, .chore-board_composerOptions > summary::after, .chore-board_completed > summary::after, .gym-surface_exerciseNotes > summary::after { width: 12px; height: 12px; background: var(--chevron); content: ""; transition: transform var(--t-state) var(--ease); }
+.gym-history-recovery > summary::after, .chore-board_composerOptions > summary::after, .chore-board_completed > summary::after { width: 12px; height: 12px; background: var(--chevron); content: ""; transition: transform var(--t-state) var(--ease); }
 details[open] > summary::after { transform: rotate(180deg); }
 .gym-recovery-tools { display: grid; gap: 14px; padding: 0 16px 16px; }
 .gym-recovery-tools p { font-size: var(--fs-note); }
@@ -1787,68 +1780,6 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .gym-surface_weightChart small { font-size: var(--fs-micro); }
 
 /* --- Gym: active workout --- */
-.gym-surface_sessionTitle { flex: 1; min-width: 0; }
-.gym-surface_sessionTitle > input { position: relative; width: 100%; height: var(--tap); margin-block: -9px; padding: 0; border: 0; background: none; font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; text-overflow: ellipsis; }
-.gym-surface_sessionTitle > span { display: block; color: var(--text-2); font-size: var(--fs-note); }
-.gym-surface_finishTop, .gym-surface_addExercise { display: none; }
-.gym-session-overview { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 4px; padding: 14px 16px 16px; }
-.gym-jump { border-top: 1px solid var(--line); margin-bottom: -10px; }
-.gym-jump :is(summary, button) { display: flex; gap: 10px; width: 100%; align-items: center; min-height: var(--tap); font-size: var(--fs-note); font-weight: 600; text-align: left; }
-.gym-jump summary { color: var(--accent); cursor: pointer; }
-.gym-jump summary::-webkit-details-marker { display: none; }
-.gym-jump[open] summary svg { transform: rotate(90deg); }
-.gym-jump span { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; font-weight: 500; color: var(--text-2); }
-.gym-jump b { display: grid; flex: none; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: var(--accent); background: var(--accent-soft); }
-.gym-jump button[data-complete] b { color: var(--on-accent); background: var(--good); }
-.gym-session-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.gym-session-overview-copy { flex: none; }
-.gym-session-overview-copy > strong { display: flex; align-items: center; gap: 8px; font-size: var(--fs-h3); }
-.gym-session-overview-copy > span { color: var(--text-2); font-size: var(--fs-note); }
-.gym-session-next { min-width: 0; }
-.gym-session-next > span { overflow: hidden; text-overflow: ellipsis; }
-.gym-surface_sessionMeta { display: flex; align-items: center; justify-content: space-between; padding-inline: 4px; color: var(--text-2); font-size: var(--fs-note); }
-.gym-surface_sessionMeta > * { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); }
-.gym-surface_sessionMeta > button { font-weight: 600; }
-.gym-surface_exerciseStack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.gym-surface_exerciseCard { padding: 14px 12px 4px; scroll-margin-top: 8px; transition: border-color var(--t-state) var(--ease); }
-.gym-surface_exerciseCard[data-focused="true"] { border-color: var(--accent-line); }
-.gym-surface_supersetTag { margin: 0 4px 10px; }
-.gym-surface_exerciseHeader { display: flex; align-items: center; justify-content: space-between; padding-left: 4px; }
-.gym-surface_exerciseHeader > div { display: flex; flex: 1; gap: 12px; min-width: 0; }
-.gym-surface_exerciseHeader > div > span { color: var(--accent); font-size: var(--fs-h3); font-weight: 600; line-height: 1.28; }
-.gym-surface_exerciseHeader strong { font-size: var(--fs-h3); }
-.gym-exercise-completion { display: none; }
-:is(.gym-surface_setHeader, .gym-surface_setRow) { display: grid; grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) var(--tap); gap: 8px; align-items: center; }
-.gym-surface_setHeader { padding: 12px 0 4px; color: var(--text-2); font-size: 12px; text-align: center; }
-.gym-surface_setShell { position: relative; margin-inline: -12px; overflow: hidden; }
-.gym-surface_swipeBehind { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; height: 56px; padding-inline: 18px; font-size: var(--fs-note); font-weight: 600; opacity: 0; }
-.gym-surface_swipeBehind:has(+ .gym-surface_setRow:not([style*="translate3d(0px"])) { opacity: 1; }
-.gym-surface_swipeBehind > span { display: inline-flex; align-items: center; gap: 6px; color: var(--good); }
-.gym-surface_swipeBehind > span:last-child { color: var(--bad); }
-.gym-surface_setRow { position: relative; min-height: 56px; padding-inline: 12px; touch-action: pan-y; }
-.gym-surface_setRow::before { position: absolute; inset: 2px 4px; z-index: -1; border-radius: var(--r-md); content: ""; transition: background-color var(--t-state) var(--ease); }
-.gym-surface_setRow[data-complete="true"]::before { background: var(--accent-soft); }
-.gym-surface_setRow input { padding: 0 4px; font-size: var(--fs-h3); font-weight: 600; text-align: center; }
-.gym-surface_setNumber { display: grid; place-items: center; width: 44px; margin-left: -5px; height: var(--tap); color: var(--text-2); font-size: var(--fs-sub); font-weight: 600; }
-.gym-surface_setNumber[data-set-type="warmup"] { color: var(--warn); }
-:is(.gym-surface_previous, .gym-cardio-previous) { min-height: var(--tap); overflow: hidden; color: var(--text-2); font-size: var(--fs-note); text-align: center; text-overflow: ellipsis; white-space: nowrap; }
-.gym-surface_completeSet { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--fill-2); color: var(--text-2); }
-.gym-surface_completeSet[data-complete="true"] { background: var(--accent); color: var(--on-accent); }
-.gym-surface_quickSetTools { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 4px 12px 10px; animation: lifeos-reveal var(--t-state) var(--ease); }
-.gym-surface_quickSetTools > button { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: var(--tap); border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-note); font-weight: 600; white-space: nowrap; }
-.gym-surface_quickSetTools > :is(.gym-quick-previous, :last-child) { font-size: 12px; }
-.gym-surface_quickSetTools svg { display: none; }
-.gym-cardio-set-row { align-items: end; padding-block: 8px; }
-:is(.gym-cardio-field, .gym-cardio-extra > label) { display: grid; gap: 4px; color: var(--text-2); font-size: 12px; text-align: center; }
-:is(.gym-cardio-field, .gym-cardio-extra) input { color: var(--text); }
-.gym-cardio-set-row > .gym-cardio-previous { grid-column: 4; }
-.gym-cardio-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 2px 12px 10px 54px; }
-.gym-surface_addSet { justify-content: center; width: 100%; }
-.gym-surface_exerciseNotes { border-top: 1px solid var(--line); }
-.gym-surface_exerciseNotes > summary { --press: none; display: flex; align-items: center; justify-content: space-between; min-height: var(--tap); padding-inline: 4px; color: var(--text-2); font-size: var(--fs-sub); }
-.gym-surface_exerciseNotes > textarea { margin-bottom: 10px; }
-.gym-surface_workoutNotes { display: grid; gap: 8px; margin-top: 14px; }
-.gym-surface_workoutNotes > span { padding-left: 4px; color: var(--text-2); font-size: var(--fs-note); }
 /* The workout, one exercise at a time (gym-focus.tsx). Deep ground, like the card it started from. */
 .gym-focus, .gym-recap { grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: clip; padding: calc(var(--page-t) + 4px) var(--gutter) max(18px, var(--safe-b)); background: linear-gradient(170deg, var(--deep-1), var(--deep-2) 45%, var(--deep-3)); color: var(--on-deep); }
 :is(.gym-focus, .gym-recap)::before { display: none; }
@@ -1882,7 +1813,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .focus-sets { display: flex; justify-content: safe center; gap: 7px; margin-inline: calc(var(--gutter) * -1); padding: 3px var(--gutter) clamp(9px, 2vh, 20px); overflow-x: auto; scrollbar-width: none; }
 .focus-sets::-webkit-scrollbar { display: none; }
 .focus-sets > button { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: 6px; min-height: var(--tap); padding-inline: 13px; border: 2px solid transparent; border-radius: var(--r-full); background: var(--line-deep); font-size: var(--fs-sub); font-weight: 700; transition: background-color var(--t-state) var(--ease), color var(--t-state) var(--ease); }
-.focus-sets > button > span { opacity: .65; }
+.focus-sets > button > span { display: grid; place-items: center; min-width: 20px; height: 20px; margin-left: -5px; border-radius: var(--r-full); background: var(--line-deep); font-size: var(--fs-micro); }
 .focus-sets > [aria-pressed="true"] { border-color: var(--pop); }
 .focus-sets > [data-done] { background: var(--pop); color: var(--deep-3); }
 .focus-sets > [data-landing] { animation: focus-land var(--t-spring) var(--spring); }
@@ -1893,6 +1824,42 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .focus-log[data-landing] > svg { animation: focus-land var(--t-spring) var(--spring); }
 .focus-log[data-done] { background: var(--line-deep); color: var(--on-deep); }
 .focus-finish { min-height: var(--tap); padding-inline: 18px; color: var(--on-deep-2); font-size: var(--fs-sub); font-weight: 600; }
+.focus-more { display: flex; justify-content: center; gap: 4px; }
+.focus-more > button { display: inline-flex; align-items: center; gap: 6px; }
+.focus-place { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-height: 44px; margin-block: -7px; padding-inline: 14px; color: var(--on-deep-2); font-size: var(--fs-note); }
+.focus-coach button { min-height: 44px; margin-block: -10px; padding-inline: 8px; color: inherit; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.focus-empty { display: grid; grid-row: 3; align-content: center; justify-items: center; gap: 8px; text-align: center; }
+.focus-empty > h2 { font-size: var(--fs-title); font-weight: 800; letter-spacing: -.03em; text-wrap: balance; }
+.focus-empty > [data-kind] { padding: 9px 16px; border-radius: var(--r-md); background: var(--on-deep); }
+.focus-empty > [data-kind][data-kind] { color: var(--deep-3); }
+
+/* The whole workout, and the rest of what can be changed (gym-workout-sheets.tsx) */
+.workout-list[open] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
+.workout-list > .lifeos-action { width: 100%; min-height: 50px; }
+:is(.workout-list, .workout-options) textarea { min-height: 50px; resize: none; field-sizing: content; }
+.workout-list > h2, .workout-list_name { font-size: var(--fs-h2); font-weight: 750; letter-spacing: -.02em; }
+.workout-list_name { width: 100%; min-height: var(--tap); padding: 0 4px; border: 0; background: none; color: var(--text); font-family: var(--font-voice); }
+.workout-list > ul { display: grid; }
+.workout-list li { display: flex; align-items: center; border-radius: var(--r-md); }
+.workout-list li > button:first-child { display: flex; flex: 1; align-items: center; gap: 13px; min-width: 0; min-height: 60px; padding: 8px; text-align: left; }
+.workout-list li span { display: grid; min-width: 0; gap: 1px; }
+.workout-list li strong { font-size: var(--fs-body); font-weight: 600; }
+.workout-list li small { color: var(--text-2); }
+/* The ring fills with the sets that are done. */
+.workout-list li i { --part: 0; display: grid; flex: none; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(closest-side, var(--sheet) 82%, transparent 84%), conic-gradient(var(--accent) calc(var(--part) * 360deg), var(--accent-line) 0); font-size: var(--fs-sub); font-style: normal; font-weight: 700; }
+.workout-list li > button > [data-done] { background: var(--accent); color: var(--on-accent); }
+.workout-list li:has([data-done]) strong { color: var(--text-2); }
+.workout-list [data-current], .workout-list [data-first] { background: var(--accent-soft); }
+.workout-list [data-first] > button:first-child { min-height: 74px; }
+.workout-list [data-first] strong { font-size: var(--fs-h3); font-weight: 750; }
+.workout-list_more { display: grid; flex: none; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; color: var(--text-2); }
+.workout-list_discard { min-height: var(--tap); color: var(--bad); font-size: var(--fs-sub); font-weight: 600; }
+.workout-options, .workout-options > section { display: grid; gap: 12px; }
+.workout-options h3 { padding-inline: 4px; color: var(--text-2); font-size: var(--fs-note); font-weight: 650; }
+.workout-options .simple-choices > button { flex: 1 1 40%; justify-content: center; }
+.workout-options_fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.workout-options_fields > label { display: grid; gap: 5px; font-size: var(--fs-note); }
+
 /* A record: the mark's three rings open over the screen for a moment. */
 .focus-record { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; overflow: clip; pointer-events: none; animation: focus-record var(--t-record) var(--ease) both; }
 .focus-record > i { position: absolute; top: calc(50% - 85vmax); left: calc(50% - 85vmax); width: 170vmax; height: 170vmax; border-radius: 50%; background: var(--deep-3); animation: focus-wave var(--t-spring) var(--glide) both; }
@@ -1951,18 +1918,12 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .simple-card .simple-plan { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
 .simple-card [data-kind="up"] { color: var(--pop); font-weight: 700; }
 
-.gym-session-action-dock { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px; padding: 5px; }
-.gym-session-action-dock > button { min-height: 0; height: 100%; padding-inline: 14px; font-size: min(var(--fs-sub), 3.9vw); }
-.gym-session-dock-finish > span { opacity: .7; font-weight: 500; }
-
 /* --- Gym: sheets --- */
 .gym-surface_picker { grid-template-rows: auto auto auto minmax(0, 1fr); height: calc(var(--app-h) - var(--safe-t) - 24px); padding-bottom: 0; overflow: hidden; }
 .gym-surface_picker { --bleed: 20px; }
 .gym-surface_exerciseLibrary { margin-inline: -20px; padding-bottom: max(20px, var(--safe-b)); overflow-y: auto; overscroll-behavior: contain; }
 .gym-surface_exerciseLibrary > button { padding-inline: 20px; }
 .gym-surface_exerciseLibrary svg { color: var(--accent); }
-.gym-surface_actionList { margin: 0 -20px -6px; }
-.gym-surface_actionList > button { padding-inline: 20px; }
 .gym-surface_plateResult { display: grid; gap: 6px; padding: 16px; border-radius: var(--r-md); }
 .gym-surface_plateResult > span { color: var(--text-2); font-size: var(--fs-note); }
 .gym-surface_plateResult > div { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--fs-h2); }
@@ -2256,13 +2217,13 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .rcw-summary-copy { flex: 1 1 240px; }
   .rcw-summary-actions { display: flex; flex-wrap: wrap; }
   .rcw-summary-actions > a { padding-inline: 18px; }
-  :is(.rcw-plan-grid, .gym-surface_routineList, .gym-program-content, .gym-surface_exerciseStack) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
+  :is(.rcw-plan-grid, .gym-surface_routineList, .gym-program-content) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
   .gym-surface_shell { inset: 0 0 auto var(--side); grid-template: "head" auto "tabs" auto "main" minmax(0, 1fr) / minmax(0, 1fr); height: 100dvh; }
   .gym-surface_shell::before { left: var(--side); }
   .gym-surface_shell[aria-label="Active workout"] { grid-template: "head" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
-  :is(.gym-surface_topBar, .gym-surface_sessionTopBar) { grid-area: head; }
-  :is(.gym-surface_mainScroll, .gym-surface_sessionScroll) { grid-area: main; padding-top: 14px; }
-  :is(.gym-surface_topBar, .gym-surface_sessionTopBar, .gym-surface_mainScroll, .gym-surface_sessionScroll) { padding-inline: max(var(--gutter), calc((100% - 1120px) / 2)); }
+  :is(.gym-surface_topBar) { grid-area: head; }
+  :is(.gym-surface_mainScroll) { grid-area: main; padding-top: 14px; }
+  :is(.gym-surface_topBar, .gym-surface_mainScroll) { padding-inline: max(var(--gutter), calc((100% - 1120px) / 2)); }
   .gym-surface_bottomTabs { position: static; grid-area: tabs; justify-self: start; width: fit-content; height: auto; margin: 0 0 0 max(var(--gutter), calc((100% - 1120px) / 2)); padding: 3px; border: 0; background: var(--fill-2); box-shadow: none; backdrop-filter: none; }
   .gym-surface_bottomTabs > button { flex-direction: row; min-height: 34px; padding-inline: 18px; gap: 7px; font-size: var(--fs-sub); }
   .gym-surface_bottomTabs svg { width: 16px; }
@@ -2275,9 +2236,6 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .gym-home-actions > button { min-height: 42px; padding-inline: 22px; }
   .gym-home-week-track { gap: 14px; }
   .gym-surface_progressCards { grid-template-columns: repeat(4, 1fr); }
-  .gym-session-action-dock { display: none; }
-  .gym-surface_finishTop, .gym-surface_addExercise { display: inline-flex; }
-  .gym-surface_addExercise { margin-top: 14px; }
   .gym-routine-detail-screen { max-width: 760px; }
   .gym-routine-detail-footer { display: flex; align-items: center; }
 
@@ -2305,7 +2263,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   .hold-more:hover { background: var(--fill-2); color: var(--text); }
   :where(.simple-check, .simple-links > button, .simple-person > summary, .hold-menu_actions > button):hover { background: var(--fill-2); }
   :where(.sidebar .navigation-simple_item, .sidebar-theme-toggle):hover { background: var(--fill-2); color: var(--text); }
-  :where( .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .gym-surface_actionList > button, .dhw-category-heading, .mobile-profiles-surface_profile, .lifeos-profile-links > button, .lifeos-profile-sites > a):hover { background: var(--fill-2); }
+  :where( .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .dhw-category-heading, .mobile-profiles-surface_profile, .lifeos-profile-links > button, .lifeos-profile-sites > a):hover { background: var(--fill-2); }
 }
 
 /* Motion: Off in Settings does what the phone's Reduce Motion does (motion-tokens.ts reads both). */

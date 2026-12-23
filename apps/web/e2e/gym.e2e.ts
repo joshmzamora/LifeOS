@@ -20,7 +20,8 @@ test.describe("Gym on iPhone", () => {
     await expect(log.getByRole("button", { name: "Start Upper A workout" })).toBeVisible();
     await log.getByRole("button", { name: "PPL", exact: true }).click();
     await log.getByRole("button", { name: "Start Push workout" }).click();
-    await expect(page.getByLabel("Bench Press set 3 weight", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Bench Press weight", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Set 3, / })).toBeVisible();
   });
 
   test("logs a set in a routine workout and finds it in History", async ({ page }) => {
@@ -40,26 +41,44 @@ test.describe("Gym on iPhone", () => {
     // The full-screen workout hides the LifeOS dock.
     await expect(page.locator(".mobile-nav-wrap")).toBeHidden();
 
-    await page.getByLabel("Smith Bench Press set 1 weight").fill("95");
-    await page.getByLabel("Smith Bench Press set 1 reps").fill("8");
-    await page.getByRole("button", { name: "Smith Bench Press, set 1: complete set" }).click();
-    const completed = page.getByRole("button", { name: "Smith Bench Press, set 1: mark incomplete" });
-    await expect(completed).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText(/1 \/ \d+ sets/)).toBeVisible();
+    const log = page.getByRole("region", { name: "Active workout" });
+    await log.getByLabel("Smith Bench Press weight").fill("95");
+    await log.getByLabel("Smith Bench Press reps").fill("8");
+    await log.getByRole("button", { name: "Log set 1" }).click();
+    await expect(log.getByRole("progressbar", { name: "Workout progress" })).toHaveAttribute("aria-valuenow", "1");
 
-    await page.getByText("Jump to exercise").click();
-    const jump = page.locator(".gym-jump");
-    await expect(jump.getByRole("button").first()).toContainText("1/1 sets");
-    await jump.getByRole("button", { name: /Lat Pulldown/ }).click();
-    await expect(jump).not.toHaveAttribute("open");
-    await expect(page.getByLabel("Lat Pulldown set 1 weight")).toBeInViewport();
+    // The machine is taken: do another one first.
+    await log.getByRole("button", { name: "Do another" }).click();
+    const all = page.getByRole("dialog", { name: "Your workout" });
+    await all.getByRole("button", { name: /Lat Pulldown/ }).first().click();
+    await expect(log.getByRole("heading", { name: "Lat Pulldown" })).toBeVisible();
+    await log.getByLabel("Lat Pulldown weight").fill("100");
+    await log.getByLabel("Lat Pulldown weight").press("Enter");
+    const total = await log.getByRole("button", { name: /^Set \d/ }).count();
+    for (let set = 1; set <= total; set++) {
+      await log.getByRole("button", { name: `Log set ${set}` }).click();
+      await page.waitForTimeout(550);
+    }
+    // Out of order, it asks, and what was skipped comes first.
+    const next = page.getByRole("dialog", { name: "What’s next?" });
+    await expect(next.getByRole("listitem").first()).toContainText("Skipped earlier");
+    await next.getByRole("button", { name: /Smith Bench Press/ }).click();
+    await expect(log.getByRole("heading", { name: "Smith Bench Press" })).toBeVisible();
+
+    // The rest of what can be changed is under More.
+    await log.getByRole("button", { name: "More", exact: true }).click();
+    const more = page.getByRole("dialog", { name: "Change Smith Bench Press" });
+    await more.getByRole("button", { name: "Warm-up" }).click();
+    await more.getByLabel("Notes for Smith Bench Press").fill("Bar on notch 6");
+    await more.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(log).toContainText("Bar on notch 6");
 
     // Finishing with sets left asks first, in the app's own sheet.
-    await page.getByRole("button", { name: /^Finish workout/ }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Finish early" }).click();
     const confirm = page.getByRole("alertdialog", { name: "Finish workout?" });
     await confirm.getByRole("button", { name: "Cancel" }).click();
     await expect(confirm).toHaveCount(0);
-    await page.getByRole("button", { name: /^Finish workout/ }).filter({ visible: true }).click();
+    await page.getByRole("button", { name: "Finish early" }).click();
     await confirm.getByRole("button", { name: "Finish workout" }).click();
     await expect(page.locator(".gym-recap")).toContainText("That’s done.");
     await page.waitForTimeout(700); // A tap right away is ignored: it was meant for the button before.

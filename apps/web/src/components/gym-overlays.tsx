@@ -1,20 +1,13 @@
 "use client";
 
 import {
-  Calculator,
   Check,
-  ChevronDown,
-  ChevronUp,
-  Link2,
   Plus,
   Search,
-  Trash2,
-  Unlink,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type {
-  ActiveGymWorkout,
   GymExerciseDefinition,
   GymUnit,
 } from "@/lib/gym/gym-model";
@@ -147,49 +140,6 @@ export function GymExercisePicker({
               <Plus size={17} aria-hidden="true" />
             </button>
           )}
-        </div>
-      </section>
-    </div>
-  );
-}
-
-interface GymExerciseActionSheetProps {
-  active: ActiveGymWorkout;
-  exerciseId: string;
-  onClose(): void;
-  onMove(exerciseId: string, direction: -1 | 1): void;
-  onToggleSuperset(exerciseId: string): void;
-  onOpenPlate(exerciseId: string): void;
-  onRemove(exerciseId: string): void;
-}
-
-export function GymExerciseActionSheet({
-  active,
-  exerciseId,
-  onClose,
-  onMove,
-  onToggleSuperset,
-  onOpenPlate,
-  onRemove,
-}: GymExerciseActionSheetProps) {
-  const dialogRef = useGymDialog(onClose);
-  const index = active.exercises.findIndex((exercise) => exercise.id === exerciseId);
-  const exercise = active.exercises[index];
-  if (!exercise) return null;
-
-  return (
-    <div className={styles.actionBackdrop} role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section ref={dialogRef} className={styles.actionSheet} role="dialog" aria-modal="true" aria-label={`${exercise.name} actions`}>
-        <div className={styles.actionTitle}><strong>{exercise.name}</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
-        <div className={styles.actionList}>
-          <button type="button" disabled={index === 0} onClick={() => onMove(exercise.id, -1)}><ChevronUp size={18} /><span>Move up</span></button>
-          <button type="button" disabled={index === active.exercises.length - 1} onClick={() => onMove(exercise.id, 1)}><ChevronDown size={18} /><span>Move down</span></button>
-          <button type="button" disabled={!exercise.supersetGroup && index === active.exercises.length - 1} onClick={() => onToggleSuperset(exercise.id)}>
-            {exercise.supersetGroup ? <Unlink size={18} /> : <Link2 size={18} />}
-            <span>{exercise.supersetGroup ? "Remove superset" : "Superset with next"}</span>
-          </button>
-          <button type="button" onClick={() => onOpenPlate(exercise.id)}><Calculator size={18} /><span>Plate calculator</span></button>
-          <button type="button" className={styles.destructiveAction} onClick={() => onRemove(exercise.id)}><Trash2 size={18} /><span>Remove exercise</span></button>
         </div>
       </section>
     </div>

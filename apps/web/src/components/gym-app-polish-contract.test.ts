@@ -21,11 +21,8 @@ describe("Gym app presentation", () => {
 
   it("has no rest dock, supports set undo, manual backup recovery and readable completion controls", () => {
     const workout = read("./gym-surface.tsx");
-    const active = read("./gym-active-workout-view.tsx");
     const history = read("./gym-history-view.tsx");
     const runtime = read("../lib/gym/use-gym-runtime.ts");
-    expect(active).not.toContain("restDock");
-    expect(active).not.toContain("onRestAdjust");
     expect(workout).toContain("restEndsAt: undefined");
     expect(workout).toContain("restoreDeletedSet");
     expect(history).toContain("Export Gym backup");
@@ -33,10 +30,8 @@ describe("Gym app presentation", () => {
     expect(history).toContain("Completed sets need a valid");
     expect(runtime).not.toContain("notifiedRestEnd");
   });
-  it("keeps session validation, cardio inputs, undo, and safe swipe cancellation wired", () => {
+  it("keeps session validation and undo wired", () => {
     const gym = read("./gym-surface.tsx");
-    const active = read("./gym-active-workout-view.tsx");
-    const card = read("./gym-active-exercise-card.tsx");
     const history = read("./gym-history-view.tsx");
     const overlay = read("./gym-overlays.tsx");
     const runtime = read("../lib/gym/use-gym-runtime.ts");
@@ -44,11 +39,7 @@ describe("Gym app presentation", () => {
     expect(gym).toContain("<ConfirmActionSheet");
     expect(gym).not.toContain("window.confirm");
     expect(gym).toContain("if (completed === 0)");
-    expect(gym).toContain('event.type !== "pointercancel"');
     expect(gym).toContain("durationSeconds");
-    expect(active).toContain('role="alert"');
-    expect(card).toContain("gym-cardio-field");
-    expect(card).toContain("gym-cardio-extra");
     expect(history).toContain("Undo finish");
     expect(runtime).toContain('window.addEventListener(PERSONAL_STATE_APPLIED_EVENT');
     expect(runtime).toContain("activeWorkoutId");
@@ -59,7 +50,6 @@ describe("Gym app presentation", () => {
   it("uses a single primary workout action with compact theme-aware Gym content", () => {
     const home = read("./gym-home-view.tsx");
     const routines = read("./gym-routines-view.tsx");
-    const active = read("./gym-active-workout-view.tsx");
     const history = read("./gym-history-view.tsx");
     const progress = read("./gym-progress-view.tsx");
     expect(home).toContain('className="gym-home-hero"');
@@ -70,7 +60,6 @@ describe("Gym app presentation", () => {
     expect(home).toContain('onEditRoutine(routine.id)');
     expect(read("./gym-surface.tsx")).toContain('aria-label="Gym navigation"');
     expect(routines).not.toContain("Settings2");
-    expect(active).toContain("Finish workout");
     expect(history).toContain("gym-history-editor");
     expect(history).toContain("Undo delete");
     expect(progress).toContain("exerciseStrengthTrend");
@@ -79,33 +68,20 @@ describe("Gym app presentation", () => {
     expect(home).toContain("data-trained={day.trained}");
   });
 
-  it("keeps workout progress, next exercise navigation, and profile-safe resume actions visible", () => {
-    const session = read("./gym-active-workout-view.tsx");
-    const exercise = read("./gym-active-exercise-card.tsx");
+  it("keeps profile-safe resume actions visible", () => {
     const home = read("./gym-home-view.tsx");
     const campus = read("./utd-gym-panel.tsx");
 
-    expect(session).toContain('aria-label="Workout progress"');
-    expect(session).toContain("gym-session-overview");
-    expect(session).toContain("nextExercise.id");
-    expect(session).toContain('behavior: "auto"');
-    expect(exercise).toContain("gym-session-${exercise.id}");
-    expect(exercise).toContain("aria-pressed={set.completed}");
     expect(home).toContain("recommendNextGymRoutine(state)");
     expect(campus).toContain("rcw-active-session");
     expect(campus).toContain('onClick={() => openWorkoutLog()}>Resume');
     expect(campus).toMatch(/\{!activeWorkout && <button[^>]*onClick=\{\(\) => openWorkoutLog\(routine\.id\)\}/);
     expect(campus).not.toContain('activeWorkout ? "Resume workout" :');
-    expect(session).toContain("gym-session-progress-percent");
   });
 
-  it("provides thumb-reachable mobile workout actions and a filtered picker without changing saved workout state", () => {
-    const active = read("./gym-active-workout-view.tsx");
+  it("provides a filtered picker without changing saved workout state", () => {
     const picker = read("./gym-overlays.tsx");
     const routines = read("./gym-routines-view.tsx");
-    expect(active).toContain('className="gym-session-action-dock"');
-    expect(active).toContain('className="gym-session-dock-add" onClick={onAddExercise}');
-    expect(active).toContain('className="gym-session-dock-finish" onClick={onFinish}');
     expect(picker).toContain("visibleExercises.map");
     expect(picker).toContain("data-gym-dialog-search");
     expect(picker).toContain("data-gym-dialog-initial-focus");
