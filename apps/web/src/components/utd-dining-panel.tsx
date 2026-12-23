@@ -5,7 +5,7 @@
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
-import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   diningMenuCache,
@@ -57,26 +57,37 @@ function readDiningMenuSnapshot(locationId: string, day: string, maxAgeMs: numbe
   return isCacheableDiningMenu(snapshot, day) ? snapshot : null;
 }
 
-function isCondimentStation(name: string): boolean {
-  return /condiments?|toppings?|dressings?|sauces?|fixings/i.test(name);
-}
+/** What goes on or beside a meal. One row for all of them, under the food. */
+const isSideStation = (name: string) => /condiments?|toppings?|dressings?|sauces?|fixings|salad bar|beverages?|drinks?/i.test(name);
 
 // Put meals before condiment counters. Keep original relative order inside each group.
 export function orderedDiningCategories(categories: UtdDiningMenuCategory[]): UtdDiningMenuCategory[] {
-  return [...categories].sort((a, b) => Number(isCondimentStation(a.name)) - Number(isCondimentStation(b.name)));
+  return [...categories].sort((a, b) => Number(isSideStation(a.name)) - Number(isSideStation(b.name)));
 }
 
+/** The first dishes of a closed station, so the menu reads without opening anything. */
+const PREVIEW = 4;
+const DIET_MARKS: Array<[RegExp, string, string]> = [[/vegan/i, "VG", "Vegan"], [/vegetarian/i, "V", "Vegetarian"], [/gluten/i, "GF", "Gluten-friendly"]];
+/** Vegan is vegetarian already. */
+function dietMarks(labels: string[]) {
+  const marks = DIET_MARKS.filter(([rule]) => labels.some((label) => rule.test(label)));
+  return marks.filter(([, mark]) => mark !== "V" || !marks.some(([, other]) => other === "VG"));
+}
+
+const isPhone = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 720px)").matches;
+
+/** On a phone every station starts as one row with its first dishes; a computer has room for all of them. */
 function initialCollapsedCategories(periods: UtdDiningMenuPeriod[], periodId: string): Set<string> {
-  if (typeof window === "undefined" || typeof window.matchMedia !== "function" || !window.matchMedia("(max-width: 720px)").matches) return new Set();
+  if (!isPhone()) return new Set();
   const period = periods.find((item) => item.id === periodId) ?? periods[0];
-  const categories = orderedDiningCategories(period?.categories ?? []);
-  // One open food station keeps the first iPhone screen useful and the station list easy to scan.
-  const foodStations = categories.filter((category) => !isCondimentStation(category.name)).slice(0, 1);
-  const expanded = new Set((foodStations.length > 0 ? foodStations : categories.slice(0, 1)).map((category) => category.id));
-  return new Set(categories.filter((category) => !expanded.has(category.id)).map((category) => category.id));
+  return new Set((period?.categories ?? []).map((category) => category.id));
 }
 
-export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDiningLocation; loadingLocations: boolean }) {
+const isClosedToday = (hours?: string) => /^closed\.?$/i.test(hours?.trim() ?? "");
+/** "11:00 a.m. – 9:00 p.m." is long for a row. */
+const shortHours = (hours: string) => hours.replace(/:00/g, "").replace(/\s*([ap])\.?m\.?/gi, (_, half: string) => ` ${half.toUpperCase()}M`).replace(/\s*[–-]\s*/g, "–");
+
+export function DhwMenuPanel({ location, places = [], loadingLocations }: { location?: UtdDiningLocation; /** Every place on campus, for a day the hall is closed. */ places?: UtdDiningLocation[]; loadingLocations: boolean }) {
   const [date, setDate] = useState(() => dallasDate());
   const [followToday, setFollowToday] = useState(true);
   const [initialMenu] = useState(() => {
@@ -94,6 +105,7 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
   const [menuQuery, setMenuQuery] = useState("");
   const [dietFilter, setDietFilter] = useState<DiningDietFilter>("all");
   const [showMenuOptions, setShowMenuOptions] = useState(false);
+  const [showSides, setShowSides] = useState(false);
   const [loading, setLoading] = useState(() => !initialMenu);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
@@ -252,7 +264,6 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     menuQuery,
     dietFilter,
   ), [activePeriod, menuQuery, dietFilter]);
-  const visibleItemCount = filteredCategories.reduce((total, category) => total + category.items.length, 0);
   const showDate = (nextDate: string) => {
     const saved = readDiningMenuSnapshot(location?.id ?? DHW_LOCATION_ID, nextDate, DINING_MENU_STALE_MAX_AGE_MS);
     // Swap data by date immediately so switching days never flashes yesterday's dishes.
@@ -280,12 +291,48 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
     setShowMenuOptions(false);
   };
 
+  const narrowed = Boolean(menuQuery || dietFilter !== "all");
+  const foods = filteredCategories.filter((category) => !isSideStation(category.name));
+  const sides = foods.length && !narrowed ? filteredCategories.filter((category) => isSideStation(category.name)) : [];
+  const clearFilters = () => { setMenuQuery(""); setDietFilter("all"); };
+  const dayText = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+  const noMenu = Boolean(error || !menu || menu.unavailable || menu.periods.length === 0);
+  // The status is about right now, so it says nothing about another day.
+  const closed = date === today && isClosedToday(location?.hours) && location?.open !== true;
+  const status = date !== today || loadingLocations || location?.open === undefined ? dayText
+    : closed ? "Closed today"
+      : `${location.open ? location.closingSoon ? "Closing soon" : "Open" : "Closed now"}${/\d/.test(location.hours) ? ` · ${shortHours(location.hours)}` : ""}`;
+  const elsewhere = places.filter((place) => place.open === true || /\d/.test(place.hours));
+
+  const station = (category: UtdDiningMenuCategory) => {
+    const collapsed = !narrowed && collapsedCategories.has(category.id);
+    return (
+      <section key={category.id} data-collapsed={collapsed || undefined}>
+        <button className="dhw-category-heading" type="button" aria-expanded={!collapsed} onClick={() => setCollapsedCategories((current) => {
+          const next = new Set(current);
+          if (next.has(category.id)) next.delete(category.id);
+          else next.add(category.id);
+          return next;
+        })}>
+          <span><h3>{category.name}</h3>{collapsed && <small>{category.items.slice(0, PREVIEW).map((item) => item.name).join(", ")}</small>}</span>
+          <ChevronDown size={16} aria-hidden data-open={!collapsed || undefined} />
+        </button>
+        {!collapsed && <div className="dhw-item-list">{category.items.map((item) => (
+          <article key={item.id}>
+            <div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div>
+            <div>{item.calories && <span>{item.calories} cal</span>}{dietMarks(item.labels).map(([, mark, name]) => <em key={mark} title={name}><span aria-hidden="true">{mark}</span><span className="lifeos-visually-hidden">{name}</span></em>)}</div>
+          </article>
+        ))}</div>}
+      </section>
+    );
+  };
+
   return (
-    <div className="dhw-panel" data-options-open={showMenuOptions} data-filtered={Boolean(menuQuery || dietFilter !== "all")}>
+    <div className="dhw-panel" data-options-open={showMenuOptions} data-filtered={narrowed}>
       <header className="lifeos-page-header">
         <div>
           <h1 className="lifeos-page-title">Dining</h1>
-          <p>{new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`))}</p>
+          <p className="dhw-status" data-open={(date === today && location?.open === true) || undefined}>{status}</p>
         </div>
         <div className="lifeos-stepper" role="group" aria-label="Change dining day">
           <button type="button" onClick={() => changeDate(-1)} disabled={!canGoBack} aria-label="Previous day"><ChevronLeft size={18} aria-hidden="true" /></button>
@@ -294,54 +341,44 @@ export function DhwMenuPanel({ location, loadingLocations }: { location?: UtdDin
         </div>
       </header>
 
-      <section className="dhw-location-summary" data-open={location?.open === true || undefined} aria-label="Dining Hall West status">
-        <div><span className="utd-campus-live-dot" data-open={location?.open === true} /><span><strong>Dining Hall West</strong><small title={location?.hours}>{location?.hours || "Hours updating"}</small></span></div>
-        <b>{loadingLocations ? "Checking" : location?.open === true ? location.closingSoon ? "Closing soon" : "Open now" : location?.open === false ? "Closed now" : "Check hours"}</b>
-      </section>
-
-      {loading ? <div role="status" aria-label={`Loading Dining Hall West menu for ${dateLabel(date)}`}><UtdCampusLoadingRows /></div> : error || menu?.unavailable ? (
-        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Menu temporarily unavailable for {dateLabel(date).toLowerCase()}</strong><p>{error || menu?.message}</p><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Open Dine On Campus <ArrowUpRight size={14} /></a></div>
-      ) : !menu || menu.periods.length === 0 ? (
-        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>No menu is posted for this day</strong><p>That usually means the dining provider has not published this date yet.</p><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Check again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Check official menu <ArrowUpRight size={14} /></a></div>
-      ) : (
+      {loading ? <div role="status" aria-label={`Loading Dining Hall West menu for ${dateLabel(date)}`}><UtdCampusLoadingRows /></div> : noMenu && closed ? (
+        elsewhere.length > 0 ? (
+          <section className="dhw-elsewhere" aria-label="Open today">
+            <h2>Open today</h2>
+            <ul>{elsewhere.map((place) => <li key={`${place.area}${place.venue}`}><span><strong>{place.venue}</strong><small>{place.area.replace(/\s*\([A-Z]+\)$/, "")}</small></span><b>{shortHours(place.hours)}</b></li>)}</ul>
+          </section>
+        ) : <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Everything on campus is closed today</strong></div>
+      ) : noMenu ? (
+        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>{error || menu?.unavailable ? "The menu couldn’t load" : "No menu yet"}</strong><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Dine On Campus <ArrowUpRight size={14} /></a></div>
+      ) : menu && (
         <>
-          <nav data-switches-content="" className="lifeos-segmented dhw-period-tabs" aria-label="Meal periods">{menu.periods.map((period) => <button type="button" key={period.id} aria-pressed={activePeriod?.id === period.id} data-active={activePeriod?.id === period.id} onClick={() => choosePeriod(period.id)}>{period.name}<span>{period.categories.reduce((total, category) => total + category.items.length, 0)}</span></button>)}</nav>
+          <div className="dhw-meals">
+            <nav data-switches-content="" className="lifeos-segmented dhw-period-tabs" aria-label="Meal periods">{menu.periods.map((period) => <button type="button" key={period.id} aria-pressed={activePeriod?.id === period.id} data-active={activePeriod?.id === period.id} onClick={() => choosePeriod(period.id)}>{period.name}</button>)}</nav>
+            <button className="dhw-mobile-options-toggle" type="button" aria-label={narrowed ? "Search and filters, on" : "Search and filters"} aria-expanded={showMenuOptions} aria-controls="dhw-search-filters" onClick={() => setShowMenuOptions(value => !value)}><SlidersHorizontal size={18} aria-hidden="true" /></button>
+          </div>
           {refreshError && <div className="utd-campus-alert" role="status"><span>{refreshError}</span><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button></div>}
-          <button className="dhw-mobile-options-toggle" type="button" aria-expanded={showMenuOptions} aria-controls="dhw-search-filters" onClick={() => setShowMenuOptions(value => !value)}>
-            <SlidersHorizontal size={16} aria-hidden="true" />
-            <span>{menuQuery || dietFilter !== "all" ? "Filters active" : "Search & filters"}</span>
-            <ChevronDown size={16} aria-hidden="true" data-open={showMenuOptions || undefined} />
-          </button>
           <div id="dhw-search-filters" className="dhw-search-filters">
             <section className="dhw-menu-tools">
-            <div className="dhw-serving-summary"><span>{allPeriodItems.length} dishes · {activePeriod?.categories.length ?? 0} stations</span>{refreshing && <small role="status">Updating menu…</small>}</div>
-            <label><Search size={17} aria-hidden /><input type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Search dishes or stations" aria-label="Search Dining Hall West menu" /></label>
-          </section>
-          {availableDietFilters.length > 0 && <nav className="lifeos-filters dhw-diet-filters" aria-label="Dietary filters">
-            <button type="button" aria-pressed={dietFilter === "all"} data-active={dietFilter === "all"} onClick={() => setDietFilter("all")}>Everything <span>{allPeriodItems.length}</span></button>
-            {availableDietFilters.map((filter) => <button type="button" key={filter.id} aria-pressed={dietFilter === filter.id} data-active={dietFilter === filter.id} onClick={() => setDietFilter(filter.id)}>{filter.label} <span>{filter.count}</span></button>)}
-          </nav>}
+              <label><Search size={17} aria-hidden /><input type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Search dishes" aria-label="Search Dining Hall West menu" /></label>
+            </section>
+            {availableDietFilters.length > 0 && <nav className="lifeos-filters dhw-diet-filters" aria-label="Dietary filters">
+              <button type="button" aria-pressed={dietFilter === "all"} data-active={dietFilter === "all"} onClick={() => setDietFilter("all")}>All</button>
+              {availableDietFilters.map((filter) => <button type="button" key={filter.id} aria-pressed={dietFilter === filter.id} data-active={dietFilter === filter.id} onClick={() => setDietFilter(filter.id)}>{filter.label}</button>)}
+            </nav>}
           </div>
-          {(menuQuery || dietFilter !== "all") && visibleItemCount > 0 && <div className="dhw-results-note"><span>{visibleItemCount} matching dishes</span><button type="button" onClick={() => { setMenuQuery(""); setDietFilter("all"); }}>Clear filters</button></div>}
+          {refreshing && <span className="lifeos-visually-hidden" role="status">Updating menu</span>}
+          {narrowed && filteredCategories.length > 0 && !showMenuOptions && <div className="dhw-results-note"><span>Showing matches only</span><button type="button" onClick={clearFilters}>Clear</button></div>}
           {filteredCategories.length === 0 ? (
-            <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No dishes match</strong><p>Try another term or clear the dietary filter.</p><button type="button" onClick={() => { setMenuQuery(""); setDietFilter("all"); }}>Show the full menu</button></div>
-          ) : <div className="dhw-menu-grid">
-            {filteredCategories.map((category) => {
-              const collapsed = !menuQuery && dietFilter === "all" && collapsedCategories.has(category.id);
-              return <section key={category.id} data-collapsed={collapsed || undefined}>
-                <button className="dhw-category-heading" type="button" aria-expanded={!collapsed} onClick={() => setCollapsedCategories((current) => {
-                  const next = new Set(current);
-                  if (next.has(category.id)) next.delete(category.id);
-                  else next.add(category.id);
-                  return next;
-                })}><h3>{category.name}</h3><span>{category.items.length}</span><ChevronDown size={16} aria-hidden data-open={!collapsed || undefined} /></button>
-                {!collapsed && <div className="dhw-item-list">{category.items.map((item) => <article key={item.id}><div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div><div>{item.calories && <span>{item.calories} cal</span>}{item.labels.slice(0, 3).map((label) => <em key={label}>{label}</em>)}</div></article>)}</div>}
-              </section>;
-            })}
-          </div>}
+            <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No dishes match</strong><button type="button" onClick={clearFilters}>Show the full menu</button></div>
+          ) : (
+            <div className="dhw-menu-grid">
+              {(sides.length ? foods : filteredCategories).map(station)}
+              {sides.length > 0 && (showSides ? sides.map(station)
+                : <button type="button" className="event-more dhw-sides" onClick={() => setShowSides(true)}>{sides.length === 1 ? sides[0].name : "Salad bar, sauces and drinks"}</button>)}
+            </div>
+          )}
         </>
       )}
-      {!loading && !error && menu && !menu.unavailable && menu.periods.length > 0 && <div className="dhw-source"><span>Menu data: Dine On Campus</span><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">View source <ExternalLink size={13} /></a></div>}
     </div>
   );
 }

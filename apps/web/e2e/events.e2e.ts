@@ -39,7 +39,7 @@ test("Events leads with the best thing tonight, then the weekend, and leaves not
   await expect(page.locator("section", { has: page.getByRole("heading", { name: "This weekend" }) })).toContainText("E2E Live Music");
   await expect(page.getByText("Canvas Training")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "On campus", exact: true }).click();
+  await page.getByRole("button", { name: "Campus", exact: true }).click();
   await expect(lead).toContainText("E2E Comet Basketball");
   await page.getByRole("button", { name: "All", exact: true }).click();
   await page.getByRole("button", { name: "Search events" }).click();
@@ -60,6 +60,7 @@ test("I'm in reaches the roommates, and the event goes to the calendar someone a
   const sheet = page.getByRole("dialog", { name: title });
   await sheet.getByRole("button", { name: "I’m in" }).click();
   await expect(sheet.getByRole("button", { name: "You’re in" })).toBeVisible();
+  await sheet.getByRole("button", { name: "Add to calendar" }).click();
   const file = await page.request.get(await sheet.getByRole("link", { name: "Apple Calendar" }).getAttribute("href") ?? "");
   expect(await file.text()).toContain("BEGIN:VEVENT");
   await expect(sheet.getByRole("link", { name: "Google Calendar" })).toHaveAttribute("href", /calendar\.google\.com/);
@@ -91,7 +92,7 @@ test("something not for you goes away and stays away", async ({ page }) => {
   await page.reload();
   await expect(page.locator(".event-poster[data-lead]")).toBeVisible();
   await expect(page.getByText("E2E Movie Trivia Night")).toHaveCount(0);
-  await page.getByRole("button", { name: "Bring back 1 hidden" }).click();
+  await page.getByRole("button", { name: "Show 1 hidden" }).click();
   await expect(page.getByText("E2E Movie Trivia Night")).not.toHaveCount(0);
 });
 

@@ -97,14 +97,13 @@ describe("UTD hub", () => {
     expect(read("./utd-hours-panel.tsx")).not.toContain(">DHW menu</button>");
   });
 
-  it("supports meal counts, menu search, and dietary filters", () => {
+  it("supports menu search, and dietary filters", () => {
     const shell = readUtdCampusPanelSource();
     const cache = read("../lib/integrations/utd/client-view-cache.ts");
     expect(shell).toContain("Search Dining Hall West menu");
     expect(shell).toContain("DINING_FILTERS");
     expect(shell).toContain("Gluten-friendly");
-    expect(shell).toContain("matching dishes");
-    expect(shell).toContain('className="dhw-location-summary"');
+    expect(shell).toContain("No dishes match");
     expect(shell).toContain("collapsedCategories");
     expect(shell).toContain("orderedDiningCategories");
     expect(shell).toContain("DINING_MENU_STALE_MAX_AGE_MS");
@@ -114,14 +113,6 @@ describe("UTD hub", () => {
     expect(shell).toContain("aria-expanded={!collapsed}");
   });
 
-  it("does not duplicate Dining recovery actions when menu filters or the provider fail", () => {
-    const dining = read("./utd-dining-panel.tsx");
-    expect(dining).toContain('(menuQuery || dietFilter !== "all") && visibleItemCount > 0');
-    expect(dining).toContain('Show the full menu');
-    expect(dining).toContain('!loading && !error && menu && !menu.unavailable && menu.periods.length > 0');
-    expect(dining).toContain('Check official menu');
-    expect(dining).toContain('Open Dine On Campus');
-  });
   it("keeps today\'s live closures and future dining schedules distinct", () => {
     const scheduled = { area: "Student Union", venue: "Coffee", windows: ["8 AM – 5 PM"], closed: false };
     const noService = { ...scheduled, closed: true };

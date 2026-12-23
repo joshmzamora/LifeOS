@@ -11,6 +11,8 @@ Josh: "should this content really be here, and is this really valuable". Three a
 - **Profiles** is one line, because the roommates rarely switch. Appearance left it (Settings has it), and so does any screen that is already a tab.
 - **Settings** went from five phone screens to about one. Nothing was removed: what is set once is inside a row, and calendar tools that feed no current screen are under Advanced. "Edit on the tab bar" went, since holding a tab does it.
 - The sidebar shows connection status only when something is wrong.
+- **Events** opened on 108 things, about a third of them worth it. A first look is now about 30. Ten filters became five; Career, Comedy, Games, Food and Arts are found by search.
+- **Dining** opened on controls and closed stations. Each station now shows its dishes, and counts, dates, the source line and the second status are gone.
 
 Removing anything that would lose a function or data (Track, the To Do document, routines, Detailed layouts) waits for Josh.
 

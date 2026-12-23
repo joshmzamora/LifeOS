@@ -118,7 +118,7 @@ describe("the order", () => {
   });
 
   it("lists exhibitions apart, and only what is on or near", () => {
-    const { running, count: things } = buildSections([campus("Medieval Marvels", "2026-12-08T00:00", { allDay: true, end: "2026-12-09T06:00:00Z", lastDay: "2027-03-31", tags: ["Arts & Culture"] })], { now: NOW });
+    const { running, count: things } = buildSections([campus("Medieval Marvels", "2026-12-08T00:00", { allDay: true, end: "2026-12-09T06:00:00Z", lastDay: "2027-03-31", tags: ["Arts & Culture"] })], { now: NOW, all: true });
     expect(titles(running)).toEqual(["Medieval Marvels"]);
     expect(things).toBe(0);
   });
@@ -128,6 +128,40 @@ describe("the order", () => {
     expect(weekendDays(Date.parse("2026-12-13T18:00:00Z"))).toEqual(["2026-12-13"]);
     // An hour before midnight, the night before the clocks go forward.
     expect(weekendDays(Date.parse("2027-03-13T05:30:00Z"))).toEqual(["2027-03-12", "2027-03-13", "2027-03-14"]);
+  });
+});
+
+describe("a first look", () => {
+  it("is short, spread over places, and says how much it left out", () => {
+    const list = [
+      ...Array.from({ length: 9 }, (_, n) => event(`Trivia Night ${n}`, "2026-12-08T19:00")),
+      ...Array.from({ length: 4 }, (_, n) => event(`Concert ${n}`, `2026-12-1${4 + n}T20:00`, { venue: "Love & War" })),
+      ...Array.from({ length: 5 }, (_, n) => event(`Karaoke ${n}`, "2026-12-15T20:00")),
+      event("Trivia Finals", "2026-12-26T19:00"),
+    ];
+    const look = buildSections(list, { now: NOW });
+    expect(look.today).toHaveLength(5);
+    expect(look.later.every(({ events }) => events.length <= 2)).toBe(true);
+    expect(look.later.flatMap(({ events }) => events).filter(({ venue }) => venue === "Love & War")).toHaveLength(2);
+    expect(look.later.some(({ day }) => day === "2026-12-26")).toBe(false);
+    const shown = 1 + look.today.length + look.later.flatMap(({ events }) => events).length;
+    expect(look.more).toBe(list.length - shown);
+    const all = buildSections(list, { now: NOW, all: true });
+    expect([all.more, all.count, 1 + all.today.length + all.weekend.length + all.later.flatMap(({ events }) => events).length]).toEqual([0, 19, 19]);
+    expect(buildSections(list, { now: NOW, filter: "music" }).later.flatMap(({ events }) => events).length).toBe(3);
+  });
+
+  it("knows a holiday menu, a dear dinner and a class in town are no nights out", () => {
+    expect(pickScore(event("New Year's Eve at Toulouse", "2026-12-31T17:00", { description: "A four-course prix fixe menu." }))).toBeLessThan(5);
+    expect(pickScore(event("New Year's Eve Bash", "2026-12-31T20:00", { cost: "Free" }))).toBeGreaterThan(20);
+    expect(pickScore(event("Mahjong Tea", "2026-12-09T14:00", { cost: "$146" }))).toBeLessThan(5);
+    expect(kindOf(event("Dealing with Anger", "2026-12-09T19:00"))).toBe("other");
+    expect(isForSomeoneElse(campus("JSOM Alumni Induction Ceremony", "2026-12-09T19:00", { tags: ["Undergraduate Students"] }))).toBe(true);
+  });
+
+  it("counts a show's other performance once", () => {
+    const shows = [event("Sleeping Beauty", "2026-12-15T19:00", { venue: "Eisemann" }), event("Sleeping Beauty – Outreach Performances", "2026-12-16T19:00", { venue: "Eisemann" })];
+    expect(buildSections(shows, { now: NOW }).count).toBe(1);
   });
 });
 
@@ -143,7 +177,7 @@ describe("narrowing it down", () => {
   it("filters by kind, price and place", () => {
     expect(list.filter((item) => matchesFilter(item, "free"))).toEqual([list[0]]);
     expect(list.filter((item) => matchesFilter(item, "campus"))).toEqual([list[2]]);
-    expect(list.filter((item) => matchesFilter(item, "comedy"))).toEqual([list[1]]);
+    expect(list.filter((item) => matchesFilter(item, "sports"))).toEqual([list[2]]);
   });
 
   it("finds by any word, also what browsing leaves out, and never what was hidden", () => {

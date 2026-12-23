@@ -42,12 +42,13 @@ export function fullWhenText(event: UtdEventCandidate): string {
   return `${long.format(start)}, ${clockText(event.start)} – ${sameDay ? "" : `${weekday.format(new Date(event.end))} `}${clockText(event.end)}`;
 }
 
-export const repeatText = (event: UtdEventCandidate) => event.lastDay && !isRunning(event) ? `Comes back until ${date.format(fromDay(event.lastDay))}` : null;
+export const repeatText = (event: UtdEventCandidate) => event.lastDay && !isRunning(event) ? `On until ${date.format(fromDay(event.lastDay))}` : null;
 
 export const milesText = (event: UtdEventCandidate) =>
   event.miles === undefined ? null : event.miles < 0.6 ? "On campus" : `${event.miles < 10 ? event.miles.toFixed(1).replace(".0", "") : Math.round(event.miles)} mi`;
 
 export const placeText = (event: UtdEventCandidate) => event.venue ?? event.location?.split(" · ")[0] ?? event.organizer;
 export const metaText = (event: UtdEventCandidate) => [placeText(event), milesText(event), priceLabel(event)].filter(Boolean).join(" · ");
-/** Feeds are cut at 600 characters; end on a whole word. */
-export const descriptionText = (text: string) => text.length < 600 ? text : `${text.replace(/\s+\S*$/, "")}…`;
+/** Some club pages send their markup as text. Feeds are cut at 600 characters; end on a whole word. */
+export const descriptionText = (text: string) => (text.length < 600 ? text : `${text.replace(/\s+\S*$/, "")}…`)
+  .replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<\/?[a-z][^<>]*(?:>|$)/gi, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();

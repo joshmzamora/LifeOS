@@ -86,19 +86,20 @@ Events answers one question: what is worth leaving the house for, on campus and 
 
 - **You're going:** events someone in the suite is in for, with their initials. These, and their next nights, aren't suggested again below. An event that left its source still shows here until it is over.
 - One big card: the best thing tonight, or the best thing coming when tonight has nothing good.
-- **Also tonight** (Also today before 4 PM), **This weekend** as a rail of posters (Friday from 4 PM to Sunday), then day by day for three weeks.
-- **Open for a while:** exhibitions and term-long listings. **Dates to know:** the few academic dates a student needs, such as breaks and the last day to drop.
+- **Also tonight** (Also today before 4 PM), **This weekend** as a rail of posters (Friday from 4 PM to Sunday), then day by day.
+- **A first look is short:** five for today, eight for the weekend, then the best two a day (four on Fridays, Saturdays and New Year's Eve) for two weeks, with at most two from one place. **See N more** shows everything for three weeks. A filter or a search always shows everything it finds.
+- **Open for a while:** exhibitions and term-long listings, after See more. **Dates to know:** the few academic dates a student needs, such as breaks and the last day to drop.
 
 **Picking** (`lib/events/picks.ts`, tested rule by rule)
 
-- Left out while browsing: notices, staff and Canvas training, info sessions and open houses for applicants, children's events, half-term registration dates. Search still finds them.
-- Ranked by kind, price, free food, photo, distance, one-off or repeating, and evening or weekend. Restaurant adverts rank last. No place or kind fills the list.
+- Left out while browsing: notices, staff and Canvas training, info sessions and open houses for applicants, children's and alumni events, virtual ones, half-term registration dates. Search still finds them.
+- Ranked by kind, price, free food, photo, distance, one-off or repeating, and evening or weekend. Restaurant adverts, holiday menus sold as parties, and anything over $60 that isn't a concert, a game or comedy rank last. No place or kind fills the list.
 - Something nightly or weekly shows once, as its next time. Home games each show.
 - An assistant's `priority` on a saved event still counts.
 
-**Controls:** chips narrow by kind, price or campus; the search button finds by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event and its other nights on this device; **Bring back** at the end of the list undoes it. On a computer, `/` searches.
+**Controls:** All, Free, Campus, Music and Sports; the search button finds any other kind by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event and its other nights on this device; **Show N hidden** at the end of the list undoes it. On a computer, `/` searches.
 
-**An event's sheet** has **I'm in**, which the roommates see at once, plus Apple Calendar, Google Calendar, Directions and the event's own page. Profiles outside the suite don't get I'm in.
+**An event's sheet** has **I'm in**, which the roommates see at once, plus **Add to calendar** (Apple or Google), Directions, the event's own page and Share. Profiles outside the suite don't get I'm in.
 
 **Photos** come straight from the organizers' servers, without a referrer. An event without one shows its kind on the profile's deep color.
 
@@ -183,6 +184,9 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 
 ### Dining (Dining Hall West)
 
+- **The food first.** Under the title: whether the hall is open and until when, only for today. Then the meals, then one row per station with its first dishes, so the menu reads without opening anything. A tap shows the rest with descriptions, calories and VG / V / GF. Salad bar, sauces and drinks wait behind one row. A computer shows every station open.
+- **A closed day** with no menu says "Closed today" once and lists the places that do open today.
+- Search and dietary filters are behind one button beside the meals.
 - The menu is requested independently of open-status and campus-status fetches. A status failure never erases cached dishes.
 - The cache is keyed by **location and day**:
   - A validated same-day saved menu (up to 24 hours old) paints immediately, and a refresh runs behind it. Normal freshness is 30 minutes.
@@ -190,9 +194,8 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
   - Another date's dishes are never shown.
 - Installed PWAs following Today advance to the new Dallas date at midnight or when the screen comes back. When browsing a future date, users can jump Back to today.
 - A failed refresh keeps saved dishes on screen and offers a manual retry.
-- Prepared-food stations come before condiments. Each dish is one line, with calories and diet tags on the right.
 - The breakfast/lunch/dinner change restores the matching station collapse state. Sections the user chose manually survive ordinary same-meal refreshes.
-- Phone search and dietary filters sit behind one 44px Search & filters control. Desktop keeps them visible. The zero-results state has the only filter reset. Unposted menus show one official-source link.
+- The zero-results state has the only filter reset. A menu that isn't there shows one official-source link.
 
 ### Hours
 
