@@ -91,6 +91,8 @@ export function useGymRuntime({
   // hydration instead of writing a stale in-memory snapshot back to storage.
   useEffect(() => {
     const adoptStored = () => {
+      // Cloud refresh, another tab and Activity reveal all share this guard.
+      if (saveFailedRef.current) return;
       const hydrated = loadGymState();
       if (JSON.stringify(currentStateRef.current) === JSON.stringify(hydrated)) return;
       // Storage already holds this exact data. Writing it back could undo an
@@ -104,10 +106,10 @@ export function useGymRuntime({
       if (detail?.namespace === "gym") adoptStored();
     };
     const onStorage = (event: StorageEvent) => {
-      if (profileStorageEventKey(event.key) === GYM_STORAGE_KEY && !saveFailedRef.current) adoptStored();
+      if (profileStorageEventKey(event.key) === GYM_STORAGE_KEY) adoptStored();
     };
     // A retained Gym screen hears neither event while another tab is showing.
-    if (!saveFailedRef.current) adoptStored();
+    adoptStored();
     window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
     window.addEventListener("storage", onStorage);
     return () => {
@@ -130,6 +132,7 @@ export function useGymRuntime({
       const requestedRoutine = routineId
         ? nextState.routines.find((routine) => routine.id === routineId)
         : undefined;
+      const previousActive = nextState.activeWorkout;
       if (requestedRoutine && !nextState.activeWorkout) {
         const workout = createWorkoutFromRoutine(
           requestedRoutine,
@@ -139,6 +142,8 @@ export function useGymRuntime({
         nextState.activeWorkout = withPlan(workout, nextState.history, nextState.unit, allGymExercises(nextState));
       }
       if (quick && !nextState.activeWorkout) nextState.activeWorkout = createQuickWorkout();
+      // Reading history must not write a whole workout archive back to storage.
+      if (!saveFailedRef.current && nextState.activeWorkout === previousActive) persistedStateRef.current = nextState;
       setState(nextState);
       setOpen(true);
       setEditingRoutineId(editRoutineId ?? null);

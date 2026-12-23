@@ -249,6 +249,10 @@ export const SUITE_QUEUE_STORAGE_KEY = "lifeos.shared-suite.queue.v1";
 /** Queues this device could not store (full or blocked storage), kept until they are delivered. */
 const unstoredQueues = new WeakMap<object, SuiteOperation[]>();
 
+export function suiteQueueIsVolatile(storage: object): boolean {
+  return Boolean(unstoredQueues.get(storage)?.length);
+}
+
 export function readSuiteQueue(
   storage: Pick<Storage, "getItem">,
 ): SuiteOperation[] {

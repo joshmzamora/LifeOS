@@ -70,6 +70,12 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 - **One `<main className="workspace">` landmark.** A skip link jumps straight to it.
 - **First-use loading never drops a request:** Gym start/resume taps are kept until the lazily loaded screen mounts, then run once.
 
+## Keeping the /get tour current
+
+The install page uses the same destination labels and icons as navigation. The tour starts with the default tabs, then visits the remaining destinations in the order defined by `TAB_KEYS`. The demo is isolated from real suite writes. A visitor can use Back, Next, Start over or any entry under What’s inside.
+
+When a feature changes, update both the description in `INSIDE` and the action in `GUIDE` in `components/front-door-demo.tsx`. Both records require every tab key. Update the interactive preview in `SCREENS` when the action changes. A tab added to the default bar needs a working preview. Tide renders separately. Run `e2e/front-door.e2e.ts` and verify the instructions against the actual screen. Types catch destination changes but cannot tell if wording still matches a changed workflow.
+
 ## Home and desktop
 
 - **Home** (`home-view.tsx`) is the dashboard a computer opens on: To Do, Your chores, Next workout, Coming up, Dining Hall West and Tide. Cards act on the same lists as the full screens and keep no copy. **Customize** allows dragging, and each card's ⋯ (or hold / right-click on its title) moves, widens or removes it. Cards, order and width are saved per profile. A phone can add Home as a tab; it is not one by default.

@@ -1,11 +1,24 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchClientViewSnapshot, isCacheableDiningMenu, readClientViewSnapshot, warmLifeOSView, UPCOMING_FULL_CACHE } from "./client-view-cache";
+import { fetchClientViewSnapshot, isCacheableDiningMenu, readClientViewSnapshot, warmLifeOSView, DINING_STATUS_CACHE, UPCOMING_FULL_CACHE } from "./client-view-cache";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
 describe("LifeOS client view cache", () => {
+  it("keeps the last working dining hours on a 200 outage and permits another retry", async () => {
+    const { key, url, maxAgeMs } = DINING_STATUS_CACHE;
+    const good = { locations: [{ venue: "DHW" }], openNow: [], schedule: [] };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(good))
+      .mockResolvedValueOnce(Response.json({ unavailable: true }))
+      .mockResolvedValueOnce(Response.json({ ...good, updated: true })));
+    const load = () => fetchClientViewSnapshot(key, url, { force: true, maxAgeMs });
+    await load();
+    await expect(load()).rejects.toThrow("Hours unavailable");
+    expect(readClientViewSnapshot(key, maxAgeMs)).toEqual(good);
+    await expect(load()).resolves.toMatchObject({ updated: true });
+  });
+
   it("prunes expired menu snapshots without touching fresh menus or other state", async () => {
     const prefix = "lifeos.profile-state.josh.v1:lifeos.view-cache.v1:";
     const expired = JSON.stringify({ savedAt: Date.now() - 25 * 60 * 60_000, value: {} });
@@ -155,7 +168,7 @@ describe("LifeOS client view cache", () => {
     warmLifeOSView("upcoming");
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(fetchMock).toHaveBeenCalledWith(UPCOMING_FULL_CACHE.url, { cache: "default" });
+    expect(fetchMock).toHaveBeenCalledWith(UPCOMING_FULL_CACHE.url, { cache: "default", signal: expect.any(AbortSignal) });
   });
 
 

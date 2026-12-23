@@ -202,3 +202,12 @@ it("does not carry a failed Hours feed warning into the independent Dining menu"
   expect(host.textContent).toContain("Dining Hall West available|ready");
   expect(host.textContent).not.toContain("Some live UTD status could not be loaded.");
 });
+
+it("retries visible Hours on reconnect without waiting for focus", async () => {
+  fetchMock.mockRejectedValueOnce(new Error("offline"));
+  await mount("hours");
+  expect(host.textContent).toContain("Some live UTD status could not be loaded.");
+  await act(async () => { window.dispatchEvent(new Event("online")); });
+  expect(fetchMock).toHaveBeenCalledTimes(4);
+  expect(host.textContent).not.toContain("Live UTD data is unavailable.");
+});

@@ -41,8 +41,8 @@ export function LifeOSNavigationShell({ activeView, onChange, onUtdShortcut, loa
         <button type="button" className="sidebar-search" aria-label="Go to or add" onClick={() => window.dispatchEvent(new Event(OPEN_COMMANDS_EVENT))}>
           <Search size={15} aria-hidden="true" /><span>Search</span><kbd aria-hidden="true">Ctrl K</kbd>
         </button>
-        <CometLinks />
         {navigation(true)}
+        <CometLinks />
         <AppearanceQuickToggle />
         {/* Only when something is up. */}
         {(loading || connection !== "online") && <p className="local-note" data-connection={connection} role="status">

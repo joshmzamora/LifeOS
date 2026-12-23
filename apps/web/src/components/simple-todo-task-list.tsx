@@ -238,7 +238,7 @@ export function SimpleTodoTaskList({ items, completingIds, ...props }: SimpleTod
     getScrollElement,
     initialRect: VIRTUAL_INITIAL_RECT,
     estimateSize: estimateTodoRowSize,
-    overscan: 10,
+    overscan: 5,
     scrollMargin,
     getItemKey,
     rangeExtractor,
@@ -282,7 +282,7 @@ export function SimpleTodoTaskList({ items, completingIds, ...props }: SimpleTod
       if (firstVisible && task) scrollAnchor.current = {
         id: task.id,
         index: firstVisible.index,
-        offset: scrollElement.scrollTop - firstVisible.start,
+        offset: viewportStart - firstVisible.start,
       };
       else scrollAnchor.current = null;
     };

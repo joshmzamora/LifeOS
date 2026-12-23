@@ -49,3 +49,22 @@ it("tries again by itself while the app stays open, and at once when the connect
   expect(fetch.mock.calls.length).toBe(settled);
   act(() => root.unmount());
 });
+
+it("shows one cached calendar before the other feed or the patience timer settles", async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.setSystemTime(new Date("2032-02-01T18:00:00Z"));
+  vi.stubGlobal("fetch", vi.fn(async (url: string) => url.includes("dallas")
+    ? new Response(null, { status: 503 }) : Response.json({ events: [event("saved")] })));
+  await loadAllEvents(true);
+  const root = createRoot(document.createElement("div"));
+  let state!: ReturnType<typeof useEvents>;
+  const Harness = () => { state = useEvents(); return null; };
+  try {
+    await act(async () => { root.render(createElement(Harness)); });
+    expect(state.waiting).toBe(true);
+    expect(state.events?.map(item => item.title)).toEqual(["Event saved"]);
+  } finally {
+    act(() => root.unmount());
+  }
+});

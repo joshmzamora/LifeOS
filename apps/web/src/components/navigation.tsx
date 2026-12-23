@@ -296,6 +296,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (event.isPrimary === false) return;
     earlyTouchButton.current = null;
     suppressClick.current = false;
     const button = (event.target as Element).closest<HTMLButtonElement>("button[data-index]");
@@ -320,6 +321,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
   }
 
   function onPointerMove(event: ReactPointerEvent<HTMLElement>) {
+    if (event.isPrimary === false) return;
     if (dragRef.current) { dragTo(event.clientX, event.clientY); return; }
     // A finger that travels is sliding along the bar, not holding a tab.
     if (hold.current && Math.hypot(event.clientX - hold.current.x, event.clientY - hold.current.y) > 10) cancelHold();
@@ -329,12 +331,14 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       const dx = Math.abs(event.clientX - origin.x);
       if (dx < 8 || dx < Math.abs(event.clientY - origin.y)) return;
       cancelHold();
+      playHaptic("selection");
       try { navRef.current!.setPointerCapture(event.pointerId); } catch { /* The pointer is already up. */ }
     }
     slideTo(event.clientX);
   }
 
   function onPointerUp(event: ReactPointerEvent<HTMLElement>) {
+    if (event.isPrimary === false) return;
     cancelHold();
     if (dragRef.current) { drop(); return; }
     const origin = start.current;
@@ -434,7 +438,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       aria-label="Primary navigation" data-active-view={activeView} data-active-tab={active}
       data-swipe-navigation="true"
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}
-      onPointerCancel={() => { start.current = null; cancelHold(); setDrag(null); if (sliding.current) endSlide(false); }}
+      onPointerCancel={(event) => { if (event.isPrimary === false) return; start.current = null; cancelHold(); setDrag(null); if (sliding.current) endSlide(false); }}
       onContextMenu={(event) => {
         if (!onTabsChange || !(event.target as Element).closest("button[data-index]")) return;
         event.preventDefault();

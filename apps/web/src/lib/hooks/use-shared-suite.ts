@@ -13,6 +13,7 @@ import { createContext, createElement, useCallback, useContext, useEffect, useRe
 import {
   SUITE_PROFILE_HEADER,
   SUITE_QUEUE_STORAGE_KEY,
+  suiteQueueIsVolatile,
   SUITE_WORKSPACE,
   emptySuiteSnapshot,
   parseSuiteOperation,
@@ -32,6 +33,8 @@ import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { isSuitePersonId } from "@/lib/suite/suite-model";
 
+const LOAD_FAILED = "Chores couldn’t load. Check your connection.";
+const SAVE_FAILED = "Not saved yet · Keep Pod open and retry";
 const CACHE_KEY = "lifeos.shared-suite.snapshot.v1";
 
 interface SuiteScope {
@@ -60,6 +63,7 @@ function writeCache(storage: Storage, snapshot: SuiteSnapshot): void {
 export interface SharedSuite {
   snapshot: SuiteSnapshot;
   status: string;
+  issue?: "load" | "storage";
   ready: boolean;
   /** Current time to the minute, so weeks and ages advance even when the snapshot doesn't change. */
   now: Date;
@@ -167,7 +171,11 @@ export function useSharedSuite(): SharedSuite {
         }
         if (alive.current) setStatus(readSuiteQueue(storage).length ? "Saving…" : "All changes saved");
       } catch {
-        if (alive.current) setStatus(readSuiteQueue(storage).length ? "Saved on this device · Waiting to sync" : "Offline · Showing saved suite");
+        if (alive.current) {
+          setStatus(suiteQueueIsVolatile(storage) ? SAVE_FAILED
+            : readSuiteQueue(storage).length ? "Saved on this device · Waiting to sync"
+            : base.current.revision ? "Offline · Showing saved suite" : LOAD_FAILED);
+        }
       } finally {
         syncing.current = null;
       }
@@ -180,7 +188,10 @@ export function useSharedSuite(): SharedSuite {
     const storage = getStorage();
     const op = parseSuiteOperation({ ...draft, id: draft.id ?? crypto.randomUUID(), at: Date.now() });
     if (!op) throw new Error("That suite change could not be saved.");
-    const queue = [...readSuiteQueue(storage), op];
+    const pending = readSuiteQueue(storage);
+    const duplicate = pending.find(entry => entry.id === op.id);
+    if (duplicate) return duplicate;
+    const queue = [...pending, op];
     writeSuiteQueue(storage, queue);
     redraw();
     setStatus("Saving…");
@@ -189,11 +200,14 @@ export function useSharedSuite(): SharedSuite {
   }, [getStorage, redraw, sync]);
 
   const completeInstance = useCallback<SharedSuite["completeInstance"]>((instanceId, actor) => {
+    const instance = rendered.current.instances.find(item => item.id === instanceId);
+    if (instance?.completedAt) return;
     mutate({ kind: "complete-instance", instanceId, actor });
   }, [mutate]);
   const uncompleteInstance = useCallback<SharedSuite["uncompleteInstance"]>((instanceId, actor) => {
     const completedAt = rendered.current.instances.find((instance) => instance.id === instanceId)?.completedAt;
-    mutate({ kind: "uncomplete-instance", instanceId, actor, ...(completedAt ? { completedAt } : {}) });
+    if (!completedAt) return;
+    mutate({ kind: "uncomplete-instance", instanceId, actor, completedAt });
   }, [mutate]);
   const reassignInstance = useCallback<SharedSuite["reassignInstance"]>((instanceId, assignee) => {
     mutate({ kind: "reassign-instance", instanceId, assignee });
@@ -215,6 +229,11 @@ export function useSharedSuite(): SharedSuite {
       setStatus("Suite unavailable for this profile.");
       return () => { alive.current = false; };
     }
+    // Restore the local board before starting either transport.
+    const cached = readCache(storage);
+    if (cached && cached.revision >= base.current.revision) base.current = cached;
+    redraw();
+    if (cached) setReady(true);
     const stopLive = connectSharedSuite((incoming) => {
       if (incoming.revision < base.current.revision) return;
       base.current = incoming;
@@ -224,15 +243,7 @@ export function useSharedSuite(): SharedSuite {
       setStatus(readSuiteQueue(storage).length ? "Saving…" : "All changes saved");
     }, (connected) => { live.current = connected; }, scope.workspaceId, scope.profileId);
 
-    const initialFrame = requestAnimationFrame(() => {
-      try {
-        const cached = readCache(storage);
-        if (cached && cached.revision >= base.current.revision) base.current = cached;
-        redraw();
-        if (cached) setReady(true);
-      } catch { /* The server can still load a fresh suite. */ }
-      void sync();
-    });
+    void sync();
     if (typeof BroadcastChannel !== "undefined") {
       channel.current = new BroadcastChannel(`lifeos-suite:${SUITE_WORKSPACE}`);
       channel.current.onmessage = () => { void sync(); };
@@ -261,7 +272,6 @@ export function useSharedSuite(): SharedSuite {
     return () => {
       alive.current = false;
       stopLive();
-      cancelAnimationFrame(initialFrame);
       clearInterval(timer);
       window.removeEventListener("online", resume);
       window.removeEventListener("focus", resume);
@@ -272,5 +282,6 @@ export function useSharedSuite(): SharedSuite {
     };
   }, [getScope, getStorage, redraw, sync, tick]);
 
-  return { snapshot, status, ready, now, mutate, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };
+  const issue = status === LOAD_FAILED ? "load" : status === SAVE_FAILED ? "storage" : undefined;
+  return { snapshot, status, issue, ready, now, mutate, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };
 }

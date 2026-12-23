@@ -77,6 +77,12 @@ export function LifeOSApp() {
       window.removeEventListener("lifeos:utd-route", sync);
     };
   }, []);
+  // Start the selected feed while the UTD screen code is still downloading.
+  useEffect(() => {
+    if (!navigationReady || activeView !== "utd") return;
+    const part = utdSectionFromHash();
+    warmLifeOSView(part === "dining" ? "utd" : part);
+  }, [activeView, navigationReady, section]);
   const { selectedDate } = useLifeOSCalendarSession();
   const { preferences, preferencesReady, updatePreferences } = useLifeOSPreferences();
   const { tabs } = preferences;
@@ -124,10 +130,6 @@ export function LifeOSApp() {
     setVisited((previous) => previous.has(previousView) && previous.has(view)
       ? previous : new Set([...previous, previousView, view]));
     navigate(view, utdSection, options);
-    // Dining's menu loads independently; warm it after the navigation paint.
-    if (view === "utd" && (!utdSection || utdSection === "dining")) {
-      window.requestAnimationFrame(() => warmLifeOSView("utd"));
-    }
   }, [navigate]);
 
   const changeActiveView = useCallback((view: AppView, utdSection?: UtdSection) => {

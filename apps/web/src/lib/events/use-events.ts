@@ -45,7 +45,7 @@ export function useEvents() {
   const [waiting, setWaiting] = useState(true);
   const [extra, setExtra] = useState<UtdEventCandidate[]>([]);
   /** The first card must not change under a finger: wait a moment for both lists before showing one. */
-  const [patient, setPatient] = useState(true);
+  const [patient, setPatient] = useState(() => !lists.some(list => list?.length));
   /** Loads in a row that failed or came in part. */
   const [tries, setTries] = useState(0);
   const loadedAt = useRef(0);

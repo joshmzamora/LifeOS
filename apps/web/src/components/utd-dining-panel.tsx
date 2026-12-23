@@ -111,6 +111,12 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
   const [error, setError] = useState("");
   const [refreshError, setRefreshError] = useState("");
   const [retryCount, setRetryCount] = useState(0);
+  useEffect(() => {
+    if (!error && !refreshError && !menu?.unavailable) return;
+    const reconnect = () => setRetryCount(value => value + 1);
+    window.addEventListener("online", reconnect);
+    return () => window.removeEventListener("online", reconnect);
+  }, [error, refreshError, menu?.unavailable]);
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(
     () => initialCollapsedCategories(
       initialMenu?.periods ?? [],
