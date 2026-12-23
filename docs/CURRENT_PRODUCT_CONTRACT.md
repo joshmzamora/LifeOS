@@ -305,12 +305,22 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 - Destructive confirmations consume Escape before the editor beneath them can. While an action is pending, Escape does nothing.
 - Interrupted sheet drags stay with the pointer that started them. A removed sheet never sends a late dismissal to a newer surface.
 
+## The website
+
+`/get` is what a browser sees first: what Pod is, a demo, and the icon to add. The installed app never shows it.
+
+- **Who sees it:** in a browser, `/` without a query goes to `/get` on a phone, and on a computer that has never opened Pod. **Just look around** opens the app there and is remembered (`pod.front-door.v1`). Someone new gets the private `none` profile, never a roommate's.
+- **The icon:** picking a color or a style changes the whole page, its lettering and corners included. Each of the 18 icons has its own address (`/get/varsity-rings`) whose head carries that icon, its launch images and its manifest. **Add to Home Screen** loads that address before it shows the steps, because iPhone reads the icon from the page as it was loaded. Browsers that can install by themselves do so instead.
+- **The demo** is a small phone made of the app's own tab bar, cards and rows. Events are real; the rest is made up and nothing is saved. Every destination needs a line of text there (`INSIDE` in `front-door-demo.tsx`), or the build fails.
+- **First launch of a new install:** it opens in the icon's color and takes on its vibe, unless the profile already has a look. Then Profiles opens once, to ask who it is for.
+- Both roads into the app are links; the page works without an account and asks for nothing.
+
 ## PWA startup and offline
 
-- The Home Screen icon is the word "pod" as three linked rings, lime on deep green with a white middle ring (`src/lib/brand/mark.ts`, `public/apple-touch-icon.png`, `icon-*.png`, `icon*.svg`). It doesn't follow a profile's colors: iPhone fixes a web app's icon when it is added, and an installed copy keeps its old one until it is removed and added again.
+- There are 18 Home Screen icons: the six vibes' colors, each as the word "pod" in linked rings, three rings or one ring (`src/lib/brand/mark.ts`). iPhone fixes a web app's icon when it is added, so the choice is made on the website, and an installed copy keeps its icon until it is removed and added again.
 - The installed app draws under the iOS status bar, whose icons are white there; in the light theme the band behind them stays dark (`--status-tint`). Newer iPhone software can instead start the app below the status bar, report no safe area and blur the top of the page (WebKit bugs 301994 and 313800). `native-app-chrome-runtime.ts` detects that (`data-lifeos-letterbox`), the band is left out and the page keeps clear of the blur.
 - The service worker serves the cached home shell immediately and refreshes it in the background. An uncached first launch uses the network. Other navigations are network-first.
-- iOS shows a launch image for every iPhone size (`public/launch/`, `src/app/apple-startup-images.ts`): the first frame of the opening. Regenerate icons and launch images with `apps/web/scripts/generate-brand-images.mjs` after changing either.
+- iOS shows a launch image for every iPhone size and icon color (`public/launch/`, `src/app/apple-startup-images.ts`): the first frame of the opening, which wears the icon's color too. Regenerate icons and launch images with `apps/web/scripts/generate-brand-images.mjs` after changing either.
 - The opening appears only in the installed app on phones and tablets. The rings sway while navigation and preferences are restored, with a 7-second limit; it never waits for the network.
   - Once per launch the word turns over, which reads the same, and its middle ring opens into the app, whose content arrives as it does (about 1.2 seconds, following Motion). A tap skips it. After a reload, and with reduced motion, it only fades.
 - If the server rejects a change made offline, a quiet bar above the screen says "1 change didn't save" and what it was, with **Retry** and **Discard**. It stays, on every screen except the full-screen workout and across reloads, until one of them clears it. Retry never undoes a newer edit: if the item was changed or deleted since, the old change is dropped. Discard waits for a connection. Shared To Do and the shared chores have their own queues and don't use this bar.

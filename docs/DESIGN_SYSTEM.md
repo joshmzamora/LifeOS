@@ -25,7 +25,7 @@ Owner: `apps/web/src/app/lifeos.css`, the only stylesheet. It styles phone and d
 
 ## Color
 
-There is one accent at a time, `--accent`, with `--on-accent`, `--pop` (the second color: the middle ring, buttons on deep ground, sprays) and `--deep-1` to `--deep-3` (deep ground). `lifeos-app.tsx` puts the profile's choices on `<html>` (`data-lifeos-accent`, `-lettering`, `-corners`, `-motion`, `-text`), so sheets and toasts match too. `pod` and `ink` name their colors; every other choice only sets `--hue`, and `tab` lets the open tab set it (Calendar 252, Gym 155, Chores 295, Dining 75; `navigation.tsx` sets `data-lifeos-tab`). `--brand-*` is the mark itself and no setting changes it. Use `--accent` for the primary action, the selected state and links.
+There is one accent at a time, `--accent`, with `--on-accent`, `--pop` (the second color: the middle ring, buttons on deep ground, sprays) and `--deep-1` to `--deep-3` (deep ground). `lifeos-app.tsx` puts the profile's choices on `<html>` (`data-lifeos-accent`, `-lettering`, `-corners`, `-motion`, `-text`), so sheets and toasts match too. `pod` and `ink` name their colors; every other choice only sets `--hue`, and `tab` lets the open tab set it (Calendar 252, Gym 155, Chores 295, Dining 75; `navigation.tsx` sets `data-lifeos-tab`). `--brand-*` is the mark itself: it follows the Home Screen icon (`data-icon`, `data-lifeos-icon`), not the settings. Use `--accent` for the primary action, the selected state and links.
 
 ## Making it yours
 

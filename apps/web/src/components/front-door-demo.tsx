@@ -52,7 +52,7 @@ function DemoEvents() {
   const open = (event: UtdEventCandidate) => { if (event.url) window.open(event.url, "_blank", "noopener"); };
   return (
     <>
-      {top && <EventPoster lead event={top} now={now} going={["josh"]} hold={{}} onOpen={() => open(top)} />}
+      {top && <EventPoster lead event={top} now={now} going={[]} hold={{}} onOpen={() => open(top)} />}
       <div className="event-list">{rest.map((event) => <EventRow key={event.externalId} event={event} now={now} going={[]} hold={{}} onOpen={() => open(event)} />)}</div>
     </>
   );
