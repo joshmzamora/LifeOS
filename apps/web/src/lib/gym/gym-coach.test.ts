@@ -1,0 +1,115 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { coachPlan, nextStop, withPlan, workoutGains, type CoachPlan, type Stop } from "./gym-coach";
+import type { ActiveGymWorkout, GymExerciseDefinition, GymSet, GymWorkoutExercise, GymWorkoutLog } from "./gym-model";
+
+let count = 0;
+const set = (weight: number | null, reps: number | null, more: Partial<GymSet> = {}): GymSet => ({ id: `s${count++}`, weight, reps, rpe: null, completed: true, ...more });
+const exercise = (exerciseId: string, sets: GymSet[], more: Partial<GymWorkoutExercise> = {}): GymWorkoutExercise => ({ id: `x-${exerciseId}`, exerciseId, name: exerciseId, notes: "", sets, ...more });
+const log = (day: number, ...exercises: GymWorkoutExercise[]): GymWorkoutLog => ({ id: `w${day}`, name: "Upper", startedAt: `2026-12-${day}T18:00:00Z`, endedAt: `2026-12-${day}T19:00:00Z`, notes: "", restSeconds: 0, exercises });
+const range = { minReps: 8, maxReps: 10 };
+
+const NOW = Date.parse("2026-12-14T18:00:00Z");
+const plan = (sets: GymSet[], target = range) => coachPlan([log(10, exercise("bench", sets))], "bench", "lb", target, NOW);
+const times = (planned: CoachPlan) => planned.sets.map(({ weight, reps }) => [weight, reps]);
+
+describe("the next weight", () => {
+  it("goes up when every set reached the top of the range, and starts the reps over", () => {
+    const up = plan([set(100, 10), set(100, 10), set(100, 11)]);
+    expect(up).toMatchObject({ kind: "up", last: "100 × 10, 10, 11" });
+    expect(times(up)).toEqual([[105, 8], [105, 8], [105, 8]]);
+    expect(times(coachPlan([log(10, exercise("bench", [set(60, 10)]))], "bench", "kg", range, NOW))).toEqual([[62.5, 8]]);
+  });
+
+  it("asks for a rep more until then, set by set", () => {
+    const next = plan([set(100, 10), set(100, 9), set(100, 8)]);
+    expect(next.kind).toBe("reps");
+    expect(times(next)).toEqual([[100, 10], [100, 10], [100, 9]]);
+  });
+
+  it("wants two extra reps before a jump that is big for a small weight", () => {
+    expect(times(plan([set(15, 10), set(15, 10)]))).toEqual([[15, 11], [15, 11]]);
+    expect(plan([set(15, 12), set(15, 12)]).kind).toBe("up");
+  });
+
+  it("never puts the heaviest weight on the sets that led up to it", () => {
+    const ramp = plan([set(45, 10), set(95, 9), set(135, 5)]);
+    expect(ramp).toMatchObject({ kind: "reps", last: "45 × 10, 95 × 9, 135 × 5" });
+    expect(times(ramp)).toEqual([[45, 10], [95, 10], [135, 6]]);
+    expect(plan([set(100, 10), set(80, 15)]).sets[1]).toEqual({ weight: 80, reps: 15 });
+  });
+
+  it("doesn't go up after a workout that was cut short, and goes down when the weight was far too much", () => {
+    expect(plan([set(100, 12), set(100, null, { completed: false })])).toMatchObject({ kind: "reps", line: "Same weight. Do every set this time." });
+    const down = plan([set(140, 3), set(140, 2)]);
+    expect(down).toMatchObject({ kind: "down", line: "Down 15 lb, so you can get to 8." });
+    expect(times(down)).toEqual([[125, 8], [125, 8]]);
+  });
+
+  it("repeats after failure or a long break, ignores warmups, and uses the latest workout that has the exercise", () => {
+    expect(times(plan([set(100, 10, { type: "failure" })]))).toEqual([[100, 10]]);
+    expect(coachPlan([log(10, exercise("bench", [set(100, 12)]))], "bench", "lb", range, NOW + 40 * 86_400_000)).toMatchObject({ kind: "again", sets: [{ weight: 100, reps: 12 }] });
+    const history = [log(8, exercise("bench", [set(90, 10)])), log(12, exercise("row", [set(50, 10)])), log(10, exercise("bench", [set(45, 12, { type: "warmup" }), set(100, 8), set(100, null), set(100, 9, { completed: false })]))];
+    expect(times(coachPlan(history, "bench", "lb", range, NOW))).toEqual([[100, 9]]);
+  });
+
+  it("keeps adding reps without weight, and knows a first time", () => {
+    const pullups = plan([set(null, 14), set(null, 5)]);
+    expect(pullups).toMatchObject({ kind: "reps", last: "14, 5 reps" });
+    expect(times(pullups)).toEqual([[null, 15], [null, 6]]);
+    expect(coachPlan([], "bench", "lb", range)).toMatchObject({ kind: "first", sets: [{ weight: null, reps: 8 }], last: null });
+  });
+});
+
+describe("a workout with the plan", () => {
+  beforeEach(() => { vi.useFakeTimers({ now: NOW, toFake: ["Date"] }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const library = [{ id: "run", name: "Run", muscle: "Cardio", equipment: "Cardio" }] as GymExerciseDefinition[];
+  const blank = (more: Partial<GymSet> = {}) => set(null, null, { completed: false, ...more });
+  const planned = (exercises: GymWorkoutExercise[], history: GymWorkoutLog[] = []) =>
+    withPlan({ exercises } as ActiveGymWorkout, history, "lb", library).exercises.map(({ sets }) => sets.map(({ weight, reps }) => [weight, reps]));
+
+  it("is filled in, except warmups and cardio, even the first time", () => {
+    expect(planned([
+      exercise("bench", [set(45, 12, { completed: false, type: "warmup" }), blank(), blank()], { targetReps: { min: 8, max: 10 } }),
+      exercise("run", [blank()]),
+    ], [log(10, exercise("bench", [set(100, 10), set(100, 9)]))])).toEqual([[[45, 12], [100, 10], [100, 10]], [[null, null]]]);
+  });
+
+  it("gives an exercise without a prescription as many sets as last time in any routine, or three", () => {
+    const history = [log(10, exercise("shared", [set(50, 10), set(50, 10), set(50, 9), set(50, 9)]))];
+    expect(planned([exercise("new", [blank()]), exercise("shared", [blank()]), exercise("told", [blank(), blank()], { targetReps: { min: 5, max: 7 } })], history))
+      .toEqual([[[null, 8], [null, 8], [null, 8]], [[50, 11], [50, 11], [50, 10], [50, 10]], [[null, 5], [null, 5]]]);
+  });
+
+  it("takes turns all the way through a superset", () => {
+    const three = () => [blank(), blank(), blank()];
+    const workout = { exercises: [exercise("a", three(), { supersetGroup: "g" }), exercise("b", three(), { supersetGroup: "g" }), exercise("c", [blank()])] };
+    const order: string[] = [];
+    let at: Stop | null = { exerciseId: "x-a", setId: workout.exercises[0].sets[0].id };
+    while (at) {
+      const stop: Stop = at;
+      order.push(stop.exerciseId.slice(2));
+      workout.exercises.find(({ id }) => id === stop.exerciseId)!.sets.find(({ id }) => id === stop.setId)!.completed = true;
+      at = nextStop(workout, stop);
+    }
+    expect(order.join("")).toBe("abababc");
+  });
+
+  it("moves to the next open set, through a superset, and ends", () => {
+    const open = () => set(1, 1, { completed: false });
+    const done = () => set(1, 1);
+    const [a, b, c] = [exercise("a", [done(), open()], { supersetGroup: "g" }), exercise("b", [open(), open()], { supersetGroup: "g" }), exercise("c", [open()])];
+    expect(nextStop({ exercises: [a, b, c] }, { exerciseId: a.id, setId: a.sets[0].id })).toEqual({ exerciseId: b.id, setId: b.sets[0].id });
+    const plain = exercise("p", [done(), open()]);
+    expect(nextStop({ exercises: [plain, c] }, { exerciseId: plain.id, setId: plain.sets[0].id })).toEqual({ exerciseId: plain.id, setId: plain.sets[1].id });
+    const finished = exercise("f", [done()]);
+    expect(nextStop({ exercises: [c, finished] }, { exerciseId: finished.id, setId: "x" })).toEqual({ exerciseId: c.id, setId: c.sets[0].id });
+    expect(nextStop({ exercises: [finished] }, { exerciseId: finished.id, setId: "x" })).toBeNull();
+  });
+});
+
+it("says what went up, records first, and leaves the rest alone", () => {
+  const history = [log(3, exercise("row", [set(80, 8)])), log(10, exercise("bench", [set(100, 8)]), exercise("row", [set(60, 8)]), exercise("curl", [set(30, 10)]))];
+  const now = log(12, exercise("row", [set(65, 8)]), exercise("bench", [set(105, 8)]), exercise("curl", [set(30, 9)]), exercise("new", [set(10, 10)]));
+  expect(workoutGains(now, [now, ...history])).toEqual([{ name: "bench", from: "100 × 8", to: "105 × 8", record: true }, { name: "row", from: "60 × 8", to: "65 × 8", record: false }]);
+});

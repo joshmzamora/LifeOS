@@ -41,6 +41,9 @@ import {
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { loadNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
+import { GymFocus } from "@/components/gym-focus";
+import { GymRecap } from "@/components/gym-recap";
+import { planExercise, withPlan, type Stop } from "@/lib/gym/gym-coach";
 import { GymActiveWorkoutView } from "@/components/gym-active-workout-view";
 import { useGymRuntime } from "@/lib/gym/use-gym-runtime";
 import { gymPendingSync, queuePersonalStateSync, resolveGymSyncConflict } from "@/lib/storage/personal-state-client";
@@ -132,15 +135,25 @@ export function GymSurface({
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<GymConfirmation | null>(null);
-  const [xpToast, setXpToast] = useState<{ xp: number; pr: boolean } | null>(null);
+  /** Simple workouts show one exercise at a time until someone asks for the list. */
+  const [listFor, setListFor] = useState<string | null>(null);
+  /** Kept here, so closing Gym in the middle of a workout doesn't lose the place. */
+  const [focusStop, setFocusStop] = useState<Stop | null>(null);
+  const [recap, setRecap] = useState<{ log: GymWorkoutLog; xp: number | null } | null>(null);
   const [swipeOffsets, setSwipeOffsets] = useState<Record<string, number>>({});
   const swipeRef = useRef<SwipeState | null>(null);
   const finishingWorkoutIdRef = useRef<string | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const active = state.activeWorkout;
+  const listView = active !== null && listFor === active.id;
+  // A new workout ends the last one's finish screen for good.
+  if (active && recap) setRecap(null);
+  const { gymLayout } = usePreferences();
+  const simple = gymLayout === "simple";
   const { clock, atGym, setAtGym, refreshClock, saveFailed } = useGymRuntime({
     state,
+    coached: simple,
     prefs,
     open,
     locationAutoOpenEnabled,
@@ -149,8 +162,6 @@ export function GymSurface({
     setView,
     setEditingRoutineId,
   });
-  const { gymLayout } = usePreferences();
-  const simple = gymLayout === "simple";
   const customExercises = state.customExercises;
   const library = useMemo(() => allGymExercises({ customExercises }), [customExercises]);
   // Gym often stays open overnight. A new day moves the windows below.
@@ -252,12 +263,6 @@ export function GymSurface({
     return () => window.clearTimeout(timer);
   }, [prToast]);
 
-  useEffect(() => {
-    if (!xpToast) return;
-    const timer = window.setTimeout(() => setXpToast(null), 3200);
-    return () => window.clearTimeout(timer);
-  }, [xpToast]);
-
   const updateActive = (change: (workout: ActiveGymWorkout) => ActiveGymWorkout) => {
     setState((current) => current.activeWorkout
       ? { ...current, activeWorkout: change(current.activeWorkout) }
@@ -295,8 +300,11 @@ export function GymSurface({
   const startRoutine = (routine: GymRoutine) => {
     setState((current) => current.activeWorkout ? current : ({
       ...current,
-      activeWorkout: createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)),
+      activeWorkout: simple
+        ? withPlan(createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)), current.history, current.unit, library)
+        : createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)),
     }));
+    setListFor(null);
     setSessionWarning(null);
     setJustFinished(null);
     setView("workout");
@@ -382,7 +390,7 @@ export function GymSurface({
     window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
     playHaptic("celebration");
     const awarded = postGymXp(log, state.history, "forward");
-    if (awarded) setXpToast({ xp: awarded.xp, pr: awarded.pr });
+    setRecap({ log, xp: awarded?.xp ?? null });
   };
 
   const undoFinish = () => {
@@ -403,12 +411,13 @@ export function GymSurface({
       history: current.history.filter((workout) => workout.id !== justFinished.id),
     }));
     postGymXp(justFinished, state.history, "reversal");
-    setXpToast(null);
+    setRecap(null);
     setJustFinished(null);
     setView("workout");
   };
 
   const updateSet = (exerciseId: string, setId: string, patch: Partial<GymSet>) => {
+    if (sessionWarning) setSessionWarning(null);
     updateActive((workout) => ({
       ...workout,
       exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
@@ -422,7 +431,8 @@ export function GymSurface({
     if (type === "warmup" || weight === null || reps === null) return null;
     let bestWeight = 0;
     let bestVolume = 0;
-    for (const workout of state.history) {
+    // This workout counts too, or every set after a record would be a record again.
+    for (const workout of [...state.history, ...(active ? [active] : [])]) {
       // An exercise can appear more than once in a session.
       for (const set of workout.exercises.flatMap((item) => item.exerciseId === exerciseId ? item.sets : [])) {
         if (!set.completed || setType(set) === "warmup") continue;
@@ -432,7 +442,7 @@ export function GymSurface({
         bestVolume = Math.max(bestVolume, oldWeight * oldReps);
       }
     }
-    if (bestWeight <= 0) return null;
+    if (bestWeight <= 0 || !state.history.some((workout) => workout.exercises.some((item) => item.exerciseId === exerciseId && item.sets.some((set) => set.completed)))) return null;
     if (weight > bestWeight) return `Weight PR · ${weight} ${state.unit} × ${reps}`;
     if (weight * reps > bestVolume) return `Set PR · ${weight} ${state.unit} × ${reps}`;
     return null;
@@ -704,11 +714,12 @@ export function GymSurface({
       setState((current) => {
         if (!current.activeWorkout) return current;
         const previous = latestExercisePerformance(current.history, definition.id);
+        const added = createWorkoutExercise(definition, previous);
         return {
           ...current,
           activeWorkout: {
             ...current.activeWorkout,
-            exercises: [...current.activeWorkout.exercises, createWorkoutExercise(definition, previous)],
+            exercises: [...current.activeWorkout.exercises, simple ? planExercise(added, current.history, current.unit, definition) : added],
           },
         };
       });
@@ -860,7 +871,7 @@ export function GymSurface({
   const repeatWorkout = (log: GymWorkoutLog) => {
     setState((current) => current.activeWorkout ? current : {
       ...current,
-      activeWorkout: createWorkoutFromHistory(log),
+      activeWorkout: simple ? withPlan(createWorkoutFromHistory(log), current.history, current.unit, library) : createWorkoutFromHistory(log),
     });
     setJustFinished(null);
     setView("workout");
@@ -888,7 +899,6 @@ export function GymSurface({
   const removeHistoryEntry = (entry: GymWorkoutLog) => {
     const { id } = entry;
     postGymXp(entry, state.history, "reversal");
-    setXpToast(null);
     setDeletedWorkout({ ...entry, snapshotUnit: state.unit });
     setState((current) => ({ ...current, history: current.history.filter((workout) => workout.id !== id) }));
     setJustFinished(null);
@@ -967,6 +977,25 @@ export function GymSurface({
 
   if (!open) return null;
 
+  if (active && simple && !listView && !exerciseTarget && active.exercises.length > 0) {
+    return (
+      <>
+        <GymFocus active={active} state={state} library={library} clock={clock} weightStep={weightStep} record={prToast}
+          stop={focusStop} onStop={setFocusStop}
+          warning={sessionWarning ?? (saveFailed ? "This isn’t saving. Your phone may be out of storage." : syncConflict ? "Another device changed this workout. Open the list to merge." : null)}
+          onClose={() => setOpen(false)} onList={() => { playHaptic("selection"); setListFor(active.id); }} onFinish={completeWorkout}
+          onAddSet={addSet} onUpdateSet={updateSet} onCompleteSet={completeSet} />
+        {confirmationSheet}
+      </>
+    );
+  }
+
+  if (recap && !active) {
+    return <GymRecap log={recap.log} history={state.history} unit={state.unit} xp={recap.xp} onUndo={undoFinish}
+      warning={saveFailed ? "This workout isn’t saved yet. Your phone may be out of storage. Export a backup from Past workouts." : null}
+      onDone={() => { setRecap(null); if (simple && !saveFailed) setOpen(false); }} />;
+  }
+
   if (active) {
     return (
       <>
@@ -988,6 +1017,7 @@ export function GymSurface({
         focusedSetId={focusedSet?.setId ?? null}
         weightStep={weightStep}
         onClose={() => setOpen(false)}
+        onFocus={simple && active.exercises.length > 0 ? () => { playHaptic("selection"); setListFor(null); } : undefined}
         onRename={(name) => updateActive((workout) => ({ ...workout, name }))}
         onFinish={completeWorkout}
         onDiscard={discardWorkout}
@@ -1109,10 +1139,6 @@ export function GymSurface({
             : current)}
         />
       </div>
-
-      {xpToast && !simple && (
-        <div className="lifeos-toast" role="status"><strong>+{xpToast.xp} XP</strong>{xpToast.pr && <span>New PR bonus</span>}</div>
-      )}
 
       <nav className={styles.bottomTabs} aria-label="Gym navigation" onKeyDown={onGymTabKeyDown}>
         {GYM_TABS.map((tab) => {

@@ -61,6 +61,9 @@ test.describe("Gym on iPhone", () => {
     await expect(confirm).toHaveCount(0);
     await page.getByRole("button", { name: /^Finish workout/ }).filter({ visible: true }).click();
     await confirm.getByRole("button", { name: "Finish workout" }).click();
+    await expect(page.locator(".gym-recap")).toContainText("That’s done.");
+    await page.waitForTimeout(700); // A tap right away is ignored: it was meant for the button before.
+    await page.locator(".gym-recap").getByRole("button", { name: "Done" }).click();
 
     await page.getByRole("button", { name: "History", exact: true }).click();
     const entry = page.locator(".gym-surface_historySummary", { hasText: "Upper A" }).filter({ visible: true });

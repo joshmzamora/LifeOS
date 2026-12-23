@@ -13,6 +13,8 @@ vi.mock("@/lib/storage/personal-state-client", () => ({
   gymPendingSync: async () => false, resolveGymSyncConflict: vi.fn(), queuePersonalStateSync: vi.fn(),
 }));
 
+vi.mock("@/lib/hooks/use-shared-suite", () => ({ useSuite: () => ({ snapshot: { xpEvents: [], instances: [], revision: 0, epochMonday: "" }, now: new Date() }) }));
+
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { PreferencesProvider } from "@/lib/preferences/use-lifeos-preferences";
 import { GymSurface } from "./gym-surface";
@@ -36,6 +38,8 @@ let firstRevision = 0;
 
 const total = () => server.xpEvents.reduce((sum, event) => sum + event.xp, 0);
 const click = (name: string) => act(async () => {
+  // The finish screen ignores taps that come right after it opens.
+  if (name === "Undo finish") await new Promise((resolve) => setTimeout(resolve, 650));
   const found = [...document.querySelectorAll<HTMLButtonElement>("button")]
     .find((node) => (node.getAttribute("aria-label") ?? node.textContent ?? "").trim() === name);
   if (!found) throw new Error(`Missing button ${name}`);
@@ -59,6 +63,7 @@ const deleteWorkout = async (name: string) => {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: () => undefined, removeEventListener: () => undefined }));
   localStorage.clear();
   localStorage.setItem("lifeos.personal-profile.v1", "josh");
   applied = new Set();

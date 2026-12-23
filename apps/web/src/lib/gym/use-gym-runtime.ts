@@ -8,6 +8,7 @@ import {
   type SetStateAction,
 } from "react";
 import {
+  allGymExercises,
   createQuickWorkout,
   createWorkoutFromRoutine,
   distanceMeters,
@@ -17,6 +18,7 @@ import {
   type ActiveGymWorkout,
   type GymState,
 } from "@/lib/gym/gym-model";
+import { withPlan } from "@/lib/gym/gym-coach";
 import { profileStorageEventKey } from "@/lib/storage/profile-storage";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
@@ -42,6 +44,8 @@ type NavigatorWithWakeLock = Navigator & {
 };
 
 interface UseGymRuntimeInput {
+  /** Simple Gym fills new workouts with the coach\'s plan. */
+  coached?: boolean;
   state: GymState;
   prefs: NativeGymPrefs;
   open: boolean;
@@ -54,6 +58,7 @@ interface UseGymRuntimeInput {
 
 export function useGymRuntime({
   state,
+  coached = false,
   prefs,
   open,
   locationAutoOpenEnabled,
@@ -69,6 +74,8 @@ export function useGymRuntime({
   const persistedStateRef = useRef(state);
   const currentStateRef = useRef(state);
   const saveFailedRef = useRef(false);
+  const coachedRef = useRef(coached);
+  useEffect(() => { coachedRef.current = coached; }, [coached]);
   const active: ActiveGymWorkout | null = state.activeWorkout;
 
   useEffect(() => {
@@ -129,11 +136,12 @@ export function useGymRuntime({
         ? nextState.routines.find((routine) => routine.id === routineId)
         : undefined;
       if (requestedRoutine && !nextState.activeWorkout) {
-        nextState.activeWorkout = createWorkoutFromRoutine(
+        const workout = createWorkoutFromRoutine(
           requestedRoutine,
           nextState,
           previousRoutineLog(nextState, requestedRoutine.id),
         );
+        nextState.activeWorkout = coachedRef.current ? withPlan(workout, nextState.history, nextState.unit, allGymExercises(nextState)) : workout;
       }
       if (quick && !nextState.activeWorkout) nextState.activeWorkout = createQuickWorkout();
       setState(nextState);

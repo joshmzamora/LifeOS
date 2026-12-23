@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { exerciseStrengthTrend, type GymState, type GymWorkoutLog } from "./gym-model";
-import { cardioTrainingLoad, recommendNextGymRoutine, suggestExerciseProgression } from "./gym-intelligence";
+import { cardioTrainingLoad, recommendNextGymRoutine } from "./gym-intelligence";
 
 function workout(patch: Partial<GymWorkoutLog> & Pick<GymWorkoutLog, "id" | "endedAt">): GymWorkoutLog {
   const { id, endedAt, ...rest } = patch;
@@ -63,57 +63,6 @@ describe("recommendNextGymRoutine", () => {
     );
     expect(result?.ready).toBe(false);
     expect(result?.reason).toContain("Recovery first");
-  });
-});
-
-describe("suggestExerciseProgression", () => {
-  it("selects the newest matching exercise from unsorted history with stable timestamp ties", () => {
-    const exercise = (weight: number) => [{ id: "exercise", exerciseId: "bench", name: "Bench", notes: "", sets: [{ id: "set", weight, reps: 12, rpe: null, completed: true }] }];
-    const history = [
-      workout({ id: "old", endedAt: "2026-08-01T12:00:00Z", exercises: exercise(50) }),
-      workout({ id: "latest", endedAt: "2026-08-03T12:00:00Z", exercises: exercise(100) }),
-      workout({ id: "tied", endedAt: "2026-08-03T12:00:00Z", exercises: exercise(200) }),
-      workout({ id: "unrelated", endedAt: "2026-08-04T12:00:00Z" }),
-    ];
-    expect(suggestExerciseProgression(history, "bench", "lb")?.targetWeight).toBe(105);
-  });
-  it("suggests a small load increase after all working sets reach the rep ceiling", () => {
-    const result = suggestExerciseProgression([
-      workout({
-        id: "w1",
-        endedAt: "2026-08-18T12:00:00.000Z",
-        exercises: [{
-          id: "ex-1",
-          exerciseId: "bench",
-          name: "Bench",
-          notes: "",
-          sets: [
-            { id: "s1", weight: 100, reps: 10, rpe: 8, completed: true, type: "working" },
-            { id: "s2", weight: 100, reps: 11, rpe: 9, completed: true, type: "working" },
-          ],
-        }],
-      }),
-    ], "bench", "lb");
-
-    expect(result).toMatchObject({ kind: "increase", increment: 5, targetWeight: 105 });
-  });
-
-  it("holds load after a failure set", () => {
-    const result = suggestExerciseProgression([
-      workout({
-        id: "w1",
-        endedAt: "2026-08-18T12:00:00.000Z",
-        exercises: [{
-          id: "ex-1",
-          exerciseId: "bench",
-          name: "Bench",
-          notes: "",
-          sets: [{ id: "s1", weight: 100, reps: 8, rpe: 10, completed: true, type: "failure" }],
-        }],
-      }),
-    ], "bench", "lb");
-
-    expect(result?.kind).toBe("recover");
   });
 });
 

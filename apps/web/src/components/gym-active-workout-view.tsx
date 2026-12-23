@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronRight, Plus, Trash2, Trophy, Weight, X } from "lucide-react";
+import { Check, ChevronRight, GalleryHorizontal, Plus, Trash2, Trophy, Weight, X } from "lucide-react";
 import type {
   ActiveGymWorkout,
   GymExerciseDefinition,
@@ -44,6 +44,8 @@ interface GymActiveWorkoutViewProps {
   focusedSetId: string | null;
   weightStep: number;
   onClose(): void;
+  /** Back to one exercise at a time. */
+  onFocus?(): void;
   onRename(name: string): void;
   onFinish(): void;
   onDiscard(): void;
@@ -102,6 +104,7 @@ export function GymActiveWorkoutView({
   focusedSetId,
   weightStep,
   onClose,
+  onFocus,
   onRename,
   onFinish,
   onDiscard,
@@ -158,6 +161,7 @@ export function GymActiveWorkoutView({
           <input aria-label="Workout name" value={active.name} onChange={(event) => onRename(event.target.value)} />
           <span>Active · {formatWorkoutDuration(workoutDurationMinutes(active, clock))}</span>
         </div>
+        {onFocus && <button type="button" className={styles.iconButton} onClick={onFocus} aria-label="One at a time"><GalleryHorizontal size={20} aria-hidden="true" /></button>}
         <button type="button" className={styles.finishTop} onClick={onFinish}>Finish workout</button>
       </header>
 

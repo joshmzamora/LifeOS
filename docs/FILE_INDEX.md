@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 671 files in 41 sections (including this index).
+**Coverage:** 677 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -282,6 +282,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-active-workout-view.tsx` — UI module: gym active workout view; style in app/lifeos.css.
 - `apps/web/src/components/gym-app-polish-contract.test.ts` — Regression tests for gym app polish contract.
 - `apps/web/src/components/gym-dashboard-views.tsx` — UI module: gym dashboard views; style in app/lifeos.css.
+- `apps/web/src/components/gym-focus.test.tsx` — Tests logging in the one-at-a-time workout: double taps, held buttons, carried weights, added sets.
+- `apps/web/src/components/gym-focus.tsx` — Simple Gym workout, one exercise per screen: advice, dials, set chips, one Log button, the record moment.
 - `apps/web/src/components/gym-history-number-editing.test.tsx` — Interaction tests for editing Gym History numeric fields with mobile keyboards.
 - `apps/web/src/components/gym-history-view.tsx` — UI module: gym history view; style in app/lifeos.css.
 - `apps/web/src/components/gym-home-view.tsx` — UI module: gym home view; style in app/lifeos.css.
@@ -289,6 +291,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-overlays.tsx` — UI module: gym overlays; style in app/lifeos.css.
 - `apps/web/src/components/gym-plate-calculator.test.tsx` — Interaction tests for fractional plate weights and mobile keyboard editing in Gym.
 - `apps/web/src/components/gym-progress-view.tsx` — UI module: gym progress view; style in app/lifeos.css.
+- `apps/web/src/components/gym-recap.tsx` — Finish screen after a workout: totals, what went up, XP for Tide, Undo finish.
 - `apps/web/src/components/gym-routine-target-editing.test.tsx` — Interaction tests for editing Gym routine sets and rep targets on mobile.
 - `apps/web/src/components/gym-routines-view.tsx` — UI module: gym routines view; style in app/lifeos.css.
 - `apps/web/src/components/gym-split-picker.tsx` — Shared workout split selector on Gym and Workout log Home.
@@ -334,6 +337,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/pod-icon.tsx` — A Home Screen icon drawn live.
 - `apps/web/src/components/pod-mark.tsx` — Renders the Pod mark in the current colors.
 - `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
+- `apps/web/src/components/rolling-number.tsx` — A number whose digits roll to their next value; read out as one number.
 - `apps/web/src/components/roommates-top-level-contract.test.ts` — Regression tests for roommates top level contract.
 - `apps/web/src/components/roommates-view.tsx` — Chores tab: SimpleChores by default, or SuiteChoresBoard + added shared chores + private ChoreBoard in Detailed layout.
 - `apps/web/src/components/routine-details-form.tsx` — UI module: routine details form; style in app/lifeos.css.
@@ -436,6 +440,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/lib/gym
 
 - `apps/web/src/lib/gym/gym-cardio.test.ts` — Regression tests for gym cardio.
+- `apps/web/src/lib/gym/gym-coach.test.ts` — Tests every rule for the next weight, the filled-in plan, the order of sets and what went up.
+- `apps/web/src/lib/gym/gym-coach.ts` — The next weight and reps (double progression), filling a workout with them, the next set, gains since last time.
 - `apps/web/src/lib/gym/gym-history-repeat.test.ts` — Regression tests for repeating saved Gym workouts without relying on edited routines.
 - `apps/web/src/lib/gym/gym-intelligence.test.ts` — Regression tests for gym intelligence.
 - `apps/web/src/lib/gym/gym-intelligence.ts` — Reusable gym module: gym intelligence.
