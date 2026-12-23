@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test, uniqueTitle } from "./fixtures";
+import { expect, test, uniqueTitle, startInApp } from "./fixtures";
 
 // A Tuesday afternoon.
 const NOW = new Date("2026-12-08T15:00:00-06:00");
@@ -69,6 +69,7 @@ test("I'm in reaches the roommates, and the event goes to the calendar someone a
 
   const other = await browser.newContext({ baseURL: page.url(), serviceWorkers: "block" });
   const joel = await other.newPage();
+  await startInApp(joel);
   await joel.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "joel"));
   await serve(joel, []);
   await joel.goto("/?view=upcoming");

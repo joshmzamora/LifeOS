@@ -88,6 +88,8 @@ interface NavigationProps {
   profileName: string;
   tabs?: TabKey[];
   onTabsChange?(tabs: TabKey[]): void;
+  /** Which UTD section is open, for a bar that doesn't follow the address (the website's demo). */
+  section?: UtdSection;
   /** The sidebar also lists the screens that are not tabs. */
   sidebar?: boolean;
 }
@@ -100,11 +102,12 @@ function scrollActiveToTop() {
   document.querySelectorAll(".workspace, .utd-hub_content").forEach((element) => element.scrollTo({ top: 0, behavior }));
 }
 
-export function Navigation({ activeView, onChange, onUtdShortcut, profileName, tabs = DEFAULT_PREFERENCES.tabs, onTabsChange, sidebar = false }: NavigationProps) {
+export function Navigation({ activeView, onChange, onUtdShortcut, profileName, tabs = DEFAULT_PREFERENCES.tabs, onTabsChange, section: given, sidebar = false }: NavigationProps) {
   const start = useRef<{ x: number; y: number; pointerId: number; index: number } | null>(null);
   const suppressClick = useRef(false);
   const earlyTouchButton = useRef<HTMLButtonElement | null>(null);
-  const [section, setSection] = useState<UtdSection>("dining");
+  const [followed, setSection] = useState<UtdSection>("dining");
+  const section = given ?? followed;
   const accentTab = tabFor(activeView, section);
   const current = tabKeyFor(activeView, section);
   const { main, rest } = sidebarOrder(tabs);
@@ -422,7 +425,8 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
         const item = DESTINATIONS[tab];
         const Icon = item.icon;
         const selected = tab === active;
-        const preload = () => { if (item.view) preloadLifeOSView(item.view, item.section); };
+        // The website's demo has its own small screens.
+        const preload = () => { if (item.view && !given) preloadLifeOSView(item.view, item.section); };
         return (
           <span key={tab} className="nav-slot" data-slot="" data-held={drag?.tab === tab || undefined} style={slotStyle(tab)}>
             <button type="button" className={styles.item + " nav-item"}

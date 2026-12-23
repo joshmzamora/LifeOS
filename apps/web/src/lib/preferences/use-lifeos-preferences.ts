@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { lookOfIcon } from "@/lib/brand/first-launch";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
   DEFAULT_PREFERENCES,
@@ -41,7 +42,12 @@ export function useLifeOSPreferences() {
     window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onRemotePreferences);
     window.addEventListener("storage", onStorage);
     const frame = window.requestAnimationFrame(() => {
-      setPreferences(loadPreferences(profileLocalStorage()));
+      const storage = profileLocalStorage();
+      const saved = loadPreferences(storage);
+      const look = lookOfIcon(window.localStorage, storage);
+      const next = look ? { ...saved, ...look } : saved;
+      if (look) savePreferences(storage, next);
+      setPreferences(next);
       setPreferencesReady(true);
     });
 

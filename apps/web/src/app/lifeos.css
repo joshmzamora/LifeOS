@@ -28,10 +28,12 @@
   /* The second color: the ring of the mark, main buttons on deep ground, sprays. */
   --pop: oklch(.88 .14 calc(var(--hue) + 75));
 
-  /* The brand itself, which no setting changes (src/lib/brand/mark.ts has the same three for the icon). */
+  /* The brand itself, which no setting changes (src/lib/brand/mark.ts has the same for the icon files). */
   --brand-ground: #14503a;
   --brand-letter: #c9f27b;
   --brand-ring: #fff;
+  --r-icon: 22.5%;
+  --r-phone: 50px;
 
   /* Words on a photo */
   --on-photo: #fff;
@@ -213,6 +215,15 @@ html[data-lifeos-accent="teal"] { --hue: 195; }
     --glide: linear(0, 0.033, 0.112, 0.216, 0.328, 0.438, 0.541, 0.633, 0.712, 0.779, 0.833, 0.878, 0.913, 0.939, 0.96, 0.975, 0.986, 0.993, 0.999, 1.002, 1.004, 1.005, 1.005, 1.005, 1.005, 1.004, 1);
   }
 }
+
+/* Icon colors: the brand's own three, per vibe (src/lib/brand/mark.ts has the same). The installed app wears
+   those of the icon it was added with. */
+:is(html[data-lifeos-icon="sunday"], [data-icon="sunday"]) { --brand-ground: #9a3b05; --brand-letter: #ffe3cf; --brand-ring: #b4ec8c; }
+:is(html[data-lifeos-icon="bubblegum"], [data-icon="bubblegum"]) { --brand-ground: #93265e; --brand-letter: #ffdcea; --brand-ring: #ffc65f; }
+:is(html[data-lifeos-icon="varsity"], [data-icon="varsity"]) { --brand-ground: #1f4fae; --brand-letter: #dbe8ff; --brand-ring: #ffb3fb; }
+:is(html[data-lifeos-icon="arcade"], [data-icon="arcade"]) { --brand-ground: #5d3a9e; --brand-letter: #ebe0ff; --brand-ring: #ffadbd; }
+:is(html[data-lifeos-icon="quiet"], [data-icon="quiet"]) { --brand-ground: #17181c; --brand-letter: #f5f5f7; --brand-ring: #8e8e98; }
+[data-icon="pod"] { --brand-ground: #14503a; --brand-letter: #c9f27b; --brand-ring: #fff; }
 
 /* Settings → Look: lettering. Every face is already on the phone, so nothing is downloaded. */
 html[data-lifeos-lettering="clean"], [data-lettering="clean"] { --font-voice: var(--font); }
@@ -1165,15 +1176,9 @@ html[data-lifeos-scrolled="false"] .settings-workspace_sectionNav { background: 
 .settings-workspace_sectionNav > a[aria-current] { background: var(--accent-soft); color: var(--accent); }
 .settings-view { grid-template-columns: minmax(0, 1fr); }
 .settings-vibes { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
-.settings-vibes > button { --h: 150; --vibe: oklch(.45 .15 var(--h)); --vibe-ink: oklch(.95 .05 var(--h)); --pop: oklch(.88 .15 calc(var(--h) + 75)); display: grid; justify-items: center; gap: 8px; padding: 6px 6px 10px; border: 2px solid transparent; border-radius: var(--r-lg); color: var(--text); font-family: var(--font-voice); font-size: var(--fs-sub); font-weight: 700; }
+.settings-vibes > button { display: grid; justify-items: center; gap: 8px; padding: 6px 6px 10px; border: 2px solid transparent; border-radius: var(--r-lg); color: var(--text); font-family: var(--font-voice); font-size: var(--fs-sub); font-weight: 700; }
 .settings-vibes > [aria-checked="true"] { border-color: var(--accent); }
-.settings-vibes i { display: grid; place-items: center; width: 100%; aspect-ratio: 1.15; padding-inline: 12%; border-radius: var(--r-md); background: var(--vibe); color: var(--vibe-ink); }
-.settings-vibes > [data-color="pod"] { --vibe: var(--brand-ground); --vibe-ink: var(--brand-letter); --pop: var(--brand-ring); }
-.settings-vibes > [data-color="orange"] { --h: 50; }
-.settings-vibes > [data-color="pink"] { --h: 355; }
-.settings-vibes > [data-color="blue"] { --h: 262; }
-.settings-vibes > [data-color="purple"] { --h: 295; }
-.settings-vibes > [data-color="ink"] { --vibe: var(--ink-dark); --vibe-ink: var(--ink-light); --pop: var(--ink-gray); }
+.settings-vibes i { --pop: var(--brand-ring); display: grid; place-items: center; width: 100%; aspect-ratio: 1.15; padding-inline: 12%; border-radius: var(--r-md); background: var(--brand-ground); color: var(--brand-letter); }
 .settings-colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; }
 .settings-colors > button { display: grid; justify-items: center; gap: 6px; min-height: 68px; padding: 10px 4px; border: 1px solid transparent; border-radius: var(--r-md); background: var(--fill-2); font-size: var(--fs-note); font-weight: 600; }
 .settings-colors > [aria-checked="true"] { border-color: var(--accent-line); background: var(--accent-soft); }
@@ -1445,6 +1450,67 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .lifeos-more-screen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; width: 100%; max-width: 1120px; margin-inline: auto; }
 .lifeos-more-screen > .lifeos-back-link, .utd-hub_content > .lifeos-back-link { justify-self: start; margin-left: -6px; }
 .utd-hub_content > .lifeos-back-link { display: flex; justify-content: flex-start; width: 100%; max-width: 1120px; margin: 0 auto 4px; }
+
+/* --- The website (/get) --- */
+html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visible; }
+.pod-icon { display: block; width: 100%; aspect-ratio: 1; border-radius: var(--r-icon); background: var(--brand-ground); color: var(--brand-letter); }
+.pod-icon > svg { display: block; width: 90%; margin: 5%; stroke: currentColor; }
+.pod-icon [data-part="ring"] { stroke: var(--brand-ring); }
+
+.front-door { --door: color-mix(in oklab, var(--brand-ground) 78%, var(--ink-dark)); overflow-x: clip; }
+.front-door > section { display: grid; justify-items: center; gap: 14px; max-width: 1080px; margin-inline: auto; padding: 64px 22px; }
+:is(.door-hero, .door-words, .door-inside, .door-end) > :is(h1, h2) { max-width: 15ch; font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-align: center; text-wrap: balance; }
+.door-hero > h1 { font-size: clamp(38px, 10.5vw, 68px); }
+:is(.door-words, .door-inside, .door-end) > h2 { font-size: clamp(31px, 8vw, 48px); }
+/* Color runs edge to edge while the words stay in the column. */
+.front-door > :is(.door-hero, .door-end) { position: relative; color: var(--brand-letter); isolation: isolate; }
+.front-door > :is(.door-hero, .door-end)::before { position: absolute; inset: 0 -50vw; z-index: -1; background: var(--door); transition: background-color var(--t-sheet) var(--ease); content: ""; }
+.door-hero { min-height: 100svh; padding-top: calc(env(safe-area-inset-top) + 34px); align-content: center; }
+:is(.door-hero, .door-end) > p { max-width: 34ch; color: var(--brand-letter); font-size: var(--fs-h3); text-align: center; text-wrap: balance; }
+.door-end a { text-decoration: underline; text-underline-offset: 3px; }
+.door-icon { width: 124px; margin-bottom: 8px; }
+.door-icon > .pod-icon { box-shadow: 0 0 0 1px var(--line-deep), var(--shadow); transition: background-color var(--t-sheet) var(--ease), color var(--t-sheet) var(--ease); }
+.door-choice { display: flex; justify-content: center; gap: 2px; width: 100%; }
+.door-choice > button { flex: 0 1 54px; min-width: 0; padding: 5px; border: 2px solid transparent; border-radius: var(--r-md); }
+.door-choice > [aria-checked="true"] { border-color: var(--brand-ring); }
+.door-choice .pod-icon { box-shadow: 0 0 0 1px var(--line-deep); }
+.door-choice + .door-choice > button { flex-basis: 74px; border-radius: var(--r-lg); }
+.door-add { min-height: 56px; margin-top: 8px; padding-inline: 32px; border-radius: var(--r-full); background: var(--brand-letter); color: var(--door); font-size: 18px; font-weight: 800; }
+.door-look { display: grid; place-items: center; min-height: var(--tap); padding-inline: 18px; font-weight: 600; }
+.door-more { animation: launch-idle var(--t-spring) var(--sway) alternate infinite; }
+
+.door-words { display: grid; justify-items: center; gap: 10px; }
+.door-caption { min-height: 4.2em; max-width: 36ch; color: var(--text-2); font-size: var(--fs-h3); text-align: center; text-wrap: balance; animation: lifeos-fade var(--t-sheet) var(--ease); }
+.door-caption > strong { color: var(--accent); }
+.door-words > small { color: var(--text-2); }
+/* The transform makes the app's own fixed tab bar belong to this phone and not to the page. */
+.demo-phone { position: relative; width: min(100%, 342px); height: 672px; overflow: clip; border: 9px solid var(--ink-dark); border-radius: var(--r-phone); background: var(--bg); box-shadow: var(--shadow); transform: translateZ(0); }
+.demo-phone > .mobile-nav-wrap { display: block; right: 9px; bottom: 9px; left: 9px; }
+.demo-screen { height: 100%; padding: 30px 14px 96px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: radial-gradient(120% 34% at 50% 0, color-mix(in oklab, var(--accent) 17%, transparent), transparent); }
+.demo-screen::-webkit-scrollbar { display: none; }
+.demo-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 14px; }
+.demo-tide { position: absolute; inset: 0; z-index: 50; display: grid; align-content: start; gap: 14px; background: var(--sheet); text-align: center; animation: lifeos-sheet var(--t-sheet) var(--glide); }
+.demo-tide > .orca-scene { height: auto; aspect-ratio: 360 / 220; }
+.demo-tide > h3 { font-size: var(--fs-title); font-weight: 800; }
+.demo-tide > p { padding-inline: 28px; }
+.demo-tide_acts { display: flex; justify-content: center; gap: 8px; }
+.demo-tide_close { position: absolute; top: 12px; right: 12px; z-index: 1; display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--photo-shade); color: var(--on-photo); }
+
+.door-inside > ul { display: grid; width: 100%; gap: 4px; }
+.door-inside li > * { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 6px; border-radius: var(--r-lg); text-align: left; }
+.door-inside li strong { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.door-inside li small { display: block; font-family: var(--font); color: var(--text-2); font-size: var(--fs-body); }
+.door-glyph { display: grid; flex: none; place-items: center; width: 50px; height: 50px; border-radius: var(--r-md); background: linear-gradient(150deg, var(--deep-1), var(--deep-3)); color: var(--pop); }
+
+.door-steps > header { display: flex; align-items: center; gap: 12px; }
+.door-steps > header > .pod-icon { width: 46px; }
+.door-steps > header > h2 { flex: 1; font-size: var(--fs-title); letter-spacing: -.026em; text-align: left; }
+.door-steps > header > button { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--fill-2); }
+.door-steps > ol { display: grid; gap: 18px; margin-block: 22px; }
+.door-steps li { display: flex; align-items: center; gap: 14px; }
+.door-steps li > i { display: grid; flex: none; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.door-steps li strong { display: block; font-size: var(--fs-h3); }
+.door-steps li small { color: var(--text-2); font-size: var(--fs-sub); }
 
 /* --- Events --- */
 .events-view, .events-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
@@ -1975,6 +2041,12 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
   }
   html[data-lifeos-text="small"] { --fs-title: 27px; --fs-h2: 17px; --fs-h3: 15px; --fs-body: 14px; --fs-sub: 13px; --fs-note: 12px; }
   html[data-lifeos-text="large"] { --fs-title: 34px; --fs-h2: 22px; --fs-h3: 18px; --fs-body: 17px; --fs-sub: 16px; --fs-note: 14px; }
+
+  .front-door > .door-demo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; column-gap: 72px; padding-block: 90px; }
+  .door-demo > .door-words { justify-items: start; }
+  .door-words > h2, .door-caption { text-align: left; }
+  .door-demo > .demo-phone { width: 360px; }
+  .door-inside > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
 
   .events-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 24px; align-items: start; }
   .events-body > :is(.simple-notice, .suite-skeleton, .lifeos-empty), .events-body > section:has(> .event-rail) { grid-column: 1 / -1; }

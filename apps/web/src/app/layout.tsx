@@ -6,11 +6,13 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { NativeAppChrome } from "@/components/native-app-chrome";
 import { NativeMotion } from "@/components/native-motion";
+import { DEFAULT_ICON, ICON_COLOR_IDS, ICON_STYLE_IDS } from "@/lib/brand/mark";
+import { installMetadata } from "@/lib/brand/manifest";
+import { FRONT_DOOR_KEY, ICON_KEY } from "@/lib/brand/front-door-keys";
 import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { dallasSolarTheme } from "@/lib/preferences/solar-appearance";
 import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
-import { APPLE_STARTUP_IMAGES } from "./apple-startup-images";
 import "./lifeos.css";
 
 /** Set before the first paint, or a computer would open in blue and turn into its own colors. */
@@ -63,32 +65,27 @@ const MODE_INIT = `(() => {
   };
   syncDesktop();
   desktop.addEventListener("change", syncDesktop);
+  try {
+    const root = document.documentElement;
+    const used = Object.keys(localStorage).some((key) => key.startsWith("lifeos."));
+    if (standalone) {
+      root.toggleAttribute("data-lifeos-new", !used);
+      // The icon it was added with (lib/brand/manifest.ts); the opening wears the same color.
+      const asked = new URLSearchParams(location.search).get("icon");
+      if (/^(?:${ICON_COLOR_IDS.join("|")})-(?:${ICON_STYLE_IDS.join("|")})$/.test(asked ?? "")) localStorage.setItem(${JSON.stringify(ICON_KEY)}, asked);
+      const icon = (localStorage.getItem(${JSON.stringify(ICON_KEY)}) ?? "").split("-")[0];
+      if (icon) root.dataset.lifeosIcon = icon;
+    } else if (location.pathname === "/" && !location.search && !location.hash && localStorage.getItem(${JSON.stringify(FRONT_DOOR_KEY)}) === null) {
+      // A phone's browser shows the website first; so does a computer that has never opened the app.
+      if (root.dataset.lifeosMobileBrowser === "true" || !used) location.replace("/get");
+    }
+  } catch {}
 })();`;
 
 export const metadata: Metadata = {
-  title: {
-    default: "Pod",
-    template: "%s | Pod",
-  },
-  description: "Food, gym, chores and what's open, for the people you live with.",
-  applicationName: "Pod",
-  appleWebApp: {
-    capable: true,
-    statusBarStyle: "black-translucent",
-    title: "Pod",
-    // The first frame of the opening, per iPhone size (scripts/generate-brand-images.mjs).
-    startupImage: APPLE_STARTUP_IMAGES,
-  },
-  formatDetection: {
-    telephone: false,
-  },
-  icons: {
-    icon: [
-      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icon.svg", type: "image/svg+xml" },
-    ],
-    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
-  },
+  title: { default: "Pod", template: "%s | Pod" },
+  formatDetection: { telephone: false },
+  ...installMetadata(DEFAULT_ICON),
 };
 
 export const viewport: Viewport = {

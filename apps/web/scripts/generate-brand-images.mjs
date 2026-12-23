@@ -8,20 +8,23 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
-import { BRAND, LETTERS, RING } from "../src/lib/brand/mark.ts";
+import { DEFAULT_ICON, ICON_COLOR_IDS, ICON_COLORS, ICON_IDS, ICON_STYLES, parseIcon } from "../src/lib/brand/mark.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = join(root, "public");
 const base = process.argv[2] ?? "http://127.0.0.1:8788";
 
-/** `radius` rounds the corners where the system doesn't; `scale` keeps the word inside a maskable icon's safe circle. */
-function icon({ radius = 0, scale = .9 } = {}) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="${radius}" fill="${BRAND.ground}"/>`
-    + `<g transform="translate(50 50) scale(${scale}) translate(-50 -50)" fill="none" stroke-width="${RING.stroke}" stroke-linecap="round">`
-    + `<path d="${LETTERS.join("")}" stroke="${BRAND.letter}"/><circle cx="50" cy="50" r="${RING.r}" stroke="${BRAND.ring}"/></g></svg>\n`;
+/** `radius` rounds the corners where the system doesn't; `scale` keeps the drawing inside a maskable icon's safe circle. */
+function icon(look, { radius = 0, scale = .9 } = {}) {
+  const colors = ICON_COLORS[look.color];
+  const { paths, width, circles } = ICON_STYLES[look.style];
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="${radius}" fill="${colors.ground}"/>`
+    + `<g transform="translate(50 50) scale(${scale}) translate(-50 -50)" fill="none" stroke-linecap="round">`
+    + (paths.length ? `<path d="${paths.join("")}" stroke="${colors.letter}" stroke-width="${width}"/>` : "")
+    + circles.map(({ cx, cy, r, width: stroke, part }) => `<circle cx="${cx}" cy="${cy}" r="${r}" stroke="${colors[part]}" stroke-width="${stroke}"/>`).join("")
+    + "</g></svg>\n";
 }
-writeFileSync(join(out, "icon.svg"), icon({ radius: 22.5 }));
-writeFileSync(join(out, "icon-maskable.svg"), icon({ scale: .72 }));
+writeFileSync(join(out, "icon.svg"), icon(DEFAULT_ICON, { radius: 22.5 }));
 
 // Portrait CSS size and pixel ratio for every iPhone that can install LifeOS.
 const DEVICES = [
@@ -40,11 +43,17 @@ const DEVICES = [
 
 const browser = await chromium.launch();
 const still = await browser.newPage();
-for (const [file, size, options] of [
-  ["apple-touch-icon.png", 180, {}], ["icon-192.png", 192, { radius: 22.5 }], ["icon-512.png", 512, { radius: 22.5 }], ["icon-maskable-512.png", 512, { scale: .72 }],
-]) {
+const icons = join(out, "icons");
+rmSync(icons, { recursive: true, force: true });
+mkdirSync(icons, { recursive: true });
+/** The default icon keeps its old addresses too: installed copies and saved pages ask for them. */
+const files = [
+  ...ICON_IDS.flatMap((id) => [[`icons/${id}-180.png`, id, 180, {}], [`icons/${id}-192.png`, id, 192, { radius: 22.5 }], [`icons/${id}-512.png`, id, 512, { radius: 22.5 }], [`icons/${id}-maskable.png`, id, 512, { scale: .72 }]]),
+  ["apple-touch-icon.png", "pod-word", 180, {}], ["icon-192.png", "pod-word", 192, { radius: 22.5 }], ["icon-512.png", "pod-word", 512, { radius: 22.5 }], ["icon-maskable-512.png", "pod-word", 512, { scale: .72 }],
+];
+for (const [file, id, size, options] of files) {
   await still.setViewportSize({ width: size, height: size });
-  await still.setContent(`<style>*{margin:0}svg{display:block;width:100vw}</style>${icon(options)}`);
+  await still.setContent(`<style>*{margin:0}svg{display:block;width:100vw}</style>${icon(parseIcon(id), options)}`);
   await still.screenshot({ path: join(out, file), omitBackground: true });
 }
 await still.close();
@@ -59,14 +68,18 @@ for (const { width, height, ratio } of DEVICES) {
   const page = await context.newPage();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.route("**/*.js*", (route) => route.abort());
+  await page.addInitScript(() => localStorage.setItem("pod.front-door.v1", "1"));
   await page.goto(base, { waitUntil: "load" });
   await page.evaluate(() => { document.documentElement.dataset.lifeosStandalone = "true"; });
-  await page.waitForTimeout(150);
   // No "@" in the name: the Worker answers it with a redirect to %40 instead of the image.
-  const file = `launch-${width}x${height}-${ratio}x.png`;
-  await page.screenshot({ path: join(launch, file) });
+  const file = `${width}x${height}-${ratio}x.png`;
+  for (const color of ICON_COLOR_IDS) {
+    await page.evaluate((id) => { document.documentElement.dataset.lifeosIcon = id; }, color);
+    await page.waitForTimeout(120);
+    await page.screenshot({ path: join(launch, `${color}-${file}`) });
+  }
   entries.push({
-    url: `/launch/${file}`,
+    file,
     media: `(device-width: ${width}px) and (device-height: ${height}px) and (-webkit-device-pixel-ratio: ${ratio}) and (orientation: portrait)`,
   });
   await context.close();
@@ -74,7 +87,7 @@ for (const { width, height, ratio } of DEVICES) {
 await browser.close();
 
 writeFileSync(join(root, "src", "app", "apple-startup-images.ts"), `// Generated by scripts/generate-brand-images.mjs; do not edit by hand.
-// iOS shows the matching image while an installed Pod starts.
-export const APPLE_STARTUP_IMAGES: Array<{ url: string; media: string }> = ${JSON.stringify(entries, null, 2)};
+// iOS shows the matching image while an installed Pod starts: /launch/<icon color>-<file>.
+export const APPLE_STARTUP_IMAGES: Array<{ file: string; media: string }> = ${JSON.stringify(entries, null, 2)};
 `);
-console.log(`Wrote the icons and ${entries.length} launch images`);
+console.log(`Wrote ${files.length} icons and ${entries.length * ICON_COLOR_IDS.length} launch images`);

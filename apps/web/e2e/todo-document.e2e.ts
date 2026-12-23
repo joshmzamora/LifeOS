@@ -1,5 +1,5 @@
 import { devices } from "@playwright/test";
-import { expect, openDocument, test, uniqueTitle } from "./fixtures";
+import { expect, openDocument, test, uniqueTitle, startInApp } from "./fixtures";
 
 test.beforeEach(async ({ context }) => {
   await context.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "none"));
@@ -40,6 +40,7 @@ test("merges an offline edit with a linked device and isolates a fresh workspace
   await expect(saved).toBeVisible();
   const linked = await browser.newContext({ ...devices["iPhone 15"], baseURL, storageState: await context.storageState() });
   const second = await linked.newPage();
+  await startInApp(second);
   try {
     await second.goto("/?view=todo");
     await openDocument(second);
@@ -59,6 +60,7 @@ test("merges an offline edit with a linked device and isolates a fresh workspace
   const separate = await browser.newContext({ ...devices["iPhone 15"], baseURL });
   try {
     const fresh = await separate.newPage();
+    await startInApp(fresh);
     await fresh.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "none"));
     await fresh.goto("/?view=todo");
     await openDocument(fresh);

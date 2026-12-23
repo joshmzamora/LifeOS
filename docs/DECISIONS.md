@@ -4,6 +4,15 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-23: a website in front of the app
+
+Josh asked for a way to choose the Home Screen icon before adding it, liked that the website once looked different from the app, and wanted "a little demo" that explains all the tabs.
+
+- **One page per icon.** iPhone has no icon choice for web apps, but it takes the icon from the page being added. Changing the tag with a script may work; a page that is loaded with the right one surely does.
+- **The demo is the app.** It uses the real tab bar, cards and events, so it can't show something Pod no longer has.
+- **Strangers get their own profile.** The site is public, and a new browser used to land in Josh's profile. That default remains only for browsers that already used the app and for new installs, which now ask who they are for.
+- The three rings and the single ring come from the mark itself: three roommates, one Pod.
+
 ## 2026-12-22: Calendar becomes Events
 
 Josh: "they already have their own calendar", "I don't think they need an agenda. I don't think they need a week", "For You is the best", and the events need "to be actually interesting". That week the list was museum displays repeated daily, university closings and master's info sessions.

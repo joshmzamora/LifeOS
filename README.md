@@ -2,6 +2,8 @@
 
 Pod (the repository, Worker and saved data keep its earlier name, LifeOS) is an AI-independent personal scheduling and task system built with Next.js and Cloudflare Workers. The app keeps calendar data, tasks, routines, WorkSessions, and profile-specific state under LifeOS control; deterministic application logic owns scheduling and mutations.
 
+**Try it:** [the website](https://lifeos.joshmzamora27.workers.dev/get) has a demo and 18 Home Screen icons to choose from.
+
 ## Current product
 
 Pod is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav start with the same four customizable tabs (up to five):

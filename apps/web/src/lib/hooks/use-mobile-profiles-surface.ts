@@ -20,13 +20,16 @@ export const PROFILES: Array<{ id: ProfileId; label: string; initial: string }> 
 ];
 
 function workspaceKey(profileId: ProfileId): string { return `lifeos.profile-workspace.${profileId}.v1`; }
-function currentProfileId(): ProfileId {
+/** Nobody, for someone only looking around: their private workspace must never be filed under a roommate. */
+function currentProfileId(): ProfileId | null {
   try {
     const profileId = resolvePersonalProfile(profileLocalStorage())?.id;
+    if (!profileId) return null;
     return profileId === "joel" || profileId === "arav" ? profileId : "josh";
   } catch { return "josh"; }
 }
-function rememberCurrentWorkspace(profileId: ProfileId): void {
+function rememberCurrentWorkspace(profileId: ProfileId | null): void {
+  if (!profileId) return;
   try {
     const key = workspaceKey(profileId);
     const existing = profileLocalStorage().getItem(key);
@@ -52,7 +55,7 @@ function workspaceFor(profileId: ProfileId): string {
 
 export function useMobileProfilesSurface() {
   const [open, setOpen] = useState(false);
-  const [activeProfile, setActiveProfile] = useState<ProfileId>("josh");
+  const [activeProfile, setActiveProfile] = useState<ProfileId | null>("josh");
   const [switching, setSwitching] = useState<ProfileId | null>(null);
 
   useEffect(() => {

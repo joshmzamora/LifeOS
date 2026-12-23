@@ -64,13 +64,13 @@ interface CardProps {
   event: UtdEventCandidate;
   now: number;
   going: SuitePersonId[];
-  hold: ReturnType<ReturnType<typeof useHold>>;
+  hold: Partial<ReturnType<ReturnType<typeof useHold>>>;
   onOpen(): void;
   /** The one big card. */
   lead?: boolean;
 }
 
-function EventPoster({ event, now, going, hold, onOpen, lead }: CardProps) {
+export function EventPoster({ event, now, going, hold, onOpen, lead }: CardProps) {
   return (
     <button type="button" className="event-poster" data-lead={lead || undefined} {...hold} onClick={onOpen}>
       <EventArt event={event} />
@@ -84,7 +84,7 @@ function EventPoster({ event, now, going, hold, onOpen, lead }: CardProps) {
   );
 }
 
-function EventRow({ event, now, going, hold, onOpen, day }: CardProps & { day?: boolean }) {
+export function EventRow({ event, now, going, hold, onOpen, day }: CardProps & { day?: boolean }) {
   return (
     <button type="button" className="event-row" {...hold} onClick={onOpen}>
       <EventArt event={event} />

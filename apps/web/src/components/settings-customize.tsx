@@ -93,10 +93,10 @@ export function SettingsCustomize({ preferences, onChange }: SettingsCustomizePr
     <>
       <section className="settings-section settings-look" aria-labelledby="appearance-settings">
         <h2 id="appearance-settings">Look</h2>
-        <p className={styles.preferenceNote}>Pick a vibe, then change any part of it below. It’s only for you.</p>
+        <p className={styles.preferenceNote}>Pick a vibe, then change any part of it below. It’s only for you. For a Home Screen icon to match, open Pod’s website in Safari and add it from there.</p>
         <div className="settings-vibes" role="radiogroup" aria-label="Vibe">
           {VIBES.map(({ id, label, look }) => (
-            <button type="button" role="radio" key={id} aria-checked={vibe === id} data-color={look.accent} data-lettering={look.lettering} data-corners={look.corners}
+            <button type="button" role="radio" key={id} aria-checked={vibe === id} data-icon={id} data-lettering={look.lettering} data-corners={look.corners}
               onClick={() => {
                 onChange(look);
                 // The screen arrives again, so a vibe is felt and not only seen.
