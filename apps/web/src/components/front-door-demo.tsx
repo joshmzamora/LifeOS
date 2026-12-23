@@ -34,7 +34,7 @@ export const GUIDE: Record<TabKey, string> = {
   calendar: "Open an event and tap I’m in. In Pod, your suite can see who’s going.",
   gym: "Tap Start, then check off Bench press. Equipment taken? Use Do later in Pod to circle back.",
   chores: "Check off Take out the trash to feed Tide. Tap again to undo it.",
-  dining: "Heart a dish. In Pod, open a station to save a favorite on this device. Swipe the menu to change meals.",
+  dining: "Heart a dish. In Pod, tap a favorite to jump to its meal and station. Swipe the menu to switch meals.",
   tide: "Tap Ball to play with Tide, then try Backflip.",
   home: "On your computer, open Home and choose Customize. Drag a card to the top and select Done.",
   hours: "Open Campus hours from your profile. Choose Open now, then search for a place.",
@@ -140,7 +140,7 @@ const DEMO_WORLD = ["kelp", "coral", "shoal", "shells"] as const;
 function DemoDining() {
   const [saved, setSaved] = useState<string[]>([]);
   return <>
-    <p role="status">{saved.length ? "Your favorites stand out when they’re back." : "Try saving a favorite."}</p>
+    <p role="status">{saved.length ? "Pod shows you the meal and station when a favorite is back." : "Try saving a favorite."}</p>
     <div className="event-list">{[["Smash burger", "Grill"], ["Margherita pizza", "Oven"], ["Chicken tikka masala", "Global kitchen"], ["Soft serve", "Sweets"]].map(([dish, place]) => (
       <div key={dish} className="event-row">
         <span className="event-row_copy"><strong>{dish}</strong><small>{place}</small></span>
