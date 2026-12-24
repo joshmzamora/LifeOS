@@ -341,6 +341,13 @@ function withCompletion<T extends SharedChore | SuiteInstance>(item: T, complete
   return next;
 }
 
+/** Finished before `at`, but open again by then. A completion made since an edit arriving late is not past. */
+function isPastCompletion(chore: SharedChore, at: string, now: string): boolean {
+  if (!chore.completedAt) return false;
+  // A time still to come was saved by a fast clock and never counted.
+  return chore.completedAt > now || (chore.completedAt <= at && !sharedChoreDone(chore, new Date(at)));
+}
+
 type ChoreOperation = Extract<SuiteOperation, { choreId: string }>;
 
 /** One-offs remain available for undo for two weeks. The form and Worker must count the same rows. */
@@ -353,7 +360,12 @@ function projectChores(chores: SharedChore[], op: ChoreOperation, now: string): 
   const existing = chores.find((chore) => chore.id === op.choreId);
   if (op.kind === "save-chore") {
     const details = { title: op.title, assignee: op.assignee, repeat: op.repeat };
-    if (existing) return chores.map((chore) => chore === existing ? { ...chore, ...details } : chore);
+    if (existing) {
+      const next = { ...existing, ...details };
+      // A completion from an earlier period doesn't count again because the periods got longer.
+      return chores.map((chore) => chore !== existing ? chore
+        : next.repeat !== existing.repeat && isPastCompletion(existing, opTime(op, now), now) ? withCompletion(next, null) : next);
+    }
     const kept = retainedChores(chores, Date.parse(now));
     if (kept.length >= SHARED_CHORE_LIMIT) return chores;
     return [...kept, { id: op.choreId, ...details, completedBy: null, completedAt: null }];

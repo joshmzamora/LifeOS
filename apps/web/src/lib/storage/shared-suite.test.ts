@@ -265,6 +265,29 @@ describe("shared-suite operations", () => {
     const empty: SuiteState = { instances: [], xpEvents: [] };
     const add = { kind: "save-chore", choreId: "c1", title: "Dishes", assignee: "joel", repeat: "weekly" };
 
+    it.each([
+      ["daily", "2026-12-15T18:00:00Z", ["weekly", "biweekly", "monthly", "once"]],
+      ["weekly", "2026-12-08T18:00:00Z", ["biweekly", "monthly", "once"]],
+      ["biweekly", "2026-12-01T18:00:00Z", ["monthly", "once"]],
+      ["monthly", "2026-11-19T18:00:00Z", ["once"]],
+    ])("keeps an open %s chore open when it repeats less often", (repeat, finished, longer) => {
+      const NOW = "2026-12-16T18:00:00Z";
+      const old = run(empty, { ...add, repeat }, { kind: "complete-chore", choreId: "c1", actor: "josh", at: at(finished) });
+      expect(sharedChoreDone(old.chores![0], new Date(NOW))).toBe(false);
+      for (const next of longer) {
+        const [edited] = run(old, { ...add, repeat: next, at: at(NOW) }).chores!;
+        expect([next, edited.repeat, edited.completedBy, edited.completedAt]).toEqual([next, next, null, null]);
+      }
+    });
+
+    it("keeps a completion that still counts, or was made after an edit that arrives late", () => {
+      const once = { ...add, repeat: "once" };
+      const today = run(empty, { ...add, repeat: "daily" }, { kind: "complete-chore", choreId: "c1", actor: "josh", at: at("2026-12-16T15:00:00Z") });
+      expect(run(today, { ...once, at: at("2026-12-16T18:00:00Z") }).chores![0].completedBy).toBe("josh");
+      const late = parseSuiteOperation({ id: "late", ...once, at: at("2026-12-10T18:00:00Z") })!;
+      expect(projectSuite(today, late, "2026-12-16T18:00:00.000Z").chores).toMatchObject([{ repeat: "once", completedBy: "josh" }]);
+    });
+
     it("opens a repeating chore again each period without rescheduling, and pays no XP", () => {
       const done = run(empty, add, { kind: "complete-chore", choreId: "c1", actor: "josh", at: at("2026-12-16T18:00:00Z") });
       const chore = done.chores![0];
