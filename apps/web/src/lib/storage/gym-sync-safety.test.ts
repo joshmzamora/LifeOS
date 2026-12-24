@@ -51,6 +51,7 @@ async function launch() {
 beforeEach(() => {
   stores.clear();
   localStorage.clear();
+  localStorage.setItem("lifeos.personal-profile.v1", "josh");
   Object.assign(server, { payload: null, revision: 0, loseReply: false, offline: false, puts: 0 });
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.stubGlobal("fetch", async (_url: string, options?: RequestInit) => {
