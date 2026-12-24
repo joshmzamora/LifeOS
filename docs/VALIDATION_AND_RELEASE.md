@@ -43,6 +43,7 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - Simple layouts (`simple.e2e.ts`): the next workout with one Start button and no Tide, a chore shared between two phones, editing tabs by holding, and Settings choices that survive a reload.
 - Home and desktop (`home.e2e.ts`, `desktop.e2e.ts`): Home cards act on the real lists and can be arranged, number keys and Ctrl+K, scrolling on every screen, Settings links and right-click menus.
 - Offline changes (`offline-changes.e2e.ts`): a rejected change shows the bar, and Retry and Discard both clear it.
+- Offline files across releases (`offline-releases.e2e.ts`): the real app and service worker behind a small server that changes release. An open page opens Gym after its files left the server, an interrupted update continues, the earlier worker upgrades and rolls back, and full storage keeps the app. It also needs Chromium (`npx playwright install chromium`), because WebKit on Linux can crash when connections are cut.
 - Screen load errors (`screen-load-error.e2e.ts`): a missing screen file shows the message, nothing reloads by itself, Reload opens the screen and Open Events leaves it.
 - To Do sharing: each profile's list opens on any device and stays apart from the others.
 - Tide (`orca.e2e.ts`): one screen without scrolling at two sizes with every panel, play, weekly rewards, the shared name, reduced motion, the offline drawing, and the strip for a bar without the tab.
@@ -54,7 +55,7 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - Sheets (`sheets.e2e.ts`): they slide away when closed, follow a finger, spring back or close, and keep a form with typed text.
 - Tap targets: every visible, enabled control on Events, To Do, Dining, Profiles, Settings, both Chores layouts, Track, Campus hours, Tide, both Gym layouts, an active workout, the hold menu and the tab editor has a 44x44px hit area. It hit-tests from each control's centre, so `::after` touch rows count and hidden or covered controls don't. Prefer this over a CSS-string assertion when adding a phone control.
 
-Each run starts from empty Wrangler state (`apps/web/.wrangler/e2e-state`) and stubs only third-party campus feeds, so it never touches production data or depends on UTD's servers. First-time local setup: `npx playwright install webkit` in `apps/web`. Run the suite locally when applicable; `E2E_SKIP_BUILD=1` reuses a current Worker build. Playwright reports remain local.
+Each run starts from empty Wrangler state (`apps/web/.wrangler/e2e-state`) and stubs only third-party campus feeds, so it never touches production data or depends on UTD's servers. First-time local setup: `npx playwright install webkit chromium` in `apps/web`. Run the suite locally when applicable; `E2E_SKIP_BUILD=1` reuses a current Worker build. Playwright reports remain local.
 
 `npm run test:perf` (in `apps/web`, config `playwright.perf.config.ts`, specs `e2e/*.perf.ts`) is opt-in profiling and never runs in CI. It seeds thousands of tasks and workouts, checks that virtualized To Do and Gym History stay bounded, and logs launch, navigation and scroll timings. Compare numbers only between runs on the same machine.
 

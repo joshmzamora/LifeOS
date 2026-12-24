@@ -67,13 +67,14 @@ describe("service worker offline fallback", () => {
           if (name === "fetch") onFetch = callback;
         },
       },
-      URL,
+      URL, Headers, Response,
       fetch: (key: string) => key === "/pod-assets.json"
         ? Response.json({ build: "fresh", files: ["/_next/static/chunks/gym.js"] }) : network,
       caches: {
         match: async (key: Request | string) => key === "/" ? new Response("cached LifeOS shell") : undefined,
         open: async () => ({
           match: async () => new Response("saved"),
+          keys: async () => [{ url: "https://lifeos.example/_next/static/chunks/gym.js" }],
           put: async (key: Request | string, response: Response) => {
             updates.push(`${String(key)}:${await response.text()}`);
           },
@@ -93,7 +94,9 @@ describe("service worker offline fallback", () => {
     expect(updates).toEqual([]);
     resolveNetwork(new Response("fresh LifeOS shell"));
     await backgroundUpdate;
-    expect(updates).toEqual(["/:fresh LifeOS shell"]);
+    // The page is saved last, after the note of the files it needs.
+    expect(updates.map((update) => update.split(":")[0])).toEqual(["/__pod/release/fresh", "/"]);
+    expect(updates.at(-1)).toBe("/:fresh LifeOS shell");
   });
 
   it("retires only LifeOS shell caches, preserving unrelated origin caches", async () => {
@@ -111,8 +114,8 @@ describe("service worker offline fallback", () => {
         getNotifications: async () => [],
       },
     };
-    // Read from sw.js so releasing a new shell version never breaks this test.
-    const current = `lifeos-shell-${/CACHE_PREFIX\}(v\d+)/.exec(readServiceWorker())?.[1]}`;
+    // Fixed on purpose: a new name would delete the files that open pages still need.
+    const current = "lifeos-shell-v38";
     const cacheStorage = {
       keys: async () => ["unrelated-app-cache", "lifeos-shell-v30", "lifeos-shell-v31", current, "third-party-assets"],
       delete: async (name: string) => { deleted.push(name); return true; },
@@ -193,6 +196,7 @@ describe("offline launch after an update", () => {
     const cache = {
       match: async (key: Request | string) => saved.get(path(key))?.clone(),
       put: async (key: Request | string, response: Response) => { saved.set(path(key), response); },
+      keys: async () => [...saved.keys()].map((key) => ({ url: "https://lifeos.example" + key })),
       addAll: async (keys: string[]) => { for (const key of keys) saved.set(path(key), await network(key)); },
     };
     runInNewContext(readServiceWorker(), {
@@ -201,7 +205,7 @@ describe("offline launch after an update", () => {
         addEventListener: (name: string, callback: (event: WorkerEvent) => void) => listeners.set(name, callback),
         skipWaiting: () => undefined,
       },
-      URL,
+      URL, Headers, Response,
       fetch: network,
       caches: { open: async () => cache, match: async (key: Request | string) => await cache.match(key) ?? older.get(path(key))?.clone() },
     });
