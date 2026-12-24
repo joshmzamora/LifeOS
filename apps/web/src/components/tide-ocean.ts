@@ -537,6 +537,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     drifts.length = 0;
     show = null;
     drawFish = null;
+    blown = false;
   }
   /** With motion off a trick is one picture, from its best moment. */
   let held: keyof typeof ACTS | null = null, letGo = 0;
@@ -545,6 +546,8 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     Object.assign(ball, { x: .95, y: .62, vy: 0 });
     show = { act: held, at: clock, ready: clock - ACTS[held] * (held === "ring" ? .3 : held === "fish" ? .46 : held === "spin" || held === "roll" ? .4 : .5) };
     last = perform(clock, 0);
+    // What a trick has just let go of is still see-through.
+    for (const drift of drifts) Object.assign(drift, { age: .8, x: drift.x + drift.vx * .8, y: drift.y + drift.vy * .8, size: drift.size + (drift.grow ?? 0) * .8 });
     tide.jaw = last.jaw;
     tide.blink = Math.max(tide.blink, last.blink);
   }

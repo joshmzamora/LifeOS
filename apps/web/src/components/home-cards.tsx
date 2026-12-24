@@ -11,12 +11,14 @@ import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import { metaText, whenText } from "@/lib/events/event-text";
 import { buildSections, titleOf } from "@/lib/events/picks";
+import { useHiddenEvents } from "@/lib/events/hidden-events";
 import { loadAllEvents } from "@/lib/events/use-events";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
 import { allGymExercises, gymRotation, loadGymState, type GymState } from "@/lib/gym/gym-model";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { playHaptic } from "@/lib/haptics";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
+import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { DHW_LOCATION_ID, diningMenuCache, fetchClientViewSnapshot, isCacheableDiningMenu } from "@/lib/integrations/utd/client-view-cache";
@@ -25,6 +27,7 @@ import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-e
 import { isGuest } from "@/lib/personalization/profile-access";
 import { FISH_GOAL, HOOP_GOAL, orcaState } from "@/lib/suite/orca";
 import { isChore } from "@/lib/todos/chore-model";
+import { privateChores } from "@/lib/todos/private-chores";
 import { todoDueState, todoDueTime } from "@/lib/todos/simple-todo-model";
 
 const REFRESH_MS = 5 * 60_000;
@@ -112,10 +115,9 @@ export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
   );
 }
 
-const nothing = async () => undefined;
-export function ChoresCard() {
+export function ChoresCard({ store }: { store: ReturnType<typeof useLifeOSStore> }) {
   if (isGuest()) return <p className="home-note">This list belongs to a suite.</p>;
-  return <SimpleChores show="mine" privateTasks={[]} onTogglePrivate={nothing} onDeletePrivate={nothing} />;
+  return <SimpleChores show="mine" {...privateChores(store)} />;
 }
 
 export function GymCard() {
@@ -181,9 +183,10 @@ export function GymCard() {
 
 export function EventsCard() {
   const { value, failed } = useLive(loadAllEvents);
+  const hidden = useHiddenEvents();
   const { now } = useSuite();
   if (!value) return <p className="home-note" role="status">{failed ? "Events couldn’t load. Pod will try again by itself." : "Loading events…"}</p>;
-  const { top, today, weekend, later } = buildSections(value, { now: now.getTime() });
+  const { top, today, weekend, later } = buildSections(value, { now: now.getTime(), hidden });
   const events = [...(top ? [top] : []), ...today, ...weekend, ...later.flatMap(({ events: list }) => list)].slice(0, 6);
   if (!events.length) return <p className="home-note">Nothing coming up.</p>;
   return (

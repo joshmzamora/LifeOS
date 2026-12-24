@@ -32,6 +32,32 @@ test.describe("Tide's own screen", () => {
     }
   });
 
+  test("a panel closes with its X on a phone on its side, and Crew fits its smallest panel", async ({ page }) => {
+    await savePreferences(page, { textSize: "large" });
+    await page.goto("/?view=tide", { waitUntil: "networkidle" });
+    for (const [width, height] of [[844, 390], [667, 375], [568, 320], [320, 568]]) {
+      await page.setViewportSize({ width, height });
+      await page.locator(".tide-toys").getByRole("button", { name: "More" }).click();
+      await page.getByRole("button", { name: "Crew", exact: true }).click();
+      const crew = page.getByRole("region", { name: "Crew" });
+      // Totals as they are after a few months.
+      await crew.evaluate((panel) => panel.querySelectorAll("li b").forEach((total) => { total.firstChild!.textContent = "12,345"; }));
+      const spill = await crew.evaluate((panel) => {
+        const { bottom, right } = panel.getBoundingClientRect();
+        const rows = [...panel.querySelectorAll("li")];
+        return rows.filter((row, index) => [...row.querySelectorAll("*")].some((part) => {
+          const box = part.getBoundingClientRect();
+          return box.bottom > bottom || box.right > right || (rows[index + 1] && box.bottom > rows[index + 1].getBoundingClientRect().top + 1);
+        })).map((row) => row.textContent);
+      });
+      expect(spill, `${width}x${height}`).toEqual([]);
+      await crew.getByRole("button", { name: "Close Crew" }).click({ timeout: 3_000 });
+      await expect(crew).toHaveCount(0);
+      await expect(page.locator(".profile-corner button")).toBeVisible();
+      await expect(page.getByRole("dialog", { name: "Profiles" })).toHaveCount(0);
+    }
+  });
+
   test("plays, claims a reward once and keeps the way back to the last tab", async ({ page }) => {
     await savePreferences(page, DETAILED);
     await page.goto("/", { waitUntil: "networkidle" });

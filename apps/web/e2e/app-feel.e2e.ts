@@ -1,4 +1,4 @@
-import { expect, openDockTab, test } from "./fixtures";
+import { expect, openDockTab, savePreferences, test } from "./fixtures";
 
 // Behaviour that makes the installed iPhone app feel like an app, not a page.
 test.describe("iPhone app feel", () => {
@@ -151,4 +151,41 @@ test.describe("iPhone app feel", () => {
     expect(seen.widest).toBeGreaterThan(200);
     expect(seen).toMatchObject({ through: true, gone: true });
   });
+});
+
+test("Gym opens at the top after a long Dining menu, and each section keeps its own place", async ({ page }) => {
+  await page.route("**/api/integrations/utd/dining/menu**", (route) => route.fulfill({ json: {
+    periods: ["Breakfast", "Lunch", "Dinner"].map((name) => ({ id: name.toLowerCase(), name, categories: [{ id: `${name}-grill`, name: "Grill", items: Array.from({ length: 60 }, (_, item) => ({ id: `${name}-${item}`, name: `E2E dish ${item}`, calories: "450", labels: ["Vegetarian"] })) }] })),
+    unavailable: false, date: new URL(route.request().url()).searchParams.get("date"), fetchedAt: new Date().toISOString(), source: "Dine On Campus", sourceUrl: "https://dineoncampus.com/utdallas",
+  } }));
+  await page.setViewportSize({ width: 393, height: 568 });
+  await page.goto("/?view=utd#dining", { waitUntil: "networkidle" });
+  const content = page.locator(".utd-hub_content");
+  const station = content.getByRole("button", { name: /^Grill/ });
+  await expect(station).toBeVisible();
+  if (await station.getAttribute("aria-expanded") === "false") await station.click();
+  await expect.poll(() => content.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(1_300);
+  await content.evaluate((element) => element.scrollTo(0, 1_200));
+  await page.waitForTimeout(300);
+  await openDockTab(page, "Gym");
+  await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+  await page.waitForTimeout(400);
+  expect(await content.evaluate((element) => element.scrollTop)).toBe(0);
+  await openDockTab(page, "Dining");
+  await expect.poll(() => content.evaluate((element) => Math.round(element.scrollTop))).toBe(1_200);
+});
+
+test("a chosen look is there from the first paint and never makes way for Pod's own", async ({ page }) => {
+  await savePreferences(page, { accent: "pink", lettering: "typed", corners: "sharp", motion: "calm", textSize: "large" });
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { looks: seen });
+    new MutationObserver((changes) => {
+      for (const { target } of changes) { const { lifeosAccent, lifeosText } = (target as HTMLElement).dataset; if (lifeosAccent && lifeosText) seen.push(`${lifeosAccent} ${lifeosText}`); }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-lifeos-accent", "data-lifeos-text"] });
+  });
+  await page.goto("/?view=settings", { waitUntil: "networkidle" });
+  await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect([...new Set(await page.evaluate(() => (window as unknown as { looks: string[] }).looks))]).toEqual(["pink large"]);
 });

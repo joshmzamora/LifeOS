@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { XpEvent } from "@/lib/storage/shared-suite";
-import { FISH_GOAL, HOOP_GOAL, ORCA_DEFAULT_NAME, TIDE_WORLD, orcaMood, orcaState, newsLine, stageForXp, tideHour, trickForWorkout, unseenMoments } from "./orca";
+import { FISH_GOAL, HOOP_GOAL, ORCA_DEFAULT_NAME, TIDE_WORLD, orcaMood, orcaState, momentLine, newsLine, stageForXp, tideHour, trickForWorkout, unseenMoments } from "./orca";
 
 const event = (id: string, actor: XpEvent["actor"], kind: XpEvent["kind"], xp: number, at: string, refId = id): XpEvent =>
   ({ id, actor, kind, xp, at, refId });
@@ -23,6 +23,13 @@ describe("shared orca", () => {
     expect(state.helpers.find((helper) => helper.actor === "joel")).toEqual({ actor: "joel", fish: 1, hoops: 0 });
     expect(state.moments.map((moment) => moment.kind)).toEqual(["trained", "fed", "trained"]);
     expect(state.name).toBe(ORCA_DEFAULT_NAME);
+  });
+
+  it("doesn't count last week's chore, seen late, toward this week", () => {
+    const chore = event("c1", "joel", "chore", 10, "2026-12-13T20:00:00Z");
+    const line = (now: string) => { const state = orcaState({ xpEvents: [chore] }, new Date(now)); return momentLine(state.moments[0], state, "josh"); };
+    expect(line("2026-12-13T23:00:00Z")).toBe("Joel fed Tide · 1 of 6 fish");
+    expect(line("2026-12-14T01:00:00Z")).toBe("Joel fed Tide");
   });
 
   it("credits the new helper when a different person redoes a chore", () => {

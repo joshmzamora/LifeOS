@@ -1,7 +1,8 @@
 "use client";
 import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
-import { useSyncExternalStore, type KeyboardEvent } from "react";
+import { useSyncExternalStore } from "react";
+import { onRadioKeys } from "@/components/radio-keys";
 import {
   APPEARANCE_CHANGE_EVENT,
   APPEARANCE_STORAGE_KEY,
@@ -44,18 +45,8 @@ export function AppearancePreference() {
     saveAppearance(next);
   }
 
-  function handleKeys(event: KeyboardEvent<HTMLDivElement>) {
-    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const current = OPTIONS.findIndex((option) => option.value === appearance);
-    const index = event.key === "Home" ? 0 : event.key === "End" ? OPTIONS.length - 1
-      : (current + (["ArrowLeft", "ArrowUp"].includes(event.key) ? -1 : 1) + OPTIONS.length) % OPTIONS.length;
-    choose(OPTIONS[index].value);
-    event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]')[index]?.focus();
-  }
-
   return (
-    <div className="lifeos-segmented" role="radiogroup" aria-label="Appearance" onKeyDown={handleKeys}>
+    <div className="lifeos-segmented" role="radiogroup" aria-label="Appearance" onKeyDown={onRadioKeys}>
       {OPTIONS.map(({ value, label }) => (
         <button key={value} type="button" role="radio" aria-checked={appearance === value} tabIndex={appearance === value ? 0 : -1}
           data-active={appearance === value} title={value === "sunset" ? "Light and dark with the Dallas sun" : undefined} onClick={() => choose(value)}>{label}</button>

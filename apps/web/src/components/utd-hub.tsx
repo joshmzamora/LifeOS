@@ -41,6 +41,8 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
     hours: 0,
     dining: 0,
   });
+  /** The section whose scroll is on the page. Behind activeTab until a newly opened one gets its own back. */
+  const scrolledTab = useRef(activeTab);
   const scrollSaveFrame = useRef<number | null>(null);
   const [visited, setVisited] = useState<Set<UtdTab>>(new Set());
 
@@ -86,6 +88,7 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
     const restoreScroll = () => {
       const content = contentRef.current;
       if (content) content.scrollTop = scrollByTab.current[activeTab] ?? 0;
+      scrolledTab.current = activeTab;
     };
     let secondFrame: number | undefined;
     const firstFrame = window.requestAnimationFrame(() => {
@@ -133,7 +136,8 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
         role="region"
         aria-label={`UTD ${activeTab} content`}
         ref={contentRef}
-        onScroll={() => rememberCurrentScroll()}
+        // A shorter section makes the browser scroll up by itself. That is not where anyone left it.
+        onScroll={() => { if (scrolledTab.current === activeTab) rememberCurrentScroll(); }}
       >
         {!tabs.includes(activeTab) && onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>}
         {(activeTab === "gym" || visited.has("gym")) && <Activity mode={activeTab === "gym" ? "visible" : "hidden"}><div className="lifeos-content-panel"><UtdCampusPanel part="gym" /></div></Activity>}

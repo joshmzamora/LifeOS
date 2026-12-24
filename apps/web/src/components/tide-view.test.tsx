@@ -3,11 +3,14 @@ import { act, Activity } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { emptySuiteSnapshot, type SuiteSnapshot, type XpEvent } from "@/lib/storage/shared-suite";
+import { questEventId } from "@/lib/suite/gamification";
 import { orcaState } from "@/lib/suite/orca";
 import { readVisit, rememberVisit } from "@/lib/suite/orca-memory";
 
 const suite = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
 const water = vi.hoisted(() => ({ play: vi.fn(), props: {} as Record<string, unknown> }));
+const postcard = vi.hoisted(() => ({ make: vi.fn(), share: vi.fn() }));
+vi.mock("@/lib/suite/tide-postcard", () => ({ makePostcard: postcard.make, sharePostcard: postcard.share }));
 vi.mock("@/lib/hooks/use-shared-suite", () => ({ useSuite: () => suite.value }));
 vi.mock("./tide-water", async () => {
   const { useImperativeHandle } = await import("react");
@@ -171,4 +174,83 @@ it("greets the viewer on a quiet visit and plays after a second pet without awar
   await tap("Pet");
   expect(water.play).toHaveBeenLastCalledWith("ball");
   expect(postXp).not.toHaveBeenCalled();
+});
+
+const six = Array.from({ length: 6 }, (_, i) => event(`c${i}`, "joel", "chore", `2026-12-09T1${i}:00:00Z`));
+const KELP = "New: kelp forest. A place to play hide and seek.";
+
+it("shows off something new that arrives after the greeting, on a slow connection or while you watch, once", async () => {
+  visitedAt("2026-12-09T00:00:00Z");
+  await show([]);
+  await wait(1_400);
+  await show(six.slice(0, 5));
+  await wait(1);
+  expect(line()).toBe("Joel fed Tide 5 times.");
+  await show(six);
+  await wait(1);
+  expect(line()).toBe(KELP);
+  expect(water.play).toHaveBeenLastCalledWith("spin");
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  await show(six);
+  await wait(1_400);
+  expect(line()).toBe("Tide spotted you, Josh!");
+});
+
+it("makes one postcard at a time, and an open share sheet is not a failure", async () => {
+  let made!: (file: File) => void;
+  postcard.make.mockImplementation(() => new Promise((resolve) => { made = resolve; }));
+  postcard.share.mockImplementationOnce(() => new Promise(() => undefined)).mockRejectedValueOnce(new DOMException("", "InvalidStateError")).mockRejectedValueOnce(new Error("no"));
+  await show([]);
+  await tap("Send a postcard of the week");
+  await tap("Send a postcard of the week");
+  expect(postcard.make).toHaveBeenCalledOnce();
+  const file = new File([], "tide.png");
+  await act(async () => made(file));
+  // Its sheet is still open.
+  await tap("Send a postcard of the week");
+  await act(async () => made(file));
+  expect(postcard.share).toHaveBeenCalledTimes(2);
+  expect(line()).not.toContain("didn’t work");
+  await tap("Send a postcard of the week");
+  await act(async () => made(file));
+  expect(line()).toBe("The postcard didn’t work. Try again?");
+});
+
+it("leaves renaming with Escape or Cancel, and puts the focus back on the pencil", async () => {
+  await show([]);
+  const type = (value: string) => act(async () => { const input = host.querySelector("input")!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value); input.dispatchEvent(new Event("input", { bubbles: true })); });
+  await tap("Rename Tide");
+  await type("Willow");
+  await act(async () => { host.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+  expect(document.activeElement).toBe(button("Rename Tide"));
+  await tap("Rename Tide");
+  await type("");
+  await tap("Cancel");
+  expect(document.activeElement).toBe(button("Rename Tide"));
+  expect(renamePet).not.toHaveBeenCalled();
+  await tap("Rename Tide");
+  await type("Willow");
+  await tap("Save");
+  expect(renamePet).toHaveBeenCalledExactlyOnceWith("Willow");
+  expect(document.activeElement).toBe(button("Rename Tide"));
+});
+
+it("keeps the focus after a claim, so Escape still closes the panel", async () => {
+  const gym = [event("g1", "josh", "gym", "2026-12-09T10:00:00Z"), event("g2", "josh", "gym", "2026-12-10T10:00:00Z")];
+  const claimed = [...gym, { ...event(questEventId("2026-12-07", "westside-2", "josh"), "josh", "quest", NOW.toISOString()), refId: "westside-2", xp: 40 }];
+  await show(gym);
+  await wait(1_400);
+  await tap("More");
+  button("Claim 40 XP").focus();
+  await tap("Claim 40 XP");
+  await show(claimed);
+  expect(document.activeElement).toBe(button("Close Week"));
+  await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+  expect(host.querySelector(".tide-panel")).toBeNull();
+  await show(gym);
+  button(/: claim 40 XP$/).focus();
+  await tap(/: claim 40 XP$/);
+  await show(claimed);
+  expect(document.activeElement).toBe(button("More"));
 });

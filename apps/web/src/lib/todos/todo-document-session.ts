@@ -3,8 +3,10 @@
 import { openDB, type IDBPDatabase } from "idb";
 import * as Y from "yjs";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
 import { TASK_LIST_IMPORT, type DocumentTaskSections } from "./todo-document-import";
 import { documentMatchesRemote, emptyDocumentUpdate } from "./todo-document";
+import { documentDatabaseName } from "./todo-document-unsent";
 
 const REMOTE = Symbol("remote");
 const LOCAL_CACHE = Symbol("local-cache");
@@ -34,6 +36,7 @@ export class DocumentSession {
   private revision = "";
   private remoteVector?: Uint8Array;
   private changes = 0;
+  private failures = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private poll?: ReturnType<typeof setInterval>;
   private listeners = new Set<() => void>();
@@ -54,7 +57,7 @@ export class DocumentSession {
 
   private async open() {
     try {
-      this.db = await openDB(`lifeos.todo-document.v1.${this.workspaceId}`, 1, {
+      this.db = await openDB(documentDatabaseName(this.workspaceId), 1, {
         upgrade: db => db.createObjectStore("updates", { autoIncrement: true }),
       });
       Y.applyUpdate(this.doc, await compact(this.db), LOCAL_CACHE);
@@ -121,6 +124,19 @@ export class DocumentSession {
     }, 450);
   }
 
+  /** Resolves to whether everything written here has reached the workspace. */
+  async send(): Promise<boolean> {
+    await this.ready;
+    const failures = this.failures;
+    // Until the workspace has answered once, writing from an earlier launch may still be waiting.
+    while (this.dirty || !this.remoteVector) {
+      if (!navigator.onLine || this.failures > failures + 1) return false;
+      await this.sync();
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    return true;
+  }
+
   private async sync() {
     if (this.busy) return;
     if (!navigator.onLine) { this.markOffline(); return; }
@@ -153,6 +169,7 @@ export class DocumentSession {
       if (this.doc.getMap("meta").has(TASK_LIST_IMPORT)) this.taskSource = undefined;
       if (this.dirty || this.taskSource) this.schedule();
     } catch (error) {
+      this.failures++;
       const reason = error instanceof Error && error.message === "Document is too large to sync" ? error.message : "Sync paused";
       this.setStatus(navigator.onLine ? reason + (this.cacheAvailable ? " · on this device" : " · keep this tab open") : this.offlineStatus());
     } finally {
@@ -165,8 +182,10 @@ export function openTodoDocument() {
   const workspaceId = getWorkspaceId();
   let session = sessions.get(workspaceId);
   if (!session) {
-    session = new DocumentSession(workspaceId);
-    sessions.set(workspaceId, session);
+    const opened = new DocumentSession(workspaceId);
+    session = opened;
+    sessions.set(workspaceId, opened);
+    onLeavingWorkspace(() => opened.send());
   }
   return session;
 }

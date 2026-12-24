@@ -9,10 +9,12 @@ import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-e
 import {
   flushPersonalState,
   hydratePersonalState,
+  isPersonalStateUnsent,
   queuePersonalStateSync,
   restoreGym,
   type PersonalStateNamespace,
 } from "@/lib/storage/personal-state-client";
+import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
 
 const STORAGE_KEYS: Record<PersonalStateNamespace, string> = {
   gym: "lifeos.gym.v1",
@@ -343,6 +345,20 @@ export function useWorkspacePersonalStateSync() {
       });
     };
 
+    const idle = async () => {
+      while (!cancelled && (initializing || syncing.current)) await new Promise((resolve) => setTimeout(resolve, 50));
+    };
+    const stopSending = onLeavingWorkspace(async () => {
+      // Queue the newest edits first, also without a connection, then compare with the workspace.
+      await idle();
+      await pushLocalChanges();
+      await idle();
+      await reconcileRemote();
+      await idle();
+      const unsent = await Promise.all(PERSONAL_STATE_NAMESPACES.map((namespace) => isPersonalStateUnsent(namespace, hasPersistedLocalValue(namespace))));
+      return !cancelled && !unsent.some(Boolean);
+    });
+
     void initialize().then(() => {
       if (cancelled) return;
       initializing = false;
@@ -367,6 +383,7 @@ export function useWorkspacePersonalStateSync() {
 
     return () => {
       cancelled = true;
+      stopSending();
       if (localScanInterval) window.clearInterval(localScanInterval);
       if (remoteReconcileInterval) window.clearInterval(remoteReconcileInterval);
       window.removeEventListener("focus", onFocus);
