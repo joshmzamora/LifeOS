@@ -12,7 +12,7 @@ vi.mock("@/lib/academics/academic-workspace", () => ({ loadAcademicWorkspace: ()
 
 let host: HTMLDivElement;
 let root: Root;
-const mutate = vi.fn<(operation: string, id: string, input: TodoTaskPatch) => Promise<void>>(async () => undefined);
+const mutate = vi.fn<(operation: string, id: string, input: TodoTaskPatch, notesParts?: string[]) => Promise<void>>(async () => undefined);
 const retry = vi.fn(async () => undefined);
 const openTask = vi.fn();
 
@@ -388,7 +388,7 @@ describe("To Do list workflows", () => {
     Object.defineProperty(start, "dataTransfer", { value: { setData: () => undefined } });
     await act(async () => host.querySelector('[data-task-id="moved"]')!.dispatchEvent(start));
     await act(async () => host.querySelector('section[aria-label="Calls list"]')!.dispatchEvent(new Event("drop", { bubbles: true, cancelable: true })));
-    expect(mutate.mock.calls).toEqual([["update", "moved", { notes: `${todoListMarker(calls)}\nLifeOS order: 2000\nNotes for moved` }]]);
+    expect(mutate.mock.calls).toEqual([["update", "moved", { notes: `${todoListMarker(calls)}\nLifeOS order: 2000\nNotes for moved` }, ["list", "order"]]]);
   });
 
   it("shows only the selected list and restores the overview with All lists", async () => {

@@ -9,6 +9,8 @@ import {
   todoMatchesFocus,
   todoOpenSummary,
   todoHumanNotes,
+  mergeTodoNotes,
+  todoMoveChanges,
   todoPlacedNotes,
   todoTaskList,
   personalTodoList,
@@ -78,6 +80,65 @@ describe("simple todo model", () => {
     // Repeated moves replace the metadata rather than piling up lines.
     expect(todoPlacedNotes(moved, "personal", 1000)).toBe(moved.notes);
     expect(todoPlacedNotes(task("b"), "personal", 1000)).toBe("LifeOS list: personal\nLifeOS order: 1000");
+  });
+
+  it("merges only the named parts of notes and leaves every other saved line alone", () => {
+    const saved = "Bring calculator\n\nLifeOS order: 5\nLifeOS list: future:zz\nLegacy To Do ID: 7\n  Ask  ";
+    const sent = "LifeOS list: personal\nLifeOS order: 9\nLegacy To Do ID: 8\nstale";
+    expect(mergeTodoNotes(saved, sent, ["list"])).toBe("LifeOS list: personal\nBring calculator\n\nLifeOS order: 5\nLegacy To Do ID: 7\n  Ask  ");
+    expect(mergeTodoNotes(saved, sent, ["text"])).toBe("LifeOS order: 5\nLifeOS list: future:zz\nLegacy To Do ID: 7\nstale");
+    expect(mergeTodoNotes(saved, sent, ["list", "order", "text"])).toBe("LifeOS list: personal\nLifeOS order: 9\nLegacy To Do ID: 7\nstale");
+    // An unmarked task stays unmarked, and clearing notes leaves only what the app keeps there.
+    expect(mergeTodoNotes("old", "LifeOS list: personal\nLifeOS order: 9\nold", ["order"])).toBe("LifeOS order: 9\nold");
+    expect(mergeTodoNotes("old", "LifeOS list: personal", ["text"])).toBe("");
+    expect(mergeTodoNotes(undefined, "LifeOS list: personal\nLifeOS order: 9", ["order"])).toBe("LifeOS order: 9");
+  });
+
+  it("drops an order chosen for a list the task has since left", () => {
+    const moved = "LifeOS list: personal:Calls\nLifeOS order: 4000\nnew";
+    expect(mergeTodoNotes(moved, "LifeOS list: personal\nLifeOS order: 1000\nold", ["order"])).toBe(moved);
+    expect(mergeTodoNotes(undefined, "LifeOS list: personal:Calls\nLifeOS order: 1000", ["order"])).toBeUndefined();
+  });
+
+  it("keeps the saved notes when a merge would make them too long to save", () => {
+    const long = "x".repeat(19_995);
+    expect(mergeTodoNotes(long, "LifeOS list: personal:Calls\nold", ["list"])).toBe(long);
+  });
+
+  describe("moving a task", () => {
+    const placed = (id: string, order: number | null, list = "personal") => task(id, { notes: `LifeOS list: ${list}${order === null ? "" : `\nLifeOS order: ${order}`}\nNotes for ${id}` });
+    const orders = (target: ReturnType<typeof task>[], movedId: string) =>
+      todoMoveChanges(target, target.find(item => item.id === movedId)!, "personal").map(({ id, notes, parts }) => [id, Number(/order: (.*)/.exec(notes)![1]), parts.join()]);
+    const [a, b, c] = [placed("a", 1000), placed("b", 2000), placed("c", 3000)];
+
+    it("changes only the moved task when the list already has places", () => {
+      expect(orders([c, a, b], "c")).toEqual([["c", 0, "order"]]);
+      expect(orders([a, c, b], "c")).toEqual([["c", 1500, "order"]]);
+      expect(orders([b, c, a], "a")).toEqual([["a", 4000, "order"]]);
+      expect(orders([a, b, c], "b")).toEqual([]);
+      const other = placed("x", 2500, "personal:Calls");
+      expect(orders([a, b, other, c], "x")).toEqual([["x", 2500, "list,order"]]);
+      expect(orders([a, other, b, c], "x")).toEqual([["x", 1500, "list,order"]]);
+    });
+
+    it("gives places to tasks that never had one, and renumbers when no gap is left", () => {
+      const [d, e] = [placed("d", null), placed("e", null)];
+      expect(orders([e, d], "e")).toEqual([["e", 1000, "order"], ["d", 2000, "order"]]);
+      expect(orders([a, b, e, d], "e")).toEqual([["e", 3000, "order"], ["d", 4000, "order"]]);
+      expect(orders([a, d, b], "d")).toEqual([["d", 1500, "order"]]);
+      const tie = placed("tie", 1000);
+      expect(orders([a, c, tie], "c")).toEqual([["c", 2000, "order"], ["tie", 3000, "order"]]);
+    });
+
+    it("keeps two drags made on devices that had not seen each other's", () => {
+      const first = todoMoveChanges([c, a, b], c, "personal");
+      const second = todoMoveChanges([b, c, a], a, "personal");
+      for (const changes of [[...first, ...second], [...second, ...first]]) {
+        const tasks = [a, b, c].map(item => changes.filter(({ id }) => id === item.id)
+          .reduce((current, { notes, parts }) => ({ ...current, notes: mergeTodoNotes(current.notes, notes, parts) }), item));
+        expect(buildTodoTaskModel(tasks).personal.map(item => item.id)).toEqual(["c", "b", "a"]);
+      }
+    });
   });
 
   it("builds one deterministic model for personal, class, and completed tasks", () => {

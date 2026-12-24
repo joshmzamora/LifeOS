@@ -45,7 +45,7 @@ describe("shared task detail sheet", () => {
     expect(list.value).toBe("legacy-calendar");
     await fill("Task notes", "Ask about the ride");
     await click("Save details");
-    expect(save).toHaveBeenCalledWith({ notes: "LifeOS list: legacy-calendar\nAsk about the ride" });
+    expect(save).toHaveBeenCalledWith({ notes: "LifeOS list: legacy-calendar\nAsk about the ride" }, ["text"]);
   });
   it("moves lists and clears optional details while preserving ordering and legacy identity metadata", async () => {
     expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Task notes"]')?.value).toBe("Ask about the visit");
@@ -53,7 +53,7 @@ describe("shared task detail sheet", () => {
     const list = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task list")!;
     await act(async () => { list.value = "personal:Calls"; list.dispatchEvent(new Event("change", { bubbles: true })); });
     await click("Save details");
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ due: null, estimatedMinutes: null, notes: "LifeOS list: personal:Calls\nLifeOS order: 1000\nLegacy To Do ID: old-id\nNew notes" }));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ due: null, estimatedMinutes: null, notes: "LifeOS list: personal:Calls\nLifeOS order: 1000\nLegacy To Do ID: old-id\nNew notes" }), ["list", "text"]);
     expect(host.textContent).toContain("Task saved.");
   });
   it("retains edits and offers retry after a save fails", async () => {
@@ -85,7 +85,7 @@ describe("shared task detail sheet", () => {
     expect(close).not.toHaveBeenCalled();
     expect(host.textContent).toContain("Sync unavailable");
     await click("Complete");
-    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call family" }));
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call family" }), []);
     expect(save.mock.invocationCallOrder.at(-1)).toBeLessThan(toggle.mock.invocationCallOrder[0]);
     expect(close).toHaveBeenCalledOnce();
   });
@@ -101,7 +101,7 @@ describe("shared task detail sheet", () => {
     const updatedTask = { ...task, title: "Call Dad", priority: "high" as const, updatedAt: "2026-10-02T12:00:00Z" };
     await act(async () => root.render(createElement(TodoTaskActions, { task: updatedTask, tasks: [updatedTask], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
     await click("Save details");
-    expect(save).toHaveBeenCalledWith({ notes: expect.stringContaining("Bring groceries") });
+    expect(save).toHaveBeenCalledWith({ notes: expect.stringContaining("Bring groceries") }, ["text"]);
   });
   it("sends only edited fields, so an offline save cannot revert another device's changes", async () => {
     // This device has not yet received the other device's new title, due date or notes.
@@ -110,7 +110,13 @@ describe("shared task detail sheet", () => {
       priority.value = "high"; priority.dispatchEvent(new Event("change", { bubbles: true }));
     });
     await click("Save details");
-    expect(save).toHaveBeenCalledExactlyOnceWith({ priority: "high" });
+    expect(save).toHaveBeenCalledExactlyOnceWith({ priority: "high" }, []);
+  });
+  it("names only the list when a move is saved from notes that may be stale", async () => {
+    const list = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task list")!;
+    await act(async () => { list.value = "personal:Calls"; list.dispatchEvent(new Event("change", { bubbles: true })); });
+    await click("Save details");
+    expect(save).toHaveBeenCalledExactlyOnceWith({ notes: "LifeOS list: personal:Calls\nLifeOS order: 1000\nLegacy To Do ID: old-id\nAsk about the visit" }, ["list"]);
   });
   it("accepts another edit after saving notes that end with a blank line", async () => {
     const show = (next: Task) => act(async () => root.render(createElement(TodoTaskActions, { task: next, tasks: [next], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
@@ -126,11 +132,11 @@ describe("shared task detail sheet", () => {
     await show({ ...task, title: "Call Mom" });
     await fill("Task title", "Call Grandma"); await click("Save details");
     expect(host.querySelector('[role="alert"]')).toBeNull();
-    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call Grandma" }));
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call Grandma" }), []);
     await show({ ...task, title: "Call Grandma" });
     // Returning to the title the sheet opened with is still an edit.
     await fill("Task title", "Call home"); await click("Save details");
-    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call home" }));
+    expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call home" }), []);
   });
   it("blocks a conflicting remote field update instead of overwriting it", async () => {
     await fill("Task title", "Call Mom");

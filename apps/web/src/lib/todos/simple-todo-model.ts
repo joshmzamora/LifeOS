@@ -10,6 +10,13 @@ type TodoDueState = "overdue" | "today" | "upcoming" | "none";
 const TODO_LIST_PREFIX = "LifeOS list: ";
 const TODO_ORDER_PREFIX = "LifeOS order: ";
 export const TODO_LEGACY_ID_PREFIX = "Legacy To Do ID: ";
+/** Longest saved notes, metadata lines included. A longer task could not be recovered later. */
+export const TODO_NOTES_LIMIT = 20_000;
+
+/** One notes string holds the list line, the order line and what the person wrote. A change
+ * names the parts the person changed, so a stale copy of the others is not saved with it. */
+export const TODO_NOTES_PARTS = ["list", "order", "text"] as const;
+export type TodoNotesPart = typeof TODO_NOTES_PARTS[number];
 
 export type TodoFocusFilter = "all" | "today" | "upcoming" | "overdue";
 const PRIORITY_WEIGHT: Record<Task["priority"], number> = {
@@ -32,7 +39,7 @@ export function todoListMarker(list: TodoList): string {
   return `${TODO_LIST_PREFIX}${list}`;
 }
 
-export function todoSavedList(task: Task): string {
+export function todoSavedList(task: Pick<Task, "notes">): string {
   const line = task.notes?.split("\n").find(value => value.startsWith(TODO_LIST_PREFIX));
   return line ? line.slice(TODO_LIST_PREFIX.length).trim() : "personal";
 }
@@ -78,6 +85,64 @@ export function todoPlacedNotes(task: Task, list: TodoList, order: number): stri
     : [];
 
   return [todoListMarker(list), `${TODO_ORDER_PREFIX}${order}`, ...rest].join("\n");
+}
+
+function isTodoMetadata(line: string): boolean {
+  return line.startsWith(TODO_LIST_PREFIX) || line.startsWith(TODO_ORDER_PREFIX) || line.startsWith(TODO_LEGACY_ID_PREFIX);
+}
+
+/** Take only `parts` from `sent`; every other line of `current` stays exactly as saved,
+ * including unknown list markers and the absence of one. */
+export function mergeTodoNotes(current: string | undefined, sent: string, parts: readonly TodoNotesPart[]): string | undefined {
+  const sentLines = sent.split("\n");
+  let lines = current ? current.split("\n") : [];
+  const replaceLine = (prefix: string) => {
+    const line = sentLines.find(value => value.startsWith(prefix));
+    lines = [...(line === undefined ? [] : [line]), ...lines.filter(value => !value.startsWith(prefix))];
+  };
+  if (parts.includes("text")) {
+    lines = [...lines.filter(isTodoMetadata), ...sentLines.filter(line => !isTodoMetadata(line))];
+  }
+  // An order number only means something in the list it was chosen for.
+  if (parts.includes("order") && (parts.includes("list") || todoSavedList({ notes: current }) === todoSavedList({ notes: sent }))) {
+    replaceLine(TODO_ORDER_PREFIX);
+  }
+  if (parts.includes("list")) replaceLine(TODO_LIST_PREFIX);
+  const merged = lines.join("\n");
+  return merged === (current ?? "") || merged.length > TODO_NOTES_LIMIT ? current : merged;
+}
+
+/** Order numbers for a list just after `movedId` was put in its new place. The other tasks
+ * keep theirs, so a drag does not undo one made on another device. Tasks never placed by
+ * hand sort last and get numbers here; the whole list is renumbered only when no gap is left. */
+function todoOrdersAfterMove(tasks: Task[], movedId: string): number[] {
+  let previous: number | null = null;
+  const orders = tasks.map((task, index) => {
+    const saved = todoSavedOrder(task);
+    const after = (previous ?? 0) + 1000;
+    let order = saved ?? after;
+    if (task.id === movedId) {
+      const following = tasks[index + 1];
+      const next = following ? todoSavedOrder(following) : null;
+      const fits = saved !== null && (previous === null || saved > previous) && (next === null || saved < next);
+      if (!fits) order = next === null ? after : previous === null ? next - 1000 : (previous + next) / 2;
+    }
+    previous = order;
+    return order;
+  });
+  return orders.every((order, index) => index === 0 || order > orders[index - 1])
+    ? orders : tasks.map((_, index) => (index + 1) * 1000);
+}
+
+/** The changes that put `moved` at its place in `target`, the destination list in its new order.
+ * Only new places and the moved task's new list are named; the rest of this device's copy can be stale. */
+export function todoMoveChanges(target: Task[], moved: Task, list: TodoList): { id: string; notes: string; parts: TodoNotesPart[] }[] {
+  const orders = todoOrdersAfterMove(target, moved.id);
+  return target.flatMap((task, index) => {
+    const parts: TodoNotesPart[] = task.id === moved.id && todoTaskList(moved) !== list ? ["list", "order"] : ["order"];
+    if (parts.length === 1 && orders[index] === todoSavedOrder(task)) return [];
+    return [{ id: task.id, notes: todoPlacedNotes(task, list, orders[index]), parts }];
+  });
 }
 
 function startOfDay(now: number): number {
@@ -177,7 +242,7 @@ export function todoMatchesFocus(task: Task, filter: TodoFocusFilter, now = Date
 
 /** Keep storage metadata out of editable human notes. */
 export function todoHumanNotes(task: Task): string {
-  return (task.notes ?? "").split("\n").filter(line => !line.startsWith(TODO_LIST_PREFIX) && !line.startsWith(TODO_ORDER_PREFIX) && !line.startsWith(TODO_LEGACY_ID_PREFIX)).join("\n").trim();
+  return (task.notes ?? "").split("\n").filter(line => !isTodoMetadata(line)).join("\n").trim();
 }
 
 export function todoDetailNotes(task: Task, list: string, notes: string): string {
@@ -186,7 +251,7 @@ export function todoDetailNotes(task: Task, list: string, notes: string): string
 }
 
 export function todoNotesWithDetails(task: Task, notes: string): string {
-  const metadata = (task.notes ?? "").split("\n").filter(line => line.startsWith(TODO_LIST_PREFIX) || line.startsWith(TODO_ORDER_PREFIX) || line.startsWith(TODO_LEGACY_ID_PREFIX));
+  const metadata = (task.notes ?? "").split("\n").filter(isTodoMetadata);
   return [...metadata, notes.trim()].filter(Boolean).join("\n");
 }
 
@@ -215,6 +280,11 @@ function todoModelMetadata(task: Task): { list: TodoList | null; order: number |
     list: recognizedTodoList(savedList ?? "personal"),
     order: value !== null && Number.isFinite(value) ? value : null,
   };
+}
+
+/** The place a person gave an open task by hand, or null. */
+function todoSavedOrder(task: Task): number | null {
+  return todoModelMetadata(task).order;
 }
 
 function compareTodoTasks(left: SortableTodoTask, right: SortableTodoTask): number {

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { formatTime, toDateInputValue } from "@/lib/dates/calendar";
 import { taskDueFromDateInput } from "@/lib/items/item-form-defaults";
 import type { TodoTaskPatch } from "@/lib/storage/shared-todos";
-import { personalTodoList, todoHumanNotes, todoDetailNotes, todoSavedList } from "@/lib/todos/simple-todo-model";
+import { personalTodoList, todoHumanNotes, todoDetailNotes, todoSavedList, type TodoNotesPart } from "@/lib/todos/simple-todo-model";
 import { useSimpleTodoLists } from "@/lib/todos/use-simple-todo-lists";
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 import { sheetSaved } from "@/lib/pwa/sheet-motion";
@@ -17,7 +17,7 @@ interface TodoTaskActionsProps {
   tasks: Task[];
   sessions: WorkSession[];
   timeFormat: "12-hour" | "24-hour";
-  onSave(patch: TodoTaskPatch): Promise<void>;
+  onSave(patch: TodoTaskPatch, notesParts?: TodoNotesPart[]): Promise<void>;
   onPreview(date: Date, details: Pick<Task, "title" | "due" | "estimatedMinutes" | "priority">): Promise<LifeChangeProposal>;
   onApply(proposalId: string): Promise<ApplyLifeChangeProposalResponse>;
   onToggle(): Promise<void>;
@@ -94,14 +94,15 @@ export function TodoTaskActions({ task, tasks, sessions, timeFormat, onSave, onP
     // Send only those edits: the saved copy here can be stale while offline, and
     // resending an untouched field would revert another device's change to it.
     const changed = new Set(edited);
+    const notesParts: TodoNotesPart[] = [...(changed.has("list") ? ["list" as const] : []), ...(changed.has("notes") ? ["text" as const] : [])];
     await onSave({
       ...(changed.has("title") ? { title: local.title } : {}),
       ...(changed.has("due") ? { due: due ? taskDueFromDateInput(due) : null } : {}),
       ...(changed.has("minutes") ? { estimatedMinutes: estimate } : {}),
       ...(changed.has("priority") ? { priority } : {}),
-      ...(changed.has("list") || changed.has("notes")
+      ...(notesParts.length
         ? { notes: todoDetailNotes(task, changed.has("list") ? list : current.list, changed.has("notes") ? notes : current.notes) } : {}),
-    });
+    }, notesParts);
     initialDetails.current = local;
     if (dialog.current) sheetSaved(dialog.current);
   }
