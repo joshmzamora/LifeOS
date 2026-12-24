@@ -1,4 +1,4 @@
-import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "./workspace-identity";
+import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN, isDeviceWorkspaceId } from "./workspace-identity";
 export const TODO_PROFILE_HEADER = "x-lifeos-profile";
 export const LEGACY_TODO_IMPORT_HEADER = "x-lifeos-import-josh-todos";
 export const TODO_SOURCE_WORKSPACE_HEADER = "x-lifeos-todo-source-workspace";
@@ -24,12 +24,15 @@ export function sharedTodoWorkspaceForProfile(profile: string, sourceWorkspaceId
   return Object.hasOwn(SHARED_TODO_WORKSPACES, profile) ? SHARED_TODO_WORKSPACES[profile] : sourceWorkspaceId;
 }
 
-/** The browser workspace is only a source for tasks saved before its profile had a shared list. */
+/** The browser workspace is only a source for tasks saved before its profile had a shared list.
+ * Only a device's own key can be one, or open a list without a profile. */
 export function profileTodoRoute(request: Request, live = false): { workspaceId: string; sourceWorkspaceId: string | null; importJosh: boolean } | null {
   const url = new URL(request.url);
   const source = live ? url.searchParams.get("workspace") : request.headers.get(WORKSPACE_HEADER);
   const profile = live ? url.searchParams.get("profile") : request.headers.get(TODO_PROFILE_HEADER);
   if (!source || !WORKSPACE_ID_PATTERN.test(source) || !["josh", "joel", "arav", "none"].includes(profile ?? "")) return null;
+  const isDevice = isDeviceWorkspaceId(source);
+  if (profile === "none" && !isDevice) return null;
   const workspaceId = sharedTodoWorkspaceForProfile(profile!, source);
-  return { workspaceId, sourceWorkspaceId: source !== workspaceId ? source : null, importJosh: false };
+  return { workspaceId, sourceWorkspaceId: isDevice && source !== workspaceId ? source : null, importJosh: false };
 }

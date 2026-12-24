@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 685 files in 41 sections (including this index).
+**Coverage:** 686 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -716,6 +716,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/server/routine-planning.test.ts` — Regression tests for routine planning.
 - `apps/web/src/server/transition-reservations.test.ts` — Regression tests for transition reservations.
 - `apps/web/src/server/transition-reservations.ts` — Server-side module: transition reservations.
+- `apps/web/src/server/workspace-forward.test.ts` — Private routes and device pairing accept only a device's own workspace key.
 - `apps/web/src/server/workspace-forward.ts` — Forward scoped API requests to authoritative Durable Object.
 
 ## apps/web/src/test
