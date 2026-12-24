@@ -504,6 +504,12 @@ export async function gymPendingSync(): Promise<boolean> {
   return archived.some((entry) => entry.namespace === "gym" && entry.revision > cached.revision);
 }
 
+/** Whether this device's copy may hold something its workspace doesn't. `saved` tells if it has one. */
+export async function isPersonalStateUnsent(namespace: PersonalStateNamespace, saved: boolean): Promise<boolean> {
+  const cached = await readState(getWorkspaceId(), namespace);
+  return cached ? cached.dirty : saved;
+}
+
 export async function flushPersonalState(namespace: PersonalStateNamespace): Promise<"cloud" | "offline"> {
   return await flushPersonalStateForWorkspace(getWorkspaceId(), namespace);
 }

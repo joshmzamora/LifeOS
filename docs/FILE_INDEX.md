@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 700 files in 41 sections (including this index).
+**Coverage:** 703 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -35,7 +35,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
 - `apps/web/e2e/app-feel.e2e.ts` — iPhone WebKit app-feel checks: long-press selection, re-tap tab to top, More push/pop motion, launch images load.
 - `apps/web/e2e/desktop.e2e.ts` — Desktop Playwright checks: wheel scrolling with fixed sidebar, Settings section links, and right-click/More menus.
-- `apps/web/e2e/device-link.e2e.ts` — Exercises pairing, To Do document and preference sync across devices, and restoration of the original workspace.
+- `apps/web/e2e/device-link.e2e.ts` — Exercises pairing, To Do document and preference sync across devices, restoration of the original workspace, and changes not sent before linking or unlinking.
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
 - `apps/web/e2e/events.e2e.ts` — Events on iPhone: order, filters, I'm in between roommates, failures.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
@@ -651,6 +651,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/storage/shared-todos-live.test.ts` — Regression tests for shared todos live.
 - `apps/web/src/lib/storage/shared-todos-live.ts` — Reusable storage module: shared todos live.
 - `apps/web/src/lib/storage/shared-todos.ts` — Validate and project shared To Do operations onto task snapshots.
+- `apps/web/src/lib/storage/unsent-changes.test.ts` — Checks that leaving a workspace waits for every queue, but not forever.
+- `apps/web/src/lib/storage/unsent-changes.ts` — Sends everything waiting on this device before it changes workspace.
 - `apps/web/src/lib/storage/use-workspace-personal-state-sync.test.tsx` — Deterministic concurrency regressions for hydration, foreground triggers, retries, pending writes, reconnect ordering and unmount cleanup.
 - `apps/web/src/lib/storage/use-workspace-personal-state-sync.ts` — Reusable storage module: use workspace personal state sync.
 - `apps/web/src/lib/storage/worker-repository.test.ts` — Regression tests for worker repository.
@@ -687,6 +689,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/simple-todo-persistence.ts` — Reusable todos module: simple todo persistence.
 - `apps/web/src/lib/todos/todo-document-import.ts` — One-time, atomic import of scheduled task text into private rich documents.
 - `apps/web/src/lib/todos/todo-document-session.ts` — Workspace editor session, IndexedDB log, and network reconciliation.
+- `apps/web/src/lib/todos/todo-document-unsent.ts` — Sends writing a closed To Do document still holds, without loading the editor in Settings.
 - `apps/web/src/lib/todos/todo-document.test.ts` — Concurrent edits, replay, offline deletions, and invalid updates.
 - `apps/web/src/lib/todos/todo-document.ts` — Initial document identity, update comparison, and binary merge.
 - `apps/web/src/lib/todos/todo-draft.test.ts` — Regression tests for todo draft.

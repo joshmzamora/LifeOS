@@ -56,6 +56,7 @@ import {
   writeOfflineMutation,
 } from "@/lib/storage/indexed-db-snapshot-cache";
 import { getWorkspaceId } from "@/lib/storage/workspace";
+import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
 import { choreDoneIntent } from "@/lib/todos/finish-chore";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 
@@ -356,6 +357,13 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     await loadOfflineMutationState(workspaceId);
     if (navigator.onLine) publishRefreshedSnapshot(await refresh());
   }, [loadOfflineMutationState, publishRefreshedSnapshot, refresh]);
+
+  useEffect(() => onLeavingWorkspace(async () => {
+    // A rejected change counts too: only this workspace can still show and retry it.
+    const waiting = async () => (await readOfflineMutations(getWorkspaceId())).some((record) => record.status !== "synced");
+    if (await waiting()) await syncOfflineMutations();
+    return !await waiting();
+  }), [syncOfflineMutations]);
 
   useEffect(() => {
     publishOfflineMutationStatus(offlineMutations, syncingMutations);
