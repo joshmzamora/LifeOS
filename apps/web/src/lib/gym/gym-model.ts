@@ -523,15 +523,34 @@ function setValues(set: GymSet): string {
   return JSON.stringify(filled({ type: "working", ...set, cardio: set.cardio && filled(set.cardio) }));
 }
 
-/** True when `saved` already holds every logged set and note of `draft`. */
-function holdsLoggedWork(saved: Pick<ActiveGymWorkout, "notes" | "exercises">, draft: ActiveGymWorkout): boolean {
-  const sets = new Map(saved.exercises.flatMap((exercise) => exercise.sets.map((set) => [set.id, setValues(set)] as const)));
-  const notes = new Map(saved.exercises.map((exercise) => [exercise.id, exercise.notes]));
-  return (!draft.notes || draft.notes === saved.notes) && draft.exercises.every((exercise) => {
+/** The session a recovery draft was split from, or the workout's own ID. */
+function sessionOrigin({ id }: { id: string }): string {
+  return id.replace(/^recovered-active-(.*)-[a-z0-9]+$/, "$1");
+}
+
+/** True when `saved` together already hold every logged set and note of `draft`. */
+function holdsLoggedWork(saved: Array<Pick<ActiveGymWorkout, "notes" | "exercises">>, draft: ActiveGymWorkout): boolean {
+  const sets = new Set(saved.flatMap(({ exercises }) => exercises.flatMap((exercise) => exercise.sets.map(setValues))));
+  return (!draft.notes || saved.some(({ notes }) => notes === draft.notes)) && draft.exercises.every((exercise) => {
     const logged = exercise.sets.filter((set) => set.completed);
-    return !logged.length || ((!exercise.notes || exercise.notes === notes.get(exercise.id))
-      && logged.every((set) => sets.get(set.id) === setValues(set)));
+    return !logged.length || ((!exercise.notes || saved.some(({ exercises }) => exercises.some(({ id, notes }) => id === exercise.id && notes === exercise.notes)))
+      && logged.every((set) => sets.has(setValues(set))));
   });
+}
+
+/**
+ * A workout and the draft a merge kept of it share the sets both phones had. Once one of them is
+ * finished, those sets are in Past workouts, so the other is logged without them. A set with other
+ * values stays, because nobody can tell which one is right.
+ */
+export function withoutLoggedSets(log: GymWorkoutLog, history: readonly GymWorkoutLog[]): GymWorkoutLog {
+  const origin = sessionOrigin(log);
+  const counted = new Set(history.filter((item) => item.id !== log.id && sessionOrigin(item) === origin)
+    .flatMap(({ exercises }) => exercises.flatMap(({ sets }) => sets.filter((set) => set.completed).map(setValues))));
+  if (!counted.size) return log;
+  return { ...log, exercises: log.exercises
+    .map((exercise) => ({ ...exercise, sets: exercise.sets.filter((set) => !set.completed || !counted.has(setValues(set))) }))
+    .filter((exercise, index) => exercise.sets.length || !log.exercises[index].sets.length) };
 }
 
 type GymSession = Pick<ActiveGymWorkout, "id" | "name" | "notes" | "exercises">;
@@ -658,23 +677,23 @@ export function mergeGymStates(cloud: GymState, device: GymState): GymState {
       }
     }
   };
+  const finishedCopies = (workout: ActiveGymWorkout) => history.filter((log) => sessionOrigin(log) === sessionOrigin(workout));
   // A saved draft that was since resumed or finished elsewhere is only stale.
   for (const workout of [...(remote.recoveredActiveWorkouts ?? []), ...(local.recoveredActiveWorkouts ?? [])]) {
-    const newer = finished.get(workout.id) ?? (activeWorkout?.id === workout.id ? activeWorkout : undefined);
-    if (!newer || !holdsLoggedWork(newer, workout)) addDraft(workout);
+    const newer = [...finishedCopies(workout), ...(activeWorkout?.id === workout.id ? [activeWorkout] : [])];
+    if (!newer.length || !holdsLoggedWork(newer, workout)) addDraft(workout);
   }
   if (joined?.other) addDraft(joined.other, joined.other === open[0] ? "other copy" : undefined);
   for (const workout of [remote.activeWorkout, local.activeWorkout]) {
     if (!workout || joined || workout === activeWorkout) continue;
-    const log = finished.get(workout.id);
-    if (!log || !holdsLoggedWork(log, workout)) addDraft(workout);
+    const logs = finishedCopies(workout);
+    if (!logs.length || !holdsLoggedWork(logs, workout)) addDraft(workout);
   }
 
   // A later draft of the same session can hold everything an earlier one did.
-  const origin = (workout: ActiveGymWorkout) => workout.id.replace(/^recovered-active-(.*)-[a-z0-9]+$/, "$1");
   const drafts = recoveredActiveWorkouts.filter((workout, index) => !completedSetCount(workout)
-    || !recoveredActiveWorkouts.some((other, at) => at !== index && origin(other) === origin(workout)
-      && holdsLoggedWork(other, workout) && (at < index || !holdsLoggedWork(workout, other))));
+    || !recoveredActiveWorkouts.some((other, at) => at !== index && sessionOrigin(other) === sessionOrigin(workout)
+      && holdsLoggedWork([other], workout) && (at < index || !holdsLoggedWork([workout], other))));
 
   const byId = <T extends { id: string }>(server: T[], deviceItems: T[]) => {
     const result = [...server];

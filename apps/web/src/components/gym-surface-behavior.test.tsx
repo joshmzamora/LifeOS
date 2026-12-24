@@ -12,6 +12,7 @@ const sync = vi.hoisted(() => ({
   queuePersonalStateSync: vi.fn(async () => undefined),
 }));
 vi.mock("@/lib/storage/personal-state-client", () => sync);
+vi.mock("@/lib/hooks/use-shared-suite", () => ({ useSuite: () => ({ snapshot: { xpEvents: [], instances: [], revision: 0, epochMonday: "" }, now: new Date() }) }));
 vi.mock("@/lib/suite/post-xp", () => ({ postSuiteXpEvent: vi.fn(async () => true), postGymXp: vi.fn(() => null) }));
 
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
@@ -403,6 +404,25 @@ describe("a copy kept by a merge", () => {
     expect(host.textContent).toContain("An unfinished copy with different sets is kept in the workout log.");
     act(() => button("OK").click());
     expect(host.textContent).not.toContain("An unfinished copy");
+  });
+
+  it("adds only its own sets to Past workouts, and Undo brings all of them back", async () => {
+    const past = log("w1", [bench([set("s1", { completed: true })])], "2026-11-01T15:00:00.000Z");
+    const draft = active([set("s1", { completed: true }), set("s2", { completed: true })], { id: "recovered-active-w1-abc" });
+    saveGymState(gymState({ activeWorkout: draft, history: [past] }));
+    await mount();
+    await openGym();
+    act(() => button("Finish workout").click());
+    expect(loadGymState().history.map((entry) => entry.exercises[0].sets.map(({ id }) => id))).toEqual([["s2"], ["s1"]]);
+    await pause();
+    await pause();
+    act(() => button(/^Undo finish/).click());
+    expect(logged()).toEqual([true, true]);
+    await applyRemote(gymState({ activeWorkout: { ...draft, exercises: [bench([set("s1", { completed: true })])] }, history: [past] }));
+    await pause();
+    act(() => button("Finish workout").click());
+    expect(host.textContent).toContain("These sets are already in Past workouts.");
+    expect(loadGymState().history).toHaveLength(1);
   });
 
   it("opens from outside the workout log, but never over the current workout", async () => {

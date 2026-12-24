@@ -25,7 +25,9 @@ import {
   loadGymState,
   mergeGymStates,
   mergeLateGymEdits,
+  completedSetCount,
   resumeGymDraft,
+  withoutLoggedSets,
   selectGymSplit,
   isGymState,
   workoutsInLastDays,
@@ -350,6 +352,10 @@ export function GymSurface({
       setSessionWarning("Complete at least one set before finishing.");
       return;
     }
+    if (!completedSetCount(withoutLoggedSets(finishLog(active), state.history))) {
+      setSessionWarning("These sets are already in Past workouts. Log something new, or discard this copy.");
+      return;
+    }
     if (completed < total) {
       const open = total - completed;
       setConfirmation({
@@ -365,11 +371,12 @@ export function GymSurface({
 
   const saveFinishedWorkout = (active: ActiveGymWorkout) => {
     if (finishingWorkoutIdRef.current === active.id) return;
-    const log = finishLog(active);
+    const log = withoutLoggedSets(finishLog(active), state.history);
     finishingWorkoutIdRef.current = active.id;
     setState((current) => recordFinishedWorkout(current, log));
     setSessionWarning(null);
-    setJustFinished({ ...log, snapshotUnit: state.unit });
+    // Undo brings the whole workout back.
+    setJustFinished({ ...log, exercises: active.exercises, snapshotUnit: state.unit });
     setExpandedHistoryId(log.id);
     setView("history");
     window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
@@ -395,7 +402,7 @@ export function GymSurface({
       activeWorkout: { ...restored, exercises: convertWorkoutLogUnit(justFinished, justFinished.snapshotUnit, current.unit).exercises },
       history: current.history.filter((workout) => workout.id !== justFinished.id),
     }));
-    postGymXp(justFinished, state.history, "reversal");
+    postGymXp(state.history.find(({ id }) => id === justFinished.id) ?? justFinished, state.history, "reversal");
     setRecap(null);
     setJustFinished(null);
     setView("workout");
