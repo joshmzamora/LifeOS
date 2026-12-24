@@ -24,6 +24,8 @@ import {
   readSuiteQueue,
   sameSuiteSnapshot,
   writeSuiteQueue,
+  parseChoreTitle,
+  type SharedChore,
   type SuiteOperation,
   type SuiteOperationDraft,
   type SuiteSnapshot,
@@ -33,7 +35,7 @@ import {
 import { connectSharedSuite } from "@/lib/storage/shared-suite-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
-import { isSuitePersonId } from "@/lib/suite/suite-model";
+import { generateInstances, isSuitePersonId, suitePeriodWindow } from "@/lib/suite/suite-model";
 
 const LOAD_FAILED = "Chores couldn’t load. Check your connection.";
 const SAVE_FAILED = "Not saved yet · Keep Pod open and retry";
@@ -62,6 +64,18 @@ function writeCache(storage: Storage, snapshot: SuiteSnapshot): void {
   try { storage.setItem(CACHE_KEY, JSON.stringify(snapshot)); } catch { /* Optional cache. */ }
 }
 
+/**
+ * A copy saved weeks ago has no chores for this week. The Worker makes the same ones, with the same
+ * IDs, from the calendar, so they can be shown and checked off until it answers.
+ */
+function withCurrentPeriods(snapshot: SuiteSnapshot, now: Date): SuiteSnapshot["instances"] {
+  if (!snapshot.instances.length) return snapshot.instances;
+  const { weekMondays, monthKeys } = suitePeriodWindow(now);
+  const saved = new Set(snapshot.instances.map(({ id }) => id));
+  const missing = generateInstances(weekMondays, monthKeys, snapshot.epochMonday).filter(({ id }) => !saved.has(id));
+  return missing.length ? [...snapshot.instances, ...missing] : snapshot.instances;
+}
+
 export interface SharedSuite {
   snapshot: SuiteSnapshot;
   status: string;
@@ -70,6 +84,8 @@ export interface SharedSuite {
   /** Current time to the minute, so weeks and ages advance even when the snapshot doesn't change. */
   now: Date;
   mutate(op: SuiteOperationDraft): SuiteOperation;
+  /** Added chores as the Worker last gave them, with nothing left to send. Null until then and while it can't be reached. */
+  confirmedChores: SharedChore[] | null;
   copyChore(draft: Extract<SuiteOperationDraft, { kind: "save-chore" }>): Promise<void>;
   completeInstance(instanceId: string, actor: XpEvent["actor"]): void;
   uncompleteInstance(instanceId: string, actor: XpEvent["actor"]): void;
@@ -108,6 +124,10 @@ export function useSharedSuite(): SharedSuite {
   }, [getStorage]);
   const base = useRef<SuiteSnapshot>(emptySuiteSnapshot());
   const rendered = useRef<SuiteSnapshot>(base.current);
+  /** The Worker has answered since launch, so its periods are the right ones even if this clock is wrong. */
+  const answered = useRef(false);
+  /** How often this app's own requests were answered. */
+  const answers = useRef(0);
   const syncing = useRef<Promise<void> | null>(null);
   const alive = useRef(true);
   const live = useRef(false);
@@ -115,6 +135,7 @@ export function useSharedSuite(): SharedSuite {
   const [snapshot, setSnapshot] = useState<SuiteSnapshot>(base.current);
   const [status, setStatus] = useState("Connecting…");
   const [ready, setReady] = useState(false);
+  const [confirmedChores, setConfirmedChores] = useState<SharedChore[] | null>(null);
   const [now, setNow] = useState(() => new Date());
   const tick = useCallback(() => {
     setNow((shown) => Math.floor(shown.getTime() / 60_000) === Math.floor(Date.now() / 60_000) ? shown : new Date());
@@ -126,7 +147,7 @@ export function useSharedSuite(): SharedSuite {
     const state = readSuiteQueue(storage).reduce<SuiteState>(
       // A phone goes by its own clock, even after that was set back, so what it shows holds still until the server answers.
       (current, op) => projectSuite(current, op, new Date(Math.max(op.at ?? 0, Date.now())).toISOString()),
-      { instances: base.current.instances, xpEvents: base.current.xpEvents, pet: base.current.pet, chores: base.current.chores, plans: base.current.plans },
+      { instances: answered.current ? base.current.instances : withCurrentPeriods(base.current, new Date()), xpEvents: base.current.xpEvents, pet: base.current.pet, chores: base.current.chores, plans: base.current.plans },
     );
     const next: SuiteSnapshot = { ...base.current, ...state };
     if (!sameSuiteSnapshot(rendered.current, next)) {
@@ -134,6 +155,12 @@ export function useSharedSuite(): SharedSuite {
       setSnapshot(next);
       setNow(new Date());
     }
+  }, [getStorage]);
+
+  const confirm = useCallback(() => {
+    if (!alive.current || readSuiteQueue(getStorage()).length) return;
+    const chores = base.current.chores ?? [];
+    setConfirmedChores((current) => JSON.stringify(current) === JSON.stringify(chores) ? current : chores);
   }, [getStorage]);
 
   const sync = useCallback(async () => {
@@ -165,6 +192,8 @@ export function useSharedSuite(): SharedSuite {
           const incoming = parseSuiteSnapshot(await response.json());
           if (!incoming) throw new Error("Invalid suite response.");
           if (incoming.revision >= base.current.revision) base.current = incoming;
+          answered.current = true;
+          answers.current += 1;
           if (op) writeSuiteQueue(storage, readSuiteQueue(storage).filter((entry) => entry.id !== op.id));
           writeCache(storage, base.current);
           if (alive.current) setReady(true);
@@ -174,8 +203,10 @@ export function useSharedSuite(): SharedSuite {
           else if (!readSuiteQueue(storage).length) break;
         }
         if (alive.current) setStatus(readSuiteQueue(storage).length ? "Saving…" : "All changes saved");
+        confirm();
       } catch {
         if (alive.current) {
+          setConfirmedChores(null);
           setStatus(suiteQueueIsVolatile(storage) ? SAVE_FAILED
             : readSuiteQueue(storage).length ? "Saved on this device · Waiting to sync"
             : base.current.revision ? "Offline · Showing saved suite" : LOAD_FAILED);
@@ -186,7 +217,7 @@ export function useSharedSuite(): SharedSuite {
     })();
     syncing.current = run;
     return run;
-  }, [getScope, getStorage, redraw]);
+  }, [confirm, getScope, getStorage, redraw]);
 
   const mutate = useCallback<SharedSuite["mutate"]>((draft) => {
     const storage = getStorage();
@@ -206,16 +237,22 @@ export function useSharedSuite(): SharedSuite {
   // Sharing moves a task between two stores. Only an acknowledged copy can replace the original.
   const copyChore = useCallback<SharedSuite["copyChore"]>(async (draft) => {
     const chores = rendered.current.chores ?? [];
-    if (!chores.some((item) => item.id === draft.choreId) && retainedChores(chores, Date.now()).length >= SHARED_CHORE_LIMIT) {
+    const title = parseChoreTitle(draft.title);
+    const shown = chores.find((item) => item.id === draft.choreId);
+    if (!shown && retainedChores(chores, Date.now()).length >= SHARED_CHORE_LIMIT) {
       throw new Error("The shared list is full. Your original chore is still here.");
     }
-    const op = mutate(draft);
+    // Sharing again finishes the move. It must not reset the person or repeat a roommate chose since.
+    if (!shown) mutate(draft);
+    else if (shown.title !== title) mutate({ ...draft, changed: ["title"] });
+    const before = answers.current;
     await sync();
-    const copy = base.current.chores?.find((item) => item.id === draft.choreId);
-    if (!alive.current || readSuiteQueue(getStorage()).some((item) => item.id === op.id)) {
-      throw new Error("Sharing is pending. Your original is safe. Retry when connected.");
+    const waiting = readSuiteQueue(getStorage()).some((item) => item.kind === "save-chore" && item.choreId === draft.choreId);
+    if (!alive.current || waiting || answers.current === before) {
+      throw new Error("Sharing is pending. Your original is safe. It moves when you’re connected.");
     }
-    if (op.kind !== "save-chore" || !copy || copy.title !== op.title || copy.assignee !== op.assignee || copy.repeat !== op.repeat) {
+    const copy = base.current.chores?.find((item) => item.id === draft.choreId);
+    if (copy?.title !== title) {
       throw new Error("Couldn’t confirm the shared copy. Your original chore is still here.");
     }
   }, [getStorage, mutate, sync]);
@@ -258,10 +295,12 @@ export function useSharedSuite(): SharedSuite {
     const stopLive = connectSharedSuite((incoming) => {
       if (incoming.revision < base.current.revision) return;
       base.current = incoming;
+      answered.current = true;
       writeCache(storage, incoming);
       setReady(true);
       redraw();
       setStatus(readSuiteQueue(storage).length ? "Saving…" : "All changes saved");
+      confirm();
     }, (connected) => { live.current = connected; }, scope.workspaceId, scope.profileId);
 
     void sync();
@@ -301,8 +340,8 @@ export function useSharedSuite(): SharedSuite {
       channel.current?.close();
       channel.current = null;
     };
-  }, [getScope, getStorage, redraw, sync, tick]);
+  }, [confirm, getScope, getStorage, redraw, sync, tick]);
 
   const issue = status === LOAD_FAILED ? "load" : status === SAVE_FAILED ? "storage" : undefined;
-  return { snapshot, status, issue, ready, now, mutate, copyChore, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };
+  return { snapshot, status, issue, ready, now, mutate, confirmedChores, copyChore, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };
 }

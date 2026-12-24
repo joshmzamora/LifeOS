@@ -3,7 +3,7 @@ import { act, createElement, useEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SHARED_CHORE_LIMIT, parseSuiteOperation, projectSuite, type SuiteSnapshot } from "@/lib/storage/shared-suite";
-import { generateInstances } from "@/lib/suite/suite-model";
+import { generateInstances, suitePeriodWindow } from "@/lib/suite/suite-model";
 import { useSharedSuite, type SharedSuite } from "./use-shared-suite";
 
 vi.mock("@/lib/storage/shared-suite-live", () => ({
@@ -172,11 +172,56 @@ describe("moving an original chore to the shared list", () => {
     await act(async () => { await suite.copyChore(draft); });
     expect(server.chores).toMatchObject([{ id: "task:1", title: "Dishes" }]);
   });
+  it("tells when the suite has the copy, and sharing again keeps a roommate's changes", async () => {
+    online = false;
+    await act(async () => { await expect(suite.copyChore(draft)).rejects.toThrow("pending"); });
+    expect(suite.confirmedChores).toBeNull();
+    online = true;
+    await settle(5000);
+    expect(suite.confirmedChores).toMatchObject([{ id: "task:1" }]);
+    apply({ id: "arav-edit", kind: "save-chore", choreId: "task:1", title: "Dishes", assignee: "arav", repeat: "weekly" });
+    await act(async () => { await suite.copyChore(draft); });
+    expect(server.chores).toMatchObject([{ id: "task:1", assignee: "arav", repeat: "weekly" }]);
+    // Offline, what it last saw proves nothing: a roommate may have removed it.
+    online = false;
+    await act(async () => { await expect(suite.copyChore(draft)).rejects.toThrow("pending"); });
+  });
   it("keeps the original if a roommate filled the last slot before sync", async () => {
     server.chores = Array.from({ length: SHARED_CHORE_LIMIT }, (_, i) => ({
       id: "other:" + i, title: "Laundry", assignee: null, repeat: "weekly", completedAt: null, completedBy: null,
     }));
     await act(async () => { await expect(suite.copyChore(draft)).rejects.toThrow("confirm"); });
     await act(async () => { await expect(suite.copyChore(draft)).rejects.toThrow("full"); });
+  });
+});
+
+describe("opening an old saved copy offline", () => {
+  it("shows this week's chores, keeps what was done, and pays a tap once", async () => {
+    server = { ...server, instances: generateInstances(["2026-12-07", "2026-12-14"], ["2026-12", "2027-01"]) };
+    const old = server.instances.find((item) => item.id === "weekly:2026-12-07:vacuum")!;
+    await settle(2000);
+    await act(async () => suite.completeInstance(old.id, "joel"));
+    await settle(2000);
+    await act(async () => root.unmount());
+
+    vi.setSystemTime(new Date("2026-12-31T18:00:00Z"));
+    online = false;
+    root = createRoot(host);
+    await act(async () => root.render(createElement(Probe)));
+    await settle();
+    const week = suite.snapshot.instances.filter((item) => item.periodKey === "2026-12-28");
+    expect(week).toHaveLength(6);
+    expect(suite.snapshot.instances.find((item) => item.id === old.id)!.completedBy).toBe("joel");
+    await act(async () => suite.completeInstance(week[0].id, "josh"));
+    expect(suite.snapshot.instances.find((item) => item.id === week[0].id)!.completedBy).toBe("josh");
+    // Only what the Worker sent is saved.
+    expect(Object.keys(localStorage).map((key) => key.includes("snapshot") ? localStorage.getItem(key) : "").join()).not.toContain("2026-12-28");
+
+    const { weekMondays, monthKeys } = suitePeriodWindow(new Date());
+    server = { ...server, instances: [...server.instances, ...generateInstances(weekMondays, monthKeys).filter((item) => !server.instances.some(({ id }) => id === item.id))] };
+    online = true;
+    await settle(5000);
+    expect(suite.snapshot).toEqual(server);
+    expect(server.xpEvents.map(({ actor, refId }) => [actor, refId])).toEqual([["joel", old.id], ["josh", week[0].id]]);
   });
 });

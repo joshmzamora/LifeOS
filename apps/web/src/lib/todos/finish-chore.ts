@@ -5,6 +5,7 @@
  */
 import type { AtomicLifeOSIntent } from "@lifeos/commands";
 import type { Task } from "@lifeos/core";
+import { parseChoreTitle, type SharedChore } from "../storage/shared-suite";
 import { setTaskCompletedEntity } from "../items/item-operations";
 import { choreMeta, nextChoreDue, nextOccurrenceOf, roundAfter } from "./chore-model";
 
@@ -12,8 +13,27 @@ export type ChoreDoneIntent = Extract<AtomicLifeOSIntent, { kind: "set_chore_don
 
 /** Every device gives the round after a chore the same ID, so it can only be added once. */
 export function nextRoundId(id: string): string {
+  const [first, round] = roundOf(id);
+  return `${first}:round:${round + 1}`;
+}
+
+function roundOf(id: string): [first: string, round: number] {
   const [, first = id, round = "1"] = /^(.+):round:(\d+)$/.exec(id) ?? [];
-  return `${first}:round:${Number(round) + 1}`;
+  return [first, Number(round)];
+}
+
+/**
+ * The suite's copy of a private chore: of this very round, or of an earlier round of a chore that
+ * repeats there too. IDs decide, because two chores can share a name. A renamed one is its own chore.
+ */
+export function sharedCopyOf(task: Task, shared: SharedChore[]): SharedChore | undefined {
+  const [first, round] = roundOf(task.id);
+  const title = parseChoreTitle(task.title);
+  const copies = shared.filter((chore) => chore.id.startsWith("task:") && chore.title === title);
+  return copies.find((chore) => chore.id === `task:${task.id}`) ?? copies.find((chore) => {
+    const [sourceFirst, sourceRound] = roundOf(chore.id.slice("task:".length));
+    return sourceFirst === first && sourceRound < round && chore.repeat !== "once";
+  });
 }
 
 /** Due dates are at 8 PM where the person is, which the Worker doesn't know, so they are sent along. */

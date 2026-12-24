@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Task } from "@lifeos/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { projectSuite, type SuiteOperation, type SuiteSnapshot } from "@/lib/storage/shared-suite";
+import { SHARED_CHORE_LIMIT, projectSuite, type SharedChore, type SuiteOperation, type SuiteSnapshot } from "@/lib/storage/shared-suite";
 import { generateInstances, mondayKeyOf, monthKeyOf } from "@/lib/suite/suite-model";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { buildChoreNotes } from "@/lib/todos/chore-model";
@@ -26,6 +26,8 @@ const togglePrivate = vi.fn(async (task: Task, done: boolean) => { void task; vo
 const createPrivate = vi.fn(async (input: NewTaskInput) => { void input; });
 const updatePrivate = vi.fn(async (id: string, input: NewTaskInput) => { void id; void input; });
 let privateTasks: Task[] = [];
+let confirmed: SharedChore[] | null = null;
+let copyChore: ((draft: Record<string, unknown>) => Promise<void>) | null = null;
 
 /** The real projection, so a tap here does what it does on the server. */
 function apply(draft: Record<string, unknown>) {
@@ -33,14 +35,14 @@ function apply(draft: Record<string, unknown>) {
   suite.operations.push(op);
   snapshot = { ...snapshot, ...projectSuite(snapshot, op, NOW.toISOString()) };
 }
-const draw = () => act(async () => {
+const draw = (show?: "added" | "mine") => act(async () => {
   suite.value = {
-    snapshot, ready: true, now: NOW, status: "All changes saved", mutate: apply, copyChore: async (draft: Record<string, unknown>) => apply(draft),
+    snapshot, ready: true, now: NOW, status: "All changes saved", mutate: apply, confirmedChores: confirmed, copyChore: copyChore ?? (async (draft: Record<string, unknown>) => apply(draft)),
     completeInstance: (instanceId: string, actor: string) => apply({ kind: "complete-instance", instanceId, actor }),
     uncompleteInstance: (instanceId: string, actor: string) => apply({ kind: "uncomplete-instance", instanceId, actor }),
     reassignInstance: (instanceId: string, assignee: string) => apply({ kind: "reassign-instance", instanceId, assignee }),
   };
-  root.render(<SimpleChores privateTasks={[...privateTasks]} onTogglePrivate={togglePrivate} onDeletePrivate={remove} onCreatePrivate={createPrivate} onUpdatePrivate={updatePrivate} />);
+  root.render(<SimpleChores show={show} privateTasks={[...privateTasks]} onTogglePrivate={togglePrivate} onDeletePrivate={remove} onCreatePrivate={createPrivate} onUpdatePrivate={updatePrivate} />);
 });
 const section = (name: string) => host.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
 const row = (title: string) => [...host.querySelectorAll<HTMLButtonElement>(".simple-check")].find((item) => item.textContent?.startsWith(title))!;
@@ -55,6 +57,8 @@ beforeEach(async () => {
   localStorage.setItem("lifeos.personal-profile.v1", "joel");
   suite.operations = [];
   privateTasks = [];
+  confirmed = null;
+  copyChore = null;
   snapshot = { revision: 1, epochMonday: "2026-12-07", xpEvents: [], instances: generateInstances([mondayKeyOf(NOW)], [monthKeyOf(NOW)]) };
   host = document.createElement("div");
   document.body.append(host);
@@ -99,6 +103,43 @@ describe("simple Chores", () => {
     await draw();
     expect(snapshot.chores).toMatchObject([{ title: "Buy sponges", assignee: "arav", repeat: "weekly", completedBy: null }]);
     expect(section("Arav's chores").textContent).toContain("Buy sponges");
+  });
+
+  const typeName = (text: string) => act(async () => {
+    const name = host.querySelector<HTMLInputElement>('[aria-label="Chore name"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, text);
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const submit = () => act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+  const shared = (id: string, more: Partial<SharedChore> = {}): SharedChore => ({ id, title: id, assignee: "joel", repeat: "weekly", completedBy: null, completedAt: null, ...more });
+
+  it("saving an edit keeps what a roommate changed while the form was open", async () => {
+    snapshot = { ...snapshot, chores: [shared("Dishes")] };
+    await draw();
+    await rightClick(row("Dishes"));
+    await tap(button("Edit"));
+    apply({ kind: "save-chore", choreId: "Dishes", title: "Dishes", assignee: "arav", repeat: "daily" });
+    await draw();
+    await typeName("Pans");
+    await submit();
+    expect(snapshot.chores).toMatchObject([{ title: "Pans", assignee: "arav", repeat: "daily" }]);
+    // Giving away one that was removed meanwhile doesn't bring it back.
+    apply({ kind: "save-chore", choreId: "Dishes", title: "Pans", assignee: "joel", repeat: "daily" });
+    await draw();
+    await rightClick(row("Pans"));
+    apply({ kind: "delete-chore", choreId: "Dishes" });
+    await tap(button("Give to Josh"));
+    expect(snapshot.chores).toEqual([]);
+  });
+
+  it.each([undefined, "added", "mine"] as const)("says the list is full and keeps what was typed (%s)", async (show) => {
+    snapshot = { ...snapshot, chores: Array.from({ length: SHARED_CHORE_LIMIT }, (_, index) => shared(`c${index}`)) };
+    await draw(show);
+    await act(async () => button("Add a chore").click());
+    await typeName("Buy sponges");
+    await submit();
+    expect(host.querySelector('dialog [role="alert"]')?.textContent).toContain("The list is full.");
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Chore name"]')!.value).toBe("Buy sponges");
   });
 
   it("swaps a chore from the hold menu", async () => {
@@ -210,6 +251,45 @@ describe("simple Chores", () => {
     await tap(button("Share"));
     expect(snapshot.chores).toMatchObject([{ id: "task:old", title: "Water plants", assignee: "josh", repeat: "biweekly" }]);
     expect(remove).toHaveBeenCalledExactlyOnceWith("old");
+  });
+
+  describe("sharing that was still pending", () => {
+    const original = (id: string, title = "Rug", more: Partial<Task> = {}): Task => ({
+      id, title, completed: false, priority: "normal", schedulingType: "flexible", createdAt: "2026-12-01T00:00:00Z", updatedAt: "2026-12-01T00:00:00Z",
+      due: NOW.toISOString(), notes: buildChoreNotes({ scope: "shared", frequency: "weekly", assignee: "joel" }), ...more,
+    });
+    const reachSuite = async (chore: SharedChore) => { snapshot = { ...snapshot, chores: [chore] }; confirmed = [chore]; await draw(); };
+
+    it("finishes once the suite has the copy, and takes the message away", async () => {
+      privateTasks = [original("a")];
+      await draw();
+      copyChore = async (draft) => { apply(draft); throw new Error("Sharing is pending."); };
+      await draw();
+      await tap(button("Share"));
+      expect(host.querySelector('[role="alert"]')?.textContent).toContain("Sharing is pending.");
+      expect(section("Chores only you can see").textContent).toContain("1 older chore is only on your side.");
+      expect(remove).not.toHaveBeenCalled();
+      // A roommate already changed it: that stays, and the original still goes.
+      await reachSuite(shared("task:a", { title: "Rug", assignee: "arav", repeat: "monthly" }));
+      expect(remove).toHaveBeenCalledExactlyOnceWith("a");
+      expect(host.querySelector('[role="alert"]')).toBeNull();
+      expect(section("Chores only you can see")).toBeNull();
+      expect(suite.operations).toHaveLength(1);
+    });
+
+    it("keeps an original that was renamed, or whose name another chore only shares", async () => {
+      privateTasks = [original("a", "Big rug"), original("b")];
+      await reachSuite(shared("task:a", { title: "Rug" }));
+      expect(remove).not.toHaveBeenCalled();
+      expect(section("Chores only you can see").textContent).toContain("2 older chores are");
+    });
+
+    it("counts a check made on the original, and drops its next round instead of sharing a second copy", async () => {
+      privateTasks = [original("a", "Rug", { completed: true, completedAt: NOW.toISOString() }), original("a:round:2")];
+      await reachSuite(shared("task:a", { title: "Rug" }));
+      expect(snapshot.chores).toMatchObject([{ id: "task:a", completedBy: "joel" }]);
+      expect(remove).toHaveBeenCalledExactlyOnceWith("a:round:2");
+    });
   });
 });
 
