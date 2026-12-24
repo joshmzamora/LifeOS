@@ -10,8 +10,6 @@ import { SuiteChoresBoard } from "@/components/suite-chores-board";
 import { useLifeOSStore, type NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { loadPreferences } from "@/lib/preferences/preferences";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
-import { isChore } from "@/lib/todos/chore-model";
-import { toggleChoreTask } from "@/lib/todos/finish-chore";
 import { roommatesViewStyles as styles } from "@/components/lifeos-style-classes";
 
 function taskUpdateInput(task: Task, title: string): NewTaskInput {
@@ -110,10 +108,7 @@ export function RoommatesView() {
     }
   }
 
-  const togglePrivate = (task: Task) => toggleChoreTask(task, store.data.tasks.filter(isChore), {
-    toggle: async (id) => { await store.toggleTask(id); }, create: createTask,
-    remove: async (id) => { await store.deleteTask(id); },
-  });
+  const togglePrivate = async (task: Task, done: boolean) => { await store.setChoreDone(task.id, done); };
   const deletePrivate = async (id: string) => { await store.deleteTask(id); };
 
   if (choresLayout === "simple") {
@@ -149,7 +144,7 @@ export function RoommatesView() {
             <ChoreBoard
               tasks={store.data.tasks}
               onCreateTask={createTask}
-              onToggleTask={async (id) => { await store.toggleTask(id); }}
+              onToggleTask={togglePrivate}
               onUpdateTask={updateTask}
               onEditTask={editTask}
               onDeleteTask={deletePrivate}

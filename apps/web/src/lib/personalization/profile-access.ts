@@ -6,9 +6,9 @@ import { resolvePersonalProfile } from "./personal-profile";
  */
 export function activeProfileId(storage?: Pick<Storage, "getItem">): string {
   try {
-    return resolvePersonalProfile(storage)?.id ?? "josh";
+    return resolvePersonalProfile(storage)?.id ?? "none";
   } catch {
-    return "josh";
+    return "none";
   }
 }
 
@@ -20,13 +20,13 @@ export function activeProfileId(storage?: Pick<Storage, "getItem">): string {
 export function browserActiveProfileId(): string {
   if (typeof window === "undefined") return "josh";
   const stamped = document.documentElement.dataset.lifeosProfile;
-  if (stamped === "josh" || stamped === "joel" || stamped === "arav") return stamped;
+  if (stamped === "josh" || stamped === "joel" || stamped === "arav" || stamped === "none") return stamped;
   try {
     return activeProfileId(window.localStorage);
   } catch {
-    return "josh";
+    return "none";
   }
 }
 
-/** Someone who chose "Just look around" on the website: they have a profile of their own and no suite. */
+/** Someone new, or who chose "Just look around" on the website: they have a profile of their own and no suite. */
 export const isGuest = () => typeof window !== "undefined" && document.documentElement.dataset.lifeosProfile === "none";

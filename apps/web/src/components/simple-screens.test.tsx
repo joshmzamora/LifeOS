@@ -22,7 +22,7 @@ let host: HTMLDivElement;
 let root: Root;
 let snapshot: SuiteSnapshot;
 const remove = vi.fn(async () => undefined);
-const togglePrivate = vi.fn(async () => undefined);
+const togglePrivate = vi.fn(async (task: Task, done: boolean) => { void task; void done; });
 const createPrivate = vi.fn(async (input: NewTaskInput) => { void input; });
 const updatePrivate = vi.fn(async (id: string, input: NewTaskInput) => { void id; void input; });
 let privateTasks: Task[] = [];
@@ -149,7 +149,11 @@ describe("simple Chores", () => {
     await act(async () => row("Laundry").click());
     expect(row("Laundry").getAttribute("aria-pressed")).toBe("true");
     expect(section("Just you").querySelector("header span")?.textContent).toBe("All done");
+    // Tapped again before that finished, it goes back and both are saved in order.
+    await act(async () => row("Laundry").click());
+    expect(row("Laundry").getAttribute("aria-pressed")).toBe("false");
     await act(async () => saved());
+    expect(togglePrivate.mock.calls).toEqual([[privateTasks[0], true], [privateTasks[0], false]]);
 
     await rightClick(row("Laundry"));
     await tap(button("Do it tomorrow"));

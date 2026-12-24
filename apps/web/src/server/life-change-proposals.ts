@@ -44,6 +44,7 @@ import {
   editRoutineEntity,
   setRoutineActiveEntity,
 } from "../lib/routines/routine-operations";
+import { applyChoreDone } from "../lib/todos/finish-chore";
 import { prepareEntitySave } from "./entity-mutation-invalidation";
 import {
   cancelWorkSessionEntity,
@@ -186,6 +187,7 @@ function parseIntent(value: unknown): AtomicLifeOSIntent {
     "update_routine",
     "delete_entity",
     "set_task_status",
+    "set_chore_done",
     "start_work_session",
     "complete_work_session",
     "skip_work_session",
@@ -218,6 +220,9 @@ function parseIntent(value: unknown): AtomicLifeOSIntent {
   }
   if (kind === "delete_entity" && !["event", "task", "routine", "workSession"].includes(String(value.entityType))) {
     throw new ProposalRequestError("invalid_command", "delete_entity requires a supported entity type.", 400);
+  }
+  if (kind === "set_chore_done" && typeof value.done !== "boolean") {
+    throw new ProposalRequestError("invalid_command", "set_chore_done requires done to be a boolean.", 400);
   }
   if (kind === "clear_schedule_window" && !isRecord(value.protectedWindow)) {
     throw new ProposalRequestError("invalid_command", "clear_schedule_window requires a protected window.", 400);
@@ -843,7 +848,7 @@ function riskFor(intent: AtomicLifeOSIntent, changes: ProposedEntityChange[]): L
       changes.some((change) => change.entityType === "workSession" || change.entityType === "routine")) {
     level = "schedule_impacting";
   }
-  const confirmation = intent.kind === "set_task_status" || intent.kind === "set_routine_active" ||
+  const confirmation = intent.kind === "set_task_status" || intent.kind === "set_chore_done" || intent.kind === "set_routine_active" ||
       intent.kind === "start_work_session" || intent.kind === "complete_work_session" || intent.kind === "skip_work_session"
     ? "not_required"
     : "required";
@@ -1007,6 +1012,27 @@ function buildChanges(
           reason: "Atomically removes stale future work for a completed Task.",
         })));
     }
+  } else if (intent.kind === "set_chore_done") {
+    const existing = requireEntity<Task>(snapshot, "task", requiredString(intent.taskId, "intent.taskId"));
+    const nextDue = optionalString(intent.nextDue, "intent.nextDue", 128);
+    if (nextDue && !Number.isFinite(Date.parse(nextDue))) {
+      throw new ProposalRequestError("invalid_entity", "The next due date must be a valid ISO date-time.", 400);
+    }
+    const result = applyChoreDone(existing, snapshot.tasks, {
+      done: intent.done,
+      nextDue: nextDue && new Date(nextDue).toISOString(),
+      completedAt: optionalString(intent.completedAt, "intent.completedAt", 128),
+    }, command.receivedAt);
+    const status = intent.done ? "completed" : "open";
+    if (result.task !== existing) {
+      const updated = withAudit(result.task, command, "set_task_status", `Set task status to ${status}.`);
+      changes = preparedSaveChanges(snapshot, "task", updated, command, `Sets task status to ${status}.`);
+    }
+    if (result.added) {
+      const added = withAudit({ ...result.added, source: sourceFor(command) }, command, "create_task", `Created task “${result.added.title}”.`);
+      changes.push({ kind: "entity_change", entityType: "task", entityId: added.id, before: null, after: added, reason: "Adds the next round of a repeating chore." });
+    }
+    if (result.removed) changes.push(...preparedDeleteChanges(snapshot, "task", result.removed.id));
   } else if (intent.kind === "start_work_session") {
     const existing = requireEntity<WorkSession>(snapshot, "workSession", requiredString(intent.workSessionId, "intent.workSessionId"));
     const startedAt = intent.startedAt ? new Date(requiredString(intent.startedAt, "intent.startedAt")).toISOString() : command.receivedAt;

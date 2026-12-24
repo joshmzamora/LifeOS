@@ -74,3 +74,63 @@ test("pairs independent To Do documents, shows edits both ways and restores the 
     await laptop.close();
   }
 });
+
+for (const [id, name] of [["josh", "Josh"], ["joel", "Joel"], ["arav", "Arav"], ["none", null]] as const) {
+  test(`a pairing link joins ${name ?? "a visitor"}'s workspace on a phone that never opened Pod`, async ({ page, browser, baseURL }) => {
+    await page.addInitScript((profile) => localStorage.setItem("lifeos.personal-profile.v1", profile), id);
+    await page.goto("/?view=settings");
+    await openSettingsGroup(page, "Use Pod on another device");
+    await page.getByRole("button", { name: "Create a code" }).click();
+    const invitation = await page.getByRole("textbox", { name: "Private pairing link" }).inputValue();
+    const source = await page.evaluate((key) => localStorage.getItem(key), `lifeos.profile-workspace.${id}.v1`);
+    const fresh = await browser.newPage({ baseURL });
+    try {
+      await fresh.goto(invitation);
+      const code = new URLSearchParams(new URL(invitation).hash.slice(1)).get("pair")!;
+      await expect(fresh.getByLabel("Pairing code")).toHaveValue(code);
+      // Opening the link chooses nobody yet.
+      await expect(fresh.getByRole("button", { name: "Profile and more, current profile You" })).toBeVisible();
+      if (name) await expect(fresh.getByText(`This link is for ${name}.`)).toBeVisible();
+      await fresh.getByRole("button", { name: "Link", exact: true }).click();
+      await expect(fresh).not.toHaveURL(/view=settings/);
+      await expect(fresh.getByRole("button", { name: `Profile and more, current profile ${name ?? "You"}` })).toBeVisible();
+      const saved = await fresh.evaluate((profile) => ({
+        choice: localStorage.getItem("lifeos.personal-profile.v1"),
+        linked: localStorage.getItem(`lifeos.profile-workspace.${profile}.linked.v1`),
+        own: localStorage.getItem(`lifeos.profile-workspace.${profile}.v1`),
+        guest: localStorage.getItem("lifeos.profile-workspace.none.v1"),
+      }), id);
+      expect(saved).toMatchObject({ choice: id, linked: source });
+      if (name) expect(saved.own).not.toBe(saved.guest);
+    } finally {
+      await fresh.close();
+    }
+  });
+}
+
+test("a pairing code is still there after someone new chooses their profile", async ({ page, browser, baseURL }) => {
+  await page.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "joel"));
+  await page.goto("/?view=settings");
+  await openSettingsGroup(page, "Use Pod on another device");
+  await page.getByRole("button", { name: "Create a code" }).click();
+  // Links made by an older version don't say whose they are.
+  const invitation = (await page.getByRole("textbox", { name: "Private pairing link" }).inputValue()).replace(/&profile=.*/, "");
+  const fresh = await browser.newPage({ baseURL });
+  try {
+    await fresh.goto(invitation);
+    await fresh.getByRole("button", { name: "Link", exact: true }).click();
+    await expect(fresh.getByText("for a different profile")).toBeVisible();
+    // The profile button hides while the page is scrolled down.
+    await fresh.evaluate(() => { window.scrollTo(0, 0); document.querySelector(".workspace")?.scrollTo(0, 0); });
+    await fresh.getByRole("button", { name: "Profile and more, current profile You" }).click();
+    await fresh.getByRole("button", { name: "I live here" }).click();
+    await fresh.getByRole("button", { name: "Joel", exact: true }).click();
+    await expect(fresh.getByRole("button", { name: "Profile and more, current profile Joel" })).toBeVisible();
+    await expect(fresh.getByLabel("Pairing code")).toHaveValue(new URLSearchParams(new URL(invitation).hash.slice(1)).get("pair")!);
+    await fresh.getByRole("button", { name: "Link", exact: true }).click();
+    await expect(fresh).not.toHaveURL(/view=settings/);
+    expect(await fresh.evaluate(() => localStorage.getItem("lifeos.profile-workspace.joel.linked.v1"))).toBeTruthy();
+  } finally {
+    await fresh.close();
+  }
+});

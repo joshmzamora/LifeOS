@@ -7,6 +7,8 @@ import type { EntityType, Event, LifeOSSnapshot, Routine, Task, WorkSession } fr
 import { EMPTY_SNAPSHOT } from "@lifeos/core";
 import { DurableObject } from "cloudflare:workers";
 import { handlePlanningRequest } from "../server/planning";
+import { isChore } from "../lib/todos/chore-model";
+import { droppedRounds } from "../lib/todos/finish-chore";
 import {
   handleApplyLifeChangeProposalRequest,
   handleCreateLifeChangeProposalRequest,
@@ -27,6 +29,10 @@ interface PayloadRow extends Record<string, SqlStorageValue> {
 interface RevisionRow extends Record<string, SqlStorageValue> {
   value: string;
 }
+
+const DROPPED_ROUNDS_MIGRATION = "chore_rounds_restored_v1";
+/** An app from before the change may still be saving the round after a chore that was just finished. */
+const DROPPED_ROUND_SETTLE_MS = 3_600_000;
 
 function json(data: unknown, status = 200): Response {
   return Response.json(data, {
@@ -108,6 +114,12 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
     const url = new URL(request.url);
 
     if (request.method === "GET" && url.pathname === "/snapshot") {
+      try {
+        this.restoreDroppedRounds();
+      } catch (error) {
+        // Best effort: nothing was written, and the next read tries again.
+        console.warn("Could not check for chores without a next round.", error);
+      }
       return json(this.getSnapshot());
     }
 
@@ -165,6 +177,31 @@ export class LifeOSUser extends DurableObject<CloudflareEnv> implements LifeChan
     }
 
     return snapshot;
+  }
+
+  /** Once per workspace: adds the next round of repeating chores whose round was never saved.
+   * The marker keeps the restored IDs. See `droppedRounds` for what is left alone. */
+  private restoreDroppedRounds(): void {
+    const { sql } = this.ctx.storage;
+    if ([...sql.exec("SELECT value FROM metadata WHERE key = ?", DROPPED_ROUNDS_MIGRATION)].length) return;
+    const now = Date.now();
+    const chores = this.getSnapshot().tasks.filter(isChore);
+    if (chores.some((task) => task.completed && now - Date.parse(task.completedAt ?? "") < DROPPED_ROUND_SETTLE_MS)) return;
+    const history: AppliedChangeSet["changes"] = [];
+    if (chores.some((task) => task.completed)) {
+      for (const row of sql.exec<PayloadRow>("SELECT payload FROM change_sets WHERE payload LIKE '%LifeOS list: chores%' ORDER BY rowid")) {
+        history.push(...(JSON.parse(row.payload) as AppliedChangeSet).changes.filter((change) => change.entityType === "task"));
+      }
+    }
+    const restored = droppedRounds(chores, history, new Date(now).toISOString());
+    this.ctx.storage.transactionSync(() => {
+      for (const task of restored) this.upsertEntity("task", task);
+      if (restored.length) {
+        this.setWorkspaceRevision(this.getWorkspaceRevision() + 1);
+        this.persistTaskSnapshot();
+      }
+      sql.exec("INSERT INTO metadata (key, value) VALUES (?, ?)", DROPPED_ROUNDS_MIGRATION, JSON.stringify(restored.map((task) => task.id)));
+    });
   }
 
   getWorkspaceRevision(): number {

@@ -2,6 +2,7 @@ import type { ApplyLifeChangeProposalResponse, AtomicLifeOSIntent, LifeOSCommand
 import type { LifeOSSnapshot } from "@lifeos/core";
 import { LifeChangeRequestError } from "@/lib/commands/life-change-client";
 import { removeEventFromSnapshot, removeTaskFromSnapshot, setTaskCompletedEntity } from "@/lib/items/item-operations";
+import { applyChoreDone } from "@/lib/todos/finish-chore";
 import { setRoutineActiveEntity } from "@/lib/routines/routine-operations";
 import {
   completeWorkSessionEntity,
@@ -148,6 +149,12 @@ export function projectOfflineMutation(
       ...snapshot,
       tasks: snapshot.tasks.map((item) => item.id === updated.id ? updated : item),
     };
+  }
+
+  if (intent.kind === "set_chore_done") {
+    const { task, added, removed } = applyChoreDone(requireTask(snapshot, intent.taskId), snapshot.tasks, intent, at);
+    const changed = { ...snapshot, tasks: [...snapshot.tasks.map((item) => item.id === task.id ? task : item), ...(added ? [added] : [])] };
+    return removed ? removeTaskFromSnapshot(changed, removed.id) : changed;
   }
 
   if (intent.kind === "set_routine_active") {

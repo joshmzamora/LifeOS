@@ -56,6 +56,7 @@ import {
   writeOfflineMutation,
 } from "@/lib/storage/indexed-db-snapshot-cache";
 import { getWorkspaceId } from "@/lib/storage/workspace";
+import { choreDoneIntent } from "@/lib/todos/finish-chore";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 
 interface LifeOSStore {
@@ -96,7 +97,7 @@ interface LifeOSStore {
     preferences: LifeOSPreferences,
     notBefore?: string,
   ): Promise<LifeChangeProposal>;
-  toggleTask(id: string): Promise<ApplyLifeChangeProposalResponse>;
+  setChoreDone(id: string, done: boolean): Promise<ApplyLifeChangeProposalResponse>;
   setRoutineActive(id: string, active: boolean): Promise<ApplyLifeChangeProposalResponse>;
   deleteRoutine(id: string): Promise<ApplyLifeChangeProposalResponse>;
 }
@@ -650,13 +651,11 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     "Move this work session to a valid later time.",
   ), []);
 
-  const toggleTask = useCallback((id: string) => {
+  /** `done` is what the tapped row asked for. Flipping whatever is saved by now could undo another device's work. */
+  const setChoreDone = useCallback((id: string, done: boolean) => {
     const task = dataRef.current.tasks.find((item) => item.id === id);
-    if (!task) return Promise.reject(new Error("That task no longer exists. Pod refreshed your current plan."));
-    return executeRoutineMutation(
-      { kind: "set_task_status", taskId: id, status: task.completed ? "open" : "completed" },
-      task.completed ? "Reopen this task." : "Complete this task.",
-    );
+    if (!task) return Promise.reject(new Error("That chore no longer exists. Pod refreshed your list."));
+    return executeRoutineMutation(choreDoneIntent(task, done), done ? `Check off “${task.title}”.` : `Reopen “${task.title}”.`);
   }, [executeRoutineMutation]);
 
   const setRoutineActive = useCallback((id: string, active: boolean) => executeRoutineMutation(
@@ -694,7 +693,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     completeWorkSession,
     skipWorkSession,
     proposeDeferWorkSession,
-    toggleTask,
+    setChoreDone,
     setRoutineActive,
     deleteRoutine,
   };
