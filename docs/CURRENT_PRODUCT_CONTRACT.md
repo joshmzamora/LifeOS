@@ -194,10 +194,11 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 
 ### Dining (Dining Hall West)
 
-- **The food first.** Under the title: whether the hall is open and until when, only for today. Then the meals, then one row per station with its first dishes, so the menu reads without opening anything. A tap shows the rest with descriptions, calories and VG / V / GF. Salad bar, sauces and drinks wait behind one row. A computer shows every station open.
-- **A closed day** with no menu says "Closed today" once and lists the places that do open today.
+- **The food first.** Under the title: whether the hall is open and until when, only for today and only while the answer is recent (20 minutes); otherwise the date. Then the meals, then one row per station with its first dishes, so the menu reads without opening anything. A tap shows the rest with descriptions, calories and VG / V / GF. Salad bar, sauces and drinks wait behind one row. A computer shows every station open.
+- **A closed day** with no menu says "Closed today" once and lists the places that do open today, never ones that next open another day.
 - Swipe horizontally across dishes to move one meal, leaving edge navigation alone. Open a station to heart a dish. A row above the menu shows favorites for the selected date with each meal and station. Tap one to open that meal, reveal the station (even hidden sides) and focus the matching dish. A search or dietary filter limits shortcuts to the current results. Favorites still lead station previews. Common condiments and dinner rolls come after the meal. Show protein only when explicitly supplied in grams.
 - Search and dietary filters are behind one button beside the meals.
+- A diet badge or filter needs a provider label that states the claim exactly ("Avoiding Gluten" counts as gluten-friendly). An allergen, a negated label or a contradicting one shows no badge. `matchesDiningDiet` decides both.
 - The menu is requested independently of open-status and campus-status fetches. A status failure never erases cached dishes.
 - The cache is keyed by **location and day**:
   - A validated same-day saved menu (up to 24 hours old) paints immediately, and a refresh runs behind it. Normal freshness is 30 minutes.
@@ -205,6 +206,7 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
   - Another date's dishes are never shown.
 - Installed PWAs following Today advance to the new Dallas date at midnight or when the screen comes back. When browsing a future date, users can jump Back to today.
 - A failed refresh keeps saved dishes on screen and offers a manual retry.
+- Coming back to the app quietly checks a missing menu again after a minute, and an unposted or saved one after 30 minutes, keeping the chosen meal and open stations.
 - The breakfast/lunch/dinner change restores the matching station collapse state. Sections the user chose manually survive ordinary same-meal refreshes.
 - The zero-results state has the only filter reset. A menu that isn't there shows one official-source link.
 
@@ -212,6 +214,8 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 
 - Search, place type, day and open/closed filters come before results.
 - Open/closed filters follow live status and scheduled closures.
+- Published break and holiday dates override a facility's weekly hours. A day can list two sessions. In January, spring hours apply once nothing dated or seasonal covers the day.
+- The Library and Recreation shortcuts also show closed places. Open now and Clear hide them again.
 - Quick access is a horizontal rail, so search and results stay above the fold.
 - Dining Hall West's row has a contextual View menu action.
 

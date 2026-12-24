@@ -2,11 +2,11 @@ import type { LifeOSSnapshot } from "@lifeos/core";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { calendarAvailability, type CalendarAvailability } from "@/lib/planning/calendar-availability";
-import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace-identity";
+import { WORKSPACE_HEADER, isDeviceWorkspaceId } from "@/lib/storage/workspace-identity";
 
 function workspaceId(request: Request): string | null {
   const value = request.headers.get(WORKSPACE_HEADER);
-  return value && WORKSPACE_ID_PATTERN.test(value) ? value : null;
+  return isDeviceWorkspaceId(value) ? value : null;
 }
 
 function userStub(request: Request): DurableObjectStub | Response {

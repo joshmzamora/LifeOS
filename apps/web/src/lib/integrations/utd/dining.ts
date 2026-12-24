@@ -54,13 +54,32 @@ export interface UtdDiningMenuPeriod {
 
 export type DiningDietFilter = "all" | "vegetarian" | "vegan" | "gluten";
 
-export function matchesDiningDiet(item: UtdDiningMenuItem, filter: Exclude<DiningDietFilter, "all">): boolean {
-  // Dietary claims must come from provider labels, not names or descriptions
-  // that may mention an allergen or diet in a negative context.
-  const labels = item.labels.map((label) => label.toLowerCase().replace(/[-_]+/g, " ").replace(/\s+/g, " ").trim());
-  if (filter === "vegetarian") return labels.some((label) => label === "vegetarian" || label === "vegan");
-  if (filter === "vegan") return labels.includes("vegan");
-  return labels.some((label) => label === "gluten free" || label === "gluten friendly");
+const GLUTEN_CLAIMS = new Set([
+  "gluten free", "gluten friendly", "avoiding gluten", "made without gluten", "made without gluten containing ingredients",
+]);
+/** Allergen names as the provider lists them, such as "Egg", "Shellfish*" or "Contains Milk". */
+const MEAT = /^(?:contains )?(?:beef|pork|chicken|poultry|turkey|meat|gelatin|fish|shellfish|crustacean shellfish)$/;
+const ANIMAL_PRODUCT = /^(?:contains )?(?:milk|dairy|eggs?|honey)$/;
+
+/**
+ * The only source of dietary claims, for badges and filters alike. A claim needs a
+ * provider label that states it exactly, and no other label that casts doubt on it.
+ * Never match part of a label: "Gluten", "Non-Vegan" and "Vegan Option Available"
+ * are not claims. Saved menus keep these raw labels, so old copies follow this too.
+ */
+export function matchesDiningDiet(item: Pick<UtdDiningMenuItem, "labels">, filter: Exclude<DiningDietFilter, "all">): boolean {
+  const labels = item.labels.map((label) => label.toLowerCase().replace(/[-_\s]+/g, " ").trim());
+  // A footnote mark must not hide a warning, so doubts ignore punctuation and claims don't.
+  const names = labels.map((label) => label.replace(/[^a-z]+/g, " ").trim());
+  if (filter === "gluten") {
+    return labels.some((label) => GLUTEN_CLAIMS.has(label))
+      && !names.some((name) => /gluten|\b(?:wheat|barley|rye|malt)\b/.test(name) && !GLUTEN_CLAIMS.has(name));
+  }
+  const vegan = labels.includes("vegan")
+    && !names.some((name) => (name.includes("vegan") && name !== "vegan") || MEAT.test(name) || ANIMAL_PRODUCT.test(name));
+  if (filter === "vegan") return vegan;
+  return (vegan || labels.includes("vegetarian"))
+    && !names.some((name) => (name.includes("vegetarian") && name !== "vegetarian") || MEAT.test(name));
 }
 
 export function filterDiningMenuCategories(
