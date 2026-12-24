@@ -2,6 +2,12 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
+/** The dialog is also the target for its own margin, so compare places: only a tap beside the sheet closes it. */
+function isOutside(sheet: HTMLElement, { clientX, clientY }: { clientX: number; clientY: number }): boolean {
+  const box = sheet.getBoundingClientRect();
+  return clientX < box.left || clientX > box.right || clientY < box.top || clientY > box.bottom;
+}
+
 /** Native modal layer supplies focus containment, Escape and focus restoration. */
 export function ModalSheet({ children, className = "", label, onClose, busy = false, calm = false }: {
   children: ReactNode; className?: string; label: string; onClose(): void; busy?: boolean;
@@ -19,11 +25,10 @@ export function ModalSheet({ children, className = "", label, onClose, busy = fa
   }, [calm]);
   return <dialog ref={ref} tabIndex={calm ? -1 : undefined} className={`lifeos-modal-sheet ${className}`} aria-label={label}
     onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
-    onPointerDown={event => { pressedInside.current = event.target !== event.currentTarget; }}
+    onPointerDown={event => { pressedInside.current = event.target !== event.currentTarget || !isOutside(event.currentTarget, event); }}
     onClick={event => {
       // Selecting text and letting go outside the sheet also ends in a click on the dialog.
       if (busy || pressedInside.current || event.target !== event.currentTarget) return;
-      const box = event.currentTarget.getBoundingClientRect();
-      if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) onClose();
+      if (isOutside(event.currentTarget, event)) onClose();
     }}>{children}</dialog>;
 }

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { devices, type APIRequestContext, type Page } from "@playwright/test";
-import { expect, openMoreScreen, openTaskLists, expectTodoSaved, test, uniqueTitle, startInApp } from "./fixtures";
+import { expect, openDocument, openMoreScreen, openTaskLists, expectTodoSaved, test, uniqueTitle, startInApp } from "./fixtures";
 
 test.describe("To Do on iPhone", () => {
   test("adds a task inline, completes it, and keeps it after a reload", async ({ page }) => {
@@ -110,6 +110,58 @@ test.describe("To Do on iPhone", () => {
     await device.close();
   });
 
+  test("keeps an unsent draft while the document is open", async ({ page }) => {
+    await page.goto("/?view=todo");
+    await openTaskLists(page);
+    const personal = page.getByRole("textbox", { name: "Add task to Personal" });
+    await personal.fill("One\nTwo");
+    await openDocument(page);
+    await expect(personal).toBeHidden();
+    await page.locator("summary", { hasText: "File" }).click();
+    await page.getByRole("button", { name: "Open task lists" }).click();
+    await expect(personal).toHaveValue("One\nTwo");
+  });
+
+  test("typed notes survive every way of closing the task sheet, and its margin does not close it", async ({ page, request }) => {
+    const other = otherDevice(request);
+    const name = uniqueTitle("sheet").replace(" ", "-");
+    await other.save("create", name, { title: name, notes: "LifeOS list: personal\nold" });
+    await page.goto("/?view=todo");
+    await openTaskLists(page);
+    const options = page.getByRole("button", { name: `Options for ${name}` });
+    await options.click();
+    const sheet = page.locator("dialog.simple-todo-view_taskActions[open]");
+    const notes = sheet.getByLabel("Task notes");
+    await notes.fill("A paragraph");
+    await page.waitForTimeout(900);
+    const box = (await sheet.boundingBox())!;
+    await page.mouse.click(box.x + 8, box.y + box.height / 2);
+    await expect(notes).toHaveValue("A paragraph");
+    const question = sheet.getByRole("heading", { name: "Save your changes?" });
+    const outside = () => page.mouse.click(box.x + box.width / 2, 5);
+    for (const leave of [outside, () => page.keyboard.press("Escape"), () => sheet.getByRole("button", { name: "Close task options" }).click()]) {
+      await leave();
+      await expect(question).toBeVisible();
+      await sheet.getByRole("button", { name: "Keep editing" }).click();
+      await expect(notes).toHaveValue("A paragraph");
+    }
+    await outside();
+    await sheet.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(sheet).toHaveCount(0);
+    await expectTodoSaved(page);
+    expect(await other.notes(name)).toBe("LifeOS list: personal\nA paragraph");
+
+    // Another device deletes the task while its notes are being typed.
+    await options.click();
+    await notes.fill("A second paragraph");
+    await other.save("delete", name, {});
+    await expect(sheet.getByText("This task was deleted on another device.")).toBeVisible({ timeout: 15_000 });
+    await expect(notes).toHaveValue("A second paragraph");
+    await sheet.getByRole("button", { name: "Restore task" }).click();
+    await expect(sheet.getByText("Task restored.")).toBeVisible();
+    await expect.poll(() => other.notes(name)).toBe("LifeOS list: personal\nA second paragraph");
+  });
+
   test("keeps each list's unsent draft when switching lists", async ({ page }) => {
     await page.goto("/?view=todo");
     await openTaskLists(page);
@@ -172,7 +224,7 @@ test.describe("To Do on a device that missed another's changes", () => {
       await page.getByRole("button", { name: "Save details" }).click();
       await expect(page.getByText("Task saved.")).toBeVisible();
       await page.getByRole("button", { name: "Close task options" }).click();
-      await expect(page.locator("dialog[data-task-detail]")).toHaveCount(0);
+      await expect(page.locator(".simple-todo-view_taskActions")).toHaveCount(0);
     };
     await saveDetails(`${name} T1`, () => page.getByLabel("Task list").selectOption(`personal:${name}`));
     await saveDetails(`${name} T2`, () => page.getByLabel("Task notes").fill("typed"));

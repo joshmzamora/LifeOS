@@ -1,4 +1,4 @@
-import type { TodoList } from "./simple-todo-model";
+import { namedTodoCourseId, type TodoList } from "./simple-todo-model";
 
 export type TodoTab = "tasks" | "completed" | "daily";
 
@@ -93,11 +93,10 @@ export function writePersonalTodoLists(storage: Storage, names: string[]): void 
   storage.setItem(PERSONAL_LISTS_STORAGE_KEY, JSON.stringify(names));
 }
 
-export function createCustomTodoCourse(name: string, now = Date.now()): TodoCourseSection {
+export function createCustomTodoCourse(name: string): TodoCourseSection {
   const title = name.trim();
-  const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "class";
   return {
-    id: `custom-${slug}-${now.toString(36)}`,
+    id: namedTodoCourseId(title),
     code: title,
     title,
   };

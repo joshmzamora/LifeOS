@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 694 files in 41 sections (including this index).
+**Coverage:** 698 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -373,6 +373,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/todo-task-actions.tsx` — UI module: todo task actions; style in app/lifeos.css.
 - `apps/web/src/components/todo-task-composer.test.tsx` — Regression tests for todo task composer.
 - `apps/web/src/components/todo-task-composer.tsx` — One per-list draft-preserving, multiline add-task composer.
+- `apps/web/src/components/todo-workspace.test.tsx` — New file: document its purpose and owner before merging.
 - `apps/web/src/components/todo-workspace.tsx` — To Do navigation between the document, scheduled lists, and Track.
 - `apps/web/src/components/tracker-dashboard-controls.tsx` — UI module: tracker dashboard controls; style in app/lifeos.css.
 - `apps/web/src/components/tracker-dashboard-sections.tsx` — UI module: tracker dashboard sections; style in app/lifeos.css.
@@ -429,6 +430,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/dates/calendar.ts` — Reusable dates module: calendar.
 - `apps/web/src/lib/dates/display-date.test.ts` — Regression tests for display date.
 - `apps/web/src/lib/dates/display-date.ts` — Reusable dates module: display date.
+- `apps/web/src/lib/dates/due-day.test.ts` — New file: document its purpose and owner before merging.
+- `apps/web/src/lib/dates/due-day.ts` — New file: document its purpose and owner before merging.
 - `apps/web/src/lib/dates/use-local-day.ts` — Shared local-midnight subscription for Today and overdue labels with Activity resume and focus handling.
 
 ## apps/web/src/lib/events
@@ -494,6 +497,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/hooks/use-shared-suite.test.tsx` — Tests for shared-suite optimistic queue projection, live updates and midnight period rollovers.
 - `apps/web/src/lib/hooks/use-shared-suite.ts` — Shared-suite live sync (optimistic queue, snapshot cache, WebSockets, 60-second reconciliation), `SharedSuiteProvider`/`useSuite()` and `renamePet`.
 - `apps/web/src/lib/hooks/use-shared-todos.ssr.test.tsx` — Regression tests for use shared todos ssr.
+- `apps/web/src/lib/hooks/use-shared-todos.test.tsx` — New file: document its purpose and owner before merging.
 - `apps/web/src/lib/hooks/use-shared-todos.ts` — To Do live updates, per-profile queue and local optimistic state.
 
 ## apps/web/src/lib/integrations

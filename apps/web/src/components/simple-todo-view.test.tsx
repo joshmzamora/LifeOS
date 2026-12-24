@@ -559,7 +559,7 @@ describe("To Do list workflows", () => {
     await fill('textarea[aria-label="Add task to Research seminar"]', "Prepare slides");
     await act(async () => host.querySelector('form[aria-label="Add tasks to Research seminar"]')!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
     const call = mutate.mock.calls[0] as unknown as [string, string, Partial<Task>];
-    expect(call[2].notes).toMatch(/^LifeOS list: academic:custom-research-seminar-/);
+    expect(call[2].notes).toMatch(/^LifeOS list: academic:name:Research%20seminar$/);
     expect(host.querySelector('textarea[aria-label="Add task to Research seminar"]')).toBeTruthy();
   });
 
@@ -571,6 +571,28 @@ describe("To Do list workflows", () => {
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Remove Research"]')!.click());
     expect(host.textContent).toContain("Move or delete the tasks in Research");
     expect(mutate).not.toHaveBeenCalled();
+  });
+
+  it("says finished tasks are under Completed when only they keep a list from being removed", async () => {
+    await render([{ id: "done", title: "Lab QC", notes: todoListMarker(personalTodoList("Research")), completed: true, priority: "normal", schedulingType: "flexible", createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" }]);
+    await chooseList(personalTodoList("Research"));
+    await act(async () => host.querySelector<HTMLElement>('summary[aria-label="Task options"]')!.click());
+    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Remove Research"]')!.click());
+    expect(host.textContent).toContain("Research still has finished tasks. Move or delete them under Completed");
+  });
+
+  it("names a class made on another device, and typing that name again reuses it", async () => {
+    const base = { completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+    await render([
+      { ...base, id: "new", title: "Lab", notes: todoListMarker("academic:name:%E6%95%B0%E5%AD%A6") },
+      { ...base, id: "old", title: "Essay", notes: todoListMarker("academic:custom-organic-chem-mjk3x2a1") },
+    ]);
+    expect(host.querySelector('section[aria-label="数学 list"]')?.textContent).toContain("Lab");
+    expect(host.querySelector('section[aria-label="Organic chem list"]')?.textContent).toContain("Essay");
+    await newList("organic chem", "academic");
+    await fill('textarea[aria-label="Add task to Organic chem"]', "Notes");
+    await act(async () => host.querySelector('form[aria-label="Add tasks to Organic chem"]')!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+    expect(mutate.mock.calls[0][2].notes).toBe(todoListMarker("academic:custom-organic-chem-mjk3x2a1"));
   });
 
   it("retains the list form and name when browser persistence fails", async () => {

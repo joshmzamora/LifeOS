@@ -151,13 +151,17 @@ Open document starts a freeform document in the current private workspace. It is
 - Each list has its own inline entry line. Enter saves. Shift+Enter allows multiline paste, which creates one task per line.
 - On phones, an inline Add action appears only while a draft exists and shows "Adding…" while saving.
 - Errors keep the unsaved text. After a partial failure, only the unsaved remainder is kept.
-- Drafts are kept per list, because sections stay mounted while hidden by filtering.
+- Drafts are kept per list while filtering, and while the document or Track is open, because the lists stay mounted.
 - There is no global quick-add field, header Add button, modal composer or floating +.
 
 ### Tasks
 
 - Tap a title to rename it. The checkbox toggles completion. The options sheet offers Move to list, details and Delete with Undo.
 - High-priority tasks get a coral check ring. Overdue and due-today labels are colored and update at local midnight.
+- Closing the options sheet with unsaved changes (Close, a tap outside, Escape) asks **Save**, **Keep editing** or **Discard**; a pull is resisted. If another device deletes the open task, the sheet stays with what was typed and offers **Restore task**.
+- A name being typed is still saved if another device finishes or moves the task meanwhile.
+- A due date is a day in Dallas and shows as the same day in every time zone. Overdue and due today are judged by the phone's own day.
+- A class made on one device shows its name on the others. Classes made before 2026-12-24 show the words left in their saved ID there.
 - An async save never refocuses a hidden composer after switching to another list, Completed or Track.
 
 ### Track
@@ -170,6 +174,7 @@ These are enforced in code. See the To Do section of root `AGENTS.md` for owners
 
 - Tasks without a list marker are Personal.
 - Named personal lists use `personal:<encoded name>`.
+- Classes made in To Do use `academic:name:<encoded name>`; older ones are `academic:custom-<words>-<time>`.
 - Unknown markers are never reassigned to Personal.
 - Physical browser keys containing `shared-josh-todos` stay stable.
 

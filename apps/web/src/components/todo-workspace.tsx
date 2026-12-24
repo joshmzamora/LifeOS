@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useState, type ComponentProps } from "react";
+import { Activity, useEffect, useState, type ComponentProps } from "react";
 import { SimpleTodoView } from "./simple-todo-view";
 
 const TodoDocumentEditor = dynamic(() => import("./todo-document-editor").then(module => module.TodoDocumentEditor), {
@@ -26,12 +26,18 @@ export function TodoWorkspace(props: ComponentProps<typeof SimpleTodoView>) {
   useEffect(() => {
     if (trackOpenRequest) onTrackRequestHandled?.(trackOpenRequest);
   }, [trackOpenRequest, onTrackRequestHandled]);
-  if (screen === "document") return <TodoDocumentEditor originalTasks={props.shared.status.startsWith("All changes saved") ? props.shared.tasks : undefined} openTasks={() => setScreen("tasks")} />;
-  return <div className="view doc-secondary">
-    {screen === "track"
-      ? <button type="button" className="lifeos-action" onClick={() => setScreen("tasks")}>Back to tasks</button>
-      : <button type="button" className="lifeos-action" onClick={() => setScreen("document")}>Open document</button>}
-    {screen === "track" ? <section aria-label="Daily tracking"><Tracker embedded compact /></section>
-      : <SimpleTodoView {...props} trackOpenRequest={0} />}
-  </div>;
+  return <>
+    {screen === "document" && <TodoDocumentEditor originalTasks={props.shared.status.startsWith("All changes saved") ? props.shared.tasks : undefined} openTasks={() => setScreen("tasks")} />}
+    {screen === "track" && <div className="view doc-secondary">
+      <button type="button" className="lifeos-action" onClick={() => setScreen("tasks")}>Back to tasks</button>
+      <section aria-label="Daily tracking"><Tracker embedded compact /></section>
+    </div>}
+    {/* Hidden, not removed: a list's entry line can hold text that isn't added yet. */}
+    <Activity mode={screen === "tasks" ? "visible" : "hidden"}>
+      <div className="view doc-secondary">
+        <button type="button" className="lifeos-action" onClick={() => setScreen("document")}>Open document</button>
+        <SimpleTodoView {...props} trackOpenRequest={0} />
+      </div>
+    </Activity>
+  </>;
 }
