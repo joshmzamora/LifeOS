@@ -24,8 +24,9 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 ## Explicitly preserve
 
 - Historical physical storage keys and namespaced profile mappings.
-- To Do task markers: unmarked = Personal; `personal:<encoded name>` = named Personal list; academic markers have separate meaning; unknown markers must remain unknown.
+- To Do task markers: unmarked = Personal; `personal:<encoded name>` = named Personal list; academic markers have separate meaning (`academic:name:<encoded name>` for a class made in To Do, `academic:custom-<words>-<time>` before 2026-12-24; never rewrite either); unknown markers must remain unknown.
 - A To Do task's `notes` is one string: list line, order line, `Legacy To Do ID:` lines, then the person's text. An `update` that sends `patch.notes` always sends the full text, and may add top-level `notesParts` (`list`, `order`, `text`) naming what the person changed; `mergeTodoNotes` then takes only those lines and keeps every other saved line exactly. Without the field (older apps, older queued changes, a rolled-back Worker) the whole string is replaced. Keep the field outside `patch`: a rolled-back Worker copies `patch` from `shared_todo_pending_recovery` onto the task. Order numbers may be fractional or negative.
+- A task's `due` is the last instant of its day in Dallas. Older values are the end of the day where the phone was. `lib/dates/due-day.ts` reads both as the picked day; never rewrite saved values.
 - Offline queue records, optimistic operation IDs, import markers and tombstones; deduplication depends on them.
 - Shared-suite queue/snapshot keys, operation and XP event ids, `shared_suite_ops`/`shared_suite_snapshot` tables, and the snapshot `epochMonday`.
 - The optional snapshot `pet` field and the `rename-pet` operation. Snapshots without `pet` are valid and show the default name, Tide; an invalid name is dropped, not repaired. The orca keys (`lifeos.orca.seen.v1`, `.shown.v1`, `.milestones.v1`, `.visit.v1`) are device-local display memory only.
