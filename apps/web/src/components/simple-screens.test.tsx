@@ -3,7 +3,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { Task } from "@lifeos/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { projectSuite, type SuiteOperation, type SuiteSnapshot } from "@/lib/storage/shared-suite";
+import { SHARED_CHORE_LIMIT, projectSuite, type SharedChore, type SuiteOperation, type SuiteSnapshot } from "@/lib/storage/shared-suite";
 import { generateInstances, mondayKeyOf, monthKeyOf } from "@/lib/suite/suite-model";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { buildChoreNotes } from "@/lib/todos/chore-model";
@@ -33,14 +33,14 @@ function apply(draft: Record<string, unknown>) {
   suite.operations.push(op);
   snapshot = { ...snapshot, ...projectSuite(snapshot, op, NOW.toISOString()) };
 }
-const draw = () => act(async () => {
+const draw = (show?: "added" | "mine") => act(async () => {
   suite.value = {
     snapshot, ready: true, now: NOW, status: "All changes saved", mutate: apply, copyChore: async (draft: Record<string, unknown>) => apply(draft),
     completeInstance: (instanceId: string, actor: string) => apply({ kind: "complete-instance", instanceId, actor }),
     uncompleteInstance: (instanceId: string, actor: string) => apply({ kind: "uncomplete-instance", instanceId, actor }),
     reassignInstance: (instanceId: string, assignee: string) => apply({ kind: "reassign-instance", instanceId, assignee }),
   };
-  root.render(<SimpleChores privateTasks={[...privateTasks]} onTogglePrivate={togglePrivate} onDeletePrivate={remove} onCreatePrivate={createPrivate} onUpdatePrivate={updatePrivate} />);
+  root.render(<SimpleChores show={show} privateTasks={[...privateTasks]} onTogglePrivate={togglePrivate} onDeletePrivate={remove} onCreatePrivate={createPrivate} onUpdatePrivate={updatePrivate} />);
 });
 const section = (name: string) => host.querySelector<HTMLElement>(`[aria-label="${name}"]`)!;
 const row = (title: string) => [...host.querySelectorAll<HTMLButtonElement>(".simple-check")].find((item) => item.textContent?.startsWith(title))!;
@@ -99,6 +99,43 @@ describe("simple Chores", () => {
     await draw();
     expect(snapshot.chores).toMatchObject([{ title: "Buy sponges", assignee: "arav", repeat: "weekly", completedBy: null }]);
     expect(section("Arav's chores").textContent).toContain("Buy sponges");
+  });
+
+  const typeName = (text: string) => act(async () => {
+    const name = host.querySelector<HTMLInputElement>('[aria-label="Chore name"]')!;
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(name, text);
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const submit = () => act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+  const shared = (id: string, more: Partial<SharedChore> = {}): SharedChore => ({ id, title: id, assignee: "joel", repeat: "weekly", completedBy: null, completedAt: null, ...more });
+
+  it("saving an edit keeps what a roommate changed while the form was open", async () => {
+    snapshot = { ...snapshot, chores: [shared("Dishes")] };
+    await draw();
+    await rightClick(row("Dishes"));
+    await tap(button("Edit"));
+    apply({ kind: "save-chore", choreId: "Dishes", title: "Dishes", assignee: "arav", repeat: "daily" });
+    await draw();
+    await typeName("Pans");
+    await submit();
+    expect(snapshot.chores).toMatchObject([{ title: "Pans", assignee: "arav", repeat: "daily" }]);
+    // Giving away one that was removed meanwhile doesn't bring it back.
+    apply({ kind: "save-chore", choreId: "Dishes", title: "Pans", assignee: "joel", repeat: "daily" });
+    await draw();
+    await rightClick(row("Pans"));
+    apply({ kind: "delete-chore", choreId: "Dishes" });
+    await tap(button("Give to Josh"));
+    expect(snapshot.chores).toEqual([]);
+  });
+
+  it.each([undefined, "added", "mine"] as const)("says the list is full and keeps what was typed (%s)", async (show) => {
+    snapshot = { ...snapshot, chores: Array.from({ length: SHARED_CHORE_LIMIT }, (_, index) => shared(`c${index}`)) };
+    await draw(show);
+    await act(async () => button("Add a chore").click());
+    await typeName("Buy sponges");
+    await submit();
+    expect(host.querySelector('dialog [role="alert"]')?.textContent).toContain("The list is full.");
+    expect(host.querySelector<HTMLInputElement>('[aria-label="Chore name"]')!.value).toBe("Buy sponges");
   });
 
   it("swaps a chore from the hold menu", async () => {

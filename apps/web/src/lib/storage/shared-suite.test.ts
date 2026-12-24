@@ -323,6 +323,18 @@ describe("shared-suite operations", () => {
       expect(run(edited, { kind: "delete-chore", choreId: "c1" }).chores).toEqual([]);
     });
 
+    it("an edit changes only what was edited, and leaves a removed chore removed", () => {
+      const given = run(empty, add, { ...add, assignee: "arav", changed: ["assignee"] });
+      const renamed = run(given, { ...add, title: "Pans", changed: ["title"] });
+      expect(renamed.chores).toMatchObject([{ title: "Pans", assignee: "arav", repeat: "weekly" }]);
+      expect(run(renamed, { ...add, assignee: null, changed: ["assignee"] }).chores).toMatchObject([{ title: "Pans", assignee: null }]);
+      const removed = run(given, { kind: "delete-chore", choreId: "c1" });
+      expect(run(removed, { ...add, assignee: "josh", changed: ["assignee"] }).chores).toEqual([]);
+      // Added, shared, or sent by an earlier version.
+      expect(run(removed, add).chores).toHaveLength(1);
+      expect(run(given, { ...add, title: "Pans" }).chores).toMatchObject([{ title: "Pans", assignee: "joel" }]);
+    });
+
     it("rejects bad input and drops finished one-offs before the list fills up", () => {
       for (const bad of [{ title: " " }, { title: "x".repeat(121) }, { repeat: "hourly" }, { assignee: "mallory" }, { choreId: "a b" }]) {
         expect(parseSuiteOperation({ id: "op", ...add, ...bad })).toBeNull();
