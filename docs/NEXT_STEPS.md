@@ -32,7 +32,7 @@ Automated checks cover WebKit and headless Chromium. Installed iPhone behavior s
 
 ### 1b. Run the iPhone test page
 
-Settings → Advanced → **iPhone checks** (`apps/web/public/lab/`) checks on a real phone what an installed web app may do: haptic click, tilt, AR, tag shortcuts, sound, Lock Screen audio, video, passkeys, two phones in step and protected storage.
+Settings → Advanced → **iPhone checks** (`apps/web/public/lab/`) checks on a real phone what an installed web app may do: haptic click, tilt, AR, sound, Lock Screen audio, video, passkeys, two phones in step and protected storage.
 
 **Done when:** the results are in. Then delete the folder, its row in `settings-view.tsx`, `e2e/lab.e2e.ts`, `/lab/hello` in `custom-worker.ts` and the `/lab/` lines in `public/_headers`, and keep `scripts/tide-usdz.py` only if AR is built.
 

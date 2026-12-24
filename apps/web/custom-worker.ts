@@ -35,8 +35,8 @@ async function calendarFeedResponse(request: Request, env: LifeOSWorkerEnv, toke
 export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    // For the iPhone checks (public/lab): the exact time, which two phones follow, and a reply for Shortcuts.
-    if (url.pathname === "/lab/hello") return Response.json({ message: "Pod heard you", now: Date.now() }, { headers: { "cache-control": "no-store" } });
+    // For the iPhone checks (public/lab): the exact time, which two phones follow.
+    if (url.pathname === "/lab/hello") return Response.json({ now: Date.now() }, { headers: { "cache-control": "no-store" } });
     if (url.pathname === "/api/device-link") return deviceLinkResponse(request, env);
     if (url.pathname === "/api/shared-suite/live") {
       const route = suiteRoute(request, true);
