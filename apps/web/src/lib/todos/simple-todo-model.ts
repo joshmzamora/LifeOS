@@ -3,6 +3,7 @@
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
 import type { Task } from "@lifeos/core";
+import { dueDay } from "../dates/due-day";
 
 export type TodoList = "personal" | `personal:${string}` | `academic:${string}`;
 type TodoDueState = "overdue" | "today" | "upcoming" | "none";
@@ -61,6 +62,23 @@ export function personalTodoList(name: string): TodoList {
 export function personalTodoListName(list: `personal:${string}`): string {
   const name = list.slice("personal:".length);
   try { return decodeURIComponent(name); } catch { return name; }
+}
+
+/** Class IDs made on a device carry the name, so any other device can show it. */
+const TODO_NAMED_COURSE_PREFIX = "name:";
+
+export function namedTodoCourseId(name: string): string {
+  return `${TODO_NAMED_COURSE_PREFIX}${encodeURIComponent(name.trim())}`;
+}
+
+/** What to call a class this device has no saved name for. IDs from before the name was
+ * kept, `custom-<words>-<time>`, still hold its words. */
+export function todoCourseName(id: string): string {
+  if (id.startsWith(TODO_NAMED_COURSE_PREFIX)) {
+    try { return decodeURIComponent(id.slice(TODO_NAMED_COURSE_PREFIX.length)); } catch { return id; }
+  }
+  const words = /^custom-(.+)-[a-z0-9]+$/.exec(id)?.[1].replaceAll("-", " ");
+  return words ? words[0].toUpperCase() + words.slice(1) : id;
 }
 
 /** Recover populated lists from synced task markers when local list preferences are missing. */
@@ -151,10 +169,17 @@ function startOfDay(now: number): number {
   return date.getTime();
 }
 
-export function todoDueTime(task: Task): number | null {
+/** When a task is due, as a time on its due day here. The saved time can fall on another day
+ * outside Dallas, so show, compare and search this one instead of `task.due`. */
+export function todoDueTime(task: Pick<Task, "due">): number | null {
   if (!task.due) return null;
   const parsed = Date.parse(task.due);
-  return Number.isFinite(parsed) ? parsed : null;
+  if (!Number.isFinite(parsed)) return null;
+  const [year, month, day] = dueDay(parsed).split("-").map(Number);
+  const here = new Date(parsed);
+  if (here.getDate() === day && here.getMonth() === month - 1) return parsed;
+  const end = new Date(year, month - 1, day, 23, 59, 59, 999).getTime();
+  return Number.isFinite(end) ? end : parsed;
 }
 
 export function todoDueState(task: Task, now = Date.now()): TodoDueState {

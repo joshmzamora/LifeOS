@@ -26,6 +26,8 @@ export interface UtdEventCandidate {
   venue?: string;
   /** Straight-line miles from campus. */
   miles?: number;
+  /** A Comets game at neither team's home. */
+  neutralSite?: boolean;
   /** The last day (YYYY-MM-DD) of something that runs or repeats for a while. */
   lastDay?: string;
   /** The source's own categories and audiences. */

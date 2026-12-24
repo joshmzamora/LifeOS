@@ -7,7 +7,7 @@ import { withLatestCompletions } from "@/lib/trackers/tracker-model";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
   addsToGym, FIRST_GYM_SAVE_MARK, GYM_STORAGE_KEY, gymSaveFollows, gymSaveMark, isGymState, loadGymState, mergeGymStates, mergeLateGymEdits,
-  nextGymSaveMark, rejoinGymStates, saveGymState, withoutPublishedRoutines, type GymState,
+  nextGymSaveMark, rejoinGymStates, repairGymHistory, saveGymState, withoutPublishedRoutines, type GymState,
 } from "@/lib/gym/gym-model";
 
 export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos", "trackers", "upcoming"] as const;
@@ -132,6 +132,13 @@ function savedGym(): GymState | null {
   } catch {
     return null;
   }
+}
+
+/** True when `local` is only the cached Gym with a damaged entry repaired. That is no edit to upload. */
+function isOnlyRepaired(cached: CachedPersonalState, local: string): boolean {
+  if (cached.namespace !== "gym" || !isGymState(cached.payload)) return false;
+  const repaired = repairGymHistory(cached.payload);
+  return repaired !== cached.payload && fingerprint(repaired) === local;
 }
 
 /** The save mark of a Gym payload read just now. Null when only the screen has it, because saving failed. */
@@ -531,7 +538,7 @@ async function queuePersonalStateSyncForWorkspace(
       saveMark = stored ? gymSaveMark() : nextGymSaveMark(gymSaveMark(), cachedMark);
     } else revision = 0;
   }
-  if (current && current.fingerprint === nextFingerprint && !current.dirty) {
+  if (current && !current.dirty && (current.fingerprint === nextFingerprint || isOnlyRepaired(current, nextFingerprint))) {
     await transaction.done;
     return;
   }
@@ -596,7 +603,7 @@ export async function hydratePersonalState<T>(
   onRemoteChecked?: () => void,
 ): Promise<PersonalStateHydration<T>> {
   const workspaceId = getWorkspaceId();
-  const localFingerprint = fingerprint(localPayload);
+  let localFingerprint = fingerprint(localPayload);
   // Taken now: a merge can finish and save a newer copy while this waits.
   const mark = namespace === "gym" ? markFor(localFingerprint) : undefined;
   const queueLocal = () => queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload, undefined, mark);
@@ -634,6 +641,8 @@ export async function hydratePersonalState<T>(
     const pending = hasPersistedLocalValue ? localPayload : cached.payload as T;
     return { payload: pending, source: "local", changed: fingerprint(pending) !== localFingerprint };
   }
+
+  if (cached && isOnlyRepaired(cached, localFingerprint)) localFingerprint = cached.fingerprint;
 
   try {
     const remote = await getRemote(workspaceId, namespace);

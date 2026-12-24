@@ -37,6 +37,16 @@ it("closes when the backdrop is tapped", async () => {
   expect(onClose).toHaveBeenCalledOnce();
 });
 
+it("stays open when its own margin is tapped, or a press there ends outside", async () => {
+  // The dialog is the target in its margin too.
+  const dialog = host.querySelector("dialog")!;
+  await fire(dialog, "pointerdown", 108);
+  await fire(dialog, "click", 108);
+  await fire(dialog, "pointerdown", 108);
+  await fire(dialog, "click", 20);
+  expect(onClose).not.toHaveBeenCalled();
+});
+
 it("stays open when a text selection ends outside the sheet", async () => {
   // Browsers send that click to the closest shared ancestor, which is the dialog.
   await fire(host.querySelector("p")!, "pointerdown", 300);

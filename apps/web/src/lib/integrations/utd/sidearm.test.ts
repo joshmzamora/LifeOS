@@ -23,6 +23,12 @@ describe("UTD Athletics normalization", () => {
     expect(Date.parse(event.end) - Date.parse(event.start)).toBe(2 * 60 * 60 * 1_000);
   });
 
+  it("marks a game at neither team's home", () => {
+    const game = (id: number, place: string) => ({ id, date_utc: "2026-11-27T20:00:00Z", location_indicator: place, sport: { title: "Men's Basketball" }, opponent: { title: "Oklahoma Baptist" } });
+    const [neutral, home] = normalizeUtdAthleticsPage(`<script>var obj = ${JSON.stringify({ type: "events", data: [game(1, "N"), game(2, "H")] })};</script>`, NOW);
+    expect([neutral.neutralSite, home.neutralSite]).toEqual([true, undefined]);
+  });
+
   it("merges matching events while keeping the richest metadata", () => {
     const localist: UtdEventCandidate = {
       externalId: "localist:1:1",

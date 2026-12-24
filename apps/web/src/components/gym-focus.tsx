@@ -41,13 +41,16 @@ const KINDS = { working: "", warmup: ", warm-up", drop: ", drop set", failure: "
 
 /** Long enough to see the set land before the next one slides in. */
 const LAND_MS = 420;
+/** A second tap within this time means the same set. Longer than LAND_MS, or it would act on what just slid in. */
+const SAME_TAP_MS = 500;
 
-interface DialProps { /** The set being changed. A held button never carries over to the next one. */ owner: string; disabled?: boolean; label: string; name: string; value: number | null; step: number; unit?: string; onChange(value: number): void }
+interface DialProps { /** The set being changed. A held button never carries over to the next one. */ owner: string; disabled?: boolean; /** A logged set can't do without this number, so a typed 0 waits: it may become 0.5. */ needed?: boolean; label: string; name: string; value: number | null; step: number; unit?: string; onChange(value: number): void }
 
 /** Tap the sides, hold them to go on, or tap the number to type. */
-function Dial({ owner, disabled, label, name, value, step, unit, onChange }: DialProps) {
+function Dial({ owner, disabled, needed, label, name, value, step, unit, onChange }: DialProps) {
   const [typing, setTyping] = useState<string | null>(null);
   const repeat = useRef<number | null>(null);
+  const typedZero = useRef<(() => void) | null>(null);
   const latest = useRef(value ?? 0);
   useLayoutEffect(() => { latest.current = value ?? 0; }, [value]);
   const shown = `${Math.round((value ?? 0) * 100) / 100}`;
@@ -57,6 +60,7 @@ function Dial({ owner, disabled, label, name, value, step, unit, onChange }: Dia
     const next = Math.max(0, Math.round((latest.current + direction * step) * 100) / 100);
     if (next === latest.current && value !== null) return;
     latest.current = next;
+    typedZero.current = null;
     playHaptic("selection");
     if (typing !== null) setTyping(`${next}`);
     onChange(next);
@@ -89,8 +93,8 @@ function Dial({ owner, disabled, label, name, value, step, unit, onChange }: Dia
             const input = event.currentTarget;
             requestAnimationFrame(() => input.select());
           }}
-          onChange={(event) => { setTyping(event.currentTarget.value); const typed = numberFromInput(event.currentTarget.value); if (typed !== null) onChange(typed); }}
-          onBlur={() => setTyping(null)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
+          onChange={(event) => { setTyping(event.currentTarget.value); const typed = numberFromInput(event.currentTarget.value); typedZero.current = typed === 0 && needed ? () => onChange(0) : null; if (typed !== null && !typedZero.current) onChange(typed); }}
+          onBlur={() => { setTyping(null); typedZero.current?.(); typedZero.current = null; }} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
         <small>{unit ?? label}</small>
       </label>
       <button type="button" aria-label={`More ${label.toLowerCase()}`} {...side(1)}><Plus size={24} strokeWidth={2.6} aria-hidden="true" /></button>
@@ -200,8 +204,8 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
   const agrees = plan?.kind === "first" ? !set.completed : advice && advice.reps === set.reps && (advice.weight ?? 0) === (set.weight ?? 0);
 
   function press() {
-    // A second tap means the same set, whether or not anything moves on this phone.
-    if (Date.now() - pressedAt.current < 400) return;
+    // Whether or not anything moves on this phone.
+    if (Date.now() - pressedAt.current < SAME_TAP_MS) return;
     pressedAt.current = Date.now();
     if (everything) { onFinish(); return; }
     const here = { exerciseId: exercise.id, setId: set.id };
@@ -248,6 +252,8 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
     if (exerciseId === exercise.id && after.exercises[index].sets.every((entry) => entry.completed)) advance(after, { exerciseId, setId });
   }
   function removeExercise(exerciseId: string) {
+    // Not back to the list, which would cover the Undo.
+    setSheet(null);
     if (exerciseId === exercise.id) {
       const near = exercises[index + 1] ?? exercises[index - 1];
       setPicked(near?.sets.some((entry) => !entry.completed) ? { exerciseId: near.id, setId: "" } : null);
@@ -297,13 +303,13 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
         </div>
         <div className="focus-dials">
           {cardio ? <>
-            <Dial owner={set.id} disabled={leaving} label="Minutes" name={`${exercise.name} minutes`} value={cardioMinutesInputValue(set.cardio?.durationSeconds ?? null)} step={1}
+            <Dial owner={set.id} disabled={leaving} needed={set.completed} label="Minutes" name={`${exercise.name} minutes`} value={cardioMinutesInputValue(set.cardio?.durationSeconds ?? null)} step={1}
               onChange={(minutes) => patch({ cardio: { distanceKm: null, ...set.cardio, durationSeconds: cardioSecondsFromMinutes(minutes) } })} />
             <Dial owner={set.id} disabled={leaving} label="Distance" name={`${exercise.name} distance`} value={set.cardio?.distanceKm ?? null} step={.25} unit="km"
               onChange={(distanceKm) => patch({ cardio: { durationSeconds: null, ...set.cardio, distanceKm } })} />
           </> : <>
             <Dial owner={set.id} disabled={leaving} label="Weight" name={`${exercise.name} weight`} value={set.weight} step={weightStep} unit={state.unit} onChange={setWeight} />
-            <Dial owner={set.id} disabled={leaving} label="Reps" name={`${exercise.name} reps`} value={set.reps} step={1} onChange={(reps) => patch({ reps: Math.round(reps) })} />
+            <Dial owner={set.id} disabled={leaving} needed={set.completed} label="Reps" name={`${exercise.name} reps`} value={set.reps} step={1} onChange={(reps) => patch({ reps: Math.round(reps) })} />
           </>}
         </div>
         <div className="focus-sets" role="group" aria-label="Sets">

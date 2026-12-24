@@ -12,6 +12,7 @@ const sync = vi.hoisted(() => ({
   queuePersonalStateSync: vi.fn(async () => undefined),
 }));
 vi.mock("@/lib/storage/personal-state-client", () => sync);
+vi.mock("@/lib/hooks/use-shared-suite", () => ({ useSuite: () => ({ snapshot: { xpEvents: [], instances: [], revision: 0, epochMonday: "" }, now: new Date() }) }));
 vi.mock("@/lib/suite/post-xp", () => ({ postSuiteXpEvent: vi.fn(async () => true), postGymXp: vi.fn(() => null) }));
 
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
@@ -80,7 +81,7 @@ afterEach(async () => {
 });
 
 const logged = () => loadGymState().activeWorkout!.exercises[0].sets.map(({ completed }) => completed);
-const pause = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 450)); });
+const pause = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 520)); });
 
 describe("typing and stepping a weight", () => {
   it("shows stepper changes while the weight field keeps focus", async () => {
@@ -111,6 +112,27 @@ describe("typing and stepping a weight", () => {
       expect(minutes.value).toBe(text);
     }
   });
+
+  it("keeps a finished interval finished while typing 0.5, but not when it is left at 0", async () => {
+    const run = { ...bench([set("s1", { weight: null, reps: null, completed: true, cardio: { durationSeconds: 600, distanceKm: 1 } }), set("s2", { weight: null, reps: null })]), exerciseId: "treadmill", name: "Treadmill" };
+    saveGymState(gymState({ activeWorkout: active([], { exercises: [run] }) }));
+    await mount();
+    await openGym();
+    act(() => button(/^Set 1/).click());
+    const minutes = input("Treadmill minutes");
+    const first = () => loadGymState().activeWorkout!.exercises[0].sets[0];
+    act(() => minutes.focus());
+    for (const text of ["0", "0.", "0.5"]) {
+      type(minutes, text);
+      expect(first().completed).toBe(true);
+    }
+    act(() => minutes.blur());
+    expect(first()).toMatchObject({ completed: true, cardio: { durationSeconds: 30, distanceKm: 1 } });
+    act(() => minutes.focus());
+    type(minutes, "0");
+    act(() => minutes.blur());
+    expect(first().completed).toBe(false);
+  });
 });
 
 describe("changing the workout from its sheets", () => {
@@ -136,6 +158,61 @@ describe("changing the workout from its sheets", () => {
     act(() => button("Remove exercise").click());
     expect(host.textContent).toContain("What are you starting with?");
     expect(button("Add an exercise")).toBeTruthy();
+  });
+});
+
+describe("undoing a removal", () => {
+  const offered = () => [...host.querySelectorAll("button")].some((node) => node.textContent === "Undo");
+  const pair = () => active([], { exercises: [
+    { ...bench([set("a1", { completed: true })], "a"), supersetGroup: "g" },
+    { ...bench([set("b1", { completed: true, weight: 100 }), set("b2")], "b"), name: "Row", supersetGroup: "g" },
+    bench([set("c1")], "c"),
+  ] });
+  const removeRow = () => { act(() => button("More").click()); act(() => button("Remove exercise").click()); };
+
+  it("puts an exercise back with its sets, place and superset", async () => {
+    const before = pair();
+    saveGymState(gymState({ activeWorkout: before }));
+    await mount();
+    await openGym();
+    removeRow();
+    expect(loadGymState().activeWorkout!.exercises.map(({ id, supersetGroup }) => [id, supersetGroup])).toEqual([["a", undefined], ["c", undefined]]);
+    expect(host.textContent).toContain("Row removed.");
+    // Logging on does not take the offer away.
+    act(() => button("Log set 1").click());
+    expect(offered()).toBe(true);
+    act(() => button("Undo").click());
+    const { exercises } = loadGymState().activeWorkout!;
+    expect(exercises.slice(0, 2)).toEqual(before.exercises.slice(0, 2));
+    expect(exercises[2].sets[0].completed).toBe(true);
+    expect(host.querySelector(".focus-title h2")!.textContent).toBe("Row");
+    expect(offered()).toBe(false);
+  });
+
+  it("converts what comes back when the unit changed, and works from an emptied workout", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1", { completed: true, weight: 100 })]) }));
+    await mount();
+    await openGym();
+    removeRow();
+    expect(host.textContent).toContain("What are you starting with?");
+    await applyRemote({ ...loadGymState(), unit: "kg" });
+    act(() => button("Undo").click());
+    expect(loadGymState().activeWorkout!.exercises[0].sets[0]).toMatchObject({ weight: 45.4, completed: true });
+  });
+
+  it("is offered over an old warning and a waiting merge", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1", { completed: true }), set("s2", { reps: null })]) }));
+    sync.gymPendingSync.mockResolvedValue(true);
+    await mount();
+    await openGym();
+    act(() => button("Log set 2").click());
+    expect(host.textContent).toContain("Enter reps before completing this set.");
+    act(() => button("More").click());
+    act(() => button("Remove this set").click());
+    expect(host.textContent).not.toContain("Enter reps");
+    act(() => button("Undo").click());
+    expect(logged()).toEqual([true, false]);
+    expect(button("Merge")).toBeTruthy();
   });
 });
 
@@ -193,6 +270,14 @@ describe("the workout clock", () => {
     await act(async () => { vi.advanceTimersByTime(1); });
     expect(host.textContent).toContain("20 min");
   });
+});
+
+it("opens the log and its history with a damaged entry among the good ones", async () => {
+  saveGymState(gymState({ history: [null, { id: "half", name: "Half", startedAt: "2026-11-02T15:00:00.000Z" }, log("good", [bench([set("s", { completed: true })])], "2026-11-01T15:00:00.000Z")] as never }));
+  await mount();
+  await act(async () => { requestGymOpen({ view: "history" }); });
+  expect(host.textContent).toContain("2 sessions");
+  expect(button("Export Gym backup")).toBeTruthy();
 });
 
 describe("returning to a retained Gym screen", () => {
@@ -319,6 +404,25 @@ describe("a copy kept by a merge", () => {
     expect(host.textContent).toContain("An unfinished copy with different sets is kept in the workout log.");
     act(() => button("OK").click());
     expect(host.textContent).not.toContain("An unfinished copy");
+  });
+
+  it("adds only its own sets to Past workouts, and Undo brings all of them back", async () => {
+    const past = log("w1", [bench([set("s1", { completed: true })])], "2026-11-01T15:00:00.000Z");
+    const draft = active([set("s1", { completed: true }), set("s2", { completed: true })], { id: "recovered-active-w1-abc" });
+    saveGymState(gymState({ activeWorkout: draft, history: [past] }));
+    await mount();
+    await openGym();
+    act(() => button("Finish workout").click());
+    expect(loadGymState().history.map((entry) => entry.exercises[0].sets.map(({ id }) => id))).toEqual([["s2"], ["s1"]]);
+    await pause();
+    await pause();
+    act(() => button(/^Undo finish/).click());
+    expect(logged()).toEqual([true, true]);
+    await applyRemote(gymState({ activeWorkout: { ...draft, exercises: [bench([set("s1", { completed: true })])] }, history: [past] }));
+    await pause();
+    act(() => button("Finish workout").click());
+    expect(host.textContent).toContain("These sets are already in Past workouts.");
+    expect(loadGymState().history).toHaveLength(1);
   });
 
   it("opens from outside the workout log, but never over the current workout", async () => {
