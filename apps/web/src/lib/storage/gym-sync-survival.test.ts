@@ -310,7 +310,7 @@ beforeEach(() => {
   vi.spyOn(crypto.subtle, "digest").mockImplementation(async (_name, data) => new Uint8Array(createHash("sha256").update(data as Uint8Array).digest()).buffer);
 });
 afterEach(() => {
-  for (const module of ["idb", "@/lib/storage/workspace", "@/lib/storage/profile-storage"]) vi.doUnmock(module);
+  for (const path of ["idb", "@/lib/storage/workspace", "@/lib/storage/profile-storage"]) vi.doUnmock(path);
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();

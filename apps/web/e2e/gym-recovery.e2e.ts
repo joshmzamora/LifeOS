@@ -32,7 +32,9 @@ async function openSynced(page: Page, state: unknown): Promise<string> {
   await page.goto("/?view=settings");
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [GYM, JSON.stringify(state)]);
   await page.goto("/?view=utd#gym");
-  const workspace = (await page.evaluate(() => localStorage.getItem("lifeos.profile-workspace.josh.v1")))!;
+  // The app picks its workspace a moment after the page has loaded.
+  const chosen = await page.waitForFunction(() => localStorage.getItem("lifeos.profile-workspace.josh.v1"));
+  const workspace = (await chosen.jsonValue())!;
   await expect.poll(async () => (await remote(page, workspace))?.history.length, { timeout: 20_000 }).toBe((state as Gym).history.length);
   await page.waitForTimeout(1_500);
   return workspace;
@@ -109,13 +111,11 @@ test("another phone's different sets: merging keeps both, and the kept copy open
   await page.getByRole("button", { name: "Close Gym" }).click();
   const drafts = page.getByRole("region", { name: "Unfinished workouts" });
   await expect(drafts).toContainText("Finish the current workout first");
-  await page.screenshot({ path: test.info().outputPath("during.png"), fullPage: true });
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByRole("button", { name: "Finish workout" }).click();
   await page.waitForTimeout(900);
   await page.locator(".gym-recap").getByRole("button", { name: "Done" }).click();
   await expect(drafts).toContainText("2 sets logged");
-  await page.screenshot({ path: test.info().outputPath("after.png"), fullPage: true });
   await drafts.getByRole("button").click();
   await expect(page.getByRole("region", { name: "Active workout" })).toBeVisible();
   expect(logged((await local(page)).activeWorkout)).toBe(2);

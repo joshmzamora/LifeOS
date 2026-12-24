@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 687 files in 41 sections (including this index).
+**Coverage:** 691 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -40,6 +40,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/events.e2e.ts` — Events on iPhone: order, filters, I'm in between roommates, failures.
 - `apps/web/e2e/fixtures.ts` — Playwright fixtures: stubs third-party campus feeds, unique titles, dock navigation and To Do sync helpers.
 - `apps/web/e2e/front-door.e2e.ts` — The website on iPhone: icon, demo, looking around, first launch.
+- `apps/web/e2e/gym-recovery.e2e.ts` — iPhone e2e: a lost reply, lost browser storage, two phones and a newly linked phone keep every Gym set.
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
 - `apps/web/e2e/home.e2e.ts` — Desktop browser tests: Home cards, customizing, number keys and Ctrl+K.
 - `apps/web/e2e/moments.e2e.ts` — iPhone e2e: finished tasks leave without gaps, and a segmented highlight ends on the last choice.
@@ -451,6 +452,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-intelligence.test.ts` — Regression tests for gym intelligence.
 - `apps/web/src/lib/gym/gym-intelligence.ts` — Reusable gym module: gym intelligence.
 - `apps/web/src/lib/gym/gym-merge-finished.test.ts` — Regression tests for merging finished and concurrent active Gym workouts across sync conflicts.
+- `apps/web/src/lib/gym/gym-merge-sessions.test.ts` — Tests for joining two copies of one workout, late edits and a Gym that began empty.
 - `apps/web/src/lib/gym/gym-model.ts` — Reusable gym module: gym model.
 - `apps/web/src/lib/gym/gym-native-preferences.ts` — Reusable gym module: gym native preferences.
 - `apps/web/src/lib/gym/gym-open-request.test.ts` — Regression checks for Gym start/resume requests dispatched before the workout UI mounts.
@@ -620,6 +622,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 - `apps/web/src/lib/storage/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/storage.
 - `apps/web/src/lib/storage/device-link-code.ts` — Validates typed pairing codes and invitations opened from a URL fragment.
+- `apps/web/src/lib/storage/gym-sync-safety.test.ts` — Gym sync tests: lost replies, missing browser storage, first reads and deletions across app launches.
+- `apps/web/src/lib/storage/gym-sync-survival.test.ts` — Randomized test: two phones with failing requests, kills and lost storage never lose a Gym set.
 - `apps/web/src/lib/storage/indexed-db-snapshot-cache.ts` — Offline entity snapshots and mutation cache backed by IndexedDB.
 - `apps/web/src/lib/storage/merge-state.test.ts` — Tests for merging edits, additions and deletions from two devices.
 - `apps/web/src/lib/storage/merge-state.ts` — Three-way merge of a synced state that two devices changed.
