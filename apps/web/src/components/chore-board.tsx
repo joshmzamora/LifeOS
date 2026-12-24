@@ -1,9 +1,8 @@
 "use client";
 import type { Task } from "@lifeos/core";
 import { Plus } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
-import { toggleChoreTask } from "@/lib/todos/finish-chore";
 import {
   CHORE_FREQUENCIES as FREQUENCIES,
   CHORE_PROFILES as PROFILES,
@@ -28,7 +27,7 @@ import { choreBoardStyles as styles } from "@/components/lifeos-style-classes";
 interface ChoreBoardProps {
   tasks: Task[];
   onCreateTask(input: NewTaskInput, completed?: boolean, silent?: boolean): Promise<void>;
-  onToggleTask(id: string): Promise<void>;
+  onToggleTask(task: Task, done: boolean): Promise<void>;
   onUpdateTask(id: string, input: NewTaskInput): Promise<void>;
   onEditTask(id: string): void;
   onDeleteTask(id: string): Promise<void>;
@@ -41,7 +40,9 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
   const [frequency, setFrequency] = useState<ChoreFrequency>("weekly");
   const [assignee, setAssignee] = useState<ChoreAssignee>("unassigned");
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [busy, setBusy] = useState<string | null>(null);
+  /** What is being saved or waiting its turn: chore IDs, or "add". */
+  const [busy, setBusy] = useState<readonly string[]>([]);
+  const saving = useRef<Promise<void>>(Promise.resolve());
   const [message, setMessage] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Task | null>(null);
 
@@ -55,76 +56,55 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
   }), [activeProfileId, chores, view]);
   const personalChores = useMemo(() => visibleChores.filter((task) => choreMeta(task).scope === "personal"), [visibleChores]);
   const sharedChores = useMemo(() => visibleChores.filter((task) => choreMeta(task).scope === "shared"), [visibleChores]);
+
+  /** Changes wait their turn instead of being dropped while another one saves. False when it didn't work. */
+  function run(key: string, action: () => Promise<void>, failure: string): Promise<boolean> {
+    setMessage(null);
+    setBusy((current) => [...current, key]);
+    const result = saving.current.then(action).then(() => true, (error) => {
+      setMessage(error instanceof Error ? error.message : failure);
+      return false;
+    });
+    saving.current = result.then(() => setBusy((current) => current.filter((item) => item !== key)));
+    return result;
+  }
+
   async function addChore() {
     const title = draft.trim();
-    if (!title || busy) return;
-    setBusy("add");
-    setMessage(null);
-    try {
-      await onCreateTask({
-        title,
-        due: firstChoreDue(),
-        priority: "normal",
-        schedulingType: "flexible",
-        notes: buildChoreNotes({ scope, frequency, assignee }),
-      });
-      // The default view is Mine, while new shared chores default to Unassigned.
-      // Keep the new item visible even when its owner differs from the filter.
-      if (view !== "all" && (view === "mine" ? assignee !== activeProfileId : view !== assignee)) {
-        changeView("all");
-      }
-      setDraft("");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "That chore could not be added.");
-    } finally {
-      setBusy(null);
+    if (!title || busy.includes("add")) return;
+    const saved = await run("add", () => onCreateTask({
+      title,
+      due: firstChoreDue(),
+      priority: "normal",
+      schedulingType: "flexible",
+      notes: buildChoreNotes({ scope, frequency, assignee }),
+    }), "That chore could not be added.");
+    if (!saved) return;
+    // The default view is Mine, while new chores default to Unassigned.
+    // Keep the new item visible even when its owner differs from the filter.
+    if (view !== "all" && (view === "mine" ? assignee !== activeProfileId : view !== assignee)) {
+      changeView("all");
     }
+    // Keep a name typed while this one was saving.
+    setDraft((current) => current === draft ? "" : current);
   }
 
   async function replaceChore(task: Task, patch: Partial<Pick<ChoreMeta, "scope" | "frequency" | "assignee">>) {
-    if (busy) return;
-    const current = choreMeta(task);
-    const nextMeta = { ...current, ...patch };
+    const nextMeta = { ...choreMeta(task), ...patch };
     const due = patch.frequency ? nextDue(nextMeta.frequency) : task.due;
-    setBusy(task.id);
-    setMessage(null);
-    try {
-      await onUpdateTask(task.id, taskInput(task, nextMeta, due));
-      setEditingId(null);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Pod could not update that chore.");
-    } finally {
-      setBusy(null);
-    }
+    const saved = await run(task.id, () => onUpdateTask(task.id, taskInput(task, nextMeta, due)), "Pod could not update that chore.");
+    if (saved) setEditingId((current) => current === task.id ? null : current);
   }
 
   async function toggleChore(task: Task) {
-    if (busy) return;
-    setBusy(task.id);
-    setMessage(null);
-    try {
-      await toggleChoreTask(task, chores, { toggle: onToggleTask, create: (input) => onCreateTask(input, false, true), remove: onDeleteTask });
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Pod could not complete and roll this chore forward.");
-    } finally {
-      setBusy(null);
-    }
+    await run(task.id, () => onToggleTask(task, !task.completed), "Pod could not save that chore.");
   }
 
   async function deleteChore() {
-    if (busy || !pendingDelete) return;
+    if (!pendingDelete || busy.includes(pendingDelete.id)) return;
     const task = pendingDelete;
-    setBusy(task.id);
-    setMessage(null);
-    try {
-      await onDeleteTask(task.id);
-      setPendingDelete(null);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "That chore could not be deleted.");
-      setPendingDelete(null);
-    } finally {
-      setBusy(null);
-    }
+    await run(task.id, () => onDeleteTask(task.id), "That chore could not be deleted.");
+    setPendingDelete((current) => current === task ? null : current);
   }
 
   const currentProfileLabel = assigneeLabel(activeProfileId);
@@ -138,7 +118,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
   return (
     <div className={styles.board}>
       <div className={styles.topline}>
-        <div><h2>Private chores</h2><p>Only you can see these. Finishing one schedules the next.</p></div>
+        <div><h2>Private chores</h2><p>Only you can see these, even ones with a roommate’s name. To share them, use the Simple layout. Finishing one schedules the next.</p></div>
       </div>
 
       {message && <p className={styles.message} role="status">{message}</p>}
@@ -149,7 +129,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
 
       <div className={styles.composer}>
         <input value={draft} enterKeyHint="done" onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void addChore(); }} placeholder="Add a chore" aria-label="Chore name" />
-        <button type="button" disabled={busy === "add" || !draft.trim()} onClick={() => void addChore()}><Plus size={15} aria-hidden="true" /> Add</button>
+        <button type="button" disabled={busy.includes("add") || !draft.trim()} onClick={() => void addChore()}><Plus size={15} aria-hidden="true" /> Add</button>
         <details className={styles.composerOptions}>
           <summary>Assignment and repeat</summary>
           <div>
@@ -157,7 +137,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
               const nextScope = event.target.value as ChoreScope;
               setScope(nextScope);
               if (nextScope === "personal" && assignee === "unassigned") setAssignee(activeProfileId === "unassigned" ? "josh" : activeProfileId);
-            }} aria-label="Chore type"><option value="personal">Personal</option><option value="shared">Shared</option></select>
+            }} aria-label="Chore type"><option value="personal">Personal</option><option value="shared">To share later</option></select>
             <select value={assignee} onChange={(event) => setAssignee(event.target.value as ChoreAssignee)} aria-label="Assignee">
               <option value="unassigned">Unassigned</option>
               {PROFILES.map((profile) => <option value={profile.id} key={profile.id}>{profile.label}</option>)}
@@ -172,13 +152,13 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
       <ChoreSections
         personalChores={personalChores}
         sharedChores={sharedChores}
-        busyId={busy}
+        busyIds={busy}
         editingId={editingId}
         onToggle={toggleChore}
         onOpenTask={onEditTask}
         onEditingChange={setEditingId}
         onReplace={replaceChore}
-        onDelete={async task => { if (!busy) setPendingDelete(task); }}
+        onDelete={setPendingDelete}
       />
       <ConfirmActionSheet
         open={pendingDelete !== null}
@@ -186,7 +166,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
         message={pendingDelete ? `“${pendingDelete.title}” will be removed. This cannot be undone.` : ""}
         confirmLabel="Delete chore"
         destructive
-        pending={Boolean(busy)}
+        pending={pendingDelete !== null && busy.includes(pendingDelete.id)}
         onCancel={() => setPendingDelete(null)}
         onConfirm={() => void deleteChore()}
       />

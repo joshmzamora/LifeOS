@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 685 files in 41 sections (including this index).
+**Coverage:** 686 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -46,6 +46,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/offline-changes.e2e.ts` — iPhone e2e: a rejected offline change shows the bar; Retry saves it and Discard drops it.
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: one screen without scrolling, play, claiming once, the shared name, reduced motion, and the strip.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
+- `apps/web/e2e/private-chores.e2e.ts` — Private repeating chores keep exactly one next round through closes, lost replies, offline checks and two devices.
 - `apps/web/e2e/screen-load-error.e2e.ts` — iPhone e2e: a screen whose file is missing shows the message; Reload opens it and Open Events leaves it.
 - `apps/web/e2e/screens.e2e.ts` — iPhone e2e: a full screen slides over its tab, and swiping back returns through the tabs.
 - `apps/web/e2e/sheets.e2e.ts` — iPhone e2e: sheets slide away when closed, follow a finger, and keep a form with typed text.
@@ -667,9 +668,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/README.md` — To Do model, composer, optimistic queue, migration and UI ownership flow.
 - `apps/web/src/lib/todos/chore-model.test.ts` — Regression tests for private chore metadata parsing and next-due recurrence calculation.
 - `apps/web/src/lib/todos/chore-model.ts` — Reusable todos module: chore model.
-- `apps/web/src/lib/todos/complete-recurring-chore.test.ts` — Regression tests for complete recurring chore.
-- `apps/web/src/lib/todos/complete-recurring-chore.ts` — Reusable todos module: complete recurring chore.
-- `apps/web/src/lib/todos/finish-chore.ts` — Completes/restores private chores and schedules the next recurring occurrence without duplicates.
+- `apps/web/src/lib/todos/finish-chore.test.ts` — Next-round rules for finishing and reopening private chores.
+- `apps/web/src/lib/todos/finish-chore.ts` — Applies a private chore check and its next round as one change, for the Worker and offline queue; finds rounds lost earlier.
 - `apps/web/src/lib/todos/simple-todo-model.test.ts` — Regression tests for simple todo model.
 - `apps/web/src/lib/todos/simple-todo-model.ts` — Task list markers, ordering, due dates, and classification.
 - `apps/web/src/lib/todos/simple-todo-persistence.test.ts` — Regression tests for simple todo persistence.
@@ -742,6 +742,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/lifeos-user-with-shared-suite.ts` — Authoritative shared-suite Durable Object: rotation instances, shared chores, idempotent ops, XP ledger and fan-out.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.
+- `apps/web/src/worker/private-chores.test.ts` — Private chore completion and one-time next-round recovery on real SQLite.
 - `apps/web/src/worker/shared-todos.test.ts` — Regression tests for shared todos.
 - `apps/web/src/worker/todo-document.ts` — Transactional storage for the private workspace document.
 

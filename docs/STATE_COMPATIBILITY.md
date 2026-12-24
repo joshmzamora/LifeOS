@@ -38,6 +38,9 @@ Use alongside `docs/RUNTIME_DATA_FLOW.md`, `apps/web/src/lib/storage/AGENTS.md`,
 - SQLite schema and idempotent one-time migration flags; never delete tables to "reset" a failing view.
 - Cached snapshots as fallback but not a license to overwrite later authoritative data.
 
+- Private chore rounds: `set_chore_done` (`lib/todos/finish-chore.ts`) saves a check and its next round as one change. The next round's ID is the chore's with `:round:N`, which is how a second device or a retry finds it; keep that format. Rounds with other IDs came from earlier versions and are matched by title, due date and markers. Older clients still send `set_task_status` and `create_task`.
+- Metadata key `chore_rounds_restored_v1`: the workspace was checked once for finished repeating chores whose next round was never saved. Its value lists the restored task IDs. Only a chore whose whole history is saved, with no other chore of the same name since, is restored, so a round someone removed stays removed.
+
 ## Worker inheritance map
 
 `worker/lifeos-user.ts` (base entity/Durable Object)
