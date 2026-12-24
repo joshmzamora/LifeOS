@@ -1,7 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DHW_LOCATION_ID } from "../lib/integrations/utd/client-view-cache";
-import { unavailableMenu, type DiningMenuBody } from "../lib/integrations/utd/dining-menu";
+import { loadDiningMenu, unavailableMenu, type DiningMenuBody } from "../lib/integrations/utd/dining-menu";
 import { DiningMenuStore } from "./dining-menu-store";
 
 const TODAY = "2026-12-16";
@@ -27,7 +27,7 @@ function setup() {
 }
 
 beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(new Date("2026-12-16T18:00:00Z")); });
-afterEach(() => { vi.useRealTimers(); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 const later = (minutes: number) => vi.setSystemTime(Date.now() + minutes * MINUTE);
 
 it("asks once for everyone, survives a restart and refreshes after two hours", async () => {
@@ -76,4 +76,21 @@ it("stores only the known hall near today, and deletes past days", async () => {
   later(4 * 24 * 60);
   await get("2026-12-20");
   expect(db.prepare("SELECT date FROM dining_menus").all()).toEqual([{ date: "2026-12-20" }]);
+});
+
+it.each(["list", "dinner"])("keeps the saved menu when the provider answers 200 with a failure for the %s", async (failing) => {
+  const { get, load } = setup();
+  load.mockImplementation(loadDiningMenu);
+  let down = false;
+  vi.stubGlobal("fetch", vi.fn(async (input: URL) => {
+    const id = /\/periods\/([^/]+)$/.exec(input.pathname)?.[1] ?? "list";
+    if (down && id === failing) return Response.json({ status: "failure" });
+    return Response.json(id === "list" ? { status: "success", periods: [{ id: "lunch" }, { id: "dinner" }] }
+      : { status: "success", menu: { periods: { id, name: id, categories: [{ id: "grill", name: "Grill", items: [{ id, name: id }] }] } } });
+  }));
+  const both = { unavailable: false, periods: [{ id: "lunch" }, { id: "dinner" }] };
+  expect(await get()).toMatchObject(both);
+  down = true;
+  later(121);
+  expect(await get()).toMatchObject(both);
 });

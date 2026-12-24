@@ -2,7 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import type { DiningResponse } from "./utd-campus-types";
+import type { CampusStatusResponse, DiningResponse } from "./utd-campus-types";
 import { UtdHoursPanel } from "./utd-hours-panel";
 
 let host: HTMLDivElement;
@@ -46,4 +46,22 @@ it.each([
   await render(dining([["tuesday", "Tuesday, Dec 15"], ["monday", "Monday, Dec 21"]]));
   expect(host.querySelector("summary strong")?.textContent).toBe("Today");
   expect(host.textContent).toContain("Crave");
+});
+
+it.each([["Library hours", "McDermott Library"], ["Recreation hours", "Rec Center West"]])("%s shows a place that is closed, and clearing hides closed places again", async (shortcut, name) => {
+  vi.setSystemTime(new Date("2026-12-14T18:00:00Z"));
+  const closed = { hoursToday: "Closed", open: false };
+  const campus: CampusStatusResponse = {
+    library: { id: "library", name: "McDermott Library", ...closed }, recreation: [{ id: "rec-center-west", name: "Rec Center West", ...closed }], fetchedAt: "", sources: {},
+  };
+  await act(async () => root.render(<UtdHoursPanel campus={campus} dining={dining([["monday", "Monday, Dec 14"]])} loading={false} onOpenDining={() => {}} />));
+  const rows = () => [...host.querySelectorAll(".hours-facility-rail article strong")].map((row) => row.textContent);
+  expect(rows()).toEqual([]);
+  await act(async () => button(shortcut).click());
+  expect(rows()).toEqual([name]);
+  await act(async () => button("Clear search").click());
+  expect(rows()).toEqual([]);
+  await act(async () => button(shortcut).click());
+  await act(async () => button("Open now").click());
+  expect(button("Closed hidden")).toBeDefined();
 });

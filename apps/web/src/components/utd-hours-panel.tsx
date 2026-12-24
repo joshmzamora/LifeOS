@@ -89,10 +89,11 @@ export function UtdHoursPanel({
         <div><span>{viewingToday ? "Open now" : activeDay?.label ?? "Selected day"}</span><strong>{openDiningCount}</strong><small>{viewingToday ? "dining locations" : "dining locations scheduled"}</small></div>
         <div><span>Campus facilities</span><strong>{openFacilityCount}</strong><small>open right now</small></div>
       </section>
+      {/* Someone asking for one place's hours needs them most when it is closed. */}
       <nav className={discovery.shortcuts} aria-label="UTD quick access">
-        <button type="button" onClick={() => { setQuery(""); setSelectedDay(""); setFilter("open"); }}><Clock3 size={18} aria-hidden />Open now</button>
-        <button type="button" onClick={() => { setQuery("library"); setFilter("facilities"); }}><Search size={18} aria-hidden />Library hours</button>
-        <button type="button" onClick={() => { setQuery("gym"); setFilter("facilities"); }}><Dumbbell size={18} aria-hidden />Recreation hours</button>
+        <button type="button" onClick={() => { setQuery(""); setSelectedDay(""); setFilter("open"); setShowClosed(false); }}><Clock3 size={18} aria-hidden />Open now</button>
+        <button type="button" onClick={() => { setQuery("library"); setFilter("facilities"); setShowClosed(true); }}><Search size={18} aria-hidden />Library hours</button>
+        <button type="button" onClick={() => { setQuery("gym"); setFilter("facilities"); setShowClosed(true); }}><Dumbbell size={18} aria-hidden />Recreation hours</button>
       </nav>
       <section className="hours-controls" aria-label="Filter campus hours">
         <label><Search size={18} aria-hidden /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search DHW, Starbucks, RCW…" aria-label="Search UTD places" /></label>
@@ -103,7 +104,7 @@ export function UtdHoursPanel({
         </nav>
       </section>
 
-      {(query || filter !== "all") && <button className={discovery.reset} type="button" onClick={() => { setQuery(""); setFilter("all"); }}>Clear search & filters</button>}
+      {(query || filter !== "all") && <button className={discovery.reset} type="button" onClick={() => { setQuery(""); setFilter("all"); setShowClosed(false); }}>Clear search & filters</button>}
       {schedule.length > 0 && <details className={discovery.days}>
         <summary><strong>{activeDay?.id === today ? "Today" : activeDay?.label}</strong>Change day</summary>
         <nav className="hours-day-strip" aria-label="Dining schedule days">

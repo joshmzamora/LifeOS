@@ -98,9 +98,9 @@ export async function GET(): Promise<Response> {
     fetchAuxiliaryDining(),
   ]);
 
-  const reconciled = reconcileDiningOpenStates(
-    mergeUtdDiningLocations(dineOnCampus.locations, auxiliary.locations), auxiliary.schedule, now,
-  );
+  const merged = mergeUtdDiningLocations(dineOnCampus.locations, auxiliary.locations);
+  // The built-in snapshot knows nothing about breaks, so it never overrides a live status.
+  const reconciled = auxiliary.scheduleLive ? reconcileDiningOpenStates(merged, auxiliary.schedule, now) : merged;
   const locations = withDisplayNames(
     withScheduledDiningLocations(reconciled, auxiliary.schedule, auxiliary.scheduleLive === true, now),
   );

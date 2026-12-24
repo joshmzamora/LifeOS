@@ -71,3 +71,16 @@ it("does not guess a place's status from the built-in snapshot", async () => {
   expect(statusOf(body, "Starbucks", "JSOM")).toBe("unknown");
   expect(statusOf(body, "Crave", "Student Union")).toBe("unknown");
 });
+
+it.each([["the page is down", null], ["the page has no schedule", "<p>Maintenance</p>"]])("never opens a place from the snapshot when %s", async (_name, html) => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-12-22T18:00:00Z")); // A Tuesday noon in winter break
+  const place = (name: string, label: string, message: string) => ({ id: name, name, open: false, status: { label, message }, address: { metadata: "Student Union" } });
+  const body = await load(html, [
+    place("Crave", "closed", "Closed. Opens Jan 19 at 11:00am."), place("Dining Hall West", "closed", "Closed."), place("Starbucks", "open", "Open. Closes at 9:00pm."),
+  ]);
+  const find = (venue: string) => body.locations.find((location) => location.id === venue);
+  expect(find("Crave")).toMatchObject({ open: false, hours: "Closed. Opens Jan 19 at 11:00am." });
+  expect(find("Dining Hall West")).toMatchObject({ open: false, hours: "Closed." });
+  expect(find("Starbucks")).toMatchObject({ open: true, hours: "Open. Closes at 9:00pm." });
+});

@@ -150,6 +150,7 @@ export function withScheduledDiningLocations(
   })];
 }
 
+/** Apply a schedule read from the live page. Never pass the built-in snapshot: it knows nothing about breaks. */
 export function reconcileDiningOpenStates(
   locations: UtdDiningLocation[],
   schedule: UtdDiningDaySchedule[],
@@ -167,7 +168,8 @@ export function reconcileDiningOpenStates(
       open,
       ...(!scheduled.item.closed && scheduled.windows.length > 0
         ? { hours: scheduled.windows.join(" · ") }
-        : {}),
+        // Closed all day. The live sentence may name another day's opening time.
+        : scheduled.item.closed && !open ? { hours: "Closed" } : {}),
       statusLabel: open ? "Open" : location.statusLabel,
     };
   });
