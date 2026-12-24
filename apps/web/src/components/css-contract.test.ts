@@ -102,7 +102,7 @@ describe("LifeOS stylesheet", () => {
 
   it("defines every token it uses", () => {
     const defined = new Set([...css.matchAll(/(--[\w-]+)\s*:/g)].map((match) => match[1]));
-    const runtime = new Set(["--lifeos-visual-viewport-height", "--lifeos-keyboard-inset"]);
+    const runtime = new Set(["--lifeos-visual-viewport-height", "--lifeos-visual-viewport-top", "--lifeos-keyboard-inset"]);
     const missing = [...css.matchAll(/var\((--[\w-]+)/g)].map((match) => match[1]).filter((token) => !defined.has(token) && !runtime.has(token));
     expect([...new Set(missing)]).toEqual([]);
   });

@@ -39,6 +39,7 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - Gym: start a routine, log a set, finish with confirmation, find it in History after a reload.
 - Gym recovery (`gym-recovery.e2e.ts`): a lost reply, lost browser storage, two phones logging one workout and a newly linked phone all keep every set.
 - Dining: show today's menu when the status feed is down, keep same-day dishes when a refresh fails.
+- Private chores (`private-chores.e2e.ts`): one next round after closing Pod mid-save, a lost reply, an offline check, and two linked devices.
 - Simple layouts (`simple.e2e.ts`): the next workout with one Start button and no Tide, a chore shared between two phones, editing tabs by holding, and Settings choices that survive a reload.
 - Home and desktop (`home.e2e.ts`, `desktop.e2e.ts`): Home cards act on the real lists and can be arranged, number keys and Ctrl+K, scrolling on every screen, Settings links and right-click menus.
 - Offline changes (`offline-changes.e2e.ts`): a rejected change shows the bar, and Retry and Discard both clear it.

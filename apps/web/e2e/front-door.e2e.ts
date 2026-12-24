@@ -136,6 +136,67 @@ test("an interrupted install still asks before accepting a profile", async ({ pa
   expect(await page.evaluate(() => localStorage.getItem("lifeos.personal-profile.v1"))).toBe("josh");
 });
 
+/** Requests, live connections included, that name a roommate. */
+function roommateRequests(page: Page): string[] {
+  const named: string[] = [];
+  const roommate = /^(josh|joel|arav)$/;
+  page.on("request", (request) => { if (roommate.test(request.headers()["x-lifeos-profile"] ?? "")) named.push(request.url()); });
+  page.on("websocket", (socket) => { if (roommate.test(new URL(socket.url()).searchParams.get("profile") ?? "")) named.push(socket.url()); });
+  return named;
+}
+
+test("someone new who opens a link is a guest, also the next time", async ({ page }) => {
+  const named = roommateRequests(page);
+  for (const link of ["/?view=todo", "/?view=roommates", "/?view=settings", "/"]) {
+    await page.goto(link);
+    if (link !== "/") {
+      await expect(page.getByRole("button", { name: "Profile and more, current profile You" })).toBeVisible();
+      await page.waitForTimeout(1_000);
+    } else await expect(page).toHaveURL(/\/get$/);
+  }
+  expect(named).toEqual([]);
+  expect(await page.evaluate(() => ["josh", "joel", "arav"].map((id) => localStorage.getItem(`lifeos.profile-workspace.${id}.v1`)))).toEqual([null, null, null]);
+});
+
+test("an installed app asks for nobody's data until it is told who it is for", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  const named = roommateRequests(page);
+  const question = page.getByRole("dialog", { name: "Who are you?" });
+  for (let launch = 0; launch < 2; launch++) {
+    await page.goto("/?view=todo");
+    await expect(question).toBeVisible();
+    await page.waitForTimeout(1_000);
+  }
+  expect(named).toEqual([]);
+  const guest = await page.evaluate(() => localStorage.getItem("lifeos.workspace"));
+  await question.getByRole("button", { name: "Josh" }).click();
+  await expect(page.getByRole("button", { name: "Profile and more, current profile Josh" })).toBeVisible();
+  await expect.poll(() => named.length).toBeGreaterThan(0);
+  // What was opened while nobody had answered is not filed as Josh's.
+  expect(await page.evaluate(() => localStorage.getItem("lifeos.profile-workspace.josh.v1"))).not.toBe(guest);
+});
+
+test("a phone with data from before profiles were saved stays Josh's, with its workspace and settings", async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem("lifeos.workspace") !== null) return;
+    localStorage.setItem("lifeos.workspace", "old_workspace_123456");
+    localStorage.setItem("lifeos.preferences", JSON.stringify({ timeFormat: "24-hour" }));
+    localStorage.setItem("lifeos.appearance.v1", "dark");
+  });
+  const workspaces = new Set<string>();
+  page.on("request", (request) => { const id = request.headers()["x-lifeos-workspace"]; if (id) workspaces.add(id); });
+  for (let visit = 0; visit < 2; visit++) {
+    await page.goto("/?view=settings");
+    await expect(page.getByRole("button", { name: "Profile and more, current profile Josh" })).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("data-lifeos-theme", "dark");
+    await page.locator(".settings-group > summary", { hasText: "Advanced" }).click();
+    await expect(page.getByLabel("Time format")).toHaveValue("24-hour");
+    expect(await page.evaluate(() => localStorage.getItem("lifeos.profile-workspace.josh.v1"))).toBe("old_workspace_123456");
+  }
+  await expect.poll(() => [...workspaces]).toContain("old_workspace_123456");
+  expect([...workspaces].filter((id) => id !== "old_workspace_123456" && !id.startsWith("lifeos-shared-"))).toEqual([]);
+});
+
 test("the guided tour matches every destination and lets visitors go back or start over", async ({ page }) => {
   await page.goto("/get");
   await page.getByRole("button", { name: "Take the tour" }).click();

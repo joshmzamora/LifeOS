@@ -70,34 +70,38 @@ describe("Chore creation visibility", () => {
   });
 });
 
-describe("Completing a repeating chore again after an undo", () => {
-  const notes = buildChoreNotes({ scope: "shared", frequency: "weekly", assignee: "josh" });
-  const chore = (id: string, due: Date, title = "Wash dishes") =>
-    ({ id, title, notes, due: due.toISOString(), completed: false, priority: "normal" }) as unknown as Task;
-  const at = (days: number) => {
-    const date = new Date();
-    date.setDate(date.getDate() + days);
-    date.setHours(20, 0, 0, 0);
-    return date;
-  };
-  async function complete(tasks: Task[]) {
-    const onToggleTask = vi.fn(async () => undefined);
-    await act(async () => root.render(createElement(ChoreBoard, {
-      tasks, onCreateTask: createChore, onToggleTask,
-      onUpdateTask: async () => undefined, onEditTask: () => undefined, onDeleteTask: async () => undefined,
-    })));
-    await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Complete Wash dishes"]')!.click());
-    expect(onToggleTask).toHaveBeenCalledOnce();
-  }
+describe("Private chores that are saving", () => {
+  const chore = (title: string, scope: "personal" | "shared" = "personal") =>
+    ({ id: title, title, notes: buildChoreNotes({ scope, frequency: "weekly", assignee: "josh" }), completed: false, priority: "normal" }) as unknown as Task;
+  const draw = (tasks: Task[], onToggleTask: (task: Task, done: boolean) => Promise<void>) => act(async () => root.render(createElement(ChoreBoard, {
+    tasks, onCreateTask: createChore, onToggleTask,
+    onUpdateTask: async () => undefined, onEditTask: () => undefined, onDeleteTask: async () => undefined,
+  })));
+  const check = (title: string) => act(async () => host.querySelector<HTMLButtonElement>(`button[aria-label="Complete ${title}"]`)!.click());
 
-  it("does not schedule the next occurrence twice", async () => {
-    await complete([chore("restored", at(3)), chore("next", at(10))]);
-    expect(createChore).not.toHaveBeenCalled();
+  it("saves a second check made while the first is still saving, and one failing doesn't stop the next", async () => {
+    let finish!: () => void;
+    const toggle = vi.fn(async (task: Task, done: boolean) => {
+      void done;
+      if (task.id === "Alpha") await new Promise<void>((_, reject) => { finish = () => reject(new Error("Alpha failed")); });
+    });
+    await draw([chore("Alpha"), chore("Bravo")], toggle);
+    await check("Alpha");
+    await check("Bravo");
+    expect(toggle.mock.calls.map(([task, done]) => [task.id, done])).toEqual([["Alpha", true]]);
+    await act(async () => finish());
+    expect(toggle.mock.calls.map(([task, done]) => [task.id, done])).toEqual([["Alpha", true], ["Bravo", true]]);
+    expect(host.querySelector('[role="status"]')?.textContent).toBe("Alpha failed");
   });
 
-  it("still schedules the next one beside a similar chore on another day", async () => {
-    await complete([chore("monday", at(3)), chore("thursday", at(6)), chore("other", at(10), "Sweep")]);
-    expect(createChore).toHaveBeenCalledOnce();
-    expect(createChore.mock.calls[0][0].due).toBe(at(10).toISOString());
+  it("never says that roommates can see a chore that is only saved here", async () => {
+    await draw([chore("Mop", "shared")], async () => undefined);
+    expect(host.textContent).toContain("Only you can see these, even ones with a roommate’s name.");
+    expect([...host.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual(["Personal", "To share later"]);
+    expect([...host.querySelectorAll('select[aria-label="Chore type"] option')].map((option) => option.textContent)).toEqual(["Personal", "To share later"]);
+    // Still saved as before, so Simple goes on offering to share it.
+    await change(host.querySelector<HTMLInputElement>('input[aria-label="Chore name"]')!, "Dust");
+    await add();
+    expect(createChore.mock.calls[0][0].notes).toBe(buildChoreNotes({ scope: "shared", frequency: "weekly", assignee: "unassigned" }));
   });
 });

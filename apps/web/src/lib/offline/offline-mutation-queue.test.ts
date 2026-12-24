@@ -1,6 +1,7 @@
 import type { Event, LifeOSSnapshot, Routine, Task, WorkSession } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
 import { createManualCommand, LifeChangeRequestError } from "@/lib/commands/life-change-client";
+import { choreDoneIntent } from "@/lib/todos/finish-chore";
 import {
   createOfflineMutationRecord,
   isTransientOfflineMutationError,
@@ -174,6 +175,17 @@ describe("offline mutation reliability", () => {
     expect(response.changeSetId).toBe("offline:command-1");
     expect(offlineCommandIdFromChangeSet(response.changeSetId)).toBe("command-1");
     expect(response.summary).toContain("Saved offline and waiting to sync");
+  });
+
+  it("shows a repeating chore checked offline as done, with one next round, until it is taken back", () => {
+    const chore = task({ due: "2026-08-11T01:00:00.000Z", notes: "LifeOS list: chores\nLifeOS chore frequency: weekly" });
+    const current = { ...snapshot(), tasks: [chore] };
+    const finish = choreDoneIntent(chore, true, new Date(AT));
+    const done = projectOfflineMutation(current, finish, AT);
+    expect(done.tasks.map((item) => [item.title, item.completed])).toEqual([["Physics", true], ["Physics", false]]);
+    // Another device finished it first.
+    expect(projectOfflineMutation(done, finish, "2026-08-10T19:00:00.000Z")).toEqual(done);
+    expect(projectOfflineMutation(done, choreDoneIntent(done.tasks[0], false), "2026-08-10T19:00:00.000Z").tasks).toMatchObject([{ id: chore.id, completed: false }]);
   });
 
   it("retries network/temporary failures but not rejected mutations", () => {

@@ -42,7 +42,7 @@ type ChoreDraft = Pick<SharedChore, "title" | "assignee" | "repeat"> & { id: str
 interface SimpleChoresProps {
   /** Chores saved in this profile's private workspace, before adding one shared it. */
   privateTasks: Task[];
-  onTogglePrivate(task: Task): Promise<void>;
+  onTogglePrivate(task: Task, done: boolean): Promise<void>;
   onDeletePrivate(id: string): Promise<void>;
   /** Without these, nobody can add or change a private one here. */
   onCreatePrivate?(input: NewTaskInput): Promise<void>;
@@ -62,6 +62,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
   const [busy, setBusy] = useState(false);
   /** Private chores tapped but not saved yet, shown as they will be. */
   const [flipped, setFlipped] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const lastTap = useRef(new Map<string, symbol>());
   const saving = useRef<Promise<void>>(Promise.resolve());
   const { bind, open, sheet } = useHoldMenu();
   const roommates = SUITE_PEOPLE.filter((person) => person !== me);
@@ -148,9 +149,15 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
 
   /** The row changes under the finger; saving follows, one after another, so none is lost. */
   function togglePrivate(task: Task) {
-    if (flipped.has(task.id)) return;
-    setFlipped((current) => new Map(current).set(task.id, !task.completed));
-    void runPrivate(() => onTogglePrivate(task)).finally(() => setFlipped((current) => { const next = new Map(current); next.delete(task.id); return next; }));
+    const done = !(flipped.get(task.id) ?? task.completed);
+    const tap = Symbol();
+    lastTap.current.set(task.id, tap);
+    setFlipped((current) => new Map(current).set(task.id, done));
+    void runPrivate(() => onTogglePrivate(task, done)).finally(() => {
+      // Tapped again meanwhile: keep showing that until it is saved too.
+      if (lastTap.current.get(task.id) !== tap) return;
+      setFlipped((current) => { const next = new Map(current); next.delete(task.id); return next; });
+    });
   }
 
   /** Changes wait their turn instead of being dropped. False when it didn't work. */

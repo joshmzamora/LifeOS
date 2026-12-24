@@ -95,3 +95,38 @@ test.describe("Gym on iPhone", () => {
     await expect(page.locator(".gym-surface_historySummary", { hasText: "Upper A" }).filter({ visible: true })).toHaveCount(1);
   });
 });
+
+test("typing a weight keeps the number and the button above the keyboard", async ({ page }) => {
+  await savePreferences(page, DETAILED);
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Workout log" }).click();
+  await page.getByRole("button", { name: "Start Upper A workout" }).click();
+  const log = page.getByRole("region", { name: "Active workout" });
+  // The height iOS leaves above the keyboard, and how far it slides the page up to show the field.
+  for (const [width, height, visible, slid] of [[402, 874, 514, 143], [375, 667, 363, 200], [320, 568, 308, 150]]) {
+    await page.setViewportSize({ width, height });
+    const weight = log.getByRole("textbox", { name: /weight$/ });
+    await weight.fill("135");
+    const keyboard = (size: number, top: number) => page.evaluate(([size, top]) => {
+      const viewport = window.visualViewport!;
+      Object.defineProperty(viewport, "height", { configurable: true, value: size });
+      Object.defineProperty(viewport, "offsetTop", { configurable: true, value: top });
+      viewport.dispatchEvent(new Event("resize"));
+    }, [size, top]);
+    await keyboard(visible, slid);
+    await expect(page.locator("html")).toHaveAttribute("data-lifeos-keyboard", "true");
+    await expect.poll(async () => Math.round((await log.boundingBox())!.y), `${width}px`).toBe(slid);
+    const box = async (name: string) => (await log.locator(name).first().boundingBox())!;
+    const [shell, title, number, reps, button] = [(await log.boundingBox())!, await box(".focus-title"), await box(".focus-dial label"), (await log.locator(".focus-dial label").nth(1).boundingBox())!, await box(".focus-log")];
+    expect(Math.round(shell.height)).toBe(visible);
+    expect(number.y, "the number is below the title").toBeGreaterThanOrEqual(title.y + title.height - 1);
+    expect(reps.y, "the numbers don't overlap").toBeGreaterThanOrEqual(number.y + number.height - 1);
+    expect(button.y, "the button is below both numbers").toBeGreaterThanOrEqual(reps.y + reps.height - 1);
+    expect(button.y + button.height).toBeLessThanOrEqual(slid + visible);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kb-${width}.png`, scale: "css", clip: { x: 0, y: slid, width, height: visible } });
+    await keyboard(height, 0);
+    await expect(page.locator("html")).toHaveAttribute("data-lifeos-keyboard", "false");
+    await expect(log.locator(".focus-sets")).toBeVisible();
+    await weight.blur();
+  }
+});

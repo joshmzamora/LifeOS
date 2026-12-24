@@ -162,14 +162,19 @@ export function todayNote(task: Task, now: Date): string {
   return `Since ${due!.toLocaleDateString("en-US", waiting < 7 ? { weekday: "long" } : { month: "short", day: "numeric" })}`;
 }
 
+/** When a repeating chore finished at `done` is due again. Done early, it keeps its day. */
+export function roundAfter(task: Task, done: Date): string {
+  const due = dueDate(task);
+  return nextChoreDue(choreMeta(task).frequency, due && due > done ? due : done);
+}
+
 /** The repeat that finishing `task` added, so taking it back can remove it again. */
-export function nextOccurrenceOf(task: Task, chores: Task[]): Task | undefined {
+export function nextOccurrenceOf(task: Task, chores: Task[], nextDue?: string): Task | undefined {
   const meta = choreMeta(task);
   if (!task.completed || meta.frequency === "once") return undefined;
   const done = new Date(task.completedAt ?? task.updatedAt);
-  const due = dueDate(task);
   if (!Number.isFinite(done.getTime())) return undefined;
-  const next = Date.parse(nextChoreDue(meta.frequency, due && due > done ? due : done));
+  const next = Date.parse(nextDue ?? roundAfter(task, done));
   return chores.find((other) => {
     const theirs = choreMeta(other);
     return other.id !== task.id && !other.completed && other.title === task.title && Date.parse(other.due ?? "") === next
