@@ -128,6 +128,8 @@ export interface SuiteInstance {
   assignee: SuitePersonId;
   completedBy: SuitePersonId | null;
   completedAt: string | null;
+  /** The phone's own time for this completion, kept when the server had to use its clock instead. */
+  claimedAt?: string;
 }
 
 export function suiteInstanceId(cadence: SuiteCadence, periodKey: string, templateId: string): string {

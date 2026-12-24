@@ -3,6 +3,7 @@ import {
   JOSH_SHARED_TODO_WORKSPACE, LINKED_TODO_WORKSPACE_KEY, activeTodoWorkspaceId,
   profileTodoRoute, sharedTodoWorkspaceForProfile,
 } from "./profile-todos-routing";
+import { isDeviceWorkspaceId } from "./workspace-identity";
 
 describe("cross-device task sync", () => {
   it("routes all Josh devices to the exact same September shared list", () => {
@@ -51,6 +52,18 @@ describe("cross-device task sync", () => {
     const previous = activeTodoWorkspaceId({ getItem: key => store.get(key) ?? null }, "calendar_workspace_12345678");
     expect(previous).toBe("previous_shared_workspace_12345");
     expect(sharedTodoWorkspaceForProfile("josh", previous)).toBe(JOSH_SHARED_TODO_WORKSPACE);
+  });
+
+  it("recovers old tasks only from a device's own workspace, never from another shared list", () => {
+    const shared = ["josh", "joel", "arav"].map((profile) => sharedTodoWorkspaceForProfile(profile, ""));
+    for (const workspace of [...shared, "lifeos-shared-suite-v1"]) {
+      const headers = { "x-lifeos-workspace": workspace, "x-lifeos-profile": "josh" };
+      expect(profileTodoRoute(new Request("https://lifeos.test/api/shared-todos", { headers })))
+        .toEqual({ workspaceId: JOSH_SHARED_TODO_WORKSPACE, sourceWorkspaceId: null, importJosh: false });
+      expect(profileTodoRoute(new Request(`https://lifeos.test/api/shared-todos/live?workspace=${workspace}&profile=none`), true)).toBeNull();
+      expect(isDeviceWorkspaceId(workspace)).toBe(false);
+    }
+    expect(isDeviceWorkspaceId(crypto.randomUUID())).toBe(true);
   });
 
   it("rejects missing or malformed workspace IDs instead of opening a global anonymous route", () => {

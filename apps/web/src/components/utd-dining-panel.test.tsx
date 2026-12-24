@@ -453,3 +453,117 @@ it("never turns an allergen or a negated tag into a diet badge, even from an alr
   await click(buttonNamed("Gluten-friendly"));
   expect([...host.querySelectorAll<HTMLElement>("[data-dish]")].map((row) => row.dataset.dish)).toEqual(["rice"]);
 });
+
+const place = (venue: string, hours: string, open: boolean) =>
+  ({ area: "Student Union (SU)", venue, hours, open, closingSoon: false, boost: false, deliveryRobot: false, sourceIds: [] });
+const statusLine = () => host.querySelector(".dhw-status")!;
+
+it("lists only places that open today when the hall is closed", async () => {
+  fetchMock.mockResolvedValue({ date: "2026-11-14", unavailable: false, sourceUrl: "", periods: [] } as never);
+  const places = [
+    place("Chick-Fil-A", "Closed. Opens Jan 19 at 8:00am.", false), place("Crave", "Closed. Opens tomorrow at 11:00am.", false),
+    place("Tea Co", "Closed", false), place("Comet Pi", "11:00 a.m. – 9:00 p.m.", false),
+    place("Panda", "Closed. Opens at 10:30am.", false), place("Starbucks", "Open. Closes at 9:00pm.", true),
+  ];
+  await act(async () => { root.render(<DhwMenuPanel location={place("Dining Hall West", "Closed", false)} places={places} loadingLocations={false} />); });
+  expect([...host.querySelectorAll(".dhw-elsewhere li strong")].map((row) => row.textContent)).toEqual(["Comet Pi", "Panda", "Starbucks"]);
+});
+
+it.each([
+  ["Open. Closes at 9:00pm.", true, "Open · Closes at 9 PM"],
+  ["Open until 8:00 PM", true, "Open · until 8 PM"],
+  ["Closed. Opens at 4:30pm.", false, "Closed now · Opens at 4:30 PM"],
+  ["4:30 p.m. – 9:00 p.m.", true, "Open · 4:30 PM–9 PM"],
+])("says the hall's state once for %s", async (hours, open, text) => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  await act(async () => { root.render(<DhwMenuPanel location={place("Dining Hall West", hours, open)} loadingLocations={false} />); });
+  expect(statusLine().textContent).toBe(text);
+});
+
+it.each([
+  ["an hour later", "2026-11-15T03:30:00Z", "2026-11-15T04:30:00Z"], // 9:30 to 10:30 p.m.
+  ["just after midnight", "2026-11-15T05:55:00Z", "2026-11-15T06:05:00Z"], // 11:55 p.m. to 12:05 a.m.
+])("drops an old status %s when refreshes keep failing", async (_name, read, later) => {
+  for (const day of ["2026-11-14", "2026-11-15"]) snapshots.set(day, menuFor(day));
+  vi.setSystemTime(new Date(read));
+  const show = (statusAt: string) => act(async () => { root.render(<DhwMenuPanel statusAt={statusAt} location={place("Dining Hall West", "4:30 p.m. – 12:00 a.m.", true)} loadingLocations={false} />); });
+  await show(read);
+  expect(statusLine().textContent).toContain("Open");
+  vi.setSystemTime(new Date(later));
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  expect(statusLine().textContent).toMatch(/Nov 1[45]/);
+  expect(statusLine().hasAttribute("data-open")).toBe(false);
+  // A new answer brings it back.
+  await show(later);
+  expect(statusLine().textContent).toContain("Open");
+});
+
+const EMPTY = { date: "2026-11-14", unavailable: false, sourceUrl: "", periods: [] };
+const DOWN = { ...EMPTY, unavailable: true };
+async function resumeAfter(minutes: number) {
+  vi.setSystemTime(Date.now() + minutes * 60_000);
+  // Both events fire when an installed app comes back.
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); window.dispatchEvent(new Event("focus")); });
+}
+
+it.each([["unavailable", DOWN, 1.1], ["unposted", EMPTY, 31]])("loads a menu that was %s when the app comes back, without a loading flash", async (_name, first, minutes) => {
+  fetchMock.mockResolvedValue(first as never);
+  await mount();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  await resumeAfter(0.5);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  let finish!: (value: unknown) => void;
+  fetchMock.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }) as never);
+  await resumeAfter(minutes);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock).toHaveBeenLastCalledWith("2026-11-14", "/menu/2026-11-14", expect.objectContaining({ force: true }));
+  expect(host.querySelector(".utd-campus-loading")).toBeNull();
+  expect(buttonNamed("Try again")).not.toBeNull();
+  await act(async () => { finish(menuFor("2026-11-14")); });
+  expect(host.textContent).toContain("Breakfast eggs");
+});
+
+it("recovers from a failed request when the app comes back", async () => {
+  fetchMock.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(menuFor("2026-11-14") as never);
+  await mount();
+  expect(host.textContent).toContain("The menu couldn’t load");
+  await resumeAfter(2);
+  expect(host.textContent).toContain("Breakfast eggs");
+  expect(host.textContent).not.toContain("The menu couldn’t load");
+});
+
+it("asks nothing for a fresh menu, and refreshes an old one without losing the chosen meal", async () => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  await mount();
+  await click(buttonNamed("Lunch"));
+  await click(station("Pizza"));
+  await resumeAfter(5);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  snapshots.delete("2026-11-14"); // Past its half hour.
+  fetchMock.mockResolvedValueOnce(menuFor("2026-11-14", "Breakfast eggs", "Fresh lunch pasta") as never);
+  await resumeAfter(31);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(host.textContent).toContain("Fresh lunch pasta");
+  expect(isOpen("Pizza")).toBe(true);
+
+  // Still down: the dishes stay, and the next return clears the notice.
+  fetchMock.mockResolvedValueOnce(DOWN as never).mockResolvedValueOnce(menuFor("2026-11-14") as never);
+  await resumeAfter(31);
+  expect(host.textContent).toContain("Showing saved dishes");
+  expect(isOpen("Pizza")).toBe(true);
+  await resumeAfter(2);
+  expect(host.textContent).not.toContain("Showing saved dishes");
+});
+
+it("does not repeat a retry each time Dining is shown again", async () => {
+  fetchMock.mockResolvedValueOnce(DOWN as never).mockImplementation(async (key) => { snapshots.set(key, menuFor("2026-11-14")); return menuFor("2026-11-14") as never; });
+  const show = (mode: "visible" | "hidden") => act(async () => { root.render(<Activity mode={mode}><DhwMenuPanel loadingLocations={false} /></Activity>); });
+  await show("visible");
+  await resumeAfter(2);
+  expect(host.textContent).toContain("Breakfast eggs");
+  await show("hidden");
+  await show("visible");
+  expect(fetchMock).toHaveBeenLastCalledWith("2026-11-14", expect.anything(), expect.objectContaining({ force: false }));
+});
