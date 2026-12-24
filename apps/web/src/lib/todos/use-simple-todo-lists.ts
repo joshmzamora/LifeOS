@@ -7,6 +7,7 @@ import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import {
   personalTodoList,
   personalTodoListNames,
+  todoCourseName,
   todoTaskList,
   type TodoList,
 } from "@/lib/todos/simple-todo-model";
@@ -45,7 +46,8 @@ export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage, clearU
       const list = todoTaskList(task);
       if (!list?.startsWith("academic:")) continue;
       const id = list.slice("academic:".length);
-      if (!known.has(id)) known.set(id, { id, code: id, title: id });
+      const name = todoCourseName(id);
+      if (!known.has(id)) known.set(id, { id, code: name, title: name });
     }
     return [...known.values()];
   }, [customCourses, profileCourses, tasks]);
@@ -141,9 +143,12 @@ export function useSimpleTodoLists(tasks: Task[], setMessage: SetMessage, clearU
   }
 
   function removeList(list: TodoList, label: string) {
-    if (tasks.some((task) => todoTaskList(task) === list)) {
+    const remaining = tasks.filter((task) => todoTaskList(task) === list);
+    if (remaining.length) {
       clearUndo();
-      setMessage(`Move or delete the tasks in ${label} before removing this list.`);
+      setMessage(remaining.every((task) => task.completed)
+        ? `${label} still has finished tasks. Move or delete them under Completed before removing this list.`
+        : `Move or delete the tasks in ${label} before removing this list.`);
       return;
     }
 

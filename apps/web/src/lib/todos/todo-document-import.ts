@@ -2,7 +2,7 @@ import type { Task } from "@lifeos/core";
 import * as Y from "yjs";
 import { z } from "zod";
 import { displayDate } from "../dates/display-date";
-import { buildTodoTaskModel, personalTodoListName, todoDueTime, todoHumanNotes } from "./simple-todo-model";
+import { buildTodoTaskModel, personalTodoListName, todoCourseName, todoDueTime, todoHumanNotes } from "./simple-todo-model";
 
 const sectionsSchema = z.array(z.object({
   name: z.string().min(1),
@@ -16,7 +16,7 @@ export function documentTaskSections(tasks: Task[], courses: { id: string; code:
   const groups: [string, Task[]][] = [["Personal", model.personal]];
   for (const [name, items] of model.personalLists) groups.push([personalTodoListName(`personal:${name}`), items]);
   const academic = new Map(courses.map(course => [course.id, course.code]));
-  for (const id of model.academic.keys()) if (!academic.has(id)) academic.set(id, id);
+  for (const id of model.academic.keys()) if (!academic.has(id)) academic.set(id, todoCourseName(id));
   for (const [id, name] of academic) groups.push([name, model.academic.get(id) ?? []]);
   groups.push(["Completed", model.completed]);
   return groups.filter(([, items]) => items.length).map(([name, items]) => ({

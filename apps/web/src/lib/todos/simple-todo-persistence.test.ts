@@ -72,8 +72,8 @@ describe("simple todo persistence", () => {
   });
 
   it("creates deterministic custom course ids when a clock is supplied", () => {
-    expect(createCustomTodoCourse("  Linear Algebra  ", 36)).toEqual({
-      id: "custom-linear-algebra-10",
+    expect(createCustomTodoCourse("  Linear Algebra  ")).toEqual({
+      id: "name:Linear%20Algebra",
       code: "Linear Algebra",
       title: "Linear Algebra",
     });

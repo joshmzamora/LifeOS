@@ -64,6 +64,23 @@ export function personalTodoListName(list: `personal:${string}`): string {
   try { return decodeURIComponent(name); } catch { return name; }
 }
 
+/** Class IDs made on a device carry the name, so any other device can show it. */
+const TODO_NAMED_COURSE_PREFIX = "name:";
+
+export function namedTodoCourseId(name: string): string {
+  return `${TODO_NAMED_COURSE_PREFIX}${encodeURIComponent(name.trim())}`;
+}
+
+/** What to call a class this device has no saved name for. IDs from before the name was
+ * kept, `custom-<words>-<time>`, still hold its words. */
+export function todoCourseName(id: string): string {
+  if (id.startsWith(TODO_NAMED_COURSE_PREFIX)) {
+    try { return decodeURIComponent(id.slice(TODO_NAMED_COURSE_PREFIX.length)); } catch { return id; }
+  }
+  const words = /^custom-(.+)-[a-z0-9]+$/.exec(id)?.[1].replaceAll("-", " ");
+  return words ? words[0].toUpperCase() + words.slice(1) : id;
+}
+
 /** Recover populated lists from synced task markers when local list preferences are missing. */
 export function personalTodoListNames(tasks: Task[], savedNames: string[]): string[] {
   const names = new Set(savedNames);
