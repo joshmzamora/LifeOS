@@ -48,12 +48,6 @@ If they want it changed, use `America/Chicago` dates there. The same function da
 
 ## Fixes, most important first
 
-### 8. Bound old offline files without breaking a running app
-
-`apps/web/public/sw.js` saves the complete release before switching the home page. It removes older cache names at activation, but releases that keep the same cache name accumulate distinct chunk URLs. The saved manifests for #717–721 all used v38. Their union contained 139 scripts and styles (6,757,841 bytes), versus 70 (3,159,281 bytes) in #721 alone. These are file sizes, not measured device storage.
-
-**Done when** a multi-release test shows bounded growth while an open older tab can still load Gym, an interrupted download leaves the previous app usable, and offline reopening works. Preserve active clients and their lazy chunks.
-
 ### 9. Make Gym logging faster on phones
 
 [Issue #667](https://github.com/joshmzamora/LifeOS/issues/667) (`agent-ready`) has the likely slow spots and the rules. Measure first with `npm run test:perf` in `apps/web`, fix the biggest one, and never delay saving to gain speed.
