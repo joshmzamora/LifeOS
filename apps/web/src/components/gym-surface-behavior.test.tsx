@@ -271,6 +271,14 @@ describe("the workout clock", () => {
   });
 });
 
+it("opens the log and its history with a damaged entry among the good ones", async () => {
+  saveGymState(gymState({ history: [null, { id: "half", name: "Half", startedAt: "2026-11-02T15:00:00.000Z" }, log("good", [bench([set("s", { completed: true })])], "2026-11-01T15:00:00.000Z")] as never }));
+  await mount();
+  await act(async () => { requestGymOpen({ view: "history" }); });
+  expect(host.textContent).toContain("2 sessions");
+  expect(button("Export Gym backup")).toBeTruthy();
+});
+
 describe("returning to a retained Gym screen", () => {
   it("adopts a workout synced while another tab was on screen instead of overwriting it", async () => {
     saveGymState(gymState({ activeWorkout: active([set("s1")]) }));
