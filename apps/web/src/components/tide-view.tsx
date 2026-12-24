@@ -12,7 +12,7 @@ import { TideWater, useStillOcean, type TideWaterHandle } from "@/components/tid
 import { playHaptic } from "@/lib/haptics";
 import { parsePetName } from "@/lib/storage/shared-suite";
 import { leaderboard, questEventId } from "@/lib/suite/gamification";
-import { FISH_GOAL, HOOP_GOAL, TIDE_WORLD, momentLine, newsLine, orcaState, recentMomentIds, tideHour, trickForWorkout, unseenMoments, type OrcaMoment, type OrcaState, type WorldThingId } from "@/lib/suite/orca";
+import { FISH_GOAL, HOOP_GOAL, TIDE_WORLD, momentLine, newsLine, orcaState, recentMomentIds, tideHour, trickForWorkout, unseenMoments, type OrcaMoment, type OrcaState, type WorldThing, type WorldThingId } from "@/lib/suite/orca";
 import { readVisit, rememberCelebrated, rememberVisit } from "@/lib/suite/orca-memory";
 import { mondayKeyOf, personLabel } from "@/lib/suite/suite-model";
 import { makePostcard, sharePostcard } from "@/lib/suite/tide-postcard";
@@ -69,6 +69,12 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     if (!panel && wasOpen.current) more.current?.focus({ preventScroll: true });
     wasOpen.current = Boolean(panel);
   }, [panel]);
+  const pencil = useRef<HTMLButtonElement>(null);
+  const wasRenaming = useRef(false);
+  useLayoutEffect(() => {
+    if (!renaming && wasRenaming.current) pencil.current?.focus({ preventScroll: true });
+    wasRenaming.current = renaming;
+  }, [renaming]);
   const nextTrick = useRef(0);
   const [covered, setCovered] = useState({ top: 120, bottom: 230 });
   /** A phone on its side: the controls sit beside each other and the water behind both. */
@@ -123,6 +129,16 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     rememberCelebrated(state, milestones);
   }
 
+  /** What a weekly goal has added since the last visit was remembered. */
+  function addedSince(visit: ReturnType<typeof readVisit>) {
+    return visit ? state.world.filter(({ goals }) => goals > visit.goals).at(-1) : undefined;
+  }
+  function showOff(added: WorldThing) {
+    setFresh(added.id);
+    play("spin", `New: ${added.label.toLowerCase()}. ${added.line}`, state.moments[0]);
+    playHaptic("celebration");
+  }
+
   // Greets whoever opens the screen with what happened since their last visit, every time it is opened.
   // It waits a moment, so what the server has to add is part of it.
   const lastPet = useRef(-Infinity);
@@ -132,10 +148,10 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     greeted.current = true;
     const visit = readVisit();
     const fresh = visit ? unseenMoments(state.moments, visit.at, visit.moments) : [];
-    const added = visit ? state.world.filter(({ goals }) => goals > visit.goals).at(-1) : undefined;
+    const added = addedSince(visit);
     const news = newsLine(state, viewer, fresh);
     remember();
-    if (added) { setFresh(added.id); play("spin", `New: ${added.label.toLowerCase()}. ${added.line}`, state.moments[0]); playHaptic("celebration"); }
+    if (added) showOff(added);
     else if (news) tell(fresh.filter(({ actor }) => actor !== viewer), news);
     else if (viewer && !asleep && !count.current) say(`${state.name} spotted you, ${personLabel(viewer)}!`);
   }
@@ -144,7 +160,9 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     if (!greeted.current) return;
     const arrived = state.moments.filter(({ id }) => !known.current.has(id));
     if (!arrived.length) return;
+    const added = addedSince(readVisit());
     remember();
+    if (added) { showOff(added); return; }
     tell(arrived, arrived.length > 1 ? newsLine(state, viewer, arrived) ?? momentLine(arrived[0], state, viewer) : momentLine(arrived[0], state, viewer));
     playHaptic("confirm");
   }
@@ -188,6 +206,8 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   function claim() {
     if (!viewer || !claimable) return;
     playHaptic("celebration");
+    // The button goes away with the reward.
+    more.current?.focus({ preventScroll: true });
     suite.postXp({ id: questEventId(mondayKeyOf(now), claimable.id, viewer), actor: viewer, kind: "quest", refId: claimable.id, xp: claimable.rewardXp });
   }
   function saveName() {
@@ -196,14 +216,21 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     if (name !== state.name) suite.renamePet(name);
     setRenaming(false);
   }
+  const makingPostcard = useRef(false);
   async function postcard() {
+    if (makingPostcard.current) return;
+    makingPostcard.current = true;
     playHaptic("selection");
     try {
       // Weeks turn over on Sunday evening here. An empty new one sends the week that just ended.
       const week = state.fish + state.hoops > 0 ? now : new Date(now.getTime() - 2 * 86_400_000);
       const file = await makePostcard(orcaState(suite.snapshot, week), week, (context, width, height) => water.current?.paint(context, width, height) ?? false);
+      makingPostcard.current = false;
       if (file) await sharePostcard(file);
-    } catch { say("The postcard didn’t work. Try again?"); }
+    } catch (error) {
+      // The share sheet is already open.
+      if (!(error instanceof DOMException && error.name === "InvalidStateError")) say("The postcard didn’t work. Try again?");
+    } finally { makingPostcard.current = false; }
   }
   function open(next: Panel) { playHaptic("selection"); setChosen(null); setPanel((current) => current === next ? null : next); }
 
@@ -242,13 +269,14 @@ export function TideView({ onBack }: { onBack?: () => void }) {
         <div className="tide-name">
           {onBack && <button type="button" className="tide-round" onClick={onBack} aria-label="Back"><ChevronLeft size={20} aria-hidden="true" /></button>}
           {renaming ? (
-            <form onSubmit={(event) => { event.preventDefault(); saveName(); }}>
+            <form onSubmit={(event) => { event.preventDefault(); saveName(); }} onKeyDown={(event) => { if (event.key === "Escape") setRenaming(false); }}>
               <input className="lifeos-field" aria-label="Orca name" value={draft} maxLength={24} autoFocus onChange={(event) => setDraft(event.target.value)} />
-              <button type="submit" className="lifeos-action" data-primary disabled={!parsePetName(draft)}>Save</button>
+              {parsePetName(draft) ? <button type="submit" className="lifeos-action" data-primary>Save</button>
+                : <button type="button" className="lifeos-action" onClick={() => setRenaming(false)}>Cancel</button>}
             </form>
           ) : (
             <div>
-              <h1 data-long={state.name.length > 12 || undefined}><span>{state.name}</span><button type="button" aria-label={`Rename ${state.name}`} onClick={() => { setDraft(state.name); setRenaming(true); }}><Pencil size={15} aria-hidden="true" /></button></h1>
+              <h1 data-long={state.name.length > 12 || undefined}><span>{state.name}</span><button type="button" ref={pencil} aria-label={`Rename ${state.name}`} onClick={() => { setDraft(state.name); setRenaming(true); }}><Pencil size={15} aria-hidden="true" /></button></h1>
               <p>{state.stage.label} · {state.totalXp.toLocaleString("en-US")} XP</p>
             </div>
           )}
@@ -281,6 +309,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
                     <span><strong>{quest.title}</strong><small>{quest.claimed ? "Claimed" : quest.description}</small></span>
                     {quest.claimed ? <Check size={18} strokeWidth={3} aria-hidden="true" /> : quest.complete ? <button type="button" className="tide-claim" onClick={() => {
                       playHaptic("celebration");
+                      close.current?.focus({ preventScroll: true });
                       suite.postXp({ id: questEventId(mondayKeyOf(now), quest.id, viewer!), actor: viewer!, kind: "quest", refId: quest.id, xp: quest.rewardXp });
                     }}>Claim {quest.rewardXp} XP</button> : <b>{quest.progress}/{quest.goal}</b>}
                   </li>
@@ -323,7 +352,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
                   return (
                     <li key={row.actor} data-you={row.actor === viewer || undefined}>
                       <i aria-hidden="true">{personLabel(row.actor).charAt(0)}</i>
-                      <span><strong>{row.actor === viewer ? "You" : personLabel(row.actor)}</strong><small>{week.fish} {week.fish === 1 ? "chore" : "chores"}, {week.hoops} {week.hoops === 1 ? "workout" : "workouts"}</small></span>
+                      <span><strong>{row.actor === viewer ? "You" : personLabel(row.actor)}</strong><small role="img" aria-label={`${week.fish} ${week.fish === 1 ? "chore" : "chores"}, ${week.hoops} ${week.hoops === 1 ? "workout" : "workouts"} this week`}><Fish size={14} aria-hidden="true" />{week.fish}<Dumbbell size={14} aria-hidden="true" />{week.hoops}</small></span>
                       <b>{row.total.toLocaleString("en-US")} XP<small>Level {row.level}</small></b>
                     </li>
                   );
