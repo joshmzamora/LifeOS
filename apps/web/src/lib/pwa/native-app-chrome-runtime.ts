@@ -48,6 +48,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
     let keyboardOpen = false;
     let lastKeyboardInset = -1;
     let lastViewportHeight = -1;
+    let lastViewportTop = -1;
     let edgeBack: EdgeBack | null = null;
     let taskSwipeGesture: TaskSwipeGesture | null = null;
 
@@ -99,14 +100,20 @@ export function installNativeAppChrome(): (() => void) | undefined {
       const viewportHeight = Math.round(viewport?.height ?? window.innerHeight);
       const viewportTop = Math.max(0, Math.round(viewport?.offsetTop ?? 0));
       const rawInset = Math.max(0, Math.round(window.innerHeight - viewportHeight - viewportTop));
+      // iOS also slides the page up to show the field, which uses up some of that inset.
+      const covered = (viewport?.scale ?? 1) > 1.01 ? rawInset : window.innerHeight - viewportHeight;
       const nextKeyboardOpen = keyboardOpen
-        ? rawInset > KEYBOARD_EXIT_PX
-        : rawInset >= KEYBOARD_ENTER_PX;
+        ? covered > KEYBOARD_EXIT_PX
+        : covered >= KEYBOARD_ENTER_PX;
 
       if (Math.abs(viewportHeight - lastViewportHeight) >= 1) {
         lastViewportHeight = viewportHeight;
         if (nextKeyboardOpen) revealField();
         root.style.setProperty("--lifeos-visual-viewport-height", `${viewportHeight}px`);
+      }
+      if (viewportTop !== lastViewportTop) {
+        lastViewportTop = viewportTop;
+        root.style.setProperty("--lifeos-visual-viewport-top", `${viewportTop}px`);
       }
       if (Math.abs(rawInset - lastKeyboardInset) >= 1) {
         lastKeyboardInset = rawInset;
@@ -381,6 +388,7 @@ export function installNativeAppChrome(): (() => void) | undefined {
       document.removeEventListener("pointerup", handlePointerUp, true);
       document.removeEventListener("pointercancel", handlePointerCancel, true);
       root.style.removeProperty("--lifeos-visual-viewport-height");
+      root.style.removeProperty("--lifeos-visual-viewport-top");
       root.style.removeProperty("--lifeos-keyboard-inset");
       delete root.dataset.lifeosKeyboard;
       edgeBack?.swipe?.end(false);
