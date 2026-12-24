@@ -1922,7 +1922,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 
 /* Digits that roll (rolling-number.tsx) */
 .roll > [aria-hidden] { display: inline-flex; line-height: 1; }
-.roll_digit { display: inline-block; height: 1em; overflow: clip; overflow-clip-margin: .06em; line-height: 1; }
+.roll_digit { display: inline-block; height: 1em; overflow-x: visible; overflow-y: clip; overflow-clip-margin: .06em; line-height: 1; }
 .roll_digit > i { display: grid; transition: transform var(--t-spring) var(--glide); }
 .roll_digit b { height: 1em; font-weight: inherit; }
 
