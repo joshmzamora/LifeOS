@@ -31,6 +31,8 @@ export const OPEN_COMMANDS_EVENT = "lifeos:open-commands";
 
 interface Destination {
   label: string;
+  /** The screen's own heading, where that says more than the tab has room for. */
+  title?: string;
   icon: typeof Ticket;
   view: AppView;
   section?: UtdSection;
@@ -43,7 +45,7 @@ export const DESTINATIONS: Record<TabKey, Destination> = {
   chores: { view: "roommates", label: "Chores", icon: ListChecks },
   dining: { view: "utd", label: "Dining", icon: UtensilsCrossed, section: "dining" },
   tide: { view: "tide", label: "Tide", icon: Fish },
-  hours: { view: "utd", label: "Hours", icon: Clock3, section: "hours" },
+  hours: { view: "utd", label: "Hours", title: "Campus hours", icon: Clock3, section: "hours" },
   todo: { view: "todo", label: "To Do", icon: NotebookPen },
   settings: { view: "settings", label: "Settings", icon: Settings },
 };
@@ -148,6 +150,15 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     setEditing(false);
   }, []);
 
+  /** Done and Escape take the focused button away, so a tab gets the focus back. */
+  const leaveEditor = useCallback(() => {
+    const nav = navRef.current;
+    if (nav && document.activeElement?.closest(".nav-editor, .nav-remove") && nav.contains(document.activeElement)) {
+      (nav.querySelector<HTMLElement>('button[data-index][data-active="true"]') ?? nav.querySelector<HTMLElement>("button[data-index]"))?.focus({ preventScroll: true });
+    }
+    finishEditing();
+  }, [finishEditing]);
+
   useEffect(() => {
     const open = () => {
       // Both copies hear this; only the visible one opens.
@@ -159,7 +170,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
 
   useEffect(() => {
     if (!editing) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") finishEditing(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") leaveEditor(); };
     const onOutside = (event: PointerEvent) => {
       if (!navRef.current?.contains(event.target as Node)) finishEditing();
     };
@@ -169,7 +180,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onOutside);
     };
-  }, [editing, finishEditing]);
+  }, [editing, finishEditing, leaveEditor]);
 
   useLayoutEffect(() => {
     if (!lensRef.current || !navRef.current) return;
@@ -487,7 +498,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
           <header>
             <strong>Edit tabs</strong>
             <span>{tabs.length} of {MAX_TABS}</span>
-            <button type="button" className="lifeos-action button-primary" onClick={() => { playHaptic("success"); finishEditing(); }}>Done</button>
+            <button type="button" className="lifeos-action button-primary" onClick={() => { playHaptic("success"); leaveEditor(); }}>Done</button>
           </header>
           <small>{swap ? `Which tab should ${DESTINATIONS[swap].label} replace?` : full ? "Drag to reorder or choose a swap below." : "Drag to reorder or add a tab below."}</small>
           <div className="nav-editor_choices">

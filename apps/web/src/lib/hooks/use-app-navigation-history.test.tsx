@@ -62,6 +62,16 @@ it("selects the tab that browser Back returns to", async () => {
   expect(document.documentElement.dataset.lifeosTab).toBe("gym");
 });
 
+it("closes Profiles when browser Back changes the screen under it", async () => {
+  window.history.replaceState({}, "", "/?view=roommates");
+  await act(async () => root.render(<Shell />));
+  const closed = vi.fn();
+  window.addEventListener("lifeos:close-profiles", closed);
+  await traverseTo("/?view=utd#dining");
+  window.removeEventListener("lifeos:close-profiles", closed);
+  expect(closed).toHaveBeenCalledOnce();
+});
+
 it("selects Dining after View menu in Campus hours", async () => {
   window.history.replaceState({}, "", "/?view=utd#hours");
   await act(async () => root.render(<Shell />));

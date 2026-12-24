@@ -9,6 +9,7 @@ import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react
 import { AppearancePreference } from "@/components/appearance-preference";
 import { DESTINATIONS, moveTab } from "@/components/navigation";
 import { setOceanMotion, useOceanMotion } from "@/components/orca-scene";
+import { onRadioKeys } from "@/components/radio-keys";
 import { preferencesStyles as styles } from "@/components/lifeos-style-classes";
 import { currentGymSplit, gymStateInUnit, loadGymState, saveGymState, selectGymSplit, type GymSplit, type GymState, type GymUnit } from "@/lib/gym/gym-model";
 import { isTouchFeedbackEnabled, isTouchFeedbackSupported, playHaptic, serverTouchFeedbackEnabled, serverTouchFeedbackSupported, setTouchFeedbackEnabled, subscribeTouchFeedback, subscribeTouchFeedbackSupport } from "@/lib/haptics";
@@ -108,9 +109,9 @@ export function SettingsCustomize({ preferences, onChange, children }: SettingsC
   return (
     <>
       <section className="settings-look" aria-label="Look">
-        <div className="settings-vibes" role="radiogroup" aria-label="Vibe">
-          {VIBES.map(({ id, label, look }) => (
-            <button type="button" role="radio" key={id} aria-checked={vibe === id} data-icon={id} data-lettering={look.lettering} data-corners={look.corners}
+        <div className="settings-vibes" role="radiogroup" aria-label="Vibe" onKeyDown={onRadioKeys}>
+          {VIBES.map(({ id, label, look }, index) => (
+            <button type="button" role="radio" key={id} aria-checked={vibe === id} tabIndex={vibe === id || (!vibe && index === 0) ? 0 : -1} data-icon={id} data-lettering={look.lettering} data-corners={look.corners}
               onClick={() => {
                 onChange(look);
                 // The screen arrives again, so a vibe is felt and not only seen.
@@ -125,9 +126,9 @@ export function SettingsCustomize({ preferences, onChange, children }: SettingsC
 
       <div className="settings-groups">
       <SettingsGroup label="Customize the look" icon={Palette}>
-        <div className="settings-colors" role="radiogroup" aria-label="Color">
+        <div className="settings-colors" role="radiogroup" aria-label="Color" onKeyDown={onRadioKeys}>
           {ACCENTS.map((accent) => (
-            <button type="button" role="radio" key={accent} aria-checked={preferences.accent === accent} data-color={accent} onClick={() => onChange({ accent })}>
+            <button type="button" role="radio" key={accent} aria-checked={preferences.accent === accent} tabIndex={preferences.accent === accent ? 0 : -1} data-color={accent} onClick={() => onChange({ accent })}>
               <i aria-hidden="true" />{ACCENT_LABELS[accent]}
             </button>
           ))}
@@ -183,7 +184,7 @@ export function SettingsCustomize({ preferences, onChange, children }: SettingsC
           <Choice label="Chores layout" value={preferences.choresLayout} options={LAYOUTS} onChange={(choresLayout) => onChange({ choresLayout })} />
           {gym && <>
             <Choice<GymSplit> label="Workout split" value={currentGymSplit(gym)} onChange={(split) => update((state) => selectGymSplit(state, split))}
-              options={[{ id: "upper-lower", label: "Upper / Lower" }, { id: "ppl", label: "Push / Pull / Legs" }, { id: "all", label: "All my workouts" }]} />
+              options={[{ id: "upper-lower", label: "Upper/Lower" }, { id: "ppl", label: "Push/Pull/Legs" }, { id: "all", label: "All my workouts" }]} />
             <Choice<GymUnit> label="Weights in" value={gym.unit} onChange={(unit) => update((state) => gymStateInUnit(state, unit))}
               options={[{ id: "lb", label: "Pounds" }, { id: "kg", label: "Kilograms" }]} />
           </>}

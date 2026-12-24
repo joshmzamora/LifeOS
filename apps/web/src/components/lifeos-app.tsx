@@ -88,14 +88,16 @@ export function LifeOSApp() {
   const { tabs } = preferences;
   const isTab = useCallback((view: AppView, shownSection: UtdSection) =>
     isDesktop() || tabs.includes(tabKeyFor(view, shownSection)), [tabs]);
-  // lifeos.css reads both from <html>, like the theme.
+  // lifeos.css reads both from <html>, like the theme. Until the saved choices are read,
+  // the ones app/layout.tsx set before the first paint stay.
   useLayoutEffect(() => {
+    if (!preferencesReady) return;
     document.documentElement.dataset.lifeosAccent = preferences.accent;
     document.documentElement.dataset.lifeosText = preferences.textSize;
     document.documentElement.dataset.lifeosLettering = preferences.lettering;
     document.documentElement.dataset.lifeosCorners = preferences.corners;
     document.documentElement.dataset.lifeosMotion = preferences.motion;
-  }, [preferences.accent, preferences.corners, preferences.lettering, preferences.motion, preferences.textSize]);
+  }, [preferencesReady, preferences.accent, preferences.corners, preferences.lettering, preferences.motion, preferences.textSize]);
   // A brand-new install asks who it is for, once the opening is over.
   useEffect(() => {
     if (!preferencesReady || !document.documentElement.hasAttribute("data-lifeos-new")) return;

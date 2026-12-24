@@ -81,6 +81,72 @@ test.describe("LifeOS on a computer", () => {
       expect(overlaps, `finish screen at ${width}`).toEqual([]);
     }
   });
+  test("keyboard search finds a screen by its title and offers only the workout that is open", async ({ page }) => {
+    await page.goto("/?view=home", { waitUntil: "networkidle" });
+    const search = async (words: string) => {
+      await page.keyboard.press("Control+k");
+      await page.getByRole("combobox", { name: "Go to or add" }).fill(words);
+    };
+    await search("campus hours");
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("heading", { name: "Campus hours", level: 1 })).toBeVisible();
+    await search("start upper a");
+    await page.keyboard.press("Enter");
+    const log = page.getByRole("region", { name: "Active workout" });
+    await expect(log).toBeVisible();
+    await log.getByRole("button", { name: "Close", exact: false }).first().click();
+    await expect(log).toHaveCount(0);
+    await search("lower b");
+    await expect(page.getByRole("option", { name: /Start/ })).toHaveCount(0);
+    await page.getByRole("combobox", { name: "Go to or add" }).fill("continue");
+    await expect(page.getByRole("option").first()).toHaveText(/^Continue Upper A/);
+    await page.keyboard.press("Enter");
+    await expect(log).toBeVisible();
+  });
+
+  test("arrow keys choose a vibe and a color, and Tab stops once in each", async ({ page }) => {
+    await page.goto("/?view=settings", { waitUntil: "networkidle" });
+    await openSettingsGroup(page, "Customize the look");
+    for (const [group, first, key, next] of [["Vibe", "Pod", "ArrowLeft", null], ["Color", "Pod", "ArrowRight", "By tab"]] as const) {
+      const options = page.getByRole("radiogroup", { name: group }).getByRole("radio");
+      await options.first().click();
+      await expect(options.first()).toHaveText(first);
+      await options.first().press(key);
+      const chosen = next === null ? options.last() : options.filter({ hasText: next });
+      await expect(chosen).toBeFocused();
+      await expect(chosen).toHaveAttribute("aria-checked", "true");
+      expect(await options.evaluateAll((all) => all.filter((option) => (option as HTMLElement).tabIndex === 0).length)).toBe(1);
+    }
+  });
+
+  test("the focus outline fits inside a menu", async ({ page }) => {
+    await page.goto("/?view=home", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Next workout", exact: true }).click({ button: "right" });
+    const action = page.getByRole("dialog", { name: "Next workout" }).getByRole("button", { name: "Move earlier" });
+    await action.focus();
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Tab");
+    await expect(action).toBeFocused();
+    // The menu clips what reaches past a row.
+    expect(await action.evaluate((row) => { const style = getComputedStyle(row); return parseFloat(style.outlineOffset) + parseFloat(style.outlineWidth); })).toBeLessThanOrEqual(0);
+  });
+
+  test("a tablet keeps Tide's name in its strip, and an event's symbol clear of its words", async ({ page }) => {
+    const start = new Date(Date.now() + 26 * 3_600_000);
+    await page.route("**/api/events/dallas", (route) => route.fulfill({ json: { events: [{ externalId: "e2e:long", title: "Stand-up Comedy Showcase with a rather long title that wraps", start: start.toISOString(), end: new Date(start.getTime() + 7_200_000).toISOString(), allDay: false, venue: "Mic Drop Comedy Plano at Legacy West", miles: 8, url: "https://example.com/long", sourceIds: ["visit-plano"], cost: "$25" }] } }));
+    for (const textSize of ["standard", "large"]) {
+      await page.addInitScript((size) => localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.preferences", JSON.stringify({ tabs: ["calendar", "gym", "chores", "dining"], tideTab: true, tideBar: true, textSize: size })), textSize);
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.goto("/?view=upcoming", { waitUntil: "networkidle" });
+      const strip = page.locator(".orca-bar_open");
+      await expect(strip).toBeVisible();
+      const cut = await strip.evaluate((bar) => [bar, ...bar.querySelectorAll(".orca-bar_copy > *, .orca-bar_meters")].filter((part) => part.scrollWidth > part.clientWidth + 1).map((part) => part.textContent));
+      expect(cut, textSize).toEqual([]);
+      const poster = page.locator(".event-poster[data-lead]");
+      const gap = await poster.evaluate((card) => card.querySelector(".event-poster_copy")!.getBoundingClientRect().top - card.querySelector(".event-art svg")!.getBoundingClientRect().bottom);
+      expect(gap, textSize).toBeGreaterThanOrEqual(0);
+    }
+  });
   test("Comet links work from the sidebar and keyboard search", async ({ page }) => {
     await page.goto("/");
     const links = page.locator(".sidebar").getByRole("navigation", { name: "Comet links" });

@@ -37,9 +37,9 @@ export const GUIDE: Record<TabKey, string> = {
   dining: "Heart a dish. In Pod, tap a favorite to jump to its meal and station. Swipe the menu to switch meals.",
   tide: "Tap Ball to play with Tide, then try Backflip. In Pod, tap More for goals and tricks.",
   home: "On your computer, open Home and choose Customize. Drag a card to the top and select Done.",
-  hours: "Open Campus hours from your profile. Choose Open now, then search for a place.",
-  todo: "Choose To Do from your profile. Enter a task under Personal, then press Return. Tap its circle to finish it.",
-  settings: "Open Settings from your profile and choose Tabs. Use the arrows to move a tab earlier or later.",
+  hours: "Open Campus hours from your profile, or from the sidebar on a computer. Choose Open now, then search for a place.",
+  todo: "Choose To Do from your profile, or from the sidebar on a computer. Enter a task under Personal, then press Return. Tap its circle to finish it.",
+  settings: "Open Settings from your profile, or from the sidebar on a computer, and choose Tabs. Use the arrows to move a tab earlier or later.",
 };
 export const isInDemo = (tab: TabKey) => TABS.includes(tab);
 

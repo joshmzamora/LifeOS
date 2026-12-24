@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 694 files in 41 sections (including this index).
+**Coverage:** 699 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -280,6 +280,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/device-link-settings.tsx` — Creates and accepts device invitations in Settings and restores the original workspace.
 - `apps/web/src/components/embedded-gym-surface.tsx` — UI module: embedded gym surface; style in app/lifeos.css.
 - `apps/web/src/components/events-view.tsx` — Events tab: the lead poster, tonight, the weekend rail, days, plans and an event's sheet.
+- `apps/web/src/components/front-door-demo.test.ts` — The website tour names the sidebar for screens a computer keeps there.
 - `apps/web/src/components/front-door-demo.tsx` — The playable phone on the website, made of the app's own parts.
 - `apps/web/src/components/front-door.tsx` — The website: icon picker, steps to add Pod, and what is inside.
 - `apps/web/src/components/guest-chores.tsx` — Chores for someone only looking around: no names, no list.
@@ -340,6 +341,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/personal-profile-bootstrap.tsx` — Seeds a profile's authoritative personal state on first load; renders nothing.
 - `apps/web/src/components/pod-icon.tsx` — A Home Screen icon drawn live.
 - `apps/web/src/components/pod-mark.tsx` — Renders the Pod mark in the current colors.
+- `apps/web/src/components/radio-keys.ts` — Arrow, Home and End keys shared by the radio groups in Settings.
 - `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
 - `apps/web/src/components/rolling-number.tsx` — A number whose digits roll to their next value; read out as one number.
 - `apps/web/src/components/roommates-top-level-contract.test.ts` — Regression tests for roommates top level contract.
@@ -362,6 +364,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/simple-todo-view.tsx` — To Do UI, flat mobile menu, composer connection, Completed state.
 - `apps/web/src/components/suite-chores-board.tsx` — Shared suite rotation: Yours this week, Suite this week and this month (rewards live in Tide's sheet).
 - `apps/web/src/components/suite-clock.test.tsx` — Regression tests for shared-suite period rollovers across midnight and weekly/monthly boundaries.
+- `apps/web/src/components/tide-ocean.test.ts` — The still picture of a trick shows what it lets go of, every time.
 - `apps/web/src/components/tide-ocean.ts` — WebGL ocean: water by the hour, Tide steering itself, following a finger, tricks and bubbles.
 - `apps/web/src/components/tide-view.test.tsx` — Tests Tide's screen: greeting once, reacting live, showing off something new, panels and renaming.
 - `apps/web/src/components/tide-view.tsx` — Tide's full screen: goals, news line, toys, five panels, postcard. Never scrolls.
@@ -440,6 +443,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/events/event-links.test.ts` — Calendar files and links, refused input, and wording.
 - `apps/web/src/lib/events/event-links.ts` — Apple and Google Calendar links, the calendar file and directions.
 - `apps/web/src/lib/events/event-text.ts` — How an event's time, place and price read, in Dallas time.
+- `apps/web/src/lib/events/hidden-events.ts` — Events marked Not for me on this device, shared by Events and Home.
 - `apps/web/src/lib/events/picks.test.ts` — Each picking rule, the sections and the filters.
 - `apps/web/src/lib/events/picks.ts` — What Events shows and in which order: kinds, prices, what is left out, sections.
 - `apps/web/src/lib/events/use-events.test.ts` — Partial lists never replace a saved whole one.
@@ -675,6 +679,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/chore-model.ts` — Reusable todos module: chore model.
 - `apps/web/src/lib/todos/finish-chore.test.ts` — Next-round rules for finishing and reopening private chores.
 - `apps/web/src/lib/todos/finish-chore.ts` — Applies a private chore check and its next round as one change, for the Worker and offline queue; finds rounds lost earlier.
+- `apps/web/src/lib/todos/private-chores.ts` — Add, change, finish and delete this profile's private chores, for Chores and Home.
 - `apps/web/src/lib/todos/simple-todo-model.test.ts` — Regression tests for simple todo model.
 - `apps/web/src/lib/todos/simple-todo-model.ts` — Task list markers, ordering, due dates, and classification.
 - `apps/web/src/lib/todos/simple-todo-persistence.test.ts` — Regression tests for simple todo persistence.

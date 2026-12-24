@@ -83,10 +83,10 @@ When a feature changes, update both the description in `INSIDE` and the action i
 
 ## Home and desktop
 
-- **Home** (`home-view.tsx`) is the dashboard a computer opens on: To Do, Your chores, Next workout, Coming up, Dining Hall West and Tide. Cards act on the same lists as the full screens and keep no copy. **Customize** allows dragging, and each card's ⋯ (or hold / right-click on its title) moves, widens or removes it. Cards, order and width are saved per profile. A phone can add Home as a tab; it is not one by default.
+- **Home** (`home-view.tsx`) is the dashboard a computer opens on: To Do, Your chores, Next workout, Coming up, Dining Hall West and Tide. Cards act on the same lists as the full screens and keep no copy. Your chores has your private chores for today too, under **Just you**, for you alone. Coming up leaves out what is Not for me. **Customize** allows dragging (a card moves only to where it then lies under the pointer, and the order is saved when it is let go), and each card's ⋯ (or hold / right-click on its title) moves, widens or removes it. Cards, order and width are saved per profile. A phone can add Home as a tab; it is not one by default.
 - Settings → Tabs has **Pod opens on** for the kind of device in hand: Events on a phone and Home on a computer by default, saved separately.
 - **Sidebar:** Home first, then the chosen tabs, a divider, then every remaining screen, so a computer shows no Back link. Only the chosen tabs can be moved or removed.
-- **Keyboard:** 1–9 open the sidebar screens in order. Ctrl+K (⌘K) opens the command palette: go to a screen, start a workout, switch profile or theme, or add the typed text as a task. Neither works while typing, in a sheet or in a full-screen workout; in the To Do document Ctrl+K still inserts a link.
+- **Keyboard:** 1–9 open the sidebar screens in order. Ctrl+K (⌘K) opens the command palette: go to a screen, start a workout (or continue the open one), switch profile or theme, or add the typed text as a task. Neither works while typing, in a sheet or in a full-screen workout; in the To Do document Ctrl+K still inserts a link.
 - To Do lists and Dining stations flow into columns on a wide screen.
 
 ## Events

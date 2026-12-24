@@ -1246,7 +1246,7 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .settings-group > summary > svg:last-child { color: var(--text-2); transition: transform var(--t-state) var(--ease); }
 .settings-group[open] > summary > svg:last-child { transform: rotate(90deg); }
 .settings-group > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 18px 20px; animation: lifeos-reveal var(--t-state) var(--ease); }
-.settings-group .lifeos-action { justify-self: start; }
+.settings-group .lifeos-action { justify-self: start; max-width: 100%; white-space: normal; }
 .settings-look { display: grid; gap: 14px; margin-bottom: 4px; }
 .settings-routines { display: grid; gap: 12px; margin-top: 6px; }
 .settings-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; } /* Nothing is under it yet, and the page glow shows. */
@@ -1271,6 +1271,7 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .settings-colors > [data-color="teal"] { --swatch: var(--swatch-teal); }
 .settings-tabs > li > span { display: flex; align-items: center; gap: 10px; }
 .settings-tabs > li > span > svg { color: var(--accent); }
+.settings-tabs > li { gap: 6px; padding-right: 6px; }
 .settings-tabs > li > div { display: flex; }
 .settings-tabs > li button { display: grid; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; color: var(--text-2); }
 .preferences_preferenceRow { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; font-size: var(--fs-body); }
@@ -1278,15 +1279,17 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .preferences_preferenceRow { padding: 4px 16px; }
 .preferences_preferenceRow + .preferences_preferenceRow { border-top: 1px solid var(--line); }
 .preferences_preferenceNote, .calendar-feed-settings_help { font-size: var(--fs-note); }
-.preferences_preferenceRow > select { min-height: var(--tap); max-width: 60%; padding-left: 10px; border: 0; background-color: transparent; color: var(--accent); font-weight: 500; text-align: right; }
-.preferences_preferenceRow:has(> .preferences_timeRange) { flex-wrap: wrap; }
+.preferences_preferenceRow > select { min-height: var(--tap); max-width: 100%; margin-left: auto; padding-left: 10px; border: 0; background-color: transparent; color: var(--accent); font-weight: 500; text-align: right; }
+/* A choice too long to stand beside its label goes below it. */
+.preferences_preferenceRow:has(> :is(.preferences_timeRange, select)) { flex-wrap: wrap; column-gap: 14px; row-gap: 0; }
+.preferences_preferenceRow:has(> select) > span { flex: 1 1 5.5em; }
 .preferences_timeRange { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; padding-bottom: 8px; }
 .preferences_timeRange input { flex: 1 0 auto; width: auto; padding-inline: 10px; }
 input[role="switch"] { position: relative; flex: none; width: 51px; height: 31px; border-radius: var(--r-full); background: var(--fill-3); appearance: none; transition: background-color var(--t-state) var(--ease); }
 input[role="switch"]::before { position: absolute; top: 2px; left: 2px; width: 27px; height: 27px; border-radius: 50%; background: var(--orca-belly); box-shadow: var(--edge); content: ""; transition: transform var(--t-state) var(--ease); }
 input[role="switch"]:checked { background: var(--accent); }
 input[role="switch"]:checked::before { transform: translateX(20px); }
-.routine-management_settingsSectionHeading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.routine-management_settingsSectionHeading { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .routine-management_routineList { margin-inline: -18px; }
 .routine-management_routineList > li { display: grid; gap: 6px; padding: 12px 18px; border-top: 1px solid var(--line); }
 .routine-management_routineCopy { display: grid; gap: 2px; min-width: 0; }
@@ -2101,6 +2104,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .hold-menu_actions { display: grid; margin-block: 16px 12px; overflow: hidden; border-radius: var(--r-lg); background: var(--fill-2); }
 .hold-menu_actions > button { --press: none; display: flex; align-items: center; gap: 14px; min-height: 54px; padding: 8px 18px; font-size: var(--fs-body); font-weight: 500; }
 .hold-menu_actions > button + button { border-top: 1px solid var(--line); }
+.hold-menu_actions > button:focus-visible { border-radius: var(--r-lg); outline-offset: -4px; }
 .hold-menu_actions > button:active { background: var(--fill-2); opacity: 1; }
 .hold-menu_actions > button > svg { color: var(--accent); }
 .hold-menu_actions > [data-destructive], .hold-menu_actions > [data-destructive] > svg { color: var(--bad); }

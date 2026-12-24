@@ -43,14 +43,14 @@ function load(storage: Storage, where: Where, url: string, cookies = "") {
   const navigator = { userAgent: where === "computer" ? "Macintosh" : "iPhone", platform: "", maxTouchPoints: 0 };
   new Function("localStorage", "document", "navigator", "matchMedia", "location", SCRIPT)(storage, document, navigator, matchMedia, { pathname, search, hash, replace });
   const { dataset } = document.documentElement;
-  if (replace.mock.calls.length || pathname !== "/") return { website: true, painted: dataset.lifeosProfile, asks: false, workspace: undefined, jar };
+  if (replace.mock.calls.length || pathname !== "/") return { website: true, look: { ...dataset }, painted: dataset.lifeosProfile, asks: false, workspace: undefined, jar };
   vi.stubGlobal("window", { localStorage: storage, sessionStorage: memory({}), location: { protocol: "https:" } });
   vi.stubGlobal("document", document);
   const profile = resolvePersonalProfile(profileLocalStorage())?.id ?? "none";
   // Code that reads the raw storage agrees with the scoped storage and the first paint.
   expect(resolvePersonalProfile(storage)?.id ?? "none").toBe(profile);
   expect(dataset.lifeosProfile).toBe(profile);
-  const result = { website: false, painted: profile, asks: document.documentElement.hasAttribute("data-lifeos-new"), workspace: getWorkspaceId(), jar };
+  const result = { website: false, look: { ...dataset }, painted: profile, asks: document.documentElement.hasAttribute("data-lifeos-new"), workspace: getWorkspaceId(), jar };
   vi.unstubAllGlobals();
   return result;
 }
@@ -121,4 +121,14 @@ it("is nobody's when the browser allows no storage", () => {
   const blocked = { getItem() { throw new Error("blocked"); } } as unknown as Storage;
   expect(resolvePersonalProfile(blocked)).toBeNull();
   expect(resolvePersonalProfile()).toBeNull();
+});
+
+it("opens a linked device in the look of the copy it uses, not the one it had before", () => {
+  const look = (theme: string, accent: string) => ({ "lifeos.appearance.v1": theme, "lifeos.preferences": JSON.stringify({ accent, lettering: "typed" }) });
+  const scoped = (scope: string, values: Record<string, string>) => Object.fromEntries(Object.entries(values).map(([key, value]) => [`lifeos.profile-state.${scope}:${key}`, value]));
+  const saved = { [CHOICE]: "joel", "lifeos.workspace": OLD, ...scoped("joel.v1", look("dark", "green")), ...scoped(`joel.linked.${OLD}`, look("light", "pink")) };
+  expect(load(memory(saved), "phone", DEEP).look).toMatchObject({ lifeosTheme: "dark", lifeosAccent: "green" });
+  expect(load(memory({ ...saved, "lifeos.profile-workspace.joel.linked.v1": OLD }), "phone", DEEP).look).toMatchObject({ lifeosTheme: "light", lifeosAccent: "pink" });
+  // An unreadable link is no link, as in profile-storage.ts.
+  expect(load(memory({ ...saved, "lifeos.profile-workspace.joel.linked.v1": "?" }), "phone", DEEP).look).toMatchObject({ lifeosTheme: "dark", lifeosAccent: "green" });
 });

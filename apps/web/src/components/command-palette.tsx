@@ -11,7 +11,7 @@ import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { saveAppearance } from "@/lib/preferences/appearance";
 import type { TabKey } from "@/lib/preferences/preferences";
 
-interface Command { href?: string; label: string; hint: string; icon: LucideIcon; run(): void }
+interface Command { href?: string; label: string; /** Another name it is found by. */ also?: string; hint: string; icon: LucideIcon; run(): void }
 
 interface CommandPaletteProps {
   /** Sidebar order, so 1 is the first screen listed there. */
@@ -24,6 +24,14 @@ function typing(target: EventTarget | null): boolean {
 }
 /** Another sheet or the full-screen workout is already in charge of the keyboard. */
 const covered = () => [...document.querySelectorAll('dialog[open], [aria-modal="true"], .gym-surface_shell')].some((element) => element.getClientRects().length > 0);
+
+/** An open workout is the only one that can be opened, so nothing offers to start another. */
+function workoutCommands(): Command[] {
+  const gym = loadGymState();
+  const command = (label: string, routineId?: string): Command =>
+    ({ label, hint: "Workout", icon: Dumbbell, run: () => { openDestination("gym"); requestGymOpen(routineId ?? {}); } });
+  return gym.activeWorkout ? [command(`Continue ${gym.activeWorkout.name}`)] : gymRotation(gym).map((routine) => command(`Start ${routine.name}`, routine.id));
+}
 
 export function CommandPalette({ destinations, onAddTask }: CommandPaletteProps) {
   const [open, setOpen] = useState(false);
@@ -62,14 +70,12 @@ function Palette({ destinations, onAddTask, onClose }: CommandPaletteProps & { o
   const [error, setError] = useState<string | null>(null);
   const commands = useMemo<Command[]>(() => [
     ...destinations.map((tab, index) => ({
-      label: DESTINATIONS[tab].label, hint: index < 9 ? String(index + 1) : "", icon: DESTINATIONS[tab].icon, run: () => openDestination(tab),
+      label: DESTINATIONS[tab].label, also: DESTINATIONS[tab].title, hint: index < 9 ? String(index + 1) : "", icon: DESTINATIONS[tab].icon, run: () => openDestination(tab),
     })),
     ...COMET_LINKS.map(({ label, hint, icon, href }) => ({
       label, hint, icon, href, run: () => window.open(href, "_blank", "noopener,noreferrer"),
     })),
-    ...gymRotation(loadGymState()).map((routine) => ({
-      label: `Start ${routine.name}`, hint: "Workout", icon: Dumbbell, run: () => { openDestination("gym"); requestGymOpen(routine.id); },
-    })),
+    ...workoutCommands(),
     { label: "Switch profile", hint: "", icon: Users, run: () => window.dispatchEvent(new Event("lifeos:open-profiles")) },
     {
       label: "Switch light or dark", hint: "", icon: Moon,
@@ -78,7 +84,7 @@ function Palette({ destinations, onAddTask, onClose }: CommandPaletteProps & { o
   ], [destinations]);
   const task = query.trim();
   const words = task.toLocaleLowerCase().split(/\s+/);
-  const matches = commands.filter((command) => words.every((word) => (command.href ? command.label + " " + command.hint : command.label).toLocaleLowerCase().includes(word)));
+  const matches = commands.filter((command) => words.every((word) => [command.label, command.also, command.href && command.hint].join(" ").toLocaleLowerCase().includes(word)));
   const shown = [...matches.map(({ label, hint, icon }) => ({ label, hint, icon })), ...(task ? [{ label: `Add task “${task}”`, hint: "To Do", icon: Plus }] : [])];
   const selected = Math.max(0, Math.min(at, shown.length - 1));
 

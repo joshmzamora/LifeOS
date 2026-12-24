@@ -99,3 +99,21 @@ it("remembers the latest scroll position each time the hub is hidden mid-scroll"
     expect(content.scrollTop).toBe(top);
   }
 });
+
+it("doesn't save where the browser put a shorter section as where it was left", async () => {
+  await act(async () => { nextFrame(); nextFrame(); vi.advanceTimersByTime(150); });
+  const content = host.querySelector('[role="region"]')!;
+  await act(async () => {
+    window.history.replaceState({}, "", "#gym");
+    window.dispatchEvent(new Event("lifeos:utd-route"));
+  });
+  // Gym is too short for Dining's position, so the browser moves the page and says so before the next frame.
+  content.scrollTop = 391;
+  await act(async () => { content.dispatchEvent(new Event("scroll")); });
+  await act(async () => { nextFrame(); nextFrame(); vi.advanceTimersByTime(150); });
+  expect(content.scrollTop).toBe(360);
+  // From here on it is the reader who scrolls.
+  content.scrollTop = 80;
+  await act(async () => { content.dispatchEvent(new Event("scroll")); nextFrame(); });
+  expect(JSON.parse(session.get("lifeos.utd-scroll.v1")!).gym).toBe(80);
+});
