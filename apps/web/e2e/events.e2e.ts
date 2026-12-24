@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, test, uniqueTitle, startInApp } from "./fixtures";
+import { expect, hold, test, uniqueTitle, startInApp } from "./fixtures";
 
 // A Tuesday afternoon.
 const NOW = new Date("2026-12-08T15:00:00-06:00");
@@ -107,4 +107,49 @@ test("one calendar being down still shows the other, and Try again brings it bac
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(page.locator(".event-poster[data-lead]")).toContainText("E2E Movie Trivia Night");
   await expect(page.getByText("Some events couldn’t load.")).toHaveCount(0);
+});
+
+test("an event someone is in for can't be hidden until they leave it", async ({ page }) => {
+  const title = uniqueTitle("E2E Arcade Party");
+  await serve(page, [event(title.replaceAll(" ", "-"), title, 8, 19, { cost: "Free" })]);
+  await page.goto("/?view=upcoming");
+  await page.locator(".event-poster[data-lead]").click();
+  const sheet = page.getByRole("dialog", { name: title });
+  await expect(sheet.getByRole("button", { name: "Not for me" })).toBeVisible();
+  await sheet.getByRole("button", { name: "I’m in" }).click();
+  await expect(sheet.getByRole("button", { name: "You’re in" })).toBeVisible();
+  await expect(sheet.getByRole("button", { name: "Not for me" })).toHaveCount(0);
+  await sheet.getByRole("button", { name: "Close" }).click();
+
+  await hold(page, page.getByRole("region", { name: "Your plans" }).getByRole("button", { name: new RegExp(title) }));
+  await expect(page.getByRole("button", { name: "Share" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Not for me" })).toHaveCount(0);
+  await page.getByRole("button", { name: "I’m not going" }).click();
+  await expect(page.locator(".event-poster[data-lead]")).toContainText(title);
+  await hold(page, page.locator(".event-poster[data-lead]"));
+  await expect(page.getByRole("button", { name: "Not for me" })).toBeVisible();
+});
+
+for (const moved of [true, false]) test(moved ? "a plan follows its event to a new date" : "a plan whose event left its calendar still ends", async ({ page }) => {
+  const title = uniqueTitle("E2E Garden Party");
+  const id = title.replaceAll(" ", "-");
+  let feed = [event(id, title, 8, 19, { cost: "Free" })];
+  await serve(page);
+  await page.route("**/api/events/dallas", (route) => route.fulfill({ json: { events: feed } }));
+  await page.goto("/?view=upcoming");
+  await page.locator(".event-poster[data-lead]").click();
+  const sheet = page.getByRole("dialog", { name: title });
+  await sheet.getByRole("button", { name: "I’m in" }).click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  const plan = page.getByRole("region", { name: "Your plans" }).getByRole("button", { name: new RegExp(title) });
+  await expect(plan).toBeVisible();
+  await expect.poll(() => page.evaluate(() => JSON.stringify(localStorage).includes("join-plan"))).toBe(false);
+
+  // The morning after its first date.
+  feed = moved ? [event(id, title, 14, 19, { cost: "Free" })] : DALLAS;
+  await page.clock.setFixedTime(new Date("2026-12-09T09:00:00-06:00"));
+  await page.goto("/?view=upcoming");
+  if (moved) await expect(plan).toContainText("Mon · 7 PM");
+  else await expect(page.getByRole("heading", { name: "This weekend" })).toBeVisible();
+  await expect(page.getByText(title)).toHaveCount(moved ? 1 : 0);
 });
