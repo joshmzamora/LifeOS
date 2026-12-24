@@ -12,7 +12,9 @@ import { FRONT_DOOR_KEY, ICON_KEY } from "@/lib/brand/front-door-keys";
 import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { dallasSolarTheme } from "@/lib/preferences/solar-appearance";
-import { configuredPersonalProfileId } from "@/lib/personalization/personal-profile";
+import { startingProfileId } from "@/lib/personalization/personal-profile";
+import { adoptProfileBridge, readProfileWorkspaceBridge, WORKSPACE_BRIDGE_COOKIE } from "@/lib/storage/profile-workspace-bridge";
+import { WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace-identity";
 import "./lifeos.css";
 
 /** Set before the first paint, or a computer would open in blue and turn into its own colors. */
@@ -23,16 +25,24 @@ const APPEARANCE_INIT = `(() => {
   // The Worker build wraps every inner function in this helper, also in the copy below.
   const __name = (named) => named;
   const dallasSolarTheme = (${dallasSolarTheme.toString()});
+  const startingProfileId = (${startingProfileId.toString()});
+  const readProfileWorkspaceBridge = (${readProfileWorkspaceBridge.toString()});
+  const adoptProfileBridge = (${adoptProfileBridge.toString()});
+  let profile = "none";
   try {
-    const selected = (localStorage.getItem("lifeos.personal-profile.v1") ?? ${JSON.stringify(configuredPersonalProfileId() ?? "none")}).trim().toLowerCase();
-    const profile = ["joel", "arav", "none", "off", "disabled", "false"].includes(selected) ? (["off", "disabled", "false"].includes(selected) ? "none" : selected) : "josh";
+    try { adoptProfileBridge(localStorage, readProfileWorkspaceBridge(document.cookie, ${JSON.stringify(WORKSPACE_BRIDGE_COOKIE)}, ${WORKSPACE_ID_PATTERN})); } catch {}
+    const selected = startingProfileId(localStorage).trim().toLowerCase();
+    // The same reading of a saved choice as resolvePersonalProfile.
+    profile = ["", "none", "off", "disabled", "false"].includes(selected) ? "none" : ["joel", "arav"].includes(selected) ? selected : "josh";
+  } catch {}
+  document.documentElement.dataset.lifeosProfile = profile;
+  try {
     const value = localStorage.getItem(${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + ".v1:lifeos.appearance.v1") ?? (profile === "josh" ? localStorage.getItem("lifeos.appearance.v1") : null);
     const appearance = value === "light" || value === "dark" || value === "system" || value === "sunset" ? value : "sunset";
     const resolved = appearance === "sunset" ? dallasSolarTheme(new Date())
       : appearance === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
       : appearance;
     const root = document.documentElement;
-    root.dataset.lifeosProfile = profile;
     root.dataset.lifeosAppearance = appearance;
     root.dataset.lifeosTheme = resolved;
     root.style.colorScheme = resolved;
@@ -80,9 +90,12 @@ const MODE_INIT = `(() => {
       if (/^(?:${ICON_COLOR_IDS.join("|")})-(?:${ICON_STYLE_IDS.join("|")})$/.test(asked ?? "")) localStorage.setItem(${JSON.stringify(ICON_KEY)}, asked);
       const icon = (localStorage.getItem(${JSON.stringify(ICON_KEY)}) ?? "").split("-")[0];
       if (icon) root.dataset.lifeosIcon = icon;
-    } else if (location.pathname === "/" && !location.search && !location.hash && localStorage.getItem(${JSON.stringify(FRONT_DOOR_KEY)}) === null) {
+    } else if (location.pathname === "/") {
+      const bare = !location.search && !location.hash && localStorage.getItem(${JSON.stringify(FRONT_DOOR_KEY)}) === null;
       // A phone's browser shows the website first; so does a computer that has never opened the app.
-      if (root.dataset.lifeosMobileBrowser === "true" || !used) location.replace("/get");
+      if (bare && (root.dataset.lifeosMobileBrowser === "true" || !used)) location.replace("/get");
+      // The app saves workspace keys from here on, so record that this browser started as nobody's.
+      else if (!used && root.dataset.lifeosProfile === "none" && localStorage.getItem("lifeos.personal-profile.v1") === null && localStorage.getItem("pod.profile-pending.v1") !== "1") localStorage.setItem("lifeos.personal-profile.v1", "none");
     }
   } catch {}
 })();`;
