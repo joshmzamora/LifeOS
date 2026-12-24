@@ -37,6 +37,8 @@ Gym exposes a per-profile backup export/import in History. Backups contain a `pr
 
 The existing personal-state IndexedDB cache keeps pending Gym updates dirty on 409 revision conflicts. Other namespaces (trackers, preferences, academics, followed events) merge the two copies against the last one both devices had (`lib/storage/merge-state.ts`); a device that has never synced merges against the copy its first edit was made to, so its defaults never count as choices; if both changed the very same value, the uploading device wins, and the replaced copy stays in the conflict store. Each request gives up after 30 seconds. Gym **does not** automatically resubmit or merge its snapshot: doing so could delete or overwrite another device's workouts. The remote version is archived in the existing workspace conflict store, and an in-app warning surfaces the unresolved difference. Save acknowledgments use an IndexedDB transaction so an in-flight cloud response cannot clear locally changed data. Independent Josh, Joel and Arav workspaces remain distinct; no public shared Gym key is introduced.
 
+Hashes of unconfirmed uploads (`sent`) are saved on the cached record before each request, for every namespace, and cleared once an upload or merge is confirmed. A merged Gym payload is never added: uploading the local copy over it would drop the other device's work. After a Gym merge, the client saves the result in the browser first and records its revision last.
+
 ### Personal-state hydration safety
 
 Overlapping flush requests for the same workspace and personal-state namespace share one in-flight upload. This prevents simultaneous hydration, reconnect and debounce flushes from racing their revision checks; a later flush can retry after the current attempt settles. Other namespaces and workspaces remain independent.
@@ -46,6 +48,8 @@ Across Gym, preferences, academics, To Do, trackers and Upcoming, the workspace 
 ### Gym-specific recovery
 
 Gym is a profile-scoped local snapshot paired with the existing workspace `gym` namespace in `use-workspace-personal-state-sync.ts`. It is not a second independent cloud database. Personal-state client caches dirty payloads in IndexedDB and attempts reconciliation with the workspace Durable Object. A missing or unreadable local Gym value is **not** treated as valid default data for cloud overwrite. The runtime does not save a fallback on initial mount and listens for `lifeos:personal-state-applied` after remote hydration. `saveGymState` preserves raw unreadable bytes under `lifeos.gym.unreadable-backup.v1` before replacement, and returns failure for user-visible save warnings. Existing profile and workspace identifiers remain unchanged. This does not auto-link independent workspaces on separate devices.
+
+`lifeos.gym.save-mark.v1` lists how many saves of each app launch the saved Gym includes. The cached IndexedDB record carries the mark of its payload (`saveMark`). A browser copy may replace the cached one only if its mark includes the cached mark. Otherwise storage was cleared, damaged or rolled back, so `restoreGym` and the queue rejoin the two copies first. A save over a missing Gym starts a new mark. Data without marks counts as `first:1`, and older versions ignore both fields. `gym-sync-survival.test.ts` checks this with random failures on two phones.
 
 ### Tide
 

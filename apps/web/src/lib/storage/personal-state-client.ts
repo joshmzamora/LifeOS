@@ -4,7 +4,11 @@ import { getWorkspaceId, WORKSPACE_HEADER } from "./workspace";
 import { mergeState } from "./merge-state";
 import { mergePreferences } from "@/lib/preferences/preferences";
 import { withLatestCompletions } from "@/lib/trackers/tracker-model";
-import { isGymState, loadGymState, mergeGymStates, type GymState } from "@/lib/gym/gym-model";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
+import {
+  addsToGym, FIRST_GYM_SAVE_MARK, GYM_STORAGE_KEY, gymSaveFollows, gymSaveMark, isGymState, loadGymState, mergeGymStates, mergeLateGymEdits,
+  nextGymSaveMark, rejoinGymStates, saveGymState, withoutPublishedRoutines, type GymState,
+} from "@/lib/gym/gym-model";
 
 export const PERSONAL_STATE_NAMESPACES = ["gym", "academics", "preferences", "todos", "trackers", "upcoming"] as const;
 export type PersonalStateNamespace = typeof PERSONAL_STATE_NAMESPACES[number];
@@ -24,6 +28,10 @@ interface CachedPersonalState {
   dirty: boolean;
   /** While dirty: the last copy shared with the server, so a conflict can be merged. */
   base?: { payload: unknown };
+  /** Hashes of recent uploads without a reply. The server may hold one of them. */
+  sent?: string[];
+  /** Gym only: the save mark of `payload`, to notice a browser copy that was not built on it. */
+  saveMark?: string;
 }
 
 interface WorkspaceCachedPersonalState extends CachedPersonalState {
@@ -76,8 +84,6 @@ const inFlightFlushes = new Map<string, Promise<"cloud" | "offline">>();
 /** The last merge sent per state, and the local copy that went into it. If its reply is lost, that
  * copy, not the older base, is what this device last shared. */
 const sentMerges = new Map<string, { fingerprint: string; payload: unknown }>();
-/** Recent unconfirmed payloads per state. The server may have saved one even if its reply was lost. */
-const unconfirmedUploads = new Map<string, string[]>();
 
 function stateId(workspaceId: string, namespace: PersonalStateNamespace): string {
   return `${workspaceId}:${namespace}`;
@@ -117,6 +123,54 @@ function fingerprint(payload: unknown): string {
   } catch {
     return "null";
   }
+}
+
+/** The Gym saved in this browser, or null when it is missing or unreadable. */
+function savedGym(): GymState | null {
+  try {
+    return isGymState(JSON.parse(profileLocalStorage().getItem(GYM_STORAGE_KEY) ?? "null")) ? loadGymState() : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The save mark of a Gym payload read just now. Null when only the screen has it, because saving failed. */
+function markFor(payload: string): string | null {
+  const raw = profileLocalStorage().getItem(GYM_STORAGE_KEY);
+  // Nothing is saved, so nothing the mark counted is in this payload.
+  if (raw === null) return FIRST_GYM_SAVE_MARK;
+  return raw === payload || fingerprint(savedGym()) === payload ? gymSaveMark() : null;
+}
+
+function announceGym(payload: GymState): void {
+  window.dispatchEvent(new CustomEvent(PERSONAL_STATE_APPLIED_EVENT, { detail: { namespace: "gym", payload } }));
+}
+
+/** Screens ask gymPendingSync again whether a merge is still needed. */
+function recheckGymConflict(): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("lifeos:gym-sync-conflict"));
+}
+
+/**
+ * The browser copy and the cached one can part ways: storage is cleared or damaged, or the last
+ * saves are lost when the app is killed. Put the cached copy back before anything is uploaded on
+ * its revision, or that upload would erase it from the cloud.
+ */
+export async function restoreGym(): Promise<void> {
+  const cached = await readState(getWorkspaceId(), "gym");
+  if (!cached || !isGymState(cached.payload)) return;
+  const saved = savedGym();
+  const mark = cached.saveMark ?? FIRST_GYM_SAVE_MARK;
+  if (saved && gymSaveFollows(gymSaveMark(), mark)) return;
+  const restored = saved ? rejoinGymStates(cached.payload, saved) : cached.payload;
+  if (saveGymState(restored, mark)) announceGym(restored);
+}
+
+async function hash(text: string): Promise<string> {
+  // Only a page without HTTPS lacks subtle; the text itself works too.
+  if (!globalThis.crypto?.subtle) return text;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function headers(workspaceId: string): HeadersInit {
@@ -188,6 +242,7 @@ async function saveClean(
   workspaceId: string,
   envelope: PersonalStateEnvelope,
 ): Promise<void> {
+  const saveMark = envelope.namespace === "gym" ? gymSaveMark() : undefined;
   const db = await database();
   await db.put("workspaceStates", {
     id: stateId(workspaceId, envelope.namespace),
@@ -197,7 +252,21 @@ async function saveClean(
     fingerprint: fingerprint(envelope.payload),
     revision: envelope.revision,
     dirty: false,
+    ...(saveMark ? { saveMark } : {}),
   });
+}
+
+/** Remember an upload before sending it: its reply can be lost, and the app closed right after. */
+async function rememberUpload(record: WorkspaceCachedPersonalState): Promise<string[]> {
+  // Hash first. IndexedDB ends a transaction that waits for anything else.
+  const upload = await hash(record.fingerprint);
+  const db = await database();
+  const transaction = db.transaction("workspaceStates", "readwrite");
+  const latest = await transaction.store.get(record.id);
+  const sent = [...(latest?.sent ?? []).filter((item) => item !== upload), upload].slice(-50);
+  if (latest) await transaction.store.put({ ...latest, sent });
+  await transaction.done;
+  return sent;
 }
 
 /** Never acknowledge an older upload over a newer unsent local revision. */
@@ -210,11 +279,15 @@ async function saveAcknowledged(
   const transaction = db.transaction("workspaceStates", "readwrite");
   const id = stateId(workspaceId, envelope.namespace);
   const latest = await transaction.store.get(id);
-  unconfirmedUploads.delete(id);
+  if (latest && latest.revision !== uploaded.revision && latest.revision >= envelope.revision) {
+    // A merge finished while this reply was on its way, and it already includes this upload.
+    await transaction.done;
+    return;
+  }
   const changedDuringUpload = Boolean(latest?.dirty && latest.fingerprint !== uploaded.fingerprint);
   if (changedDuringUpload && latest) {
     await transaction.store.put({
-      ...latest, revision: envelope.revision,
+      ...latest, revision: envelope.revision, sent: undefined,
       ...(envelope.namespace === "gym" ? {} : { base: { payload: envelope.payload } }),
     });
   } else {
@@ -222,6 +295,7 @@ async function saveAcknowledged(
       id, workspaceId, namespace: envelope.namespace,
       payload: envelope.payload, fingerprint: fingerprint(envelope.payload),
       revision: envelope.revision, dirty: false,
+      ...(uploaded.saveMark ? { saveMark: uploaded.saveMark } : {}),
     });
   }
   await transaction.done;
@@ -234,11 +308,10 @@ async function saveMerged(workspaceId: string, uploaded: WorkspaceCachedPersonal
   const db = await database();
   const transaction = db.transaction("workspaceStates", "readwrite");
   const latest = await transaction.store.get(uploaded.id);
-  unconfirmedUploads.delete(uploaded.id);
   const changedDuringUpload = Boolean(latest?.dirty && latest.fingerprint !== uploaded.fingerprint);
   await transaction.store.put(changedDuringUpload && latest
-    ? { ...latest, base: { payload: uploaded.payload } }
-    : { ...uploaded, dirty: false, base: undefined });
+    ? { ...latest, base: { payload: uploaded.payload }, sent: undefined }
+    : { ...uploaded, dirty: false, base: undefined, sent: undefined });
   await transaction.done;
   if (changedDuringUpload) scheduleFlush(workspaceId, uploaded.namespace);
 }
@@ -276,8 +349,7 @@ async function flushPersonalStateForWorkspaceOnce(
   if (typeof navigator !== "undefined" && navigator.onLine === false) return "offline";
   const record = await readState(workspaceId, namespace);
   if (!record?.dirty) return "cloud";
-  const sent = [...(unconfirmedUploads.get(record.id) ?? []), record.fingerprint].slice(-8);
-  unconfirmedUploads.set(record.id, sent);
+  const sent = await rememberUpload(record);
 
   try {
     const saved = await putRemote(workspaceId, namespace, record.payload, record.revision);
@@ -289,12 +361,14 @@ async function flushPersonalStateForWorkspaceOnce(
 
     // Our own earlier upload is not another device's change.
     const currentFingerprint = fingerprint(conflict.current.payload);
-    if (sent.includes(currentFingerprint)) {
+    if (sent.includes(await hash(currentFingerprint))) {
       try {
+        const reported = namespace === "gym" && await gymPendingSync();
         const saved = currentFingerprint === record.fingerprint
           ? conflict.current
           : await putRemote(workspaceId, namespace, record.payload, conflict.current.revision);
         await saveAcknowledged(workspaceId, record, saved);
+        if (reported) recheckGymConflict();
         return "cloud";
       } catch {
         return "offline";
@@ -306,7 +380,7 @@ async function flushPersonalStateForWorkspaceOnce(
     // Keep our dirty copy and the remote snapshot recoverable instead.
     if (namespace === "gym") {
       try { await archiveConflict(workspaceId, conflict.current); } catch { /* Retain the queued local edit regardless. */ }
-      if (typeof window !== "undefined") window.dispatchEvent(new Event("lifeos:gym-sync-conflict"));
+      recheckGymConflict();
       return "offline";
     }
     try {
@@ -331,60 +405,76 @@ async function flushPersonalStateForWorkspaceOnce(
   }
 }
 
-/** The Gym state saved in this browser, which can be newer than the last queued copy. */
-async function queueSavedGymEdits(workspaceId: string, queued: string): Promise<void> {
-  if (typeof window === "undefined") return;
-  let saved: GymState;
-  try {
-    if (!isGymState(JSON.parse(profileLocalStorage().getItem("lifeos.gym.v1") ?? "null"))) return;
-    saved = loadGymState();
-  } catch {
-    return;
-  }
-  if (fingerprint(saved) !== queued) await queuePersonalStateSyncForWorkspace(workspaceId, "gym", saved);
-}
-
 /**
- * Explicit Gym-only recovery. The server copy remains the base: add missing
- * sessions, and preserve different same-ID local sessions under recovery IDs.
+ * Explicit Gym-only recovery. The server copy remains the base: join copies of
+ * the same session, add missing ones, and preserve sessions that really differ
+ * under recovery IDs.
  * Never assume a second profile's workspace is an acceptable recovery source.
  * This only operates on the currently selected workspace.
  */
 export async function resolveGymSyncConflict(): Promise<{ state: GymState; applied: boolean }> {
   const workspaceId = getWorkspaceId();
   let pending = await readState(workspaceId, "gym");
-  if (pending?.dirty) {
-    await queueSavedGymEdits(workspaceId, pending.fingerprint);
+  // The saved Gym can be newer than the last queued copy.
+  const saved = pending?.dirty ? savedGym() : null;
+  if (saved && fingerprint(saved) !== pending?.fingerprint) {
+    await queuePersonalStateSyncForWorkspace(workspaceId, "gym", saved);
     pending = await readState(workspaceId, "gym");
   }
   if (!pending?.dirty || !isGymState(pending.payload)) throw new Error("No recoverable Gym edits found on this device.");
+  const device = pending.payload;
   for (let attempt = 0; attempt < 3; attempt++) {
     const remote = await getRemote(workspaceId, "gym");
     if (!remote || !isGymState(remote.payload)) throw new Error("Cloud Gym history is unavailable. Nothing was changed.");
-    const merged = mergeGymStates(remote.payload, pending.payload as GymState);
+    // A device that never read the cloud has its own set of the default routines.
+    const merged = mergeGymStates(remote.payload, pending.revision ? device : withoutPublishedRoutines(device));
     // Preserve both source snapshots BEFORE attempting a replacement.
     await archiveConflict(workspaceId, remote);
     await archiveConflict(workspaceId, {
-      namespace: "gym", payload: pending.payload, revision: pending.revision,
+      namespace: "gym", payload: device, revision: pending.revision,
       updatedAt: new Date().toISOString(),
     }, "device");
     try {
-      const saved = await putRemote(workspaceId, "gym", merged, remote.revision);
-      // Sets logged during the merge are not part of it. Leave them on their old
-      // revision, so uploading them asks to merge again instead of replacing it.
-      await queueSavedGymEdits(workspaceId, pending.fingerprint);
-      const latest = await readState(workspaceId, "gym");
-      if (latest?.dirty && latest.fingerprint !== pending.fingerprint) {
-        return { state: latest.payload as GymState, applied: false };
-      }
-      await saveClean(workspaceId, saved);
-      return { state: merged, applied: true };
+      const uploaded = await putRemote(workspaceId, "gym", merged, remote.revision);
+      return await applyMerge(workspaceId, pending, device, merged, uploaded);
     } catch (error) {
       const conflict = error as Error & { current?: PersonalStateEnvelope | null };
       if (!conflict.current || attempt === 2) throw new Error("Another device is still editing Gym. Retry when it finishes.");
     }
   }
   throw new Error("Gym recovery could not complete.");
+}
+
+/**
+ * Save an uploaded merge in this browser first and record its revision last. If the app closes in
+ * between, the old copy keeps its old revision and asks to merge again. The other way around, the
+ * next launch would upload that old copy over the merge.
+ */
+async function applyMerge(
+  workspaceId: string,
+  pending: WorkspaceCachedPersonalState,
+  device: GymState,
+  merged: GymState,
+  uploaded: PersonalStateEnvelope,
+): Promise<{ state: GymState; applied: boolean }> {
+  const latest = await readState(workspaceId, "gym");
+  const saved = savedGym();
+  if (latest?.dirty && latest.fingerprint !== pending.fingerprint && latest.fingerprint !== fingerprint(saved)) {
+    // Newer edits were queued that browser storage does not hold. Merge those next time.
+    return { state: latest.payload as GymState, applied: false };
+  }
+  const mark = pending.saveMark ?? FIRST_GYM_SAVE_MARK;
+  const follows = saved !== null && gymSaveFollows(gymSaveMark(), mark);
+  const state = !saved || fingerprint(saved) === pending.fingerprint ? merged
+    : follows ? mergeLateGymEdits(merged, device, saved) : rejoinGymStates(merged, saved);
+  if (!saveGymState(state, follows ? undefined : mark)) return { state, applied: false };
+  const recorded = saveClean(workspaceId, uploaded);
+  announceGym(state);
+  await recorded;
+  // Sets logged during the merge are not part of the upload.
+  if (state !== merged) await queuePersonalStateSyncForWorkspace(workspaceId, "gym", state);
+  recheckGymConflict();
+  return { state, applied: true };
 }
 
 /** Distinguish an actual cloud conflict from ordinary offline, queued edits. */
@@ -418,12 +508,29 @@ async function queuePersonalStateSyncForWorkspace(
   namespace: PersonalStateNamespace,
   payload: unknown,
   before?: unknown,
+  mark = namespace === "gym" ? markFor(fingerprint(payload)) : undefined,
 ): Promise<void> {
+  let nextFingerprint = fingerprint(payload);
+  let saveMark = mark;
   const db = await database();
   const id = stateId(workspaceId, namespace);
   const transaction = db.transaction("workspaceStates", "readwrite");
   const current = await transaction.store.get(id);
-  const nextFingerprint = fingerprint(payload);
+  let revision = current?.revision ?? 0;
+  const cachedMark = current?.saveMark ?? FIRST_GYM_SAVE_MARK;
+  if (current && saveMark !== undefined && !(saveMark && gymSaveFollows(saveMark, cachedMark)) && isGymState(payload)) {
+    // This copy can lack what the cached one has (see restoreGym), so it can't replace it.
+    if (isGymState(current.payload)) {
+      const saved = savedGym();
+      const joined = rejoinGymStates(saved ? rejoinGymStates(current.payload, saved) : current.payload, payload);
+      const stored = saveGymState(joined, cachedMark);
+      if (stored) announceGym(joined);
+      payload = joined;
+      nextFingerprint = fingerprint(joined);
+      // Until the browser can store this copy, nothing saved there may replace it.
+      saveMark = stored ? gymSaveMark() : nextGymSaveMark(gymSaveMark(), cachedMark);
+    } else revision = 0;
+  }
   if (current && current.fingerprint === nextFingerprint && !current.dirty) {
     await transaction.done;
     return;
@@ -434,8 +541,10 @@ async function queuePersonalStateSyncForWorkspace(
     namespace,
     payload,
     fingerprint: nextFingerprint,
-    revision: current?.revision ?? 0,
+    revision,
     dirty: true,
+    ...(current?.sent ? { sent: current.sent } : {}),
+    ...(saveMark ? { saveMark } : {}),
     // Gym never merges by itself, and its history is too large to keep twice.
     ...(namespace === "gym" ? {} : { base: current?.dirty ? current.base : { payload: current ? current.payload : before } }),
   });
@@ -487,8 +596,11 @@ export async function hydratePersonalState<T>(
   onRemoteChecked?: () => void,
 ): Promise<PersonalStateHydration<T>> {
   const workspaceId = getWorkspaceId();
-  let cached = await readState(workspaceId, namespace);
   const localFingerprint = fingerprint(localPayload);
+  // Taken now: a merge can finish and save a newer copy while this waits.
+  const mark = namespace === "gym" ? markFor(localFingerprint) : undefined;
+  const queueLocal = () => queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload, undefined, mark);
+  let cached = await readState(workspaceId, namespace);
 
   // Preserve a compatible v1 cache for the workspace that still has the same
   // local payload. A mismatched legacy record has ambiguous ownership and must
@@ -508,6 +620,10 @@ export async function hydratePersonalState<T>(
   }
 
   if (cached?.dirty) {
+    // The app can close before the latest edits, or a finished merge, are queued.
+    if (namespace === "gym" && hasPersistedLocalValue && cached.fingerprint !== localFingerprint) {
+      await queueLocal();
+    }
     await flushPersonalStateForWorkspace(workspaceId, namespace);
     cached = await readState(workspaceId, namespace);
   }
@@ -528,9 +644,17 @@ export async function hydratePersonalState<T>(
         return { payload: localPayload, source: "local", changed: false };
       }
       if (hasPersistedLocalValue || localPayload !== undefined) {
-        await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
+        await queueLocal();
         if (await flushPersonalStateForWorkspace(workspaceId, namespace) === "cloud") onRemoteChecked?.();
       } else onRemoteChecked?.();
+      return { payload: localPayload, source: "local", changed: false };
+    }
+
+    // This device logged something before it ever read the cloud. Ask, instead of dropping either.
+    if (namespace === "gym" && hasPersistedLocalValue && !cached
+      && isGymState(localPayload) && isGymState(remote.payload) && addsToGym(remote.payload, localPayload)) {
+      await queueLocal();
+      await flushPersonalStateForWorkspace(workspaceId, namespace);
       return { payload: localPayload, source: "local", changed: false };
     }
 
@@ -541,7 +665,7 @@ export async function hydratePersonalState<T>(
     }
 
     if (cached.fingerprint !== localFingerprint && fingerprint(remote.payload) !== localFingerprint) {
-      await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
+      await queueLocal();
       const source = await flushPersonalStateForWorkspace(workspaceId, namespace);
       return { payload: localPayload, source: source === "cloud" ? "cloud" : "local", changed: false };
     }
@@ -556,7 +680,7 @@ export async function hydratePersonalState<T>(
       // A local value that differs from the last synced copy is an edit made
       // just before the app closed. Queue it; the cache only fills a missing one.
       if (hasPersistedLocalValue && cached.fingerprint !== localFingerprint) {
-        await queuePersonalStateSyncForWorkspace(workspaceId, namespace, localPayload);
+        await queueLocal();
         return { payload: localPayload, source: "local", changed: false };
       }
       return {

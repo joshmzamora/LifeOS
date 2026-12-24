@@ -13,6 +13,7 @@ import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import { campusStatusText as statusText, dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { markTrackerDoneForDate } from "@/lib/trackers/tracker-storage";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
+import { gymPendingSync } from "@/lib/storage/personal-state-client";
 
 const SPLIT_META: Record<string, { day: string; focus: string }> = {
   "joel-push": { day: "Day 1", focus: "Chest · shoulders · triceps" },
@@ -41,6 +42,7 @@ function markGymTrackerComplete(): void {
 export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boolean }) {
   const [gymState, setGymState] = useState<GymState>(loadGymState);
   const [splitError, setSplitError] = useState(false);
+  const [conflict, setConflict] = useState(false);
   const { gymLayout } = usePreferences();
 
   function chooseSplit(split: GymSplit) {
@@ -55,19 +57,25 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
   }
 
   useEffect(() => {
+    const checkConflict = () => void gymPendingSync().then(setConflict, () => undefined);
     const refresh = () => setGymState(loadGymState());
+    checkConflict();
     const onApplied = (event: Event) => {
-      if ((event as CustomEvent).detail?.namespace === "gym") refresh();
+      if ((event as CustomEvent).detail?.namespace !== "gym") return;
+      refresh();
+      checkConflict();
     };
     window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
     window.addEventListener(GYM_UPDATED_EVENT, refresh);
     window.addEventListener(GYM_COMPLETED_EVENT, markGymTrackerComplete);
     window.addEventListener("focus", refresh);
+    window.addEventListener("lifeos:gym-sync-conflict", checkConflict);
     return () => {
       window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onApplied);
       window.removeEventListener(GYM_UPDATED_EVENT, refresh);
       window.removeEventListener(GYM_COMPLETED_EVENT, markGymTrackerComplete);
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("lifeos:gym-sync-conflict", checkConflict);
     };
   }, []);
 
@@ -90,7 +98,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
     return (
       <div className="rcw-panel">
         <header className="lifeos-page-header"><h1 className="lifeos-page-title">Gym</h1></header>
-        <SimpleGym state={gymState} library={library} rotation={gymRotation(gymState)} nextRoutineId={nextRoutineId} hours={hours} />
+        <SimpleGym state={gymState} library={library} rotation={gymRotation(gymState)} nextRoutineId={nextRoutineId} hours={hours} conflict={conflict} />
       </div>
     );
   }
