@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 686 files in 41 sections (including this index).
+**Coverage:** 688 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -716,6 +716,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/server/routine-planning.test.ts` — Regression tests for routine planning.
 - `apps/web/src/server/transition-reservations.test.ts` — Regression tests for transition reservations.
 - `apps/web/src/server/transition-reservations.ts` — Server-side module: transition reservations.
+- `apps/web/src/server/workspace-forward.test.ts` — Private routes and device pairing accept only a device's own workspace key.
 - `apps/web/src/server/workspace-forward.ts` — Forward scoped API requests to authoritative Durable Object.
 
 ## apps/web/src/test
@@ -743,6 +744,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.
 - `apps/web/src/worker/private-chores.test.ts` — Private chore completion and one-time next-round recovery on real SQLite.
+- `apps/web/src/worker/shared-suite.test.ts` — The suite Durable Object: change times, wrong clocks and repairing saved snapshots.
 - `apps/web/src/worker/shared-todos.test.ts` — Regression tests for shared todos.
 - `apps/web/src/worker/todo-document.ts` — Transactional storage for the private workspace document.
 

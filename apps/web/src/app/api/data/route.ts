@@ -1,9 +1,9 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace-identity";
+import { WORKSPACE_HEADER, isDeviceWorkspaceId } from "@/lib/storage/workspace-identity";
 
 function getUserStub(request: Request): DurableObjectStub | Response {
   const workspaceId = request.headers.get(WORKSPACE_HEADER);
-  if (!workspaceId || !WORKSPACE_ID_PATTERN.test(workspaceId)) {
+  if (!isDeviceWorkspaceId(workspaceId)) {
     return Response.json({ error: "A valid workspace key is required" }, { status: 400 });
   }
 
