@@ -442,7 +442,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/events/dallas-sources.ts` — Parsers for Visit Plano, Downtown Dallas, Grandscape and home games.
 - `apps/web/src/lib/events/event-links.test.ts` — Calendar files and links, refused input, and wording.
 - `apps/web/src/lib/events/event-links.ts` — Apple and Google Calendar links, the calendar file and directions.
-- `apps/web/src/lib/events/event-text.test.ts` — New file: document its purpose and owner before merging.
+- `apps/web/src/lib/events/event-text.test.ts` — Tests for reading event titles, prices and search text from campus and Dallas feeds.
 - `apps/web/src/lib/events/event-text.ts` — How an event's time, place and price read, in Dallas time.
 - `apps/web/src/lib/events/picks.test.ts` — Each picking rule, the sections and the filters.
 - `apps/web/src/lib/events/picks.ts` — What Events shows and in which order: kinds, prices, what is left out, sections.
