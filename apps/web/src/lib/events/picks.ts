@@ -23,8 +23,10 @@ const KIND_WORDS: Partial<Record<EventKind, string>> = {
 const DAY = 86_400_000;
 const OFF_CAMPUS = new Set(["visit-plano", "downtown-dallas", "grandscape", "stars", "rangers"]);
 /** UTD's calendars also list trips, and an assistant can save anything from anywhere. */
-export const isOnCampus = (event: UtdEventCandidate) => event.ingestionSource !== "ai" && !(event.miles !== undefined && event.miles > 1.5)
+export const isOnCampus = (event: UtdEventCandidate) => event.ingestionSource !== "ai" && !event.neutralSite && !(event.miles !== undefined && event.miles > 1.5)
   && !event.sourceIds.some((source) => OFF_CAMPUS.has(source));
+/** The Stars and the Rangers play one team several nights in a row, sometimes twice a day. */
+const isLeagueGame = (event: UtdEventCandidate) => event.sourceIds.includes("stars") || event.sourceIds.includes("rangers");
 /** Comet Calendar's ids are guesses from any word in the event; a source's own page is certain. */
 const isFrom = (event: UtdEventCandidate, source: string) => event.sourceIds.includes(source) && !event.externalId.startsWith("localist:");
 
@@ -97,8 +99,8 @@ export function isForSomeoneElse(event: UtdEventCandidate): boolean {
   if (event.priority === "must_attend" || event.priority === "high_value") return false;
   const title = event.title;
   if (isFrom(event, "academic-calendar") || event.tags?.includes("Academic Calendar")) return true;
-  // The Comets' away games.
-  if (isFrom(event, "athletics-events") && /\sat\s/i.test(title)) return true;
+  // The Comets' away games, and those at neither team's home.
+  if (isFrom(event, "athletics-events") && (event.neutralSite || /\sat\s/i.test(title))) return true;
   if (NOTICE.test(title) || FOR_CHILDREN.test(title)) return true;
   const about = event.description ?? "";
   if (/\b(?:photos?|pictures?|movie|breakfast) with santa\b/i.test(about) || (isOnCampus(event) && /\b(?:virtual event|held virtually)\b/i.test(about))) return true;
@@ -128,9 +130,16 @@ export function priceLabel(event: UtdEventCandidate): string | null {
   return price === 0 ? "Free" : `From $${Math.round(price)}`;
 }
 
-export const hasFreeFood = (event: UtdEventCandidate) =>
-  /\bfree (?:food|pizza|lunch|dinner|breakfast|snacks?|tacos?|coffee|donuts?|boba)|(?:food|lunch|dinner|pizza|refreshments) (?:will be |is )?(?:provided|served)/i
-    .test(`${event.title} ${event.description?.slice(0, 400) ?? ""}`);
+const FREE_FOOD = /\bfree (?:food|pizza|lunch|dinner|breakfast|snacks?|tacos?|coffee|donuts?|boba)/i;
+const FOOD_SERVED = /(?:food|lunch|dinner|pizza|refreshments) (?:will be |is )?(?:provided|served)/i;
+/** "Gluten-free food" says nothing about the price. */
+const WITHOUT = /\b(?:\w+[-\u2010\u2011]|(?:gluten|dairy|nut|sugar) )free\s+/gi;
+
+export function hasFreeFood(event: UtdEventCandidate): boolean {
+  const text = `${event.title} ${event.description?.slice(0, 400) ?? ""}`.replace(WITHOUT, "");
+  // "Dinner served" at a paid event or a restaurant is what the money is for.
+  return FREE_FOOD.test(text) || (FOOD_SERVED.test(text) && !isAdvert(event) && !((priceOf(event) ?? 0) > 0));
+}
 
 const KIND_POINTS: Record<EventKind, number> = {
   music: 16, comedy: 18, sports: 15, games: 17, party: 16, outdoors: 14, clubs: 12, food: 6, arts: 7, career: 6, campus: 5, other: 0,
@@ -156,7 +165,7 @@ export function pickScore(event: UtdEventCandidate): number {
   else if (event.miles !== undefined) score += event.miles <= 12 ? 4 : event.miles > 25 ? -6 : 0;
   // Something that comes back next week can wait; a one-off can't.
   if (event.lastDay) score -= 5;
-  if (event.sourceIds.includes("stars") || event.sourceIds.includes("rangers")) score += 6;
+  if (isLeagueGame(event)) score += 6;
   if (isAdvert(event)) score -= 24;
   const [hour, weekday] = [Number(hourFormat.format(new Date(event.start))), weekdayFormat.format(new Date(event.start))];
   if (event.allDay) score -= 6;
@@ -204,6 +213,10 @@ const normalized = (title: string) => title.toLowerCase().replace(/\b20\d\d\b/g,
 /** The same thing on another night. Calendars give each night its own id, so an id can't say so. */
 export const seriesOf = (event: UtdEventCandidate) => `${normalized(event.title)}|${normalized(event.venue ?? event.organizer ?? "")}`.slice(0, 240);
 
+/** seriesOf without the part after a dash: "Sleeping Beauty – Matinee" is the same show, but on campus a dash also
+ * tells two meetings of one club apart. "Not for me" saves this; phones also hold older keys with that part. */
+export const showOf = (event: UtdEventCandidate) => isOnCampus(event) ? seriesOf(event) : seriesOf({ ...event, title: event.title.replace(/\s+[-–—]\s.*$/, "") });
+
 /** An id the suite accepts for a plan. */
 export const planId = (event: UtdEventCandidate) => event.externalId.replace(/[\s<>"']+/g, "-").slice(0, 200);
 
@@ -227,7 +240,7 @@ interface SectionOptions {
   now: number;
   filter?: EventFilter;
   query?: string;
-  /** Series someone doesn't want to see (seriesOf). */
+  /** Shows someone doesn't want to see (showOf, or seriesOf from before). */
   hidden?: ReadonlySet<string>;
   /** Plans already shown under "You're going" (planId). */
   going?: ReadonlySet<string>;
@@ -268,25 +281,34 @@ export function weekendDays(now: number): string[] {
 export function buildSections(events: UtdEventCandidate[], { now, filter = "all", query = "", hidden, going, all = false }: SectionOptions): EventSections {
   const today = dallasDay(now);
   const last = daysAfter(today, HORIZON);
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  // Keyboards and calendars each pick their own apostrophe.
+  const plain = (text: string) => text.toLowerCase().replace(/[‘’ʼ]/g, "'");
+  const words = plain(query).split(/\s+/).filter(Boolean);
   const matches = (event: UtdEventCandidate) => {
-    const text = `${event.title} ${event.location ?? ""} ${event.organizer ?? ""} ${(event.tags ?? []).join(" ")} ${KIND_LABELS[kindOf(event)]} ${KIND_WORDS[kindOf(event)] ?? ""}`.toLowerCase();
+    const text = plain(`${event.title} ${event.location ?? ""} ${event.organizer ?? ""} ${(event.tags ?? []).join(" ")} ${KIND_LABELS[kindOf(event)]} ${KIND_WORDS[kindOf(event)] ?? ""}`);
     return words.every((word) => text.includes(word));
   };
-  const seen = new Set<string>();
+  const hiddenShows = new Set(hidden?.size ? events.filter((event) => hidden.has(seriesOf(event))).map(showOf) : []);
+  const isHidden = (event: UtdEventCandidate) => hidden?.has(seriesOf(event)) || hidden?.has(showOf(event)) || hiddenShows.has(showOf(event));
+  /** What is already in the list, with its hosts. */
+  const seen = new Map<string, Set<string>>();
   const upcoming = withoutDoubles(events).sort((left, right) => left.start.localeCompare(right.start)).filter((event) => {
-    if (!(Date.parse(event.end) > now) || hidden?.has(seriesOf(event))) return false;
+    if (!(Date.parse(event.end) > now) || isHidden(event)) return false;
     const day = dallasDay(event.start);
+    if (day > last || (words.length > 0 && !matches(event))) return false;
     // Something nightly or weekly is one event here: the next one. Home games share a title and are not.
-    // "Sleeping Beauty – Matinee" is the same show.
-    const key = `${normalized(event.title.replace(/\s+[-–—]\s.*$/, ""))}|${isOnCampus(event) ? day : event.venue ?? ""}`;
-    if (day > last || seen.has(key)) return false;
-    seen.add(key);
+    // On campus two clubs can each have a General Meeting on one day; a copy that names no host is one of theirs.
+    const campus = isOnCampus(event);
+    const key = isLeagueGame(event) ? event.externalId : campus ? `${normalized(event.title)}|${day}` : showOf(event);
+    const [host, hosts] = [campus ? normalized(event.organizer ?? "") : "", seen.get(key) ?? new Set<string>()];
+    if (hosts.has(host) || hosts.has("") || (!host && hosts.size > 0)) return false;
+    seen.set(key, hosts.add(host));
     return !going?.has(planId(event));
   });
-  const dates = upcoming.filter(isAcademicDate).filter((event) => words.length === 0 || matches(event)).slice(0, 4);
+  // They are no kind of outing, so a chip leaves them out unless it is about campus.
+  const dates = words.length || filter === "all" || filter === "campus" ? upcoming.filter(isAcademicDate).slice(0, 4) : [];
   // Searching finds adverts and children's events too; browsing doesn't bring them up.
-  const wanted = upcoming.filter((event) => !isAcademicDate(event) && (words.length ? matches(event) : !isForSomeoneElse(event)) && matchesFilter(event, filter));
+  const wanted = upcoming.filter((event) => !isAcademicDate(event) && (words.length > 0 || !isForSomeoneElse(event)) && matchesFilter(event, filter));
   const running = wanted.filter((event) => isRunning(event) && (isOnCampus(event) || words.length > 0 || pickScore(event) > 5)).slice(0, 6);
   const things = wanted.filter((event) => !isRunning(event) && (words.length > 0 || pickScore(event) > 4));
   const dayOf = (event: UtdEventCandidate) => { const day = dallasDay(event.start); return day < today ? today : day; };

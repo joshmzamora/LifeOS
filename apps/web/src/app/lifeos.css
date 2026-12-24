@@ -1953,7 +1953,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 
 /* Digits that roll (rolling-number.tsx) */
 .roll > [aria-hidden] { display: inline-flex; line-height: 1; }
-.roll_digit { display: inline-block; height: 1em; overflow: clip; overflow-clip-margin: .06em; line-height: 1; }
+.roll_digit { display: inline-block; height: 1em; overflow-x: visible; overflow-y: clip; overflow-clip-margin: .06em; line-height: 1; }
 .roll_digit > i { display: grid; transition: transform var(--t-spring) var(--glide); }
 .roll_digit b { height: 1em; font-weight: inherit; }
 
@@ -2270,7 +2270,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .sidebar { display: flex; flex-direction: column; gap: 4px; padding: calc(var(--safe-t) + 12px) 14px 12px; border-right: 1px solid var(--line); background: color-mix(in oklab, var(--fill) 60%, transparent); overflow-y: auto; }
   .brand-lockup { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; padding-left: 8px; font-size: 18px; }
   .brand-mark { width: 34px; height: 34px; padding: 1px; border-radius: var(--r-sm); background: var(--brand-ground); color: var(--brand-letter); }
-  .sidebar .comet-links { grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); margin-bottom: 4px; }
+  .sidebar .comet-links { grid-template-columns: repeat(auto-fit, minmax(calc(var(--fs-micro) * 6.2), 1fr)); margin-bottom: 4px; }
   .sidebar .comet-links > a { min-height: 48px; padding-inline: 1px; overflow-wrap: anywhere; }
   .sidebar .navigation-simple_nav { display: flex; flex-direction: column; flex: 1; gap: 2px; }
   .sidebar .nav-editor { position: fixed; inset: 0 auto 0 calc(var(--side) + 14px); z-index: 42; width: 350px; height: fit-content; max-height: calc(100dvh - 32px); margin-block: auto; }

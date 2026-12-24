@@ -147,6 +147,19 @@ test.describe("LifeOS on a computer", () => {
       expect(gap, textSize).toBeGreaterThanOrEqual(0);
     }
   });
+  test("Comet links keep each word on one line at every text size", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/");
+    const link = page.locator(".sidebar .comet-links").getByRole("link", { name: "CourseBook" });
+    const lines = await link.evaluate((element) => ["small", "default", "large"].map((size) => {
+      document.documentElement.dataset.lifeosText = size;
+      const words = document.createRange();
+      words.selectNodeContents(element.lastChild!);
+      return words.getClientRects().length;
+    }));
+    expect(lines).toEqual([1, 1, 1]);
+  });
+
   test("Comet links work from the sidebar and keyboard search", async ({ page }) => {
     await page.goto("/");
     const links = page.locator(".sidebar").getByRole("navigation", { name: "Comet links" });

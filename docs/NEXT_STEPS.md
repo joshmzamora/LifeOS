@@ -30,6 +30,12 @@ Automated checks cover WebKit and headless Chromium. Installed iPhone behavior s
 
 **Done when:** each item works, or the broken ones are written down with a screenshot.
 
+### 1b. Run the iPhone test page
+
+Settings → Advanced → **iPhone checks** (`apps/web/public/lab/`) checks on a real phone what an installed web app may do: haptic click, tilt, AR, tag shortcuts, sound, Lock Screen audio, video, passkeys, two phones in step and protected storage.
+
+**Done when:** the results are in. Then delete the folder, its row in `settings-view.tsx`, `e2e/lab.e2e.ts`, `/lab/hello` in `custom-worker.ts` and the `/lab/` lines in `public/_headers`, and keep `scripts/tide-usdz.py` only if AR is built.
+
 ### 2. Decide on a login
 
 Anyone with the link can pick a profile, then read and change its To Do list. Josh accepted this for now. [Issue #665](https://github.com/joshmzamora/LifeOS/issues/665) covers putting Cloudflare Access (an emailed code or Google sign-in) in front of the site.
@@ -47,12 +53,6 @@ If they want it changed, use `America/Chicago` dates there. The same function da
 **Done when:** they have answered and, if it changes, tests cover Sunday evening in winter and summer.
 
 ## Fixes, most important first
-
-### 8. Bound old offline files without breaking a running app
-
-`apps/web/public/sw.js` saves the complete release before switching the home page. It removes older cache names at activation, but releases that keep the same cache name accumulate distinct chunk URLs. The saved manifests for #717–721 all used v38. Their union contained 139 scripts and styles (6,757,841 bytes), versus 70 (3,159,281 bytes) in #721 alone. These are file sizes, not measured device storage.
-
-**Done when** a multi-release test shows bounded growth while an open older tab can still load Gym, an interrupted download leaves the previous app usable, and offline reopening works. Preserve active clients and their lazy chunks.
 
 ### 9. Make Gym logging faster on phones
 

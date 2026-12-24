@@ -63,6 +63,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
   - Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener.
 - **Deep links:** `?view=` accepts the live views (`home`, `upcoming`, `roommates`, `utd`, `tide`, `todo`, `settings`). Retired IDs redirect: `week`, `today` and `more` to Events; `campus` to UTD; `gym` to Chores; `track` and `inbox` to To Do (`lib/hooks/use-app-navigation.ts`). `#hours`, `#gym` and `#dining` pick the UTD section.
 - **There is no floating + and no global create action.** Editors open from the screen that owns them (Settings → Advanced → Add routine, To Do task options).
+- **iPhone checks** (last row of Settings → Advanced) opens a separate temporary page that tests what an installed web app may do on this phone. It uses none of Pod’s data.
 - **Typing in a workout:** with the phone keyboard open, the active workout fits the space above it and shows only the exercise, its numbers side by side with the one being typed outlined, the log button and any warning. The first digit replaces the old number, which stays dimmed until then; leaving without typing keeps it. The rest returns when the keyboard closes.
 - **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. A hidden retained Gym never hides the dock on other screens.
 - **Retained screens:** `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state. Events loads eagerly; others lazy-load on first visit, and editors load when opened. Chores and Dining bundles warm after five quiet seconds (`lib/navigation/view-preload.ts`); a navigation touch starts its import immediately. Opening Profiles no longer preloads every secondary screen. The install page renders its sample calendar once the browser knows the local date.
@@ -95,20 +96,20 @@ Events answers one question: what is worth leaving the house for, on campus and 
 
 **What it shows**, top to bottom:
 
-- **You're going:** events someone in the suite is in for, with their initials. These, and their next nights, aren't suggested again below. An event that left its source still shows here until it is over.
+- **You're going:** events someone in the suite is in for, with their initials. These, and their next nights, aren't suggested again below; other home games still are. An event that moved shows its new time, and one that left its source still shows here until it is over.
 - One big card: the best thing tonight, or the best thing coming when tonight has nothing good.
 - **Also tonight** (Also today before 4 PM), **This weekend** as a rail of posters (Friday from 4 PM to Sunday), then day by day.
 - **A first look is short:** five for today, eight for the weekend, then the best two a day (four on Fridays, Saturdays and New Year's Eve) for two weeks, with at most two from one place. **See N more** shows everything for three weeks. A filter or a search always shows everything it finds.
-- **Open for a while:** exhibitions and term-long listings, after See more. **Dates to know:** the few academic dates a student needs, such as breaks and the last day to drop.
+- **Open for a while:** exhibitions and term-long listings, after See more. **Dates to know:** the few academic dates a student needs, such as breaks and the last day to drop, under All, Campus and in a search only.
 
 **Picking** (`lib/events/picks.ts`, tested rule by rule)
 
-- Left out while browsing: notices, staff and Canvas training, info sessions and open houses for applicants, children's and alumni events, virtual ones, half-term registration dates. Search still finds them.
+- Left out while browsing: notices, staff and Canvas training, info sessions and open houses for applicants, children's and alumni events, virtual ones, half-term registration dates, and the Comets' away and neutral-site games. Search still finds them.
 - Ranked by kind, price, free food, photo, distance, one-off or repeating, and evening or weekend. Restaurant adverts, holiday menus sold as parties, and anything over $60 that isn't a concert, a game or comedy rank last. No place or kind fills the list.
-- Something nightly or weekly shows once, as its next time. Home games each show.
+- Something nightly or weekly shows once, as its next time. Home games each show, also several against one team. On campus, equal titles from two clubs and one club's differently named meetings each show.
 - An assistant's `priority` on a saved event still counts.
 
-**Controls:** All, Free, Campus, Music and Sports; the search button finds any other kind by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event and its other nights on this device; **Show N hidden** at the end of the list undoes it. On a computer, `/` searches.
+**Controls:** All, Free, Campus, Music and Sports; the search button finds any other kind by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event and its other nights and performances on this device, and isn't offered while someone in the suite is in; **Show N hidden** at the end of the list undoes it. On a computer, `/` searches.
 
 **An event's sheet** has **I'm in**, which the roommates see at once, plus **Add to calendar** (Apple or Google), Directions, the event's own page and Share. Profiles outside the suite don't get I'm in.
 
@@ -151,13 +152,17 @@ Open document starts a freeform document in the current private workspace. It is
 - Each list has its own inline entry line. Enter saves. Shift+Enter allows multiline paste, which creates one task per line.
 - On phones, an inline Add action appears only while a draft exists and shows "Adding…" while saving.
 - Errors keep the unsaved text. After a partial failure, only the unsaved remainder is kept.
-- Drafts are kept per list, because sections stay mounted while hidden by filtering.
+- Drafts are kept per list while filtering, and while the document or Track is open, because the lists stay mounted.
 - There is no global quick-add field, header Add button, modal composer or floating +.
 
 ### Tasks
 
 - Tap a title to rename it. The checkbox toggles completion. The options sheet offers Move to list, details and Delete with Undo.
 - High-priority tasks get a coral check ring. Overdue and due-today labels are colored and update at local midnight.
+- Closing the options sheet with unsaved changes (Close, a tap outside, Escape) asks **Save**, **Keep editing** or **Discard**; a pull is resisted. If another device deletes the open task, the sheet stays with what was typed and offers **Restore task**.
+- A name being typed is still saved if another device finishes or moves the task meanwhile.
+- A due date is a day in Dallas and shows as the same day in every time zone. Overdue and due today are judged by the phone's own day.
+- A class made on one device shows its name on the others. Classes made before 2026-12-24 show the words left in their saved ID there.
 - An async save never refocuses a hidden composer after switching to another list, Completed or Track.
 
 ### Track
@@ -170,6 +175,7 @@ These are enforced in code. See the To Do section of root `AGENTS.md` for owners
 
 - Tasks without a list marker are Personal.
 - Named personal lists use `personal:<encoded name>`.
+- Classes made in To Do use `academic:name:<encoded name>`; older ones are `academic:custom-<words>-<time>`.
 - Unknown markers are never reassigned to Personal.
 - Physical browser keys containing `shared-josh-todos` stay stable.
 
@@ -258,13 +264,14 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
 - **Logging sets:**
   - A strength set needs reps.
   - A cardio interval needs a duration and can also log distance, incline and calories. Cardio durations keep second-level precision and round-trip exactly.
-  - A logged set is only taken back with **Undo this set**. A double tap logs one set.
+  - A logged set is only taken back with **Undo this set**. A second tap within half a second counts as the same one.
   - Editing a completed set keeps it complete while its values stay valid.
-- **Undo:** deleted sets can be restored during the workout.
+- **Undo:** a removed set, or a removed exercise with its sets, place and superset, can be restored for 10 seconds. The offer comes before any other notice.
 - **Finishing:**
   - An empty workout can't be finished.
   - A partial finish needs confirmation.
   - Repeated Finish taps save the session only once.
+  - Finishing both a workout and the draft a merge kept of it logs the sets they share once. A set the two logged differently stays in both.
   - The saved workout can be undone from History.
   - **Suite XP:** finishing posts one XP summary to the shared suite ledger (40 base + 5 per completed working set capped at +30, cardio-only 25, +15 once for a new PR). The finish screen shows it, with Tide doing its newest trick. Undoing or deleting posts a matching reversal; restoring re-posts. Only the summary is shared — exercises, sets and weights stay in the private profile Gym.
 - **Removed:** there are no rest countdowns, rest dock, rest selection or rest vibration. Old `restSeconds`/`restEndsAt` fields stay readable.
@@ -283,7 +290,7 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
   - A phone that logged something before it first read the cloud asks to merge. With only defaults, it takes the cloud copy.
   - Weights are normalized to the cloud unit before merging.
   - Cloud hydration never overwrites edits made while a request was in flight.
-- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement. A missing or unreadable Gym is restored from the phone's own cache at launch, under anything logged since.
+- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement. One damaged past workout is repaired or left out without closing the log to the others. A missing or unreadable Gym is restored from the phone's own cache at launch, under anything logged since.
 
 ### Look
 

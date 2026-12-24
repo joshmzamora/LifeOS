@@ -11,7 +11,7 @@ import { useHold, useHoldMenu } from "@/components/hold-menu";
 import { ModalSheet } from "@/components/modal-sheet";
 import { appleCalendarPath, canExport, directionsUrl, googleCalendarUrl } from "@/lib/events/event-links";
 import { clockText, dayHeading, descriptionText, fullWhenText, metaText, milesText, placeText, repeatText, whenText } from "@/lib/events/event-text";
-import { FILTERS, FILTER_LABELS, buildSections, hasFreeFood, kindOf, planId, priceLabel, seriesOf, titleOf, type EventFilter, type EventKind } from "@/lib/events/picks";
+import { FILTERS, FILTER_LABELS, buildSections, hasFreeFood, kindOf, planId, priceLabel, showOf, titleOf, type EventFilter, type EventKind } from "@/lib/events/picks";
 import { readHiddenEvents, saveHiddenEvents } from "@/lib/events/hidden-events";
 import { useEvents } from "@/lib/events/use-events";
 import { playHaptic } from "@/lib/haptics";
@@ -193,7 +193,9 @@ export function EventsView() {
   }, []);
 
   const searching = (query ?? "").trim().length > 0;
-  const plans = useMemo(() => (snapshot.plans ?? []).filter((plan) => Date.parse(plan.end) > now).sort((left, right) => left.start.localeCompare(right.start)), [snapshot.plans, now]);
+  // The calendar's own times count: an event can move after someone joined.
+  const plans = useMemo(() => (snapshot.plans ?? []).map((plan) => ({ id: plan.id, going: plan.going, event: events?.find((event) => planId(event) === plan.id) ?? eventOf(plan) }))
+    .filter(({ event }) => Date.parse(event.end) > now).sort((left, right) => left.event.start.localeCompare(right.event.start)), [snapshot.plans, events, now]);
   const showPlans = !searching && filter === "all" && plans.length > 0;
   // What is under "You're going" isn't suggested again below it.
   const sections = useMemo(() => buildSections(events ?? [], { now, filter, query: query ?? "", hidden: new Set(hidden), all, going: new Set(showPlans ? plans.map((plan) => plan.id) : []) }),
@@ -210,7 +212,7 @@ export function EventsView() {
 
   function hide(event: UtdEventCandidate) {
     // The whole series: tomorrow's showing isn't for them either.
-    saveHidden([seriesOf(event), ...hidden.filter((id) => id !== seriesOf(event))].slice(0, 200));
+    saveHidden([showOf(event), ...hidden.filter((id) => id !== showOf(event))].slice(0, 200));
     setOpenEvent(null);
   }
   function saveHidden(next: string[]) {
@@ -230,7 +232,8 @@ export function EventsView() {
         actions: [
           ...(me && planOf(event) ? [{ label: joined ? "I’m not going" : "I’m in", icon: Users, onSelect: () => toggle(event, joined) }] : []),
           { label: "Share", icon: Share, onSelect: () => void shareEvent(event) },
-          { label: "Not for me", icon: EyeOff, onSelect: () => hide(event) },
+          // Under "You're going" it would stay in sight.
+          ...(going.length ? [] : [{ label: "Not for me", icon: EyeOff, onSelect: () => hide(event) }]),
         ],
       })),
     };
@@ -279,7 +282,7 @@ export function EventsView() {
         {showPlans && (
           <section aria-label="Your plans">
             <h2>{plans.some(({ going }) => me && going.includes(me)) ? "You’re going" : `${[...new Set(plans.flatMap(({ going }) => going))].map(personLabel).join(" and ")} ${new Set(plans.flatMap(({ going }) => going)).size === 1 ? "is" : "are"} going`}</h2>
-            {rows(plans.map((plan) => events?.find((candidate) => planId(candidate) === plan.id) ?? eventOf(plan)), "plans", 5)}
+            {rows(plans.map(({ event }) => event), "plans", 5)}
           </section>
         )}
         {events === null && waiting && <div className="suite-skeleton events-skeleton" role="status" aria-label="Loading events"><span /><span /><span /></div>}
@@ -305,7 +308,7 @@ export function EventsView() {
         )}
       </div>
       {openEvent && <EventSheet event={openEvent} me={me} going={goingTo(openEvent)} onToggle={() => toggle(openEvent, me !== null && goingTo(openEvent).includes(me))}
-        onHide={() => hide(openEvent)} onClose={() => setOpenEvent(null)} />}
+        onHide={goingTo(openEvent).length ? undefined : () => hide(openEvent)} onClose={() => setOpenEvent(null)} />}
       {menu}
     </div>
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { addsToGym, completedSetCount, defaultGymStateForProfile, gymStateInUnit, mergeGymStates, mergeLateGymEdits, rejoinGymStates, type ActiveGymWorkout, type GymSet, type GymState } from "./gym-model";
-import { finishLog } from "./gym-surface-helpers";
+import { addsToGym, completedSetCount, defaultGymStateForProfile, gymStateInUnit, mergeGymStates, mergeLateGymEdits, rejoinGymStates, resumeGymDraft, withoutLoggedSets, type ActiveGymWorkout, type GymSet, type GymState } from "./gym-model";
+import { finishLog, recordFinishedWorkout } from "./gym-surface-helpers";
 
 const set = (id: string, completed: boolean, weight = 100): GymSet => ({ id, weight, reps: 5, rpe: null, completed, type: "working" });
 const workout = (logged: number[], patch: Partial<ActiveGymWorkout> = {}, weight = 100): ActiveGymWorkout => ({
@@ -83,6 +83,31 @@ describe("edits made while a merge was on its way", () => {
     const late = mergeLateGymEdits(merged, before, open(workout([0], {}, 110)));
     const weights = [late.activeWorkout!, ...late.recoveredActiveWorkouts!].map((item) => item.exercises[0].sets[0].weight);
     expect(weights).toEqual(expect.arrayContaining([105, 110]));
+  });
+});
+
+describe("finishing both a workout and the draft kept of it", () => {
+  const finishOpen = (gym: GymState) => recordFinishedWorkout(gym, withoutLoggedSets(finishLog(gym.activeWorkout!), gym.history));
+  const phone = workout([0, 1]);
+  phone.exercises[0].sets[1] = set("s1", true, 95);
+  const merged = mergeGymStates(open(workout([0, 1, 2])), open(phone));
+  const draftId = merged.recoveredActiveWorkouts![0].id;
+
+  it("logs shared sets once and keeps both versions of the one that differs", () => {
+    const once = finishOpen(merged);
+    const twice = finishOpen(resumeGymDraft(once, draftId));
+    expect(twice.history.map(logged)).toEqual([["s1"], ["s0", "s1", "s2"]]);
+    expect(twice.history.map((log) => log.exercises[0].sets.find(({ id }) => id === "s1")!.weight)).toEqual([95, 100]);
+    // Another phone that still lists the draft doesn't bring it back.
+    expect(mergeGymStates(twice, once)).toMatchObject({ recoveredActiveWorkouts: [] });
+    expect(mergeGymStates(once, twice)).toMatchObject({ recoveredActiveWorkouts: [] });
+  });
+
+  it("works the other way round, and leaves unrelated workouts alone", () => {
+    const draftFirst = finishOpen(resumeGymDraft({ ...merged, activeWorkout: null }, draftId));
+    expect(logged(withoutLoggedSets(finishLog(merged.activeWorkout!), draftFirst.history))).toEqual(["s1", "s2"]);
+    const other = finishLog(workout([0], { id: "w2" }));
+    expect(withoutLoggedSets(other, draftFirst.history)).toBe(other);
   });
 });
 

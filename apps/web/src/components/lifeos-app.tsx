@@ -109,7 +109,7 @@ export function LifeOSApp() {
   }, [preferencesReady]);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
-  const [deletedDetailTask, setDeletedDetailTask] = useState<Task | null>(null);
+  const [lastDetailTask, setLastDetailTask] = useState<Task | null>(null);
   const store = useLifeOSStore({ refreshVisibleCalendar: true });
   const sharedTodos = useSharedTodos(store.data.tasks);
   const editors = useLifeOSEditors({
@@ -229,8 +229,10 @@ export function LifeOSApp() {
   }, [applyTrackedMutation]);
 
   const addDetailedTask = useCallback(() => openAdd("task"), [openAdd]);
-  const editDetailedTask = useCallback((id: string) => { setDeletedDetailTask(null); setDetailTaskId(id); }, []);
-  const detailTask = sharedTodos.tasks.find(task => task.id === detailTaskId) ?? deletedDetailTask;
+  const liveDetailTask = sharedTodos.tasks.find(task => task.id === detailTaskId);
+  if (liveDetailTask && liveDetailTask !== lastDetailTask) setLastDetailTask(liveDetailTask);
+  // Deleted here or on another device, the open sheet stays: it can restore the task and may hold unsaved text.
+  const detailTask = liveDetailTask ?? (lastDetailTask?.id === detailTaskId ? lastDetailTask : undefined);
   const tab = tabFor(activeView, section);
   const destinations = useMemo(() => { const { main, rest } = sidebarOrder(tabs); return [...main, ...rest]; }, [tabs]);
   // Simple Gym and Chores leave Tide out completely; its screen is in Profiles and the tab bar.
@@ -288,7 +290,7 @@ export function LifeOSApp() {
               profileName={profileName}
               onBack={goBack}
               onAddTask={addDetailedTask}
-              onEditTask={editDetailedTask}
+              onEditTask={setDetailTaskId}
               onChangePreferences={updatePreferences}
               onAddRoutine={openNewRoutine}
               onEditRoutine={openEditRoutine}
@@ -301,17 +303,13 @@ export function LifeOSApp() {
           onAddTask={(title) => sharedTodos.mutate("create", crypto.randomUUID(), { title, priority: "normal", schedulingType: "flexible", completed: false })} />
 
         {detailTaskId && detailTask && <TodoTaskActions key={detailTaskId} task={detailTask} tasks={sharedTodos.tasks} sessions={store.data.workSessions} timeFormat={preferences.timeFormat}
-            onSave={(patch, notesParts) => sharedTodos.mutate(deletedDetailTask ? "restore" : "update", detailTask.id, patch, notesParts).then(() => { setDeletedDetailTask(null); })}
+            onSave={(patch, notesParts) => sharedTodos.mutate(liveDetailTask ? "update" : "restore", detailTask.id, patch, notesParts)}
             onToggle={() => sharedTodos.mutate("update", detailTask.id, { completed: !detailTask.completed })}
-            onDelete={async () => {
-              // Keep the sheet mounted when the offline queue removes the row immediately.
-              setDeletedDetailTask(detailTask);
-              try { await sharedTodos.mutate("delete", detailTask.id, {}); }
-              catch (error) { setDeletedDetailTask(null); throw error; }
-            }}
+            missing={!liveDetailTask}
+            onDelete={() => sharedTodos.mutate("delete", detailTask.id, {})}
             onPreview={async (date, details) => { await sharedTodos.flush(); return requestManualProposal({ kind: "schedule_task", taskId: detailTask.id, task: details, window: planningWindowForDate(date), rules: planningRulesForPreferences(preferences) }, "Reserve time for “" + detailTask.title + "”."); }}
             onApply={async id => { const result = await store.applyLifeChangeProposal(id); await sharedTodos.retry(); return result; }}
-            onClose={() => { setDetailTaskId(null); setDeletedDetailTask(null); }} />}
+            onClose={() => setDetailTaskId(null)} />}
 
         {sheetOpen && (
           <AddItemSheet

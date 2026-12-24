@@ -47,6 +47,59 @@ describe("shared task detail sheet", () => {
     await click("Save details");
     expect(save).toHaveBeenCalledWith({ notes: "LifeOS list: legacy-calendar\nAsk about the ride" }, ["text"]);
   });
+  describe("closing", () => {
+    const dialog = () => host.querySelector("dialog")!;
+    const press = (type: string, clientX: number) => act(async () => { dialog().dispatchEvent(new MouseEvent(type, { bubbles: true, clientX, clientY: 200 })); });
+    const ways: [string, () => Promise<unknown>][] = [
+      ["a tap outside", async () => { await press("pointerdown", 20); await press("click", 20); }],
+      ["Escape or a pull", () => act(async () => { dialog().dispatchEvent(new Event("cancel", { cancelable: true })); })],
+      ["Close", () => act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Close task options"]')!.click())],
+    ];
+    beforeEach(() => { vi.spyOn(dialog(), "getBoundingClientRect").mockReturnValue({ left: 100, right: 500, top: 100, bottom: 500 } as DOMRect); });
+
+    it.each(ways)("%s keeps typed notes until the person chooses", async (_name, leave) => {
+      await fill("Task notes", "A paragraph");
+      await leave();
+      expect(close).not.toHaveBeenCalled();
+      expect(host.textContent).toContain("Save your changes?");
+      await leave();
+      expect(close).not.toHaveBeenCalled();
+      expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Task notes"]')!.value).toBe("A paragraph");
+      await leave();
+      await click("Save");
+      expect(save).toHaveBeenCalledWith({ notes: expect.stringContaining("A paragraph") }, ["text"]);
+      expect(close).toHaveBeenCalledOnce();
+    });
+    it.each(ways)("%s closes an unchanged task at once", async (_name, leave) => {
+      await leave();
+      expect(close).toHaveBeenCalledOnce();
+    });
+    it("Discard drops the changes, and a failed Save keeps them", async () => {
+      save.mockRejectedValueOnce(new Error("Storage full"));
+      await fill("Task title", "Call family");
+      await ways[2][1]();
+      await click("Save");
+      expect(close).not.toHaveBeenCalled();
+      expect(host.querySelector('[role="alert"]')?.textContent).toBe("Storage full");
+      expect(host.querySelector<HTMLInputElement>('[aria-label="Task title"]')!.value).toBe("Call family");
+      save.mockClear();
+      await ways[2][1]();
+      await click("Discard");
+      expect(save).not.toHaveBeenCalled();
+      expect(close).toHaveBeenCalledOnce();
+    });
+  });
+  it("keeps typed text when the task is deleted elsewhere, and puts it back only if asked", async () => {
+    await fill("Task notes", "Typing");
+    const latest = { ...task, title: "Call Dad", notes: "LifeOS list: personal:Calls\nAsk about the visit" };
+    await act(async () => root.render(createElement(TodoTaskActions, { task: latest, missing: true, tasks: [], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
+    expect(host.textContent).toContain("deleted on another device");
+    expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Task notes"]')!.value).toBe("Typing");
+    expect(host.textContent).not.toContain("Delete task");
+    expect(save).not.toHaveBeenCalled();
+    await click("Restore task");
+    expect(save).toHaveBeenCalledExactlyOnceWith({ ...latest, notes: "LifeOS list: personal:Calls\nTyping" }, ["text"]);
+  });
   it("moves lists and clears optional details while preserving ordering and legacy identity metadata", async () => {
     expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Task notes"]')?.value).toBe("Ask about the visit");
     await fill("Task due date", ""); await fill("Estimated minutes", ""); await fill("Task notes", "New notes");

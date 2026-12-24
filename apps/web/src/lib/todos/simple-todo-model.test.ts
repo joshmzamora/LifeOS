@@ -11,6 +11,8 @@ import {
   todoHumanNotes,
   mergeTodoNotes,
   todoMoveChanges,
+  todoCourseName,
+  namedTodoCourseId,
   todoPlacedNotes,
   todoTaskList,
   personalTodoList,
@@ -80,6 +82,13 @@ describe("simple todo model", () => {
     // Repeated moves replace the metadata rather than piling up lines.
     expect(todoPlacedNotes(moved, "personal", 1000)).toBe(moved.notes);
     expect(todoPlacedNotes(task("b"), "personal", 1000)).toBe("LifeOS list: personal\nLifeOS order: 1000");
+  });
+
+  it("reads a class name back from its ID", () => {
+    for (const name of ["Organic Chemistry", "C++ & C#", "数学", "50% lab"]) expect(todoCourseName(namedTodoCourseId(` ${name} `))).toBe(name);
+    expect(todoCourseName("custom-c-c-mjk3x2a1")).toBe("C c");
+    expect(todoCourseName("phys-2325")).toBe("phys-2325");
+    expect(todoCourseName("name:%")).toBe("name:%");
   });
 
   it("merges only the named parts of notes and leaves every other saved line alone", () => {

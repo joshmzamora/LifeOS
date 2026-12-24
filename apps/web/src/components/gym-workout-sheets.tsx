@@ -134,7 +134,7 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
           <button type="button" disabled={!exercise.supersetGroup && last} onClick={() => { edits.onToggleSuperset(exercise.id); onClose(); }}>
             {exercise.supersetGroup ? <Unlink size={19} aria-hidden="true" /> : <Link2 size={19} aria-hidden="true" />}{exercise.supersetGroup ? "Remove superset" : "Superset with the next one"}
           </button>
-          <button type="button" data-destructive onClick={() => { edits.onRemoveExercise(exercise.id); onClose(); }}><Trash2 size={19} aria-hidden="true" />Remove exercise</button>
+          <button type="button" data-destructive onClick={() => { onClose(); edits.onRemoveExercise(exercise.id); }}><Trash2 size={19} aria-hidden="true" />Remove exercise</button>
         </div>
       </section>
       <button type="button" className="lifeos-action" onClick={onClose}>Done</button>

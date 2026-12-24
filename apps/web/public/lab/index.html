@@ -1,0 +1,315 @@
+<!doctype html>
+<!-- What an installed web app can do on a real iPhone, opened from Settings, Advanced. It stands alone and reads
+     and writes nothing of Pod's. Delete the folder and that row when the answers are in. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pod">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b2f3a">
+<title>iPhone checks</title>
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root { --bg: #0b2f3a; --card: #12404d; --line: #2a5b69; --text: #f2fafb; --soft: #b5d0d6; --pop: #d2f57f; --ink: #10241b; --bad: #ffb4a8; color-scheme: dark; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.4 -apple-system, system-ui, sans-serif; }
+main { max-width: 560px; margin: auto; padding: calc(env(safe-area-inset-top) + 20px) 16px calc(env(safe-area-inset-bottom) + 40px); display: grid; gap: 14px; }
+h1 { margin: 0; font-size: 32px; letter-spacing: -.02em; }
+h2 { margin: 0; font-size: 20px; }
+p, ol { margin: 0; color: var(--soft); }
+ol { padding-left: 22px; }
+section { display: grid; gap: 12px; padding: 18px; border-radius: 22px; background: var(--card); }
+section[data-result="pass"] { box-shadow: inset 0 0 0 2px var(--pop); }
+section[data-result="fail"] { box-shadow: inset 0 0 0 2px var(--bad); }
+button, .button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 18px; border: 0; border-radius: 24px; background: var(--line); color: var(--text); font-family: inherit; font-size: 17px; font-weight: 600; line-height: 1.2; text-decoration: none; }
+.main { background: var(--pop); color: var(--ink); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.row > button { flex: 1 1 120px; }
+.verdict { padding-top: 12px; border-top: 1px solid var(--line); }
+.verdict > button[aria-pressed="true"] { background: var(--text); color: var(--ink); }
+output { display: block; min-height: 24px; color: var(--text); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+input[type="text"], textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--text); font-family: inherit; font-size: 17px; line-height: 1.4; }
+code { padding: 2px 6px; border-radius: 6px; background: var(--bg); color: var(--text); font-size: 14px; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
+.clicks { display: grid; gap: 10px; }
+.clicks > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.cover { position: relative; display: inline-flex; flex: none; white-space: nowrap; overflow: hidden; border-radius: 24px; }
+.cover > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.tank { position: relative; height: 170px; overflow: hidden; border-radius: 18px; background: #bfe6ee; touch-action: manipulation; }
+.tank > i { position: absolute; left: -50%; top: 50%; width: 200%; height: 300%; background: linear-gradient(#2a93b0, #0d4d63 40%); transform-origin: 50% 0; }
+#ocean { position: fixed; inset: 0; z-index: 5; background: linear-gradient(#2a93b0, #082c3b); }
+#ocean[hidden] { display: none; }
+#ocean > b { position: absolute; top: 50%; left: 0; width: 84px; height: 84px; margin: -42px; border-radius: 50%; background: var(--pop); will-change: transform; }
+#ocean > button { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 24px); transform: translateX(-50%); }
+canvas { width: 100%; border-radius: 18px; }
+.back { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; padding-right: 16px; color: var(--pop); font-weight: 600; text-decoration: none; }
+#warn { background: #5a3a16; } #warn p, #warn ol { color: #ffe9c9; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="/?view=settings">‹ Settings</a>
+  <h1>iPhone checks</h1>
+  <p id="intro">Ten quick checks. Try each one, then tap the answer that fits. Do as many as you like. Your workouts, chores and lists stay as they are.</p>
+  <section id="warn" hidden>
+    <h2>Open this from Pod’s icon</h2>
+    <p>You’re in a browser tab, where iPhone gives different permissions. Open Pod from your Home Screen, then go to Settings → Advanced → iPhone checks.</p>
+  </section>
+  <section>
+    <h2>This phone</h2>
+    <output id="phone"></output>
+    <label>iOS version, from Settings → General → About <input type="text" id="ios" inputmode="decimal" autocomplete="off" placeholder="27.3"></label>
+  </section>
+  <div id="tests" style="display:grid;gap:14px"></div>
+  <section>
+    <h2>Send the results</h2>
+    <output id="count"></output>
+    <button class="main" id="send">Send results</button>
+    <textarea id="text" rows="8" readonly hidden aria-label="Results"></textarea>
+  </section>
+</main>
+<div id="ocean" hidden><b></b><button>Stop</button></div>
+<script>
+"use strict";
+const $ = (selector, from = document) => from.querySelector(selector);
+const store = (key, value) => { try { if (value === undefined) return JSON.parse(localStorage.getItem("podtest." + key)); localStorage.setItem("podtest." + key, JSON.stringify(value)); } catch { return null; } };
+const facts = store("facts") ?? {}; // What the page itself saw, sent along with the results.
+const installed = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+const motion = { events: 0 };
+
+const TESTS = [
+  { id: "click", title: "A real click", ask: "Tap each one a few times. Do you feel a small click in your finger?",
+    body: `<div class="clicks">
+      <div><span>1. A switch you can see</span><input type="checkbox" switch data-click="seen" aria-label="A switch you can see"></div>
+      <div><span>2. A button with a hidden switch</span><span class="cover"><span class="button main">Log set</span><input type="checkbox" switch data-click="hidden" aria-label="Log set"></span></div>
+      <div><span>3. A normal button</span><button data-click="plain">Tap</button></div></div>
+      <p>We hope for a click on 1 and 2, and none on 3. Check that System Haptics is on in Settings → Sounds &amp; Haptics.</p>`,
+    start(box) {
+      const counts = { seen: 0, hidden: 0, plain: 0 };
+      box.addEventListener("click", ({ target }) => {
+        if (!target.dataset?.click) return;
+        counts[target.dataset.click] += 1;
+        facts.click = counts;
+        say(box, `Taps counted: ${counts.seen} · ${counts.hidden} · ${counts.plain}`);
+      });
+    }, choices: ["Felt 1 and 2", "Only 1", "Nothing"] },
+  { id: "tilt", title: "Water that tilts", ask: "Tap the button, allow motion, then tip your phone from side to side. The water should stay level.",
+    body: `<div class="tank"><i></i></div><button class="main" data-go>Tilt the water</button><p>If it leans the wrong way, tap the water. Afterwards, close Pod fully, reopen it, come back here and tap the button again: does it ask for permission again?</p>`,
+    start(box) {
+      let side = store("tiltSide") ?? 1, angle = 0;
+      const water = $(".tank > i", box);
+      const move = ({ accelerationIncludingGravity: g }) => {
+        if (!g || g.x === null) return;
+        if (!motion.events) facts.tilt = { ...facts.tilt, moving: true };
+        motion.events += 1;
+        const lean = Math.hypot(g.x, g.y) > 2 ? Math.atan2(g.x, Math.abs(g.y)) * 180 / Math.PI : 0;
+        angle += (Math.max(-60, Math.min(60, lean)) * side - angle) * .15;
+        water.style.transform = `rotate(${angle.toFixed(2)}deg)`;
+        if (motion.events % 10 === 0) say(box, `Leaning ${Math.round(angle)}°`);
+      };
+      water.parentElement.onclick = () => { side = -side; store("tiltSide", side); };
+      $("[data-go]", box).onclick = async () => {
+        const asked = performance.now();
+        try {
+          const answer = await (globalThis.DeviceMotionEvent?.requestPermission?.() ?? "not needed");
+          // A person needs longer than this to answer a question.
+          facts.tilt = { answer, asked: performance.now() - asked > 400 };
+          say(box, answer === "denied" ? "Motion was refused. iPhone won’t ask again for a while." : `Allowed. ${facts.tilt.asked ? "It asked you." : "It did not ask."}`);
+          if (answer !== "denied") { removeEventListener("devicemotion", move); addEventListener("devicemotion", move); setTimeout(() => { if (!motion.events) say(box, "Allowed, but no movement is coming in."); }, 1500); }
+        } catch (error) { facts.tilt = { error: error.name }; say(box, `Failed: ${error.message}`); }
+      };
+    }, choices: ["Worked, asked once", "Worked, asks every time", "Didn’t"] },
+  { id: "ar", title: "Tide in your room", ask: "Tap the button and point your phone at the floor. Tide should swim there. Pinch to make it bigger, then close it.",
+    body: `<a class="button main" rel="ar" href="/lab/tide.usdz" style="position:relative">Put Tide in the room<img alt="" src="/icon-192.png" style="position:absolute;width:1px;height:1px;opacity:0"></a><p>Tide is about 1 MB. Check that it moves, and that closing it brings you back here.</p>`,
+    start(box) { const can = document.createElement("a").relList.supports?.("ar") ?? false; facts.ar = { supported: can }; if (!can) say(box, "This browser doesn’t offer AR."); },
+    choices: ["Swims", "Shows, but still", "Didn’t"] },
+  { id: "tag", title: "Tap tags", ask: "This one uses Apple’s Shortcuts app. No sticker needed yet.",
+    body: `<ol><li>Open Shortcuts and tap +.</li><li>Add <strong>Get Contents of URL</strong> with this address: <code data-ping></code></li><li>Add <strong>Show Notification</strong> and choose Contents of URL.</li><li>Run it. It should show “Pod heard you”.</li><li>If you have an NFC tag or card: Automation → + → NFC, scan it, pick Run Immediately and this shortcut. Tap it with the phone unlocked, then with the screen on but locked.</li></ol><button data-go>Copy the address</button>`,
+    start(box) { const url = new URL("/lab/hello", location.href).href; $("[data-ping]", box).textContent = url; $("[data-go]", box).onclick = () => navigator.clipboard.writeText(url).then(() => say(box, "Copied."), () => say(box, "Hold the address to copy it.")); },
+    choices: ["Tag works, even locked", "Works unlocked", "Shortcut only", "Didn’t"] },
+  { id: "sound", title: "Tide’s voice", ask: "Start some music in Spotify, come back, then play both sounds. Your music should keep going.",
+    body: `<div class="row"><button class="main" data-chirp>Tide’s click</button><button data-sea>Play the sea</button></div><p>Then turn on silent mode: these sounds should go quiet. Leave for a minute, come back and try again.</p>`,
+    start(box) {
+      let audio, sea;
+      const ready = async () => {
+        if ("audioSession" in navigator) navigator.audioSession.type = "ambient";
+        audio ??= new (globalThis.AudioContext ?? globalThis.webkitAudioContext)();
+        await audio.resume();
+        facts.sound = { ambient: navigator.audioSession?.type ?? "no setting", state: audio.state };
+        return audio;
+      };
+      const fail = (error) => say(box, `Failed: ${error.message}`);
+      $("[data-chirp]", box).onclick = () => ready().then((context) => {
+        for (let i = 0; i < 9; i += 1) {
+          const at = context.currentTime + i * (.075 - i * .004), tone = context.createOscillator(), level = context.createGain();
+          tone.frequency.setValueAtTime(2600 + i * 180, at); tone.frequency.exponentialRampToValueAtTime(900, at + .03);
+          level.gain.setValueAtTime(.35, at); level.gain.exponentialRampToValueAtTime(.001, at + .035);
+          tone.connect(level).connect(context.destination); tone.start(at); tone.stop(at + .04);
+        }
+        say(box, `Played (${context.state}).`);
+      }).catch(fail);
+      $("[data-sea]", box).onclick = ({ currentTarget: button }) => ready().then((context) => {
+        if (sea) { sea.stop(); sea = null; button.textContent = "Play the sea"; return; }
+        const noise = context.createBuffer(1, context.sampleRate * 4, context.sampleRate), data = noise.getChannelData(0);
+        for (let i = 0, last = 0; i < data.length; i += 1) { last = (last + .02 * (Math.random() * 2 - 1)) / 1.02; data[i] = last * 3.5; }
+        sea = context.createBufferSource(); sea.buffer = noise; sea.loop = true;
+        const level = context.createGain(), swell = context.createOscillator(), depth = context.createGain();
+        level.gain.value = .3; swell.frequency.value = .12; depth.gain.value = .18;
+        swell.connect(depth).connect(level.gain); swell.start(); sea.connect(level).connect(context.destination); sea.start();
+        button.textContent = "Stop the sea"; say(box, `Playing (${context.state}).`);
+      }).catch(fail);
+    }, choices: ["All good", "Stops my music", "Ignores silent mode", "Didn’t"] },
+  { id: "lock", title: "The sea on your Lock Screen", ask: "Play it, then lock your phone. You should see Tide with controls. Pause for ten seconds, then press play.",
+    body: `<button class="main" data-go>Play one minute of sea</button><p>This one is meant to stop your music. Look at the Dynamic Island too, if your phone has one.</p>`,
+    start(box) {
+      let player;
+      $("[data-go]", box).onclick = async ({ currentTarget: button }) => {
+        try {
+          if (player && !player.paused) { player.pause(); button.textContent = "Play one minute of sea"; return; }
+          if ("audioSession" in navigator) navigator.audioSession.type = "playback";
+          player ??= Object.assign(new Audio(URL.createObjectURL(seaFile(60))), { onended: () => { button.textContent = "Play one minute of sea"; } });
+          await player.play();
+          if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: "Tide’s ocean", artist: "Pod", artwork: [{ src: "/icon-512.png", sizes: "512x512", type: "image/png" }] });
+          button.textContent = "Pause"; say(box, "Playing. Lock your phone now.");
+        } catch (error) { facts.lock = { error: error.name }; say(box, `Failed: ${error.message}`); }
+      };
+    }, choices: ["Shows and resumes", "Shows, won’t resume", "Didn’t"] },
+  { id: "film", title: "The semester film", ask: "Record three seconds of drawing, then send it to yourself in Messages. Does it play there?",
+    body: `<canvas width="540" height="540"></canvas><div class="row"><button class="main" data-go>Record</button><button data-share disabled>Share the video</button></div>`,
+    start(box) {
+      const canvas = $("canvas", box), draw = canvas.getContext("2d");
+      const paint = (t) => {
+        draw.fillStyle = "#1c7f9c"; draw.fillRect(0, 0, 540, 540); draw.fillStyle = "#0d4d63"; draw.beginPath(); draw.moveTo(0, 540);
+        for (let x = 0; x <= 540; x += 12) draw.lineTo(x, 330 + 16 * Math.sin(x / 60 + t / 260));
+        draw.lineTo(540, 540); draw.fill(); draw.fillStyle = "#d2f57f"; draw.beginPath(); draw.arc(270 + 150 * Math.sin(t / 480), 270 - 90 * Math.abs(Math.cos(t / 480)), 44, 0, 7); draw.fill();
+      };
+      paint(0);
+      let file;
+      $("[data-go]", box).onclick = ({ currentTarget: button }) => {
+        try {
+          const type = ["video/mp4", "video/webm"].find((name) => globalThis.MediaRecorder?.isTypeSupported(name));
+          if (!type || !canvas.captureStream) { facts.film = { supported: false }; say(box, "This phone can’t record a drawing."); return; }
+          const parts = [], recorder = new MediaRecorder(canvas.captureStream(30), { mimeType: type }), began = performance.now();
+          recorder.ondataavailable = ({ data }) => { if (data.size) parts.push(data); };
+          recorder.onstop = () => {
+            file = new File(parts, `tide.${type.slice(6)}`, { type });
+            const can = navigator.canShare?.({ files: [file] }) ?? false;
+            facts.film = { type, kilobytes: Math.round(file.size / 1024), canShare: can };
+            say(box, `Recorded ${facts.film.kilobytes} KB as ${type}. ${can ? "" : "This phone won’t share it."}`);
+            $("[data-share]", box).disabled = !can; button.disabled = false;
+          };
+          button.disabled = true; recorder.start(); say(box, "Recording…");
+          const frame = (now) => { paint(now - began); if (now - began < 3000) requestAnimationFrame(frame); else recorder.stop(); };
+          requestAnimationFrame(frame);
+        } catch (error) { button.disabled = false; facts.film = { error: error.name }; say(box, `Failed: ${error.message}`); }
+      };
+      $("[data-share]", box).onclick = () => navigator.share({ files: [file] }).catch((error) => { if (error.name !== "AbortError") say(box, `Couldn’t share: ${error.message}`); });
+    }, choices: ["Plays in Messages", "Recorded, won’t share", "Didn’t"] },
+  { id: "face", title: "Face ID", ask: "Make a test passkey, then sign in with it. Then close Pod fully, reopen it, come back here and sign in again.",
+    body: `<div class="row"><button class="main" data-make>1. Make it</button><button data-use>2. Sign in</button></div><p>It saves one passkey called “Pod test”. It opens nothing. Delete it afterwards in the Passwords app.</p>`,
+    start(box) {
+      const random = () => crypto.getRandomValues(new Uint8Array(32));
+      const run = (name, action) => async () => {
+        try { await action(); facts.face = { ...facts.face, [name]: "ok" }; say(box, name === "made" ? "Made. Now sign in." : "Face ID knew you."); }
+        catch (error) { facts.face = { ...facts.face, [name]: error.name }; say(box, `${error.name}: ${error.message}`); }
+      };
+      $("[data-make]", box).onclick = run("made", () => navigator.credentials.create({ publicKey: { challenge: random(), rp: { name: "Pod test" }, user: { id: random(), name: "Pod test", displayName: "Pod test (safe to delete)" }, pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }], authenticatorSelection: { residentKey: "required", userVerification: "required" }, timeout: 60000 } }));
+      $("[data-use]", box).onclick = run("used", () => navigator.credentials.get({ publicKey: { challenge: random(), userVerification: "required", timeout: 60000 } }));
+    }, choices: ["Both times", "Only the first time", "Didn’t"] },
+  { id: "ocean", title: "Two phones, one ocean", ask: "Open this check on two phones and lay them side by side. The dot should cross from one to the other without a jump.",
+    body: `<div class="row"><button class="main" data-place="0">I’m on the left</button><button class="main" data-place="1">I’m on the right</button></div><p>Try it on Wi-Fi, then with both on cellular.</p>`,
+    start(box) {
+      const screen = $("#ocean"), dot = $("b", screen);
+      let place = 0, offset = 0, running = false, again;
+      // The phones never talk to each other: both follow the same path by the server's clock.
+      const sync = async () => {
+        let best = null;
+        for (let i = 0; i < 8; i += 1) {
+          const sent = Date.now(), response = await fetch("/lab/hello", { cache: "no-store" }), trip = Date.now() - sent;
+          const { now: time } = await response.json();
+          if (!time) throw new Error("the server gave no time");
+          if (!best || trip < best.trip) best = { trip, offset: time - (sent + trip / 2) };
+        }
+        return best;
+      };
+      const frame = () => {
+        if (!running) return;
+        const turn = ((Date.now() + offset) % 6000) / 6000, along = turn < .5 ? turn * 2 : 2 - turn * 2; // 0 to 1 and back
+        dot.style.transform = `translateX(${((.1 + along * 1.8) - place) * innerWidth}px)`;
+        requestAnimationFrame(frame);
+      };
+      for (const button of box.querySelectorAll("[data-place]")) button.onclick = async () => {
+        say(box, "Setting the clocks…");
+        try {
+          const best = await sync(); offset = best.offset; place = Number(button.dataset.place);
+          facts.ocean = { offBy: Math.round(best.trip / 2), clock: Math.round(offset) };
+          say(box, `Clocks agree to about ${facts.ocean.offBy} thousandths of a second.`);
+          screen.hidden = false; running = true; requestAnimationFrame(frame);
+          again = setInterval(() => sync().then((next) => { offset += (next.offset - offset) * .5; }, () => {}), 15000);
+        } catch (error) { facts.ocean = { error: error.message }; say(box, `Couldn’t set the clocks: ${error.message}`); }
+      };
+      $("button", screen).onclick = () => { running = false; screen.hidden = true; clearInterval(again); };
+    }, choices: ["Smooth", "Crosses with a jump", "Didn’t"] },
+  { id: "keep", title: "Keep saved data safe", ask: "Ask your iPhone to protect what Pod saved on this phone when space runs low.",
+    body: `<button class="main" data-go>Ask</button>`,
+    start(box) { $("[data-go]", box).onclick = async () => { try { const before = await navigator.storage.persisted(), after = await navigator.storage.persist(); facts.keep = { before, after }; say(box, after ? "Protected." : "Your iPhone said no."); verdict("keep", after ? "Protected" : "Refused"); } catch (error) { facts.keep = { error: error.name }; say(box, `Failed: ${error.message}`); } }; },
+    choices: ["Protected", "Refused"] },
+];
+
+/** A minute of waves as a plain sound file, made on the phone. */
+function seaFile(seconds) {
+  const rate = 16000, count = rate * seconds, bytes = new DataView(new ArrayBuffer(44 + count * 2));
+  const word = (at, text) => [...text].forEach((letter, i) => bytes.setUint8(at + i, letter.charCodeAt(0)));
+  word(0, "RIFF"); bytes.setUint32(4, 36 + count * 2, true); word(8, "WAVEfmt "); bytes.setUint32(16, 16, true); bytes.setUint16(20, 1, true); bytes.setUint16(22, 1, true);
+  bytes.setUint32(24, rate, true); bytes.setUint32(28, rate * 2, true); bytes.setUint16(32, 2, true); bytes.setUint16(34, 16, true); word(36, "data"); bytes.setUint32(40, count * 2, true);
+  for (let i = 0, last = 0; i < count; i += 1) { last = (last + .04 * (Math.random() * 2 - 1)) / 1.04; bytes.setInt16(44 + i * 2, last * (.6 + .4 * Math.sin(i / rate * .75)) * 60000, true); }
+  return new Blob([bytes], { type: "audio/wav" });
+}
+function say(box, text) { $("output", box).textContent = text; store("facts", facts); }
+function verdict(id, choice) { const all = store("results") ?? {}; all[id] = choice; store("results", all); show(); }
+function show() {
+  const all = store("results") ?? {};
+  for (const { id, choices } of TESTS) {
+    const box = $(`#t-${id}`), at = choices.indexOf(all[id]);
+    if (at < 0) delete box.dataset.result; else box.dataset.result = at === 0 ? "pass" : at === choices.length - 1 ? "fail" : "partly";
+    for (const button of box.querySelectorAll(".verdict > button")) button.setAttribute("aria-pressed", String(button.textContent === all[id]));
+  }
+  $("#count").textContent = `${TESTS.filter(({ id }) => all[id]).length} of ${TESTS.length} checked`;
+}
+function report() {
+  const all = store("results") ?? {};
+  return ["iPhone checks", `${phone()} · says iOS ${$("#ios").value || "?"}`, ...TESTS.map(({ id, title }) => `${title}: ${all[id] ?? "not tried"}${facts[id] ? ` ${JSON.stringify(facts[id])}` : ""}`)].join("\n");
+}
+function phone() {
+  // iPhones no longer tell a page their real version, so this goes by what they can do.
+  const era = CSS.supports("corner-shape", "squircle") ? "iOS 27.3 or later" : "HTMLModelElement" in globalThis ? "iOS 27" : CSS.supports("animation-timeline", "scroll()") ? "iOS 26" : "iOS 18 or earlier";
+  const kind = /iPhone|iPad/.test(navigator.userAgent) ? `Looks like ${era}` : "Not an iPhone";
+  return `${installed ? "Opened from the Home Screen" : "Opened in a browser"} · ${kind} · ${innerWidth}×${innerHeight}`;
+}
+
+$("#warn").hidden = installed;
+$("#phone").textContent = phone();
+$("#ios").value = store("ios") ?? "";
+$("#ios").oninput = ({ target }) => store("ios", target.value);
+TESTS.forEach(({ id, title, ask, body, choices, start }, index) => {
+  const box = document.createElement("section");
+  box.id = `t-${id}`;
+  box.innerHTML = `<h2>${index + 1}. ${title}</h2><p>${ask}</p>${body}<output aria-live="polite"></output><div class="row verdict">${choices.map((choice) => `<button>${choice}</button>`).join("")}</div>`;
+  $("#tests").append(box);
+  for (const button of box.querySelectorAll(".verdict > button")) button.onclick = () => verdict(id, button.textContent);
+  try { start(box); } catch (error) { say(box, `Couldn’t start: ${error.message}`); }
+});
+$("#send").onclick = async () => {
+  const text = report();
+  try { await navigator.share({ text }); } catch (error) {
+    if (error.name === "AbortError") return;
+    const area = $("#text"); area.hidden = false; area.value = text; area.select();
+    await navigator.clipboard?.writeText(text).then(() => { $("#count").textContent = "Copied. Paste it in the chat."; }, () => {});
+  }
+};
+show();
+</script>
+</body>
+</html>

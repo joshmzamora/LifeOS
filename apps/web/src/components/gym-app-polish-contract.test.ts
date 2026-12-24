@@ -24,7 +24,7 @@ describe("Gym app presentation", () => {
     const history = read("./gym-history-view.tsx");
     const runtime = read("../lib/gym/use-gym-runtime.ts");
     expect(workout).toContain("restEndsAt: undefined");
-    expect(workout).toContain("restoreDeletedSet");
+    expect(workout).toContain("restoreRemoved");
     expect(history).toContain("Export Gym backup");
     expect(history).toContain("Import backup");
     expect(history).toContain("Completed sets need a valid");
