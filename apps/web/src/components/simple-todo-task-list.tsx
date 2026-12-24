@@ -3,7 +3,7 @@
 import type { Task } from "@lifeos/core";
 import type { CSSProperties, Ref } from "react";
 import { Check, Ellipsis } from "lucide-react";
-import { memo, useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { useHold } from "@/components/hold-menu";
 import { toDateInputValue } from "@/lib/dates/calendar";
@@ -89,6 +89,17 @@ function EditableTaskTitle({ task, rename, onHold, onEditingChange }: { task: Ta
       setBusy(false);
     }
   }
+
+  // Another device can finish, move or delete the task while its name is being typed, which takes
+  // this row away. An update to a deleted task is ignored, so this cannot bring one back.
+  const unsaved = useRef({ draft, id: task.id, rename });
+  useLayoutEffect(() => { unsaved.current = { draft, id: task.id, rename }; });
+  useEffect(() => () => {
+    const { draft, id, rename } = unsaved.current;
+    if (draft === null || saving.current || cancelled.current || draft === openedTitle.current) return;
+    openedTitle.current = draft;
+    void rename(id, draft).catch(() => undefined);
+  }, []);
 
   if (draft === null) return <button ref={titleButton} className={styles.itemText} data-lifeos-task-edit="true" type="button" aria-label={`Edit ${task.title}`} {...hold(onHold)} onClick={() => { cancelled.current = false; openedTitle.current = task.title; setDraft(task.title); onEditingChange?.(task.id, true); }}><span>{task.title}</span></button>;
 
