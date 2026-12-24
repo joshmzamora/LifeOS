@@ -453,3 +453,47 @@ it("never turns an allergen or a negated tag into a diet badge, even from an alr
   await click(buttonNamed("Gluten-friendly"));
   expect([...host.querySelectorAll<HTMLElement>("[data-dish]")].map((row) => row.dataset.dish)).toEqual(["rice"]);
 });
+
+const place = (venue: string, hours: string, open: boolean) =>
+  ({ area: "Student Union (SU)", venue, hours, open, closingSoon: false, boost: false, deliveryRobot: false, sourceIds: [] });
+const statusLine = () => host.querySelector(".dhw-status")!;
+
+it("lists only places that open today when the hall is closed", async () => {
+  fetchMock.mockResolvedValue({ date: "2026-11-14", unavailable: false, sourceUrl: "", periods: [] } as never);
+  const places = [
+    place("Chick-Fil-A", "Closed. Opens Jan 19 at 8:00am.", false), place("Crave", "Closed. Opens tomorrow at 11:00am.", false),
+    place("Tea Co", "Closed", false), place("Comet Pi", "11:00 a.m. – 9:00 p.m.", false),
+    place("Panda", "Closed. Opens at 10:30am.", false), place("Starbucks", "Open. Closes at 9:00pm.", true),
+  ];
+  await act(async () => { root.render(<DhwMenuPanel location={place("Dining Hall West", "Closed", false)} places={places} loadingLocations={false} />); });
+  expect([...host.querySelectorAll(".dhw-elsewhere li strong")].map((row) => row.textContent)).toEqual(["Comet Pi", "Panda", "Starbucks"]);
+});
+
+it.each([
+  ["Open. Closes at 9:00pm.", true, "Open · Closes at 9 PM"],
+  ["Open until 8:00 PM", true, "Open · until 8 PM"],
+  ["Closed. Opens at 4:30pm.", false, "Closed now · Opens at 4:30 PM"],
+  ["4:30 p.m. – 9:00 p.m.", true, "Open · 4:30 PM–9 PM"],
+])("says the hall's state once for %s", async (hours, open, text) => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  await act(async () => { root.render(<DhwMenuPanel location={place("Dining Hall West", hours, open)} loadingLocations={false} />); });
+  expect(statusLine().textContent).toBe(text);
+});
+
+it.each([
+  ["an hour later", "2026-11-15T03:30:00Z", "2026-11-15T04:30:00Z"], // 9:30 to 10:30 p.m.
+  ["just after midnight", "2026-11-15T05:55:00Z", "2026-11-15T06:05:00Z"], // 11:55 p.m. to 12:05 a.m.
+])("drops an old status %s when refreshes keep failing", async (_name, read, later) => {
+  for (const day of ["2026-11-14", "2026-11-15"]) snapshots.set(day, menuFor(day));
+  vi.setSystemTime(new Date(read));
+  const show = (statusAt: string) => act(async () => { root.render(<DhwMenuPanel statusAt={statusAt} location={place("Dining Hall West", "4:30 p.m. – 12:00 a.m.", true)} loadingLocations={false} />); });
+  await show(read);
+  expect(statusLine().textContent).toContain("Open");
+  vi.setSystemTime(new Date(later));
+  await act(async () => { window.dispatchEvent(new Event("focus")); });
+  expect(statusLine().textContent).toMatch(/Nov 1[45]/);
+  expect(statusLine().hasAttribute("data-open")).toBe(false);
+  // A new answer brings it back.
+  await show(later);
+  expect(statusLine().textContent).toContain("Open");
+});

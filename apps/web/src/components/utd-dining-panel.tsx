@@ -91,6 +91,21 @@ const isClosedToday = (hours?: string) => /^closed\.?$/i.test(hours?.trim() ?? "
 /** "11:00 a.m. – 9:00 p.m." is long for a row. */
 const shortHours = (hours: string) => hours.replace(/:00/g, "").replace(/\s*([ap])\.?m\.?/gi, (_, half: string) => ` ${half.toUpperCase()}M`).replace(/\s*[–-]\s*/g, "–");
 
+/** The heading already says "Open" or "Closed now", so drop it from "Open. Closes at 9:00pm." */
+const withoutState = (hours: string) => hours.trim().replace(/^(?:open|closed)(?:\.\s*|\s+(?=until\b))/i, "");
+/** "Closed. Opens at 11 AM" is still today. "Closed. Opens Jan 19 at 8 AM" and "Opens tomorrow" are not. */
+const opensAnotherDay = (hours: string) => /^closed\b/i.test(hours.trim()) && !/\b(?:until|opens at)\s+\d/i.test(hours);
+
+/** Healthy refreshes, shared caches included, stay well under this. */
+const STATUS_MAX_AGE_MS = 20 * 60_000;
+/** Whether an answer from `fetchedAt` can still describe right now. An unreadable time is not judged. */
+function isCurrentStatus(fetchedAt: string | undefined, now: Date): boolean {
+  const at = new Date(fetchedAt ?? "");
+  if (Number.isNaN(at.getTime())) return true;
+  const day = (value: Date) => value.toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  return now.getTime() - at.getTime() <= STATUS_MAX_AGE_MS && day(at) === day(now);
+}
+
 const isExtra = (name: string) => /^(?:(?:dinner|bread|wheat|white) rolls?|ketchup|mustard|mayonnaise|salt|pepper|butter|ranch dressing|soy sauce|hot sauce)$/i.test(name.trim());
 // The provider changes IDs between menus. Only exact normalized dish names carry over.
 const dishKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
@@ -116,7 +131,7 @@ function readDishes(raw: string): Set<string> {
   return new Set();
 }
 
-export function DhwMenuPanel({ location, places = [], loadingLocations }: { location?: UtdDiningLocation; /** Every place on campus, for a day the hall is closed. */ places?: UtdDiningLocation[]; loadingLocations: boolean }) {
+export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations }: { location?: UtdDiningLocation; /** Every place on campus, for a day the hall is closed. */ places?: UtdDiningLocation[]; /** When the status was read. */ statusAt?: string; loadingLocations: boolean }) {
   const stored = useSyncExternalStore(subscribeDishes, savedDishes, () => "[]");
   const favorites = useMemo(() => readDishes(stored), [stored]);
   const [favoriteError, setFavoriteError] = useState(false);
@@ -385,11 +400,12 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
   const dayText = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
   const noMenu = Boolean(error || !menu || menu.unavailable || menu.periods.length === 0);
   // The status is about right now, so it says nothing about another day.
-  const closed = date === today && isClosedToday(location?.hours) && location?.open !== true;
-  const status = date !== today || loadingLocations || location?.open === undefined ? dayText
+  const statusIsCurrent = date === today && isCurrentStatus(statusAt, clock);
+  const closed = statusIsCurrent && isClosedToday(location?.hours) && location?.open !== true;
+  const status = !statusIsCurrent || loadingLocations || location?.open === undefined ? dayText
     : closed ? "Closed today"
-      : `${location.open ? location.closingSoon ? "Closing soon" : "Open" : "Closed now"}${/\d/.test(location.hours) ? ` · ${shortHours(location.hours)}` : ""}`;
-  const elsewhere = places.filter((place) => place.open === true || /\d/.test(place.hours));
+      : `${location.open ? location.closingSoon ? "Closing soon" : "Open" : "Closed now"}${/\d/.test(location.hours) ? ` · ${shortHours(withoutState(location.hours))}` : ""}`;
+  const elsewhere = places.filter((place) => place.open === true || (/\d/.test(place.hours) && !opensAnotherDay(place.hours)));
 
   const station = (category: UtdDiningMenuCategory) => {
     const liked = category.items.filter(item => favorites.has(dishKey(item.name)));
@@ -424,7 +440,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
       <header className="lifeos-page-header">
         <div>
           <h1 className="lifeos-page-title">Dining</h1>
-          <p className="dhw-status" data-open={(date === today && location?.open === true) || undefined}>{status}</p>
+          <p className="dhw-status" data-open={(statusIsCurrent && location?.open === true) || undefined}>{status}</p>
         </div>
         <div className="lifeos-stepper" role="group" aria-label="Change dining day">
           <button type="button" onClick={() => changeDate(-1)} disabled={!canGoBack} aria-label="Previous day"><ChevronLeft size={18} aria-hidden="true" /></button>
