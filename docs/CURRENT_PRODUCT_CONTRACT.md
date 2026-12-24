@@ -206,6 +206,7 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
   - Another date's dishes are never shown.
 - Installed PWAs following Today advance to the new Dallas date at midnight or when the screen comes back. When browsing a future date, users can jump Back to today.
 - A failed refresh keeps saved dishes on screen and offers a manual retry.
+- Coming back to the app quietly checks a missing menu again after a minute, and an unposted or saved one after 30 minutes, keeping the chosen meal and open stations.
 - The breakfast/lunch/dinner change restores the matching station collapse state. Sections the user chose manually survive ordinary same-meal refreshes.
 - The zero-results state has the only filter reset. A menu that isn't there shows one official-source link.
 

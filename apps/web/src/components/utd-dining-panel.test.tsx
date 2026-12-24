@@ -497,3 +497,73 @@ it.each([
   await show(later);
   expect(statusLine().textContent).toContain("Open");
 });
+
+const EMPTY = { date: "2026-11-14", unavailable: false, sourceUrl: "", periods: [] };
+const DOWN = { ...EMPTY, unavailable: true };
+async function resumeAfter(minutes: number) {
+  vi.setSystemTime(Date.now() + minutes * 60_000);
+  // Both events fire when an installed app comes back.
+  await act(async () => { document.dispatchEvent(new Event("visibilitychange")); window.dispatchEvent(new Event("focus")); });
+}
+
+it.each([["unavailable", DOWN, 1.1], ["unposted", EMPTY, 31]])("loads a menu that was %s when the app comes back, without a loading flash", async (_name, first, minutes) => {
+  fetchMock.mockResolvedValue(first as never);
+  await mount();
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  await resumeAfter(0.5);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  let finish!: (value: unknown) => void;
+  fetchMock.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }) as never);
+  await resumeAfter(minutes);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(fetchMock).toHaveBeenLastCalledWith("2026-11-14", "/menu/2026-11-14", expect.objectContaining({ force: true }));
+  expect(host.querySelector(".utd-campus-loading")).toBeNull();
+  expect(buttonNamed("Try again")).not.toBeNull();
+  await act(async () => { finish(menuFor("2026-11-14")); });
+  expect(host.textContent).toContain("Breakfast eggs");
+});
+
+it("recovers from a failed request when the app comes back", async () => {
+  fetchMock.mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(menuFor("2026-11-14") as never);
+  await mount();
+  expect(host.textContent).toContain("The menu couldn’t load");
+  await resumeAfter(2);
+  expect(host.textContent).toContain("Breakfast eggs");
+  expect(host.textContent).not.toContain("The menu couldn’t load");
+});
+
+it("asks nothing for a fresh menu, and refreshes an old one without losing the chosen meal", async () => {
+  snapshots.set("2026-11-14", menuFor("2026-11-14"));
+  await mount();
+  await click(buttonNamed("Lunch"));
+  await click(station("Pizza"));
+  await resumeAfter(5);
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+
+  snapshots.delete("2026-11-14"); // Past its half hour.
+  fetchMock.mockResolvedValueOnce(menuFor("2026-11-14", "Breakfast eggs", "Fresh lunch pasta") as never);
+  await resumeAfter(31);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+  expect(host.textContent).toContain("Fresh lunch pasta");
+  expect(isOpen("Pizza")).toBe(true);
+
+  // Still down: the dishes stay, and the next return clears the notice.
+  fetchMock.mockResolvedValueOnce(DOWN as never).mockResolvedValueOnce(menuFor("2026-11-14") as never);
+  await resumeAfter(31);
+  expect(host.textContent).toContain("Showing saved dishes");
+  expect(isOpen("Pizza")).toBe(true);
+  await resumeAfter(2);
+  expect(host.textContent).not.toContain("Showing saved dishes");
+});
+
+it("does not repeat a retry each time Dining is shown again", async () => {
+  fetchMock.mockResolvedValueOnce(DOWN as never).mockImplementation(async (key) => { snapshots.set(key, menuFor("2026-11-14")); return menuFor("2026-11-14") as never; });
+  const show = (mode: "visible" | "hidden") => act(async () => { root.render(<Activity mode={mode}><DhwMenuPanel loadingLocations={false} /></Activity>); });
+  await show("visible");
+  await resumeAfter(2);
+  expect(host.textContent).toContain("Breakfast eggs");
+  await show("hidden");
+  await show("visible");
+  expect(fetchMock).toHaveBeenLastCalledWith("2026-11-14", expect.anything(), expect.objectContaining({ force: false }));
+});
