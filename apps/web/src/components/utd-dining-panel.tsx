@@ -91,6 +91,21 @@ const isClosedToday = (hours?: string) => /^closed\.?$/i.test(hours?.trim() ?? "
 /** "11:00 a.m. – 9:00 p.m." is long for a row. */
 const shortHours = (hours: string) => hours.replace(/:00/g, "").replace(/\s*([ap])\.?m\.?/gi, (_, half: string) => ` ${half.toUpperCase()}M`).replace(/\s*[–-]\s*/g, "–");
 
+/** The heading already says "Open" or "Closed now", so drop it from "Open. Closes at 9:00pm." */
+const withoutState = (hours: string) => hours.trim().replace(/^(?:open|closed)(?:\.\s*|\s+(?=until\b))/i, "");
+/** "Closed. Opens at 11 AM" is still today. "Closed. Opens Jan 19 at 8 AM" and "Opens tomorrow" are not. */
+const opensAnotherDay = (hours: string) => /^closed\b/i.test(hours.trim()) && !/\b(?:until|opens at)\s+\d/i.test(hours);
+
+/** Healthy refreshes, shared caches included, stay well under this. */
+const STATUS_MAX_AGE_MS = 20 * 60_000;
+/** Whether an answer from `fetchedAt` can still describe right now. An unreadable time is not judged. */
+function isCurrentStatus(fetchedAt: string | undefined, now: Date): boolean {
+  const at = new Date(fetchedAt ?? "");
+  if (Number.isNaN(at.getTime())) return true;
+  const day = (value: Date) => value.toLocaleDateString("en-CA", { timeZone: "America/Chicago" });
+  return now.getTime() - at.getTime() <= STATUS_MAX_AGE_MS && day(at) === day(now);
+}
+
 const isExtra = (name: string) => /^(?:(?:dinner|bread|wheat|white) rolls?|ketchup|mustard|mayonnaise|salt|pepper|butter|ranch dressing|soy sauce|hot sauce)$/i.test(name.trim());
 // The provider changes IDs between menus. Only exact normalized dish names carry over.
 const dishKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
@@ -116,7 +131,7 @@ function readDishes(raw: string): Set<string> {
   return new Set();
 }
 
-export function DhwMenuPanel({ location, places = [], loadingLocations }: { location?: UtdDiningLocation; /** Every place on campus, for a day the hall is closed. */ places?: UtdDiningLocation[]; loadingLocations: boolean }) {
+export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations }: { location?: UtdDiningLocation; /** Every place on campus, for a day the hall is closed. */ places?: UtdDiningLocation[]; /** When the status was read. */ statusAt?: string; loadingLocations: boolean }) {
   const stored = useSyncExternalStore(subscribeDishes, savedDishes, () => "[]");
   const favorites = useMemo(() => readDishes(stored), [stored]);
   const [favoriteError, setFavoriteError] = useState(false);
@@ -154,13 +169,38 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState("");
   const [refreshError, setRefreshError] = useState("");
-  const [retryCount, setRetryCount] = useState(0);
+  /** A quiet attempt leaves the screen as it is until there is something better. */
+  const [attempt, setAttempt] = useState({ count: 0, quiet: false });
+  const handledAttempt = useRef(attempt);
+  const lastLoad = useRef(0);
+  const retry = (quiet = false) => setAttempt((value) => ({ count: value.count + 1, quiet }));
   useEffect(() => {
     if (!error && !refreshError && !menu?.unavailable) return;
-    const reconnect = () => setRetryCount(value => value + 1);
+    const reconnect = () => retry();
     window.addEventListener("online", reconnect);
     return () => window.removeEventListener("online", reconnect);
   }, [error, refreshError, menu?.unavailable]);
+  useEffect(() => {
+    // Installed apps stay mounted for days, so coming back is when a menu is checked again.
+    const resume = () => {
+      if (document.visibilityState !== "visible" || loading || date < dallasDate()) return;
+      const locationId = location?.id ?? DHW_LOCATION_ID;
+      const failed = Boolean(error || refreshError || !menu || menu.unavailable);
+      const empty = menu?.periods.length === 0;
+      if (!failed && !empty && readDiningMenuSnapshot(locationId, date, diningMenuCache(locationId, date).maxAgeMs)) return;
+      // An unposted menu gets the normal half hour. Anything else may ask again after a minute.
+      const wait = !failed && empty ? diningMenuCache(locationId, date).maxAgeMs : 60_000;
+      if (Math.abs(Date.now() - lastLoad.current) < wait) return;
+      lastLoad.current = Date.now(); // Focus and visibility often fire together.
+      retry(true);
+    };
+    window.addEventListener("focus", resume);
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.removeEventListener("focus", resume);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, [date, location?.id, loading, menu, error, refreshError]);
   const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(
     () => initialCollapsedCategories(
       initialMenu?.periods ?? [],
@@ -192,7 +232,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
       setMenuQuery("");
       setDietFilter("all");
       setShowMenuOptions(false);
-      setRetryCount(0);
+      setAttempt({ count: 0, quiet: false });
     };
     const timer = window.setInterval(syncDay, 60_000);
     window.addEventListener("focus", syncDay);
@@ -210,21 +250,28 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
   useEffect(() => {
     let cancelled = false;
     const locationId = location?.id ?? DHW_LOCATION_ID;
+    // React Activity reruns this effect when Dining is shown again. That is not another retry.
+    const retrying = attempt.count > 0 && attempt !== handledAttempt.current;
+    const quiet = retrying && attempt.quiet;
+    handledAttempt.current = attempt;
+    lastLoad.current = Date.now();
     const load = async () => {
       const cache = diningMenuCache(locationId, date);
       const saved = readDiningMenuSnapshot(locationId, date, DINING_MENU_STALE_MAX_AGE_MS);
       // The fetch cache can hold an unavailable response after a provider outage.
       // A manual retry must keep the good menu already visible in this view.
-      const cached = retryCount > 0 && lastGoodMenu.current?.date === date
+      const cached = retrying && lastGoodMenu.current?.date === date
         ? lastGoodMenu.current.value : saved;
       const fresh = readDiningMenuSnapshot(locationId, date, cache.maxAgeMs);
       if (cached && !cached.unavailable && cached.periods.length > 0) lastGoodMenu.current = { date, value: cached };
-      setMenu(cached);
-      setLoading(!cached);
-      setRefreshing(Boolean(cached && (!fresh || retryCount > 0)));
-      setError("");
-      setRefreshError("");
-      if (cached && retryCount === 0) {
+      if (!quiet) {
+        setMenu(cached);
+        setLoading(!cached);
+        setError("");
+        setRefreshError("");
+      }
+      setRefreshing(Boolean(cached && (!fresh || retrying)));
+      if (cached && !retrying) {
         const nextPeriodId = preferredDiningMenuPeriodId(cached.periods, date) ?? "";
         const meal = `${date}:${nextPeriodId}`;
         // React Activity reruns this effect when Dining is shown again. Keep the
@@ -240,7 +287,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
         const body = await fetchClientViewSnapshot<MenuResponse>(
           cache.key, cache.url, {
             ...cache,
-            force: Boolean((cached && !fresh) || retryCount > 0),
+            force: Boolean((cached && !fresh) || retrying),
             shouldCache: (value) => isCacheableDiningMenu(value, date),
           },
         );
@@ -260,7 +307,8 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
         }
         if (!body.unavailable && body.periods.length > 0) lastGoodMenu.current = { date, value: body };
         setMenu(body);
-        if (body.incomplete) setRefreshError("Some meals could not be loaded.");
+        setError("");
+        setRefreshError(body.incomplete ? "Some meals could not be loaded." : "");
         if (!cached) {
           const nextPeriodId = preferredDiningMenuPeriodId(body.periods, date) ?? "";
           preparedMeal.current = `${date}:${nextPeriodId}`;
@@ -286,7 +334,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
     };
     void load();
     return () => { cancelled = true; };
-  }, [date, location?.id, retryCount]);
+  }, [date, location?.id, attempt]);
 
   const resolvedPeriodId = followCurrentPeriod && menu
     ? preferredDiningMenuPeriodId(menu.periods, date, clock)
@@ -330,7 +378,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
     setShowMenuOptions(false);
     setError("");
     setRefreshError("");
-    setRetryCount(0);
+    setAttempt({ count: 0, quiet: false });
   };
   const changeDate = (offset: number) => showDate(shiftDate(date, offset));
   const choosePeriod = (nextPeriodId: string) => {
@@ -385,11 +433,12 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
   const dayText = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
   const noMenu = Boolean(error || !menu || menu.unavailable || menu.periods.length === 0);
   // The status is about right now, so it says nothing about another day.
-  const closed = date === today && isClosedToday(location?.hours) && location?.open !== true;
-  const status = date !== today || loadingLocations || location?.open === undefined ? dayText
+  const statusIsCurrent = date === today && isCurrentStatus(statusAt, clock);
+  const closed = statusIsCurrent && isClosedToday(location?.hours) && location?.open !== true;
+  const status = !statusIsCurrent || loadingLocations || location?.open === undefined ? dayText
     : closed ? "Closed today"
-      : `${location.open ? location.closingSoon ? "Closing soon" : "Open" : "Closed now"}${/\d/.test(location.hours) ? ` · ${shortHours(location.hours)}` : ""}`;
-  const elsewhere = places.filter((place) => place.open === true || /\d/.test(place.hours));
+      : `${location.open ? location.closingSoon ? "Closing soon" : "Open" : "Closed now"}${/\d/.test(location.hours) ? ` · ${shortHours(withoutState(location.hours))}` : ""}`;
+  const elsewhere = places.filter((place) => place.open === true || (/\d/.test(place.hours) && !opensAnotherDay(place.hours)));
 
   const station = (category: UtdDiningMenuCategory) => {
     const liked = category.items.filter(item => favorites.has(dishKey(item.name)));
@@ -424,7 +473,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
       <header className="lifeos-page-header">
         <div>
           <h1 className="lifeos-page-title">Dining</h1>
-          <p className="dhw-status" data-open={(date === today && location?.open === true) || undefined}>{status}</p>
+          <p className="dhw-status" data-open={(statusIsCurrent && location?.open === true) || undefined}>{status}</p>
         </div>
         <div className="lifeos-stepper" role="group" aria-label="Change dining day">
           <button type="button" onClick={() => changeDate(-1)} disabled={!canGoBack} aria-label="Previous day"><ChevronLeft size={18} aria-hidden="true" /></button>
@@ -441,7 +490,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
           </section>
         ) : <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Everything on campus is closed today</strong></div>
       ) : noMenu ? (
-        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>{error || menu?.unavailable ? "The menu couldn’t load" : "No menu yet"}</strong><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Dine On Campus <ArrowUpRight size={14} /></a></div>
+        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>{error || menu?.unavailable ? "The menu couldn’t load" : "No menu yet"}</strong><button type="button" onClick={() => retry()}>Try again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Dine On Campus <ArrowUpRight size={14} /></a></div>
       ) : menu && (
         <>
           <div className="dhw-meals">
@@ -449,7 +498,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
             <button className="dhw-mobile-options-toggle" type="button" aria-label={narrowed ? "Search and filters, on" : "Search and filters"} aria-expanded={showMenuOptions} aria-controls="dhw-search-filters" onClick={() => setShowMenuOptions(value => !value)}><SlidersHorizontal size={18} aria-hidden="true" /></button>
           </div>
           {favoriteError && <p role="alert">This device couldn’t save your favorites. Try again.</p>}
-          {refreshError && <div className="utd-campus-alert" role="status"><span>{refreshError}</span><button type="button" onClick={() => setRetryCount((value) => value + 1)}>Try again</button></div>}
+          {refreshError && <div className="utd-campus-alert" role="status"><span>{refreshError}</span><button type="button" onClick={() => retry()}>Try again</button></div>}
           <div id="dhw-search-filters" className="dhw-search-filters">
             <section className="dhw-menu-tools">
               <label><Search size={17} aria-hidden /><input type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Search dishes" aria-label="Search Dining Hall West menu" /></label>

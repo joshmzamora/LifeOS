@@ -1,6 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import { DEVICE_LINK_ALPHABET, normalizeDeviceLinkCode } from "../lib/storage/device-link-code";
-import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "../lib/storage/workspace-identity";
+import { WORKSPACE_HEADER, isDeviceWorkspaceId } from "../lib/storage/workspace-identity";
 
 const LIFETIME = 30 * 60 * 1000;
 const respond = (data: unknown, status = 200) => Response.json(data, {
@@ -44,7 +44,7 @@ export async function deviceLinkResponse(request: Request, env: CloudflareEnv) {
   const links = env.LIFEOS_DEVICE_LINKS;
   if (input.action === "create") {
     const workspace = request.headers.get(WORKSPACE_HEADER);
-    if (!workspace || !WORKSPACE_ID_PATTERN.test(workspace)) return respond({ error: "Open your workspace first." }, 400);
+    if (!isDeviceWorkspaceId(workspace)) return respond({ error: "Open your workspace first." }, 400);
     const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => DEVICE_LINK_ALPHABET[byte % DEVICE_LINK_ALPHABET.length]).join("");
     const issued = await links.get(links.idFromName(code)).issue(profile, workspace);
     return issued ? respond({ code }) : respond({ error: "Generate another code." }, 409);

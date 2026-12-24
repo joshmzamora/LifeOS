@@ -94,7 +94,85 @@ const UREC_DECEMBER_HTML = `
 <p>Mon – Fri | 10 a.m. – 8 p.m.</p>
 `;
 
+/** The library page over winter break 2026. */
+const LIBRARY_WINTER_HTML = `
+<h3><strong>Winter Intersession &#038; Holiday Hours:</strong></h3>
+
+<p>Winter Intersession: December 17–18 | <strong>7 AM–6 PM</strong><br>
+Winter Break Closure: December 19–January 3 | <strong>Closed</strong></p>
+<h3 id="library-building">Library Building</h3>
+<table><thead><tr><th>Day(s)</th><th>Time</th></tr></thead><tbody><tr><td>Sunday</td><td>11 a.m.-8 p.m.</td></tr><tr><td>Monday-Thursday</td><td>7 a.m.-12 a.m.</td></tr><tr><td>Friday</td><td>7 a.m.-8 p.m.</td></tr><tr><td>Saturday</td><td>9 a.m.-6 p.m.</td></tr></tbody></table>
+<h3>Special Collections</h3>
+<p>Renovation: December 1–February 28 | Closed</p>
+`;
+
+const springBlock = (note = "") => `<h2>Facility Hours Spring 2027</h2>${note}
+<h3>Activity Center</h3><p>Mon – Thu | 7 a.m. – 1 a.m.<br>Fri | 7 a.m. – 10 p.m.</p>
+<h3>Rec Center<br>West</h3><p>Mon – Thu | 7 a.m. – 11 p.m.</p>
+<h3>Natatorium</h3><p>Mon – Thurs| 7 a.m. &#8211; 1 p.m. &#038; 4 p.m. &#8211; 10 p.m.<br>Fri | 7 a.m. &#8211; 1 p.m. &amp; 4 p.m. &#8211; 9 p.m.<br>Sat – Sun | 12 p.m. – 8 p.m.</p>`;
+const WINTER_ADJUSTED = UREC_DECEMBER_HTML.slice(0, UREC_DECEMBER_HTML.indexOf("<h2>Facility Hours Fall"));
+const WINTER_BLOCK = `<h2>Facility Hours Winter 2026</h2><h3>Activity Center</h3><p>Mon – Fri | 9 a.m. – 5 p.m.</p>`;
+const hoursOf = (html: string, now: string) =>
+  Object.fromEntries(parseUtdRecreationStatuses(html, new Date(now)).map((status) => [status.id, status.hoursToday]));
+
 describe("UTD campus status parsers", () => {
+  it.each([
+    ["2026-12-17T05:30:00Z", "7:00 AM – 12:00 AM", true], // Wed 11:30 p.m., the last regular night
+    ["2026-12-17T06:30:00Z", "7:00 AM – 6:00 PM", false], // Thu 12:30 a.m.
+    ["2026-12-17T23:00:00Z", "7:00 AM – 6:00 PM", true], // Thu 5 p.m.
+    ["2026-12-18T01:00:00Z", "7:00 AM – 6:00 PM", false], // Thu 7 p.m.
+    ["2026-12-19T18:00:00Z", "Closed", false],
+    ["2026-12-25T18:00:00Z", "Closed", false],
+    ["2027-01-01T18:00:00Z", "Closed", false],
+    ["2027-01-04T05:30:00Z", "Closed", false], // Sun Jan 3, 11:30 p.m.
+    ["2027-01-04T18:00:00Z", "7:00 AM – 12:00 AM", true],
+    ["2027-01-25T18:00:00Z", "7:00 AM – 12:00 AM", true],
+  ])("follows the library's winter break at %s", (now, hoursToday, open) => {
+    expect(parseUtdLibraryStatus(LIBRARY_WINTER_HTML, new Date(now))).toMatchObject({ hoursToday, open });
+  });
+
+  it("uses spring hours in January once nothing else covers it", () => {
+    // The page's note about the fall start can outlive the fall heading.
+    const page = WINTER_ADJUSTED + springBlock("<p>Fall hours will begin August 24th 2026</p>");
+    expect(hoursOf(page, "2027-01-05T18:00:00Z")["activity-center"]).toBe("Closed");
+    expect(hoursOf(page, "2027-01-19T18:00:00Z")).toEqual({
+      "activity-center": "7:00 AM – 1:00 AM", "rec-center-west": "7:00 AM – 11:00 PM", natatorium: "Closed",
+    });
+    expect(hoursOf(page, "2027-01-25T18:00:00Z").natatorium).toBe("7:00 AM – 1:00 PM · 4:00 PM – 10:00 PM");
+    // Monday closes at 1 a.m. on Tuesday.
+    expect(parseUtdRecreationStatuses(page, new Date("2027-01-26T06:30:00Z"))[0]).toMatchObject({ open: true, closesAt: "1:00 AM" });
+    // Fall hours left up are not January's.
+    expect(hoursOf(UREC_DECEMBER_HTML, "2027-01-25T18:00:00Z")).toEqual({});
+  });
+
+  it("keeps winter hours until spring starts, whichever is listed first", () => {
+    const starts = springBlock("<p>Spring hours will begin January 19th 2027</p>");
+    for (const page of [springBlock() + WINTER_BLOCK, starts + WINTER_BLOCK, WINTER_BLOCK + starts]) {
+      expect(hoursOf(page, "2027-01-05T18:00:00Z")).toEqual({ "activity-center": "9:00 AM – 5:00 PM" });
+    }
+    expect(hoursOf(WINTER_BLOCK + starts, "2027-01-19T18:00:00Z")["activity-center"]).toBe("7:00 AM – 1:00 AM");
+    expect(hoursOf(starts, "2027-01-18T18:00:00Z")).toEqual({});
+  });
+
+  it.each([
+    ["14:00", { open: true, closesAt: "1:00 PM" }], // 8 a.m.
+    ["20:00", { open: false, opensAt: "4:00 PM" }], // 2 p.m.
+    ["23:00", { open: true, closesAt: "10:00 PM" }], // 5 p.m.
+    ["12:00", { open: false, opensAt: "7:00 AM" }], // 6 a.m.
+  ])("follows a day with two sessions at %s UTC", (time, expected) => {
+    const pool = (html: string) => parseUtdRecreationStatuses(html, new Date(`2027-02-02T${time}:00Z`)).find((status) => status.id === "natatorium");
+    expect(pool(springBlock())).toMatchObject({ hoursToday: "7:00 AM – 1:00 PM · 4:00 PM – 10:00 PM", ...expected });
+    // Dated hours can list two sessions as well.
+    const dated = `<h2>Adjusted Hours</h2><h3>Natatorium</h3><p>Tues, Feb 2 | 7 a.m. – 1 p.m. & 4 p.m. – 10 p.m.</p>`;
+    expect(pool(dated + springBlock().replace("Mon – Thurs|", "Wed |"))).toMatchObject(expected);
+  });
+
+  it("closes a two-session day for the night", () => {
+    const pool = parseUtdRecreationStatuses(springBlock(), new Date("2027-02-03T05:00:00Z")).find((status) => status.id === "natatorium");
+    expect(pool).toMatchObject({ open: false });
+    expect(pool?.opensAt).toBeUndefined();
+  });
+
   it("normalizes PS1, PS3 and PS4 live space totals and permit groups", () => {
     const garages = parseUtdParkingGarages(PARKING_HTML);
     expect(garages.map((garage) => [garage.id, garage.available])).toEqual([
