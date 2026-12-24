@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 699 files in 41 sections (including this index).
+**Coverage:** 700 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -442,6 +442,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/events/dallas-sources.ts` — Parsers for Visit Plano, Downtown Dallas, Grandscape and home games.
 - `apps/web/src/lib/events/event-links.test.ts` — Calendar files and links, refused input, and wording.
 - `apps/web/src/lib/events/event-links.ts` — Apple and Google Calendar links, the calendar file and directions.
+- `apps/web/src/lib/events/event-text.test.ts` — New file: document its purpose and owner before merging.
 - `apps/web/src/lib/events/event-text.ts` — How an event's time, place and price read, in Dallas time.
 - `apps/web/src/lib/events/picks.test.ts` — Each picking rule, the sections and the filters.
 - `apps/web/src/lib/events/picks.ts` — What Events shows and in which order: kinds, prices, what is left out, sections.
@@ -453,7 +454,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-cardio.test.ts` — Regression tests for gym cardio.
 - `apps/web/src/lib/gym/gym-coach.test.ts` — Tests every rule for the next weight, the filled-in plan, the order of sets and what went up.
 - `apps/web/src/lib/gym/gym-coach.ts` — The next weight and reps (double progression), filling a workout with them, the next set, gains since last time.
-- `apps/web/src/lib/gym/gym-damaged-history.test.ts` — New file: document its purpose and owner before merging.
+- `apps/web/src/lib/gym/gym-damaged-history.test.ts` — Tests for repairing one damaged past workout without losing the others or its raw text.
 - `apps/web/src/lib/gym/gym-history-repeat.test.ts` — Regression tests for repeating saved Gym workouts without relying on edited routines.
 - `apps/web/src/lib/gym/gym-intelligence.test.ts` — Regression tests for gym intelligence.
 - `apps/web/src/lib/gym/gym-intelligence.ts` — Reusable gym module: gym intelligence.

@@ -95,20 +95,20 @@ Events answers one question: what is worth leaving the house for, on campus and 
 
 **What it shows**, top to bottom:
 
-- **You're going:** events someone in the suite is in for, with their initials. These, and their next nights, aren't suggested again below. An event that left its source still shows here until it is over.
+- **You're going:** events someone in the suite is in for, with their initials. These, and their next nights, aren't suggested again below; other home games still are. An event that moved shows its new time, and one that left its source still shows here until it is over.
 - One big card: the best thing tonight, or the best thing coming when tonight has nothing good.
 - **Also tonight** (Also today before 4 PM), **This weekend** as a rail of posters (Friday from 4 PM to Sunday), then day by day.
 - **A first look is short:** five for today, eight for the weekend, then the best two a day (four on Fridays, Saturdays and New Year's Eve) for two weeks, with at most two from one place. **See N more** shows everything for three weeks. A filter or a search always shows everything it finds.
-- **Open for a while:** exhibitions and term-long listings, after See more. **Dates to know:** the few academic dates a student needs, such as breaks and the last day to drop.
+- **Open for a while:** exhibitions and term-long listings, after See more. **Dates to know:** the few academic dates a student needs, such as breaks and the last day to drop, under All, Campus and in a search only.
 
 **Picking** (`lib/events/picks.ts`, tested rule by rule)
 
-- Left out while browsing: notices, staff and Canvas training, info sessions and open houses for applicants, children's and alumni events, virtual ones, half-term registration dates. Search still finds them.
+- Left out while browsing: notices, staff and Canvas training, info sessions and open houses for applicants, children's and alumni events, virtual ones, half-term registration dates, and the Comets' away and neutral-site games. Search still finds them.
 - Ranked by kind, price, free food, photo, distance, one-off or repeating, and evening or weekend. Restaurant adverts, holiday menus sold as parties, and anything over $60 that isn't a concert, a game or comedy rank last. No place or kind fills the list.
-- Something nightly or weekly shows once, as its next time. Home games each show.
+- Something nightly or weekly shows once, as its next time. Home games each show, also several against one team. On campus, equal titles from two clubs and one club's differently named meetings each show.
 - An assistant's `priority` on a saved event still counts.
 
-**Controls:** All, Free, Campus, Music and Sports; the search button finds any other kind by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event and its other nights on this device; **Show N hidden** at the end of the list undoes it. On a computer, `/` searches.
+**Controls:** All, Free, Campus, Music and Sports; the search button finds any other kind by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event and its other nights and performances on this device, and isn't offered while someone in the suite is in; **Show N hidden** at the end of the list undoes it. On a computer, `/` searches.
 
 **An event's sheet** has **I'm in**, which the roommates see at once, plus **Add to calendar** (Apple or Google), Directions, the event's own page and Share. Profiles outside the suite don't get I'm in.
 

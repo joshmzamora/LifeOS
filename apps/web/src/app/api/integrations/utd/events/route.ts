@@ -138,7 +138,7 @@ async function loadAthleticsEvents(): Promise<UtdEventCandidate[]> {
     signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
-  if (!response.ok) return [];
+  if (!response.ok) throw new Error(`Status ${response.status}`);
   return normalizeUtdAthleticsPage(await response.text());
 }
 
@@ -151,7 +151,7 @@ async function loadUtdClubsEvents(days: number): Promise<UtdEventCandidate[]> {
     signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
-  if (!response.ok) return [];
+  if (!response.ok) throw new Error(`Status ${response.status}`);
   const now = Date.now();
   return normalizeUtdClubsResponse(await response.json(), now, now + days * 24 * 60 * 60 * 1_000);
 }
@@ -173,7 +173,7 @@ async function loadAcmUtdEvents(days: number, requestedSources: string[]): Promi
     signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
-  if (!response.ok) return [];
+  if (!response.ok) throw new Error(`Status ${response.status}`);
   return normalizeAcmUtdEvents(await response.json(), now, now + days * 24 * 60 * 60 * 1_000);
 }
 
@@ -247,6 +247,8 @@ export async function GET(request: Request): Promise<Response> {
 
   const localist = localistResult.status === "fulfilled" ? localistResult.value : { events: [], complete: false };
   const localistEvents = localist.events;
+  // Without one of these feeds this is not the full list. The scraped pages and emails are often empty and don't count.
+  const complete = localist.complete && [athleticsResult, clubsResult, acmResult].every(({ status }) => status === "fulfilled");
   const athleticsEvents = athleticsResult.status === "fulfilled" ? athleticsResult.value : [];
   const clubsEvents = clubsResult.status === "fulfilled" ? clubsResult.value : [];
   const acmEvents = acmResult.status === "fulfilled" ? acmResult.value : [];
@@ -266,14 +268,13 @@ export async function GET(request: Request): Promise<Response> {
     {
       events,
       unavailable: false,
-      // Most events come from the main calendar; without it this is not the full list.
-      ...(localist.complete ? {} : { incomplete: true }),
+      ...(complete ? {} : { incomplete: true }),
       fetchedAt: new Date().toISOString(),
       source: "Public UT Dallas event sources",
       sourceUrl: CALENDAR_URL,
       sources: EVENT_SOURCES,
     },
-    { headers: { "cache-control": localist.complete
+    { headers: { "cache-control": complete
       ? "public, max-age=120, s-maxage=300, stale-while-revalidate=900"
       : "public, max-age=30, s-maxage=60, stale-while-revalidate=180" } },
   );

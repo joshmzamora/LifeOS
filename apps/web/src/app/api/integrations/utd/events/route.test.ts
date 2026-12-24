@@ -34,11 +34,12 @@ it.each(["acmutd.co", "urec.utdallas.edu", "page=3"])("serves the other sources 
   expect(await response).toMatchObject({ unavailable: false, events: [{ title: "Career Expo" }] });
 });
 
-/** Page numbers in `down` fail; the club site always answers with one event. */
-async function events(total: number | undefined, down: number[]) {
+/** Page numbers in `down` fail, and so do other sources with an address in it. */
+async function events(total: number | undefined, down: Array<number | string>) {
   vi.stubGlobal("fetch", vi.fn(async (input: string | URL) => {
     const url = new URL(String(input));
-    if (!url.pathname.endsWith("/api/2/events")) return new Response("down", { status: 503 });
+    if (down.some((part) => typeof part === "string" && url.href.includes(part))) return new Response("down", { status: 503 });
+    if (!url.pathname.endsWith("/api/2/events")) return url.pathname.includes("/api/") || url.host.includes("api") ? Response.json({}) : new Response("<html></html>");
     const page = Number(url.searchParams.get("page"));
     if (down.includes(page)) return new Response("down", { status: 503 });
     const start = new Date(Date.now() + 86_400_000).toISOString();
@@ -53,6 +54,16 @@ it("marks the list incomplete, and caches it briefly, when a page of the main ca
   expect(partial.body).toMatchObject({ unavailable: false, incomplete: true });
   expect(partial.cache).toContain("max-age=30,");
   expect((await events(2, [])).body.incomplete).toBeUndefined();
+});
+
+it.each(["utdcomets.com", "nebula", "acmutd.co"])("marks the list incomplete when %s is down", async (source) => {
+  const partial = await events(1, [source]);
+  expect(partial.body).toMatchObject({ unavailable: false, incomplete: true });
+  expect(partial.cache).toContain("max-age=30,");
+});
+
+it("doesn't wait for the scraped pages, which are often empty", async () => {
+  expect((await events(1, ["urec.utdallas.edu", "sites.utdallas.edu"])).body.incomplete).toBeUndefined();
 });
 
 it("doesn't expect pages the calendar doesn't have", async () => {
