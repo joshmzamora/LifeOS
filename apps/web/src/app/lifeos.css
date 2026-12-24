@@ -2293,9 +2293,10 @@ html[data-lifeos-keyboard="true"] .focus-dial input { bottom: calc(var(--fs-note
   .rcw-summary-actions { display: flex; flex-wrap: wrap; }
   .rcw-summary-actions > a { padding-inline: 18px; }
   :is(.rcw-plan-grid, .gym-surface_routineList, .gym-program-content) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
-  .gym-surface_shell { inset: 0 0 auto var(--side); grid-template: "head" auto "tabs" auto "main" minmax(0, 1fr) / minmax(0, 1fr); height: 100dvh; }
+  .gym-surface_shell { inset: 0 0 auto var(--side); height: 100dvh; }
+  /* The workout and its finish screen keep their own rows. */
+  .gym-surface_shell:not(.gym-focus, .gym-recap) { grid-template: "head" auto "tabs" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
   .gym-surface_shell::before { left: var(--side); }
-  .gym-surface_shell[aria-label="Active workout"] { grid-template: "head" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
   :is(.gym-surface_topBar) { grid-area: head; }
   :is(.gym-surface_mainScroll) { grid-area: main; padding-top: 14px; }
   :is(.gym-surface_topBar, .gym-surface_mainScroll) { padding-inline: max(var(--gutter), calc((100% - 1120px) / 2)); }

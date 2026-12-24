@@ -47,6 +47,40 @@ test.describe("LifeOS on a computer", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("region", { name: "Edit tabs" })).toHaveCount(0);
   });
+  test("the workout and its finish screen keep their places, so a click on reps never logs a set", async ({ page }) => {
+    await page.goto("/?view=home", { waitUntil: "networkidle" });
+    await page.getByRole("region", { name: "Next workout" }).getByRole("button", { name: /^Start / }).click();
+    const log = page.getByRole("region", { name: "Active workout" });
+    /** What a click in the middle of each control lands on. */
+    const covered = (controls: string) => page.evaluate((selector) => [...document.querySelectorAll<HTMLElement>(selector)].filter((control) => {
+      const box = control.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+      return !hit || !control.contains(hit);
+    }).map((control) => control.getAttribute("aria-label") ?? control.textContent), controls);
+    for (const [width, height] of [[1280, 560], [768, 1024], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      await expect(log.getByRole("button", { name: /More reps$/ })).toBeVisible();
+      await expect.poll(() => covered(".gym-focus :is(.focus-dial > *, .focus-sets > button:first-child, .focus-log)"), { message: `workout at ${width}` }).toEqual([]);
+    }
+    const weight = log.locator(".focus-dial input").first();
+    await weight.fill("100");
+    await weight.press("Tab");
+    await log.getByRole("button", { name: /More reps$/ }).click();
+    await expect(log.getByRole("progressbar", { name: "Workout progress" })).toHaveAttribute("aria-valuenow", "0");
+    await log.getByRole("button", { name: "Log set 1" }).click();
+    await log.getByRole("button", { name: "Finish early" }).click();
+    await page.getByRole("alertdialog", { name: "Finish workout?" }).getByRole("button", { name: "Finish workout" }).click();
+    const recap = page.locator(".gym-recap");
+    await expect(recap.getByRole("button", { name: "Done" })).toBeVisible();
+    for (const [width, height] of [[1280, 560], [768, 1024], [1920, 1080]]) {
+      await page.setViewportSize({ width, height });
+      const overlaps = await recap.evaluate((screen) => {
+        const parts = [...screen.children].filter((part) => getComputedStyle(part).position !== "absolute").map((part) => ({ name: part.className || part.tagName, box: part.getBoundingClientRect() })).filter(({ box }) => box.height > 0);
+        return parts.flatMap((part, index) => parts.slice(index + 1).filter(({ box }) => box.top < part.box.bottom - 1 && part.box.top < box.bottom - 1).map(({ name }) => `${part.name} / ${name}`));
+      });
+      expect(overlaps, `finish screen at ${width}`).toEqual([]);
+    }
+  });
   test("Comet links work from the sidebar and keyboard search", async ({ page }) => {
     await page.goto("/");
     const links = page.locator(".sidebar").getByRole("navigation", { name: "Comet links" });
