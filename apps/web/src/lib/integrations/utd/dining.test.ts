@@ -275,6 +275,29 @@ describe("UTD dining parser", () => {
       .toEqual(["rice"]);
   });
 
+  it.each([
+    // Not a claim, whatever word it contains.
+    ["Gluten", ""], ["Contains Gluten", ""], ["Gluten*", ""], ["Not Gluten Free", ""], ["May Contain Gluten", ""], ["Wheat", ""],
+    ["Non-Vegan", ""], ["Not Vegan", ""], ["Vegan Option Available", ""], ["Non-Vegetarian", ""],
+    ["Milk|Egg", ""], ["Halal", ""], ["Climate Friendly", ""],
+    // A claim another label contradicts.
+    ["Avoiding Gluten|Gluten", ""], ["Gluten Free|Contains Gluten", ""], ["Gluten-Friendly|Wheat*", ""], ["Gluten Free|Not Gluten Free", ""],
+    ["Vegan|Non-Vegan", ""], ["Vegan|Vegetarian|Milk", "vegetarian"], ["Vegetarian|Fish", ""],
+    // Claims the provider makes.
+    ["Gluten Free", "gluten"], ["Gluten-Friendly", "gluten"], ["gluten_free", "gluten"], ["Avoiding Gluten", "gluten"],
+    ["Made Without Gluten", "gluten"], ["Avoiding Gluten|Milk|Egg", "gluten"],
+    ["Vegan", "vegetarian vegan"], ["Vegan|Vegetarian|Soy", "vegetarian vegan"], ["Vegan|Gluten", "vegetarian vegan"],
+    ["Vegetarian", "vegetarian"], ["Not Vegan|Vegetarian|Milk", "vegetarian"], ["Vegan|Avoiding Gluten", "vegetarian vegan gluten"],
+  ])("reads the dietary claims in %s as: %s", (labels, expected) => {
+    // From the provider, where a tag can be an allergen, and as a saved menu, which keeps only names.
+    const [period] = normalizeDineOnCampusMenu({ menu: { periods: { id: "p", name: "Lunch", categories: [
+      { id: "grill", name: "Grill", items: [{ id: "dish", name: "Dish", filters: labels.split("|").map((name) => ({ name, type: "allergen" })) }] },
+    ] } } });
+    for (const item of [period.categories[0].items[0], { labels: labels.split("|") }]) {
+      expect((["vegetarian", "vegan", "gluten"] as const).filter((diet) => matchesDiningDiet(item, diet)).join(" ")).toBe(expected);
+    }
+  });
+
   it("searches station names as well as dishes and combines search with dietary filters", () => {
     const categories = [{
       id: "grill",

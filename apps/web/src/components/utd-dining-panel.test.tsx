@@ -432,3 +432,24 @@ it("limits favorite shortcuts to dietary matches and never carries them into ano
     else localStorage.setItem(key, before);
   }
 });
+
+it("never turns an allergen or a negated tag into a diet badge, even from an already saved menu", async () => {
+  const day = menuFor("2026-11-14");
+  day.periods[0].categories = [{ id: "grill", name: "Grill", items: [
+    { id: "bun", name: "Bun", labels: ["Gluten", "Wheat"] },
+    { id: "burger", name: "Burger", labels: ["Non-Vegan", "Contains Gluten"] },
+    { id: "cheese", name: "Cheese", labels: ["Not Vegan", "Vegetarian"] },
+    { id: "rice", name: "Rice", labels: ["Avoiding Gluten", "Vegan", "Vegetarian"] },
+  ] }];
+  snapshots.set(day.date, day);
+  await mount();
+  await click(station("Grill"));
+  const marks = (dish: string) => [...host.querySelectorAll(`[data-dish="${dish}"] em`)].map((mark) => mark.getAttribute("title"));
+  expect(marks("bun")).toEqual([]);
+  expect(marks("burger")).toEqual([]);
+  expect(marks("cheese")).toEqual(["Vegetarian"]);
+  expect(marks("rice")).toEqual(["Vegan", "Gluten-friendly"]);
+  // The filter agrees with the badges.
+  await click(buttonNamed("Gluten-friendly"));
+  expect([...host.querySelectorAll<HTMLElement>("[data-dish]")].map((row) => row.dataset.dish)).toEqual(["rice"]);
+});

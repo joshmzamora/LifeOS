@@ -25,6 +25,7 @@ import {
   type DiningDietFilter,
   type UtdDiningLocation,
   type UtdDiningMenuCategory,
+  type UtdDiningMenuItem,
   type UtdDiningMenuPeriod,
 } from "@/lib/integrations/utd/dining";
 import {
@@ -70,11 +71,11 @@ export function orderedDiningCategories(categories: UtdDiningMenuCategory[]): Ut
 
 /** The first dishes of a closed station, so the menu reads without opening anything. */
 const PREVIEW = 4;
-const DIET_MARKS: Array<[RegExp, string, string]> = [[/vegan/i, "VG", "Vegan"], [/vegetarian/i, "V", "Vegetarian"], [/gluten/i, "GF", "Gluten-friendly"]];
-/** Vegan is vegetarian already. */
-function dietMarks(labels: string[]) {
-  const marks = DIET_MARKS.filter(([rule]) => labels.some((label) => rule.test(label)));
-  return marks.filter(([, mark]) => mark !== "V" || !marks.some(([, other]) => other === "VG"));
+const DIET_MARKS = [["vegan", "VG", "Vegan"], ["vegetarian", "V", "Vegetarian"], ["gluten", "GF", "Gluten-friendly"]] as const;
+/** The same rule as the filters. Vegan is vegetarian already. */
+function dietMarks(item: UtdDiningMenuItem) {
+  const marks = DIET_MARKS.filter(([diet]) => matchesDiningDiet(item, diet));
+  return marks.filter(([diet]) => diet !== "vegetarian" || marks[0][0] !== "vegan");
 }
 
 const isPhone = () => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia("(max-width: 720px)").matches;
@@ -409,7 +410,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
         {!collapsed && <div className="dhw-item-list">{category.items.map((item) => (
           <article key={item.id} data-station={category.id} data-dish={item.id} data-liked={favorites.has(dishKey(item.name)) || undefined}>
             <div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div>
-            <div>{item.calories && <span>{item.calories} cal</span>}{typeof item.proteinGrams === "number" && <span>{item.proteinGrams} g protein</span>}{dietMarks(item.labels).map(([, mark, name]) => <em key={mark} title={name}><span aria-hidden="true">{mark}</span><span className="lifeos-visually-hidden">{name}</span></em>)}
+            <div>{item.calories && <span>{item.calories} cal</span>}{typeof item.proteinGrams === "number" && <span>{item.proteinGrams} g protein</span>}{dietMarks(item).map(([, mark, name]) => <em key={mark} title={name}><span aria-hidden="true">{mark}</span><span className="lifeos-visually-hidden">{name}</span></em>)}
               <button type="button" className="dish-heart" aria-label={`Favorite ${item.name}`} aria-pressed={favorites.has(dishKey(item.name))} onClick={() => toggleDish(item.name)}><Heart size={19} aria-hidden="true" /></button>
             </div>
           </article>

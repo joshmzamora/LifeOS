@@ -198,6 +198,7 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 - **A closed day** with no menu says "Closed today" once and lists the places that do open today.
 - Swipe horizontally across dishes to move one meal, leaving edge navigation alone. Open a station to heart a dish. A row above the menu shows favorites for the selected date with each meal and station. Tap one to open that meal, reveal the station (even hidden sides) and focus the matching dish. A search or dietary filter limits shortcuts to the current results. Favorites still lead station previews. Common condiments and dinner rolls come after the meal. Show protein only when explicitly supplied in grams.
 - Search and dietary filters are behind one button beside the meals.
+- A diet badge or filter needs a provider label that states the claim exactly ("Avoiding Gluten" counts as gluten-friendly). An allergen, a negated label or a contradicting one shows no badge. `matchesDiningDiet` decides both.
 - The menu is requested independently of open-status and campus-status fetches. A status failure never erases cached dishes.
 - The cache is keyed by **location and day**:
   - A validated same-day saved menu (up to 24 hours old) paints immediately, and a refresh runs behind it. Normal freshness is 30 minutes.
