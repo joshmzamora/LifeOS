@@ -19,9 +19,17 @@ test("iPhone checks open from Settings, stand alone and remember their answers",
   await expect(tests.first().getByRole("button", { name: "Felt 1 and 2" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#count")).toHaveText("1 of 10 checked");
   expect([errors, calls]).toEqual([[], []]);
-  const [model, ping] = await Promise.all([page.request.get("/lab/tide.usdz"), page.request.get("/lab/ping.json")]);
+  // Two phones follow the same path by the server's clock.
+  const ocean = page.locator("#t-ocean");
+  await ocean.getByRole("button", { name: "I’m on the left" }).click();
+  await expect(page.locator("#ocean")).toBeVisible();
+  await expect(ocean.locator("output")).toHaveText(/Clocks agree to about \d+ thousandths/);
+  await page.locator("#ocean").getByRole("button", { name: "Stop" }).click();
+  const [model, hello] = await Promise.all([page.request.get("/lab/tide.usdz"), page.request.get("/lab/hello")]);
   expect(model.headers()["content-type"]).toContain("model/vnd.usdz+zip");
-  expect(await ping.json()).toEqual({ message: "Pod heard you" });
+  const { message, now } = await hello.json();
+  expect(message).toBe("Pod heard you");
+  expect(Math.abs(now - Date.now())).toBeLessThan(5_000);
   await page.getByRole("link", { name: "Settings" }).click();
   await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
 });
