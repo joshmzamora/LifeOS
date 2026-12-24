@@ -7,7 +7,7 @@ import { GymHistoryView } from "./gym-history-view";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
-function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds = 600, historyCount = 1) {
+function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds = 600, historyCount = 1, skippedTreadmill = false) {
   const workout: GymWorkoutLog = {
     id: "workout-1",
     name: "Push",
@@ -29,6 +29,10 @@ function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds =
       },
     ],
   };
+  if (skippedTreadmill) workout.exercises.push({
+    id: "exercise-3", exerciseId: "treadmill", name: "Treadmill", notes: "",
+    sets: [{ id: "set-3", weight: null, reps: null, rpe: null, completed: false, type: "working" }],
+  });
   const state: GymState = {
     version: 1, unit: "lb", routines: [], customExercises: [],
     activeWorkout: null, history: [workout, ...Array.from({ length: historyCount - 1 }, (_, index) => ({ ...workout, id: "past-" + index, name: "Past " + index }))], bodyweight: [], location: null,
@@ -89,6 +93,22 @@ function mountHistory(cardioCompleted = true, withNotes = false, cardioSeconds =
 }
 
 describe("Gym History mobile number editing", () => {
+  it("edits a skipped treadmill set as cardio", () => {
+    const view = mountHistory(true, false, 600, 1, true);
+    try {
+      view.open();
+      expect(() => view.input("Treadmill set 1 reps")).toThrow();
+      const done = [...view.host.querySelectorAll<HTMLInputElement>(".gym-history-edit-exercise input[type=checkbox]")].at(-1)!;
+      act(() => done.click());
+      view.save();
+      expect(view.onUpdateHistory).not.toHaveBeenCalled();
+      view.type(view.input("Treadmill set 1 minutes"), "20");
+      view.type(view.input("Treadmill set 1 distance"), "3");
+      view.save();
+      expect(view.onUpdateHistory.mock.calls[0][0].exercises[2].sets[0])
+        .toMatchObject({ completed: true, weight: null, reps: null, cardio: { durationSeconds: 1_200, distanceKm: 3 } });
+    } finally { view.cleanup(); }
+  });
   it("keeps a large history windowed without losing an expanded workout's edit form", () => {
     vi.useFakeTimers();
     const view = mountHistory(true, false, 600, 250);
