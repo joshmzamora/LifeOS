@@ -13,7 +13,10 @@ import {
   createWorkoutFromRoutine,
   distanceMeters,
   GYM_STORAGE_KEY,
+  gymSaveMark,
   loadGymState,
+  mergeLateGymEdits,
+  resumeGymDraft,
   saveGymState,
   type ActiveGymWorkout,
   type GymState,
@@ -70,6 +73,9 @@ export function useGymRuntime({
   // The state object browser storage already holds, and the one on screen.
   const persistedStateRef = useRef(state);
   const currentStateRef = useRef(state);
+  /** Which save of browser storage that was, also for loaded states not on screen yet. */
+  const persistedMarkRef = useRef<string | null>(null);
+  const loadedMarksRef = useRef(new WeakMap<GymState, string>());
   const saveFailedRef = useRef(false);
   const active: ActiveGymWorkout | null = state.activeWorkout;
 
@@ -78,13 +84,27 @@ export function useGymRuntime({
     // pending. Only persist actual changes, never that startup fallback. React
     // Activity also reruns this on reveal, when storage may hold newer data.
     currentStateRef.current = state;
+    persistedMarkRef.current ??= gymSaveMark();
+    const loadedMark = loadedMarksRef.current.get(state);
+    if (loadedMark) {
+      persistedStateRef.current = state;
+      persistedMarkRef.current = loadedMark;
+    }
     if (state === persistedStateRef.current) return;
-    const saved = saveGymState(state);
-    if (saved) persistedStateRef.current = state;
+    // Another tab, or a cloud copy that arrived while saving failed, saved something this
+    // screen never showed. Add this screen's edits to it instead of replacing it.
+    const next = gymSaveMark() === persistedMarkRef.current ? state
+      : mergeLateGymEdits(loadGymState(), persistedStateRef.current, state);
+    const saved = saveGymState(next);
+    if (saved) {
+      persistedStateRef.current = next;
+      persistedMarkRef.current = gymSaveMark();
+      if (next !== state) setState(next);
+    }
     saveFailedRef.current = !saved;
     setSaveFailed(!saved);
     if (saved) window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
-  }, [state]);
+  }, [setState, state]);
 
   // Personal-state sync already hydrates gym snapshots from the workspace
   // Durable Object. Keep this mounted workout surface aligned with that
@@ -94,11 +114,16 @@ export function useGymRuntime({
       // Cloud refresh, another tab and Activity reveal all share this guard.
       if (saveFailedRef.current) return;
       const hydrated = loadGymState();
-      if (JSON.stringify(currentStateRef.current) === JSON.stringify(hydrated)) return;
+      if (JSON.stringify(currentStateRef.current) === JSON.stringify(hydrated)) {
+        if (currentStateRef.current === persistedStateRef.current) persistedMarkRef.current = gymSaveMark();
+        return;
+      }
       // Storage already holds this exact data. Writing it back could undo an
       // edit another tab made in the meantime.
-      persistedStateRef.current = hydrated;
-      setState(hydrated);
+      loadedMarksRef.current.set(hydrated, gymSaveMark());
+      const shown = persistedStateRef.current;
+      // An edit of the last moment is not saved yet. Keep it on top.
+      setState((current) => current === shown ? hydrated : mergeLateGymEdits(hydrated, shown, current));
       window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
     };
     const onApplied = (event: Event) => {
@@ -127,23 +152,27 @@ export function useGymRuntime({
       // Clear a queued request when the listener is already mounted.
       takePendingGymOpen();
       // After a failed save the screen, not storage, has the latest sets.
-      const nextState = saveFailedRef.current ? { ...currentStateRef.current } : loadGymState();
-      const { routineId, view = "workout", editRoutineId, quick } = (event as CustomEvent<GymOpenRequest>).detail ?? {};
+      let nextState = saveFailedRef.current ? { ...currentStateRef.current } : loadGymState();
+      if (!saveFailedRef.current) {
+        persistedStateRef.current = nextState;
+        persistedMarkRef.current = gymSaveMark();
+        loadedMarksRef.current.set(nextState, persistedMarkRef.current);
+      }
+      const { routineId, draftId, view = "workout", editRoutineId, quick } = (event as CustomEvent<GymOpenRequest>).detail ?? {};
       const requestedRoutine = routineId
         ? nextState.routines.find((routine) => routine.id === routineId)
         : undefined;
-      const previousActive = nextState.activeWorkout;
       if (requestedRoutine && !nextState.activeWorkout) {
         const workout = createWorkoutFromRoutine(
           requestedRoutine,
           nextState,
           previousRoutineLog(nextState, requestedRoutine.id),
         );
-        nextState.activeWorkout = withPlan(workout, nextState.history, nextState.unit, allGymExercises(nextState));
+        nextState = { ...nextState, activeWorkout: withPlan(workout, nextState.history, nextState.unit, allGymExercises(nextState)) };
       }
-      if (quick && !nextState.activeWorkout) nextState.activeWorkout = createQuickWorkout();
-      // Reading history must not write a whole workout archive back to storage.
-      if (!saveFailedRef.current && nextState.activeWorkout === previousActive) persistedStateRef.current = nextState;
+      if (quick && !nextState.activeWorkout) nextState = { ...nextState, activeWorkout: createQuickWorkout() };
+      if (draftId) nextState = resumeGymDraft(nextState, draftId);
+      // An unchanged state is the object just loaded, so reading history never writes the archive back.
       setState(nextState);
       setOpen(true);
       setEditingRoutineId(editRoutineId ?? null);

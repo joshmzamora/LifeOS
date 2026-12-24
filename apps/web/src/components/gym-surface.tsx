@@ -25,6 +25,7 @@ import {
   loadGymState,
   mergeGymStates,
   mergeLateGymEdits,
+  resumeGymDraft,
   selectGymSplit,
   isGymState,
   workoutsInLastDays,
@@ -114,6 +115,7 @@ export function GymSurface({
   const [syncConflict, setSyncConflict] = useState(false);
   const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
+  const [keptCopy, setKeptCopy] = useState(false);
   const [deletedSet, setDeletedSet] = useState<{ workoutId: string; exerciseId: string; set: GymSet; index: number; unit: GymUnit } | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
@@ -151,7 +153,11 @@ export function GymSurface({
 
   useEffect(() => {
     // A queued upload can still report a conflict that a merge just settled.
-    const onConflict = () => void gymPendingSync().then(setSyncConflict, () => setSyncConflict(true));
+    const onConflict = () => void gymPendingSync().then((pending) => {
+      setSyncConflict(pending);
+      // The last merge's message is not about this conflict.
+      if (pending) setRecoveryStatus(null);
+    }, () => setSyncConflict(true));
     const onApplied = (event: Event) => {
       if ((event as CustomEvent<{ namespace?: string }>).detail?.namespace !== "gym") return;
       void gymPendingSync().then((pending) => { if (!pending) setSyncConflict(false); });
@@ -177,6 +183,8 @@ export function GymSurface({
       if (result.applied) {
         setState((current) => current === before ? result.state : mergeLateGymEdits(result.state, before, current));
         setSyncConflict(false);
+        const known = new Set(before.recoveredActiveWorkouts?.map(({ id }) => id));
+        setKeptCopy(Boolean(result.state.recoveredActiveWorkouts?.some(({ id }) => !known.has(id))));
         setRecoveryStatus("Your Gym changes, histories and recovery copies have been safely merged.");
       } else {
         setRecoveryStatus("Your recent edits are preserved. Close and reopen Gym to review the latest state, then retry if needed.");
@@ -292,16 +300,7 @@ export function GymSurface({
   };
 
   const resumeRecoveredWorkout = (workoutId: string) => {
-    setState((current) => {
-      if (current.activeWorkout) return current;
-      const draft = current.recoveredActiveWorkouts?.find((workout) => workout.id === workoutId);
-      if (!draft) return current;
-      return {
-        ...current,
-        activeWorkout: draft,
-        recoveredActiveWorkouts: current.recoveredActiveWorkouts?.filter((workout) => workout.id !== workoutId),
-      };
-    });
+    setState((current) => resumeGymDraft(current, workoutId));
     setSessionWarning(null);
     setView("workout");
     playHaptic("confirm");
@@ -863,7 +862,8 @@ export function GymSurface({
           stop={focusStop} onStop={setFocusStop}
           warning={sessionWarning ?? (saveFailed && !syncConflict ? "This isn’t saving. Your phone may be out of storage." : null)}
           offer={syncConflict ? { text: recoveryStatus ?? (saveFailed ? "This isn’t saving, and another device changed this workout." : "Another device changed this workout."), action: recovering ? "Merging…" : "Merge", busy: recovering, onAction: () => void recoverCloudHistory() }
-            : undoRemoval ? { text: "Set removed.", action: "Undo", onAction: restoreDeletedSet } : null}
+            : undoRemoval ? { text: "Set removed.", action: "Undo", onAction: restoreDeletedSet }
+              : keptCopy ? { text: `Merged. An unfinished copy with different sets is kept ${simple ? "on the Gym tab" : "in the workout log"}.`, action: "OK", onAction: () => setKeptCopy(false) } : null}
           edits={{
             onRename: (name) => updateActive((workout) => ({ ...workout, name })),
             onWorkoutNotes: (notes) => updateActive((workout) => ({ ...workout, notes })),

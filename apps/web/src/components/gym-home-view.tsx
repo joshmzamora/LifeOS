@@ -141,7 +141,7 @@ export function GymHomeView({
                 <span className={styles.rowIcon}><RotateCcw size={18} aria-hidden="true" /></span>
                 <span className={styles.rowCopy}>
                   <strong>{draft.name}</strong>
-                  <small>{draft.exercises.length} exercises · Unfinished recovery copy</small>
+                  <small>{completedSetCount(draft)} {completedSetCount(draft) === 1 ? "set" : "sets"} logged · Unfinished recovery copy</small>
                 </span>
                 <ChevronRight size={17} aria-hidden="true" />
               </button>

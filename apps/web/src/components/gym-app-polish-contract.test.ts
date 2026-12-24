@@ -112,7 +112,7 @@ describe("Gym app presentation", () => {
     expect(routines.split("onEditingRoutineId(routine.id)").length).toBe(2);
     expect(routines.split("onOpenRoutineExercisePicker(editing.id)").length).toBe(2);
     expect(routines).toContain("Changes not saved");
-    expect(surface).toContain("recoveredActiveWorkouts: current.recoveredActiveWorkouts?.filter");
+    expect(surface).toContain("resumeGymDraft(current, workoutId)");
     expect(surface).toContain("recoveredActiveWorkouts: current.recoveredActiveWorkouts?.map");
     expect(surface).toContain("Gym changes couldn&apos;t be saved");
     expect(routines).toContain("onUpdateRoutineTarget(editing.id");
