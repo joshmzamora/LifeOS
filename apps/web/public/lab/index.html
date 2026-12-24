@@ -126,8 +126,8 @@ const TESTS = [
     start(box) { const can = document.createElement("a").relList.supports?.("ar") ?? false; facts.ar = { supported: can }; if (!can) say(box, "This browser doesn’t offer AR."); },
     choices: ["Swims", "Shows, but still", "Didn’t"] },
   { id: "tag", title: "Tap tags", ask: "This one uses Apple’s Shortcuts app. No sticker needed yet.",
-    body: `<ol><li>Open Shortcuts and tap +.</li><li>Add <strong>Get Contents of URL</strong> with this address: <code data-ping></code></li><li>Add <strong>Show Notification</strong> and choose Contents of URL.</li><li>Run it. It should say “Pod heard you”.</li><li>If you have an NFC tag or card: Automation → + → NFC, scan it, pick Run Immediately and this shortcut. Tap it with the phone unlocked, then with the screen on but locked.</li></ol><button data-go>Copy the address</button>`,
-    start(box) { const url = new URL("/lab/ping.json", location.href).href; $("[data-ping]", box).textContent = url; $("[data-go]", box).onclick = () => navigator.clipboard.writeText(url).then(() => say(box, "Copied."), () => say(box, "Hold the address to copy it.")); },
+    body: `<ol><li>Open Shortcuts and tap +.</li><li>Add <strong>Get Contents of URL</strong> with this address: <code data-ping></code></li><li>Add <strong>Show Notification</strong> and choose Contents of URL.</li><li>Run it. It should show “Pod heard you”.</li><li>If you have an NFC tag or card: Automation → + → NFC, scan it, pick Run Immediately and this shortcut. Tap it with the phone unlocked, then with the screen on but locked.</li></ol><button data-go>Copy the address</button>`,
+    start(box) { const url = new URL("/lab/hello", location.href).href; $("[data-ping]", box).textContent = url; $("[data-go]", box).onclick = () => navigator.clipboard.writeText(url).then(() => say(box, "Copied."), () => say(box, "Hold the address to copy it.")); },
     choices: ["Tag works, even locked", "Works unlocked", "Shortcut only", "Didn’t"] },
   { id: "sound", title: "Tide’s voice", ask: "Start some music in Spotify, come back, then play both sounds. Your music should keep going.",
     body: `<div class="row"><button class="main" data-chirp>Tide’s click</button><button data-sea>Play the sea</button></div><p>Then turn on silent mode: these sounds should go quiet. Leave for a minute, come back and try again.</p>`,
@@ -227,8 +227,8 @@ const TESTS = [
       const sync = async () => {
         let best = null;
         for (let i = 0; i < 8; i += 1) {
-          const sent = Date.now(), response = await fetch("/cdn-cgi/trace", { cache: "no-store" }), trip = Date.now() - sent;
-          const time = Number(/^ts=([\d.]+)/m.exec(await response.text())?.[1]) * 1000;
+          const sent = Date.now(), response = await fetch("/lab/hello", { cache: "no-store" }), trip = Date.now() - sent;
+          const { now: time } = await response.json();
           if (!time) throw new Error("the server gave no time");
           if (!best || trip < best.trip) best = { trip, offset: time - (sent + trip / 2) };
         }
