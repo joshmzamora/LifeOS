@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 698 files in 41 sections (including this index).
+**Coverage:** 699 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -373,7 +373,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/todo-task-actions.tsx` — UI module: todo task actions; style in app/lifeos.css.
 - `apps/web/src/components/todo-task-composer.test.tsx` — Regression tests for todo task composer.
 - `apps/web/src/components/todo-task-composer.tsx` — One per-list draft-preserving, multiline add-task composer.
-- `apps/web/src/components/todo-workspace.test.tsx` — New file: document its purpose and owner before merging.
+- `apps/web/src/components/todo-workspace.test.tsx` — Task drafts survive opening the document.
 - `apps/web/src/components/todo-workspace.tsx` — To Do navigation between the document, scheduled lists, and Track.
 - `apps/web/src/components/tracker-dashboard-controls.tsx` — UI module: tracker dashboard controls; style in app/lifeos.css.
 - `apps/web/src/components/tracker-dashboard-sections.tsx` — UI module: tracker dashboard sections; style in app/lifeos.css.
@@ -430,8 +430,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/dates/calendar.ts` — Reusable dates module: calendar.
 - `apps/web/src/lib/dates/display-date.test.ts` — Regression tests for display date.
 - `apps/web/src/lib/dates/display-date.ts` — Reusable dates module: display date.
-- `apps/web/src/lib/dates/due-day.test.ts` — New file: document its purpose and owner before merging.
-- `apps/web/src/lib/dates/due-day.ts` — New file: document its purpose and owner before merging.
+- `apps/web/src/lib/dates/due-day.test.ts` — Due days saved and shown across time zones and clock changes.
+- `apps/web/src/lib/dates/due-day.ts` — The Dallas day a task is due: how it is saved and how older saved values are read.
 - `apps/web/src/lib/dates/use-local-day.ts` — Shared local-midnight subscription for Today and overdue labels with Activity resume and focus handling.
 
 ## apps/web/src/lib/events
@@ -453,6 +453,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-cardio.test.ts` — Regression tests for gym cardio.
 - `apps/web/src/lib/gym/gym-coach.test.ts` — Tests every rule for the next weight, the filled-in plan, the order of sets and what went up.
 - `apps/web/src/lib/gym/gym-coach.ts` — The next weight and reps (double progression), filling a workout with them, the next set, gains since last time.
+- `apps/web/src/lib/gym/gym-damaged-history.test.ts` — New file: document its purpose and owner before merging.
 - `apps/web/src/lib/gym/gym-history-repeat.test.ts` — Regression tests for repeating saved Gym workouts without relying on edited routines.
 - `apps/web/src/lib/gym/gym-intelligence.test.ts` — Regression tests for gym intelligence.
 - `apps/web/src/lib/gym/gym-intelligence.ts` — Reusable gym module: gym intelligence.
@@ -497,7 +498,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/hooks/use-shared-suite.test.tsx` — Tests for shared-suite optimistic queue projection, live updates and midnight period rollovers.
 - `apps/web/src/lib/hooks/use-shared-suite.ts` — Shared-suite live sync (optimistic queue, snapshot cache, WebSockets, 60-second reconciliation), `SharedSuiteProvider`/`useSuite()` and `renamePet`.
 - `apps/web/src/lib/hooks/use-shared-todos.ssr.test.tsx` — Regression tests for use shared todos ssr.
-- `apps/web/src/lib/hooks/use-shared-todos.test.tsx` — New file: document its purpose and owner before merging.
+- `apps/web/src/lib/hooks/use-shared-todos.test.tsx` — The To Do queue keeps its order when the clock is set back.
 - `apps/web/src/lib/hooks/use-shared-todos.ts` — To Do live updates, per-profile queue and local optimistic state.
 
 ## apps/web/src/lib/integrations

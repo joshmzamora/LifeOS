@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, useEffect, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Stop } from "@/lib/gym/gym-coach";
 import { defaultGymStateForProfile, type ActiveGymWorkout, type GymSet } from "@/lib/gym/gym-model";
 import { GymFocus } from "./gym-focus";
@@ -73,6 +73,30 @@ it("logs once for a double tap, then moves on, and finishes at the end", async (
   expect(log().textContent).toBe("Finish workout");
   await tap(log());
   expect(onFinish).toHaveBeenCalledOnce();
+});
+
+describe("a slow second tap", () => {
+  it.each([405, 419, 450])("%i ms after logging changes nothing", async (gap) => {
+    const logged = () => latest.workout!.exercises.map(({ sets }) => sets.map(({ completed }) => completed));
+    for (const [first, after] of [
+      [workout([set("a", 100)], [set("b", 45), set("c", 45)]), [[true], [false, false]]],
+      [workout([set("a", 100), set("b", 100), set("c", 100)]), [[true, false, false]]],
+      [workout([set("a", 100)]), [[true]]],
+    ] as const) {
+      await act(async () => root.unmount());
+      root = createRoot(host);
+      await show(first);
+      await tap(log());
+      await wait(gap);
+      await tap(log());
+      expect(logged()).toEqual(after);
+      expect(onFinish).not.toHaveBeenCalled();
+      await wait(500 - gap);
+      await tap(log());
+      expect(onFinish.mock.calls.length + logged().flat().filter(Boolean).length).toBe(2);
+      onFinish.mockClear();
+    }
+  });
 });
 
 it("a held button never changes the set that was just logged, or the next exercise", async () => {

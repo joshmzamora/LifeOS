@@ -197,8 +197,11 @@ const log = editOpen((workout) => {
   if (set) Object.assign(set, { completed: true, reps: ++serial });
   else exercise.sets.push({ id: `x${++serial}`, weight: 100, reps: serial, rpe: null, completed: true, type: "working" });
 });
-const finish = (state: GymState, app: App): GymState => state.activeWorkout
-  ? app.helpers.recordFinishedWorkout(state, { ...app.helpers.finishLog(state.activeWorkout), endedAt: new Date(Date.UTC(2026, 11, 20, 10, 0, ++serial)).toISOString() }) : state;
+const finish = (state: GymState, app: App): GymState => {
+  if (!state.activeWorkout) return state;
+  const log = app.model.withoutLoggedSets(app.helpers.finishLog(state.activeWorkout), state.history);
+  return app.model.completedSetCount(log) ? app.helpers.recordFinishedWorkout(state, { ...log, endedAt: new Date(Date.UTC(2026, 11, 20, 10, 0, ++serial)).toISOString() }) : state;
+};
 const change = editOpen((workout) => {
   const exercise = pick(workout.exercises);
   const set = pick(exercise.sets);

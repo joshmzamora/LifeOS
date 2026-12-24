@@ -263,13 +263,14 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
 - **Logging sets:**
   - A strength set needs reps.
   - A cardio interval needs a duration and can also log distance, incline and calories. Cardio durations keep second-level precision and round-trip exactly.
-  - A logged set is only taken back with **Undo this set**. A double tap logs one set.
+  - A logged set is only taken back with **Undo this set**. A second tap within half a second counts as the same one.
   - Editing a completed set keeps it complete while its values stay valid.
-- **Undo:** deleted sets can be restored during the workout.
+- **Undo:** a removed set, or a removed exercise with its sets, place and superset, can be restored for 10 seconds. The offer comes before any other notice.
 - **Finishing:**
   - An empty workout can't be finished.
   - A partial finish needs confirmation.
   - Repeated Finish taps save the session only once.
+  - Finishing both a workout and the draft a merge kept of it logs the sets they share once. A set the two logged differently stays in both.
   - The saved workout can be undone from History.
   - **Suite XP:** finishing posts one XP summary to the shared suite ledger (40 base + 5 per completed working set capped at +30, cardio-only 25, +15 once for a new PR). The finish screen shows it, with Tide doing its newest trick. Undoing or deleting posts a matching reversal; restoring re-posts. Only the summary is shared — exercises, sets and weights stay in the private profile Gym.
 - **Removed:** there are no rest countdowns, rest dock, rest selection or rest vibration. Old `restSeconds`/`restEndsAt` fields stay readable.
@@ -288,7 +289,7 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
   - A phone that logged something before it first read the cloud asks to merge. With only defaults, it takes the cloud copy.
   - Weights are normalized to the cloud unit before merging.
   - Cloud hydration never overwrites edits made while a request was in flight.
-- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement. A missing or unreadable Gym is restored from the phone's own cache at launch, under anything logged since.
+- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement. One damaged past workout is repaired or left out without closing the log to the others. A missing or unreadable Gym is restored from the phone's own cache at launch, under anything logged since.
 
 ### Look
 
