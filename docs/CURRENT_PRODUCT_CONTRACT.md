@@ -63,7 +63,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
   - Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener.
 - **Deep links:** `?view=` accepts the live views (`home`, `upcoming`, `roommates`, `utd`, `tide`, `todo`, `settings`). Retired IDs redirect: `week`, `today` and `more` to Events; `campus` to UTD; `gym` to Chores; `track` and `inbox` to To Do (`lib/hooks/use-app-navigation.ts`). `#hours`, `#gym` and `#dining` pick the UTD section.
 - **There is no floating + and no global create action.** Editors open from the screen that owns them (Settings → Advanced → Add routine, To Do task options).
-- **Typing in a workout:** with the phone keyboard open, the active workout fits the space above it and shows only the exercise, its numbers, the log button and any warning. The rest returns when the keyboard closes.
+- **Typing in a workout:** with the phone keyboard open, the active workout fits the space above it and shows only the exercise, its numbers side by side with the one being typed outlined, the log button and any warning. The first digit replaces the old number, which stays dimmed until then; leaving without typing keeps it. The rest returns when the keyboard closes.
 - **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. A hidden retained Gym never hides the dock on other screens.
 - **Retained screens:** `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state. Events loads eagerly; others lazy-load on first visit, and editors load when opened. Chores and Dining bundles warm after five quiet seconds (`lib/navigation/view-preload.ts`); a navigation touch starts its import immediately. Opening Profiles no longer preloads every secondary screen. The install page renders its sample calendar once the browser knows the local date.
 - **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the callout, and taps have no grey flash. Inputs, editors and event descriptions stay selectable. `:hover` styles apply only on devices that really hover.
@@ -175,7 +175,7 @@ These are enforced in code. See the To Do section of root `AGENTS.md` for owners
 
 ### Sync
 
-Sync uses WebSocket updates plus a bounded 60-second HTTP reconciliation while the screen is visible. The offline queue and local caches are profile-scoped and recoverable.
+Sync uses WebSocket updates plus a bounded 60-second HTTP reconciliation while the screen is visible. The offline queue and local caches are profile-scoped and recoverable. Dragging, moving or editing a task changes only what was changed, even from a device that missed newer edits. If two devices edit the same task's notes text, the last one to sync wins.
 
 ### One list per person
 
@@ -277,10 +277,13 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
 - Profile-tagged JSON export and import work only into the **same** profile. Imports merge by workout ID and keep both conflicting copies with stable recovery IDs.
 - **Sync conflicts:**
   - Cloud writes never overwrite a newer version from another device.
-  - A conflict offers Merge Gym changes, keeping server and device snapshots. Divergent routines become separate recovery copies. Competing active workouts become resumable recovery drafts.
+  - A conflict offers Merge Gym changes, keeping server and device snapshots. Divergent routines become separate recovery copies. Two copies of the same workout are joined, with every set either one had, once each. If they logged the same set differently, or have different names or notes, the other copy is also kept as a draft. Different unfinished workouts become resumable recovery drafts.
+  - Drafts are listed with their set counts under **Unfinished workouts** on Simple Gym and in the workout log's home. Resuming never replaces the current workout. A merge that kept a copy says so in the workout, and Simple Gym links to a waiting merge when no workout is open.
+  - A phone recognizes its own earlier uploads, also after a lost reply and a restart, so it never asks to merge with itself.
+  - A phone that logged something before it first read the cloud asks to merge. With only defaults, it takes the cloud copy.
   - Weights are normalized to the cloud unit before merging.
   - Cloud hydration never overwrites edits made while a request was in flight.
-- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement.
+- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement. A missing or unreadable Gym is restored from the phone's own cache at launch, under anything logged since.
 
 ### Look
 
@@ -296,7 +299,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
   - **Suite board** (`suite-chores-board.tsx`) first: Yours this week, Roommates, Suite this month and the current profile's weekly quest with an inline claim backed by the same XP event ID as Tide. Weekly assignments appear once, with separate progress counts for your group and your roommates. Reassignment moves the same chore between groups. Weekly rotation is 6 instances (one trash & recycling run plus vacuum, mop, shower, toilet/sink/mirror and common-area reset) and six monthly deep cleans, rotated evenly between Josh, Joel and Arav. Completing one posts chore XP to the shared ledger; undoing it reverses the XP.
   - **Added chores** (`simple-chores.tsx` with `addedOnly`): roommate-added shared chores alongside the rotation.
   - **Private chores** below (`chore-board.tsx`): compact capture (name and Add together, assignment and repeat on demand) and a flat capsule filter (Mine, Everyone, each roommate, Unassigned), never a dropdown. A new chore stays visible; if the filter would hide it, the board switches to Everyone after a successful save. A failed save keeps the draft and filter. A check made while another is saving waits its turn. Everything here is only on this profile, and the screen says so: chores marked shared sit under **To share later** until Simple shares them.
-- **Shared added chores (`SharedChore`):** roommates can add shared chores (`Once`, `Daily`, `Weekly`, `Every 2 weeks`, `Monthly`) up to `SHARED_CHORE_LIMIT` (100) for themselves, a roommate, or Anyone. Sharing an existing chore keeps the original until the suite confirms the matching copy. If sharing is pending, retry it when connected. Added chores pay no XP so they never alter Tide or suite standings. Repeating chores reset automatically on the new `America/Chicago` day, Monday, two-week cycle or month; finished one-offs remain visible for the rest of the week.
+- **Shared added chores (`SharedChore`):** roommates can add shared chores (`Once`, `Daily`, `Weekly`, `Every 2 weeks`, `Monthly`) up to `SHARED_CHORE_LIMIT` (100) for themselves, a roommate, or Anyone. Sharing an existing chore keeps the original until the suite confirms the matching copy; a pending one finishes by itself once connected. A renamed original stays. An edit changes only the fields that were edited and never brings back a removed chore. A chore that was open stays open when its repeat changes. When the list is full, the form stays open and says so. Opened offline after weeks, the rotation still shows the current week and month. Added chores pay no XP so they never alter Tide or suite standings. Repeating chores reset automatically on the new `America/Chicago` day, Monday, two-week cycle or month; finished one-offs remain visible for the rest of the week.
 - **Detailed Gym & Tide:** in Detailed layout, Gym shows the current profile's weekly quest, next suite trick, last session duration and saved exercise targets, and Whole suite / Just mine filter rotations independently of custom chores.
 - **Tide** ([`ORCA.md`](./ORCA.md)) is the shared pet:
   - It follows passing fish, floats belly-up and sometimes splashes or leaps while awake. Brief showers dim the light. More opens the weekly recap, tricks, world, badges and crew. Drag anywhere and it follows, tap and it comes to be petted, and Ball and Trick play. None of it awards XP. The water follows the real hour, and Tide sleeps at night. Settings → Customize the look → Ocean motion stops the movement on this device.

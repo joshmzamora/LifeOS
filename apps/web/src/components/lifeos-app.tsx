@@ -299,7 +299,7 @@ export function LifeOSApp() {
           onAddTask={(title) => sharedTodos.mutate("create", crypto.randomUUID(), { title, priority: "normal", schedulingType: "flexible", completed: false })} />
 
         {detailTaskId && detailTask && <TodoTaskActions key={detailTaskId} task={detailTask} tasks={sharedTodos.tasks} sessions={store.data.workSessions} timeFormat={preferences.timeFormat}
-            onSave={patch => sharedTodos.mutate(deletedDetailTask ? "restore" : "update", detailTask.id, patch).then(() => { setDeletedDetailTask(null); })}
+            onSave={(patch, notesParts) => sharedTodos.mutate(deletedDetailTask ? "restore" : "update", detailTask.id, patch, notesParts).then(() => { setDeletedDetailTask(null); })}
             onToggle={() => sharedTodos.mutate("update", detailTask.id, { completed: !detailTask.completed })}
             onDelete={async () => {
               // Keep the sheet mounted when the offline queue removes the row immediately.

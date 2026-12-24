@@ -1858,10 +1858,20 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .focus-dial input { position: absolute; inset: 0; width: 100%; border: 0; background: none; color: transparent; font-family: var(--font-voice); font-size: 50px; font-weight: 800; text-align: center; caret-color: var(--pop); outline: none; }
 .focus-dial > [data-typing] > .roll { opacity: 0; }
 .focus-dial > [data-typing] > input { color: var(--on-deep); }
-/* Typing a number leaves room for the exercise, the number and the button. The rest returns with the keyboard gone. */
-html[data-lifeos-keyboard="true"] .gym-focus { padding-bottom: 12px; }
-html[data-lifeos-keyboard="true"] .gym-focus :is(.focus-top, .focus-story, .focus-sets, .focus-more, .focus-coach:not(:has([data-kind="warning"]))) { display: none; }
-html[data-lifeos-keyboard="true"] .focus-dial input { bottom: calc(var(--fs-note) * 1.2); height: auto; font-size: clamp(24px, 29cqh, 50px); }
+/* Typing a number: the exercise, both numbers side by side and the button. The rest returns with the keyboard gone. */
+html[data-lifeos-keyboard="true"] .gym-focus { padding-bottom: 14px; }
+html[data-lifeos-keyboard="true"] .gym-focus :is(.focus-top, .focus-story, .focus-sets, .focus-more, .focus-place, .focus-title > button, .focus-dial > button, .focus-coach:not(:has([data-kind="warning"]))) { display: none; }
+html[data-lifeos-keyboard="true"] .focus-title { grid-template-columns: minmax(0, 1fr); padding-top: 6px; }
+html[data-lifeos-keyboard="true"] .focus-title h2 { font-size: min(28px, 7vw); }
+html[data-lifeos-keyboard="true"] .focus-dials { grid-template-columns: 1fr 1fr; align-content: center; gap: 12px; padding-block: 12px; }
+html[data-lifeos-keyboard="true"] .focus-dial { grid-template-columns: minmax(0, 1fr); }
+html[data-lifeos-keyboard="true"] .focus-dial > label { align-content: center; gap: 4px; height: min(100cqh, 168px); border: 2px solid transparent; border-radius: var(--r-lg); background: var(--line-deep); transition: border-color var(--t-state) var(--ease); }
+html[data-lifeos-keyboard="true"] .focus-dial > label:focus-within { border-color: var(--pop); }
+html[data-lifeos-keyboard="true"] .focus-dial > label > .roll { font-size: clamp(34px, min(44cqh, 17cqw), 68px); }
+html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-note) * 1.2 + 4px); height: auto; font-size: clamp(34px, min(44cqh, 17cqw), 68px); letter-spacing: -.045em; }
+/* Nothing typed yet: the number about to be replaced stays, dimmed. */
+.focus-dial > [data-typing="blank"] > .roll { opacity: .4; }
+.focus-dial > [data-typing="blank"] > input { caret-color: transparent; }
 .focus-sets { grid-row: 4; display: flex; justify-content: safe center; gap: 7px; margin-inline: calc(var(--gutter) * -1); padding: 3px var(--gutter) clamp(9px, 2vh, 20px); overflow-x: auto; scrollbar-width: none; }
 .focus-sets::-webkit-scrollbar { display: none; }
 .focus-sets > button { display: inline-flex; flex: none; white-space: nowrap; align-items: center; gap: 6px; min-height: var(--tap); padding-inline: 13px; border: 2px solid transparent; border-radius: var(--r-full); background: var(--line-deep); font-size: var(--fs-sub); font-weight: 700; transition: background-color var(--t-state) var(--ease), color var(--t-state) var(--ease); }

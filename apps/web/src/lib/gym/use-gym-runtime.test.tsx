@@ -12,6 +12,7 @@ vi.mock("@/lib/gym/gym-model", () => ({
   distanceMeters: vi.fn((coords: GeolocationCoordinates) => coords.latitude === 1 ? 0 : 1_000),
   loadGymState: vi.fn(),
   saveGymState: vi.fn(() => true),
+  gymSaveMark: vi.fn(() => "first:1"),
 }));
 vi.mock("@/lib/gym/gym-native-preferences", () => ({ saveNativeGymPrefs: vi.fn() }));
 vi.mock("@/lib/gym/gym-surface-helpers", () => ({
@@ -83,6 +84,7 @@ beforeEach(() => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   vi.useFakeTimers();
   vi.clearAllMocks();
+  vi.mocked(loadGymState).mockReturnValue(state);
   callbacks = [];
   originalGeolocation = navigator.geolocation;
   Object.defineProperty(navigator, "geolocation", {

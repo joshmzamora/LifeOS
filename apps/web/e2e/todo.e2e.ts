@@ -1,4 +1,5 @@
-import { devices } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { devices, type APIRequestContext, type Page } from "@playwright/test";
 import { expect, openMoreScreen, openTaskLists, expectTodoSaved, test, uniqueTitle, startInApp } from "./fixtures";
 
 test.describe("To Do on iPhone", () => {
@@ -120,5 +121,91 @@ test.describe("To Do on iPhone", () => {
     await picker.getByRole("button", { name: "Personal", exact: true }).click();
 
     await expect(page.getByRole("textbox", { name: "Add task to Personal" })).toHaveValue("E2E draft that is not sent");
+  });
+});
+
+/** Josh's list as another device sees it, and a way to cut this page off from it. */
+function otherDevice(request: APIRequestContext) {
+  const headers = { "x-lifeos-profile": "josh", "x-lifeos-workspace": "22222222-2222-4222-8222-222222222222" };
+  return {
+    save: async (kind: string, taskId: string, patch: object) => {
+      expect((await request.post("/api/shared-todos", { headers, data: { id: randomUUID(), taskId, kind, patch } })).ok()).toBe(true);
+    },
+    notes: async (taskId: string) => {
+      const { tasks } = await (await request.get("/api/shared-todos", { headers })).json() as { tasks: { id: string; notes?: string }[] };
+      return tasks.find(task => task.id === taskId)?.notes;
+    },
+  };
+}
+async function connection(page: Page) {
+  let down = false;
+  await page.routeWebSocket(/shared-todos/, socket => socket.close());
+  await page.route("**/api/shared-todos", route => down ? route.abort() : route.continue());
+  return {
+    lose: () => { down = true; },
+    restore: async () => {
+      down = false;
+      await page.getByRole("button", { name: /^Retry task sync/ }).click();
+      await expectTodoSaved(page);
+    },
+  };
+}
+
+test.describe("To Do on a device that missed another's changes", () => {
+  test("a list change keeps newer notes, and a notes change keeps the newer list", async ({ page, request }) => {
+    const other = otherDevice(request);
+    const net = await connection(page);
+    const name = uniqueTitle("stale").replace(" ", "-");
+    for (const n of [1, 2]) await other.save("create", `${name}-${n}`, { title: `${name} T${n}`, notes: "LifeOS list: personal\nold" });
+    await other.save("create", `${name}-3`, { title: `${name} T3`, notes: `LifeOS list: personal:${name}` });
+    await page.goto("/?view=todo");
+    await openTaskLists(page);
+    await expect(page.locator('[data-lifeos-task-row="true"]', { hasText: `${name} T2` })).toBeVisible();
+    await expectTodoSaved(page);
+
+    net.lose();
+    await other.save("update", `${name}-1`, { notes: "LifeOS list: personal\nold\nLong essay" });
+    await other.save("update", `${name}-2`, { notes: `LifeOS list: personal:${name}\nold` });
+    const saveDetails = async (title: string, change: () => Promise<unknown>) => {
+      await page.getByRole("button", { name: `Options for ${title}` }).click();
+      await change();
+      await page.getByRole("button", { name: "Save details" }).click();
+      await expect(page.getByText("Task saved.")).toBeVisible();
+      await page.getByRole("button", { name: "Close task options" }).click();
+      await expect(page.locator("dialog[data-task-detail]")).toHaveCount(0);
+    };
+    await saveDetails(`${name} T1`, () => page.getByLabel("Task list").selectOption(`personal:${name}`));
+    await saveDetails(`${name} T2`, () => page.getByLabel("Task notes").fill("typed"));
+    await net.restore();
+
+    expect(await other.notes(`${name}-1`)).toBe(`LifeOS list: personal:${name}\nold\nLong essay`);
+    expect(await other.notes(`${name}-2`)).toBe(`LifeOS list: personal:${name}\ntyped`);
+  });
+
+  test.describe("computer", () => {
+    test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false });
+    test("a drag keeps the other tasks' newer notes and lists", async ({ page, request }) => {
+      const other = otherDevice(request);
+      const net = await connection(page);
+      const name = uniqueTitle("drag").replace(" ", "-");
+      const list = `LifeOS list: personal:${name}`;
+      for (const n of [1, 2, 3]) await other.save("create", `${name}-${n}`, { title: `${name} T${n}`, notes: `${list}\nold ${n}` });
+      await page.goto("/?view=todo");
+      const row = (text: string) => page.locator('[data-lifeos-task-row="true"]', { hasText: text }).filter({ visible: true });
+      await expect(row(`${name} T3`)).toBeVisible();
+      await expectTodoSaved(page);
+
+      net.lose();
+      await other.save("update", `${name}-1`, { notes: `${list}\nLong essay` });
+      await other.save("update", `${name}-2`, { notes: "LifeOS list: personal\nold 2" });
+      // Grab the row's edge: pressing the title for half a second opens the task instead.
+      await row(`${name} T3`).dragTo(row(`${name} T1`), { sourcePosition: { x: 4, y: 6 } });
+      await expect(row(name).first()).toContainText("T3");
+      await net.restore();
+
+      expect(await other.notes(`${name}-1`)).toBe(`LifeOS order: 2000\n${list}\nLong essay`);
+      expect(await other.notes(`${name}-2`)).toBe("LifeOS list: personal\nold 2");
+      await expect(page.getByRole("region", { name: `${name} list` }).locator('[data-lifeos-task-row="true"]').first()).toContainText("T3");
+    });
   });
 });

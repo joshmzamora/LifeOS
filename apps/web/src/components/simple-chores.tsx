@@ -7,15 +7,16 @@
  */
 import type { Task } from "@lifeos/core";
 import { ArrowLeftRight, CalendarClock, Check, ChevronRight, Lock, Pencil, Plus, Trash2, Undo2, Users } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { MoreButton, useHoldMenu, type HoldAction, type HoldMenu } from "@/components/hold-menu";
 import { ModalSheet } from "@/components/modal-sheet";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import { playHaptic } from "@/lib/haptics";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
-import { SHARED_CHORE_LIMIT, retainedChores, parseChoreTitle, sharedChoreDone, type SharedChore, type SharedChoreRepeat } from "@/lib/storage/shared-suite";
+import { SHARED_CHORE_FIELDS, SHARED_CHORE_LIMIT, retainedChores, parseChoreTitle, sharedChoreDone, type SharedChore, type SharedChoreRepeat } from "@/lib/storage/shared-suite";
 import { SUITE_PEOPLE, isSuitePersonId, mondayKeyOf, monthKeyOf, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
+import { sharedCopyOf } from "@/lib/todos/finish-chore";
 import { buildChoreNotes, choreMeta, choreTaskInput, choresForToday, dayAhead, firstChoreDue, isChore, nextChoreDue, todayNote } from "@/lib/todos/chore-model";
 
 const REPEATS: Array<{ id: SharedChoreRepeat; label: string }> = [
@@ -56,7 +57,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
     const active = browserActiveProfileId();
     return isSuitePersonId(active) ? active : "josh";
   });
-  const { snapshot, ready, now, status, issue, retry, mutate, copyChore, completeInstance, uncompleteInstance, reassignInstance } = useSuite();
+  const { snapshot, ready, now, status, issue, retry, mutate, confirmedChores, copyChore, completeInstance, uncompleteInstance, reassignInstance } = useSuite();
   const [draft, setDraft] = useState<ChoreDraft | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,6 +65,9 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
   const [flipped, setFlipped] = useState<ReadonlyMap<string, boolean>>(new Map());
   const lastTap = useRef(new Map<string, symbol>());
   const saving = useRef<Promise<void>>(Promise.resolve());
+  /** Chores being moved to the shared list, so two attempts don't remove the same original. */
+  const moving = useRef(new Set<string>());
+  const latestTasks = useRef(privateTasks);
   const { bind, open, sheet } = useHoldMenu();
   const roommates = SUITE_PEOPLE.filter((person) => person !== me);
 
@@ -97,8 +101,8 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
     .filter((chore) => chore.repeat !== "once" || !chore.completedAt || mondayKeyOf(chore.completedAt) === weekKey)
     .map((chore) => {
       const done = sharedChoreDone(chore, now);
-      const save = (patch: Partial<SharedChore>) =>
-        mutate({ kind: "save-chore", choreId: chore.id, title: chore.title, assignee: chore.assignee, repeat: chore.repeat, ...patch });
+      const giveToPerson = (assignee: SuitePersonId | null) =>
+        mutate({ kind: "save-chore", choreId: chore.id, title: chore.title, assignee, repeat: chore.repeat, changed: ["assignee"] });
       const toggle = () => {
         if (done && chore.completedAt) mutate({ kind: "uncomplete-chore", choreId: chore.id, completedAt: chore.completedAt });
         else mutate({ kind: "complete-chore", choreId: chore.id, actor: me });
@@ -111,7 +115,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
           actions: [
             checkAction(done, toggle),
             { label: "Edit", icon: Pencil, onSelect: () => setDraft(chore) },
-            ...giveTo(chore.assignee, (assignee) => save({ assignee })),
+            ...giveTo(chore.assignee, giveToPerson),
             { label: "Remove for everyone", icon: Trash2, destructive: true, onSelect: () => mutate({ kind: "delete-chore", choreId: chore.id }) },
           ],
         }),
@@ -122,7 +126,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
   const anyone = rows.filter((row) => row.assignee === null);
 
   const older = privateTasks.filter(isChore);
-  const unshared = older.filter((task) => !task.completed && choreMeta(task).scope === "shared");
+  const unshared = older.filter((task) => !task.completed && choreMeta(task).scope === "shared" && !(confirmedChores && sharedCopyOf(task, confirmedChores)));
   const { today, later } = choresForToday(older.filter((task) => choreMeta(task).scope === "personal"), now);
   const personalRow = (task: Task, note: string): Row => {
     const done = flipped.get(task.id) ?? task.completed;
@@ -178,13 +182,47 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
       for (const task of tasks) {
         const { assignee, frequency } = choreMeta(task);
         if (!parseChoreTitle(task.title)) throw new Error("Use a title of up to 120 characters before sharing.");
-        await copyChore({ kind: "save-chore", choreId: `task:${task.id}`, title: task.title, assignee: assignee === "unassigned" ? null : assignee, repeat: frequency });
-        await onDeletePrivate(task.id);
+        moving.current.add(task.id);
+        try {
+          // Its earlier round can already be shared; that is the same chore.
+          const choreId = sharedCopyOf(task, snapshot.chores ?? [])?.id ?? `task:${task.id}`;
+          await copyChore({ kind: "save-chore", choreId, title: task.title, assignee: assignee === "unassigned" ? null : assignee, repeat: frequency });
+          await onDeletePrivate(task.id);
+        } catch (error) {
+          moving.current.delete(task.id);
+          throw error;
+        }
       }
     });
   }
 
-  function saveDraft(next: ChoreDraft) {
+  /** Sharing that was still pending finishes by itself once the suite has the copy. */
+  const finishSharing = useEffectEvent((shared: SharedChore[]) => {
+    for (const task of older) {
+      const copy = task.completed || moving.current.has(task.id) ? undefined : sharedCopyOf(task, shared);
+      if (!copy) continue;
+      moving.current.add(task.id);
+      // The original was checked off here meanwhile: that counts for the shared one.
+      const original = copy.id === `task:${task.id}` ? undefined : older.find((other) => copy.id === `task:${other.id}`);
+      if (original?.completedAt && !sharedChoreDone(copy, now) && sharedChoreDone({ ...copy, completedBy: me, completedAt: original.completedAt }, now)) {
+        mutate({ kind: "complete-chore", choreId: copy.id, actor: me });
+      }
+      void runPrivate(async () => {
+        // Checked off or renamed while this waited its turn.
+        const current = latestTasks.current.find((other) => other.id === task.id);
+        if (!current || current.completed || !sharedCopyOf(current, shared)) moving.current.delete(task.id);
+        // Nobody asked for this just now, so a failure only leaves the original where it is.
+        else await onDeletePrivate(task.id).catch(() => undefined);
+      });
+    }
+  });
+  useEffect(() => {
+    latestTasks.current = privateTasks;
+    if (confirmedChores) finishSharing(confirmedChores);
+  }, [confirmedChores, privateTasks, busy]);
+
+  /** What stopped it, for the form to show, or null once it is saved. */
+  function saveDraft(next: ChoreDraft): string | null {
     if (next.private) {
       const { task } = next.private;
       const meta = { scope: "personal" as const, frequency: next.repeat, assignee: me };
@@ -197,14 +235,21 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
         // Nothing typed is lost: the form comes back as it was.
         .then((saved) => { if (!saved) setDraft((current) => current ?? next); });
       setDraft(null);
-      return;
+      return null;
     }
-    if (!next.id && retainedChores(snapshot.chores ?? [], now.getTime()).length >= SHARED_CHORE_LIMIT) {
-      setMessage("The list is full. Remove a chore you no longer need first.");
+    const chores = snapshot.chores ?? [];
+    const { title, assignee, repeat } = next;
+    if (!next.id) {
+      if (retainedChores(chores, now.getTime()).length >= SHARED_CHORE_LIMIT) return "The list is full. Remove a chore you no longer need first.";
+      mutate({ kind: "save-chore", choreId: `chore:${crypto.randomUUID()}`, title, assignee, repeat });
     } else {
-      mutate({ kind: "save-chore", choreId: next.id ?? `chore:${crypto.randomUUID()}`, title: next.title, assignee: next.assignee, repeat: next.repeat });
+      // Only what was changed here, so it can't undo a roommate's change made while the form was open.
+      const changed = SHARED_CHORE_FIELDS.filter((field) => next[field] !== draft?.[field]);
+      if (!chores.some((chore) => chore.id === next.id)) return "This chore was removed, so it can’t be changed.";
+      if (changed.length) mutate({ kind: "save-chore", choreId: next.id, title, assignee, repeat, changed });
     }
     setDraft(null);
+    return null;
   }
 
   const overlays = <>
@@ -342,15 +387,16 @@ function progress(rows: Row[]): string {
   return left(rows) === 0 ? "All done" : `${left(rows)} left`;
 }
 
-function ChoreForm({ draft, me, allowPrivate, onSave, onClose }: { draft: ChoreDraft; me: SuitePersonId; allowPrivate: boolean; onSave(draft: ChoreDraft): void; onClose(): void }) {
+function ChoreForm({ draft, me, allowPrivate, onSave, onClose }: { draft: ChoreDraft; me: SuitePersonId; allowPrivate: boolean; onSave(draft: ChoreDraft): string | null; onClose(): void }) {
   const [title, setTitle] = useState(draft.title);
   const [assignee, setAssignee] = useState(draft.assignee);
   const [repeat, setRepeat] = useState(draft.repeat);
   const [secret, setSecret] = useState(draft.private !== undefined);
+  const [problem, setProblem] = useState<string | null>(null);
   const name = parseChoreTitle(title);
   return (
     <ModalSheet label={draft.id ? "Edit chore" : "Add a chore"} className="chore-form" onClose={onClose}>
-      <form onSubmit={(event) => { event.preventDefault(); if (name) onSave({ id: draft.id, title: name, assignee, repeat, ...(secret ? { private: draft.private ?? { task: null } } : {}) }); }}>
+      <form onSubmit={(event) => { event.preventDefault(); if (name) setProblem(onSave({ id: draft.id, title: name, assignee, repeat, ...(secret ? { private: draft.private ?? { task: null } } : {}) })); }}>
         <h2>{draft.id ? "Edit chore" : "Add a chore"}</h2>
         <input className="lifeos-field" autoFocus value={title} maxLength={120} enterKeyHint="done" placeholder="Take out the trash"
           aria-label="Chore name" onChange={(event) => setTitle(event.target.value)} />
@@ -372,6 +418,7 @@ function ChoreForm({ draft, me, allowPrivate, onSave, onClose }: { draft: ChoreD
           </div>
         </fieldset>
         <p>{secret ? repeat === "once" ? "Only you see this." : "Only you see this. It comes back when it’s due again." : "Everyone in the suite sees this."}</p>
+        {problem && <p className="chore-board_message" role="alert">{problem}</p>}
         <div className="chore-form_actions">
           <button type="button" className="lifeos-action" onClick={onClose}>Cancel</button>
           <button type="submit" className="lifeos-action button-primary" disabled={!name}>{draft.id ? "Save" : "Add"}</button>

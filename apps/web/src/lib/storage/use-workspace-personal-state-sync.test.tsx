@@ -59,6 +59,7 @@ vi.mock("@/lib/storage/personal-state-client", () => ({
   hydratePersonalState: io.hydrate,
   queuePersonalStateSync: io.queue,
   flushPersonalState: io.flush,
+  restoreGym: async () => undefined,
 }));
 
 import { useWorkspacePersonalStateSync } from "./use-workspace-personal-state-sync";

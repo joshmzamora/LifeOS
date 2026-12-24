@@ -6,7 +6,7 @@ import { prefersStill } from "@/lib/pwa/motion-tokens";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import {
   buildTodoTaskModel,
-  todoPlacedNotes,
+  todoMoveChanges,
   todoTaskList,
   todoTasksInList,
   type TodoList,
@@ -142,14 +142,11 @@ export function useSimpleTodoTaskActions(
     const insertAt = beforeId ? nextTarget.findIndex((task) => task.id === beforeId) : nextTarget.length;
     nextTarget.splice(insertAt < 0 ? nextTarget.length : insertAt, 0, dragged);
 
-    // Order lives in notes, so rewriting a task that kept its place would replace
-    // notes just edited on another device. Removing a task never reorders the rest.
-    const updates = nextTarget
-      .map((task, index) => ({ task, notes: todoPlacedNotes(task, targetList, (index + 1) * 1000) }))
-      .filter(({ task, notes }) => notes !== task.notes);
+    // Removing a task never reorders the list it left.
+    const updates = todoMoveChanges(nextTarget, dragged, targetList);
 
     try {
-      await Promise.all(updates.map(({ task, notes }) => mutate("update", task.id, { notes })));
+      await Promise.all(updates.map(({ id, notes, parts }) => mutate("update", id, { notes }, parts)));
     } catch (error) {
       clearUndo();
       setMessage(error instanceof Error ? error.message : "Could not move task.");

@@ -103,6 +103,8 @@ export interface SuiteState {
 
 export const SHARED_CHORE_LIMIT = 100;
 export const SHARED_PLAN_LIMIT = 60;
+export const SHARED_CHORE_FIELDS = ["title", "assignee", "repeat"] as const;
+export type SharedChoreField = (typeof SHARED_CHORE_FIELDS)[number];
 const REPEATS: SharedChoreRepeat[] = ["once", "daily", "weekly", "biweekly", "monthly"];
 
 /** Saved dates belong in this range. */
@@ -155,8 +157,10 @@ export type SuiteOperation =
   | { id: string; kind: "reassign-instance"; instanceId: string; assignee: SuitePersonId; at?: number }
   | { id: string; kind: "post-xp"; event: Omit<XpEvent, "at"> & { at?: string }; at?: number }
   | { id: string; kind: "rename-pet"; name: string; at?: number }
-  /** Adds the chore, or replaces its title, person and repeat when the id exists. */
-  | { id: string; kind: "save-chore"; choreId: string; title: string; assignee: SuitePersonId | null; repeat: SharedChoreRepeat; at?: number }
+  /** Adds the chore, or replaces its title, person and repeat when the id exists.
+   * `changed` marks an edit: only those fields are replaced, and a removed chore stays removed.
+   * A Worker from before it ignores the field, so the other fields must be complete. */
+  | { id: string; kind: "save-chore"; choreId: string; title: string; assignee: SuitePersonId | null; repeat: SharedChoreRepeat; changed?: SharedChoreField[]; at?: number }
   | { id: string; kind: "delete-chore"; choreId: string; at?: number }
   | { id: string; kind: "complete-chore"; choreId: string; actor: SuitePersonId; at?: number }
   /** `completedAt` names the completion being undone, so a late undo can't erase a newer one. */
@@ -264,7 +268,8 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
     const title = parseChoreTitle(op.title);
     const assignee = op.assignee ?? null;
     if (!title || !REPEATS.includes(op.repeat as SharedChoreRepeat) || (assignee !== null && !isSuitePersonId(assignee))) return null;
-    return { ...chore, kind: op.kind, title, assignee, repeat: op.repeat as SharedChoreRepeat };
+    return { ...chore, kind: op.kind, title, assignee, repeat: op.repeat as SharedChoreRepeat,
+      ...(Array.isArray(op.changed) ? { changed: SHARED_CHORE_FIELDS.filter((field) => (op.changed as unknown[]).includes(field)) } : {}) };
   }
   if (op.kind === "delete-chore") return { ...chore, kind: op.kind };
   if (op.kind === "complete-chore") return isSuitePersonId(op.actor) ? { ...chore, kind: op.kind, actor: op.actor } : null;
@@ -341,6 +346,13 @@ function withCompletion<T extends SharedChore | SuiteInstance>(item: T, complete
   return next;
 }
 
+/** Finished before `at`, but open again by then. A completion made since an edit arriving late is not past. */
+function isPastCompletion(chore: SharedChore, at: string, now: string): boolean {
+  if (!chore.completedAt) return false;
+  // A time still to come was saved by a fast clock and never counted.
+  return chore.completedAt > now || (chore.completedAt <= at && !sharedChoreDone(chore, new Date(at)));
+}
+
 type ChoreOperation = Extract<SuiteOperation, { choreId: string }>;
 
 /** One-offs remain available for undo for two weeks. The form and Worker must count the same rows. */
@@ -353,7 +365,14 @@ function projectChores(chores: SharedChore[], op: ChoreOperation, now: string): 
   const existing = chores.find((chore) => chore.id === op.choreId);
   if (op.kind === "save-chore") {
     const details = { title: op.title, assignee: op.assignee, repeat: op.repeat };
-    if (existing) return chores.map((chore) => chore === existing ? { ...chore, ...details } : chore);
+    if (!existing && op.changed) return chores;
+    if (existing) {
+      const kept = op.changed ? SHARED_CHORE_FIELDS.filter((field) => !op.changed!.includes(field)) : [];
+      const next = { ...existing, ...details, ...Object.fromEntries(kept.map((field) => [field, existing[field]])) };
+      // A completion from an earlier period doesn't count again because the periods got longer.
+      return chores.map((chore) => chore !== existing ? chore
+        : next.repeat !== existing.repeat && isPastCompletion(existing, opTime(op, now), now) ? withCompletion(next, null) : next);
+    }
     const kept = retainedChores(chores, Date.parse(now));
     if (kept.length >= SHARED_CHORE_LIMIT) return chores;
     return [...kept, { id: op.choreId, ...details, completedBy: null, completedAt: null }];

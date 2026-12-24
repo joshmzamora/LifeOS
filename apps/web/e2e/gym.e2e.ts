@@ -113,6 +113,7 @@ test("typing a weight keeps the number and the button above the keyboard", async
       Object.defineProperty(viewport, "offsetTop", { configurable: true, value: top });
       viewport.dispatchEvent(new Event("resize"));
     }, [size, top]);
+    if (width === 402) { await weight.blur(); await weight.focus(); }
     await keyboard(visible, slid);
     await expect(page.locator("html")).toHaveAttribute("data-lifeos-keyboard", "true");
     await expect.poll(async () => Math.round((await log.boundingBox())!.y), `${width}px`).toBe(slid);
@@ -120,7 +121,7 @@ test("typing a weight keeps the number and the button above the keyboard", async
     const [shell, title, number, reps, button] = [(await log.boundingBox())!, await box(".focus-title"), await box(".focus-dial label"), (await log.locator(".focus-dial label").nth(1).boundingBox())!, await box(".focus-log")];
     expect(Math.round(shell.height)).toBe(visible);
     expect(number.y, "the number is below the title").toBeGreaterThanOrEqual(title.y + title.height - 1);
-    expect(reps.y, "the numbers don't overlap").toBeGreaterThanOrEqual(number.y + number.height - 1);
+    expect(reps.x, "the numbers are side by side").toBeGreaterThanOrEqual(number.x + number.width);
     expect(button.y, "the button is below both numbers").toBeGreaterThanOrEqual(reps.y + reps.height - 1);
     expect(button.y + button.height).toBeLessThanOrEqual(slid + visible);
     if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/kb-${width}.png`, scale: "css", clip: { x: 0, y: slid, width, height: visible } });
@@ -128,5 +129,9 @@ test("typing a weight keeps the number and the button above the keyboard", async
     await expect(page.locator("html")).toHaveAttribute("data-lifeos-keyboard", "false");
     await expect(log.locator(".focus-sets")).toBeVisible();
     await weight.blur();
+    // Opening the field and leaving it keeps the number.
+    await weight.focus();
+    await weight.blur();
+    await expect(weight).toHaveValue("135");
   }
 });

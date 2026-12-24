@@ -26,7 +26,7 @@ function service(sockets: Pick<WebSocket, "send">[] = [], env = {} as Cloudflare
     },
   };
   const worker = new LifeOSUserWithSharedTodos({ storage, getWebSockets: () => sockets } as unknown as DurableObjectState, env);
-  const send = (id: string, taskId: string, kind: string, patch: unknown = {}) => worker.fetch(new Request("https://test/shared-todos", { method: "POST", body: JSON.stringify({ id, taskId, kind, patch }) }));
+  const send = (id: string, taskId: string, kind: string, patch: unknown = {}, notesParts?: string[]) => worker.fetch(new Request("https://test/shared-todos", { method: "POST", body: JSON.stringify({ id, taskId, kind, patch, notesParts }) }));
   const read = async () => (await worker.fetch(new Request("https://test/shared-todos"))).json() as Promise<TodoSnapshot>;
   return { send, read, worker, db };
 }
@@ -134,8 +134,8 @@ describe("shared profile tasks", () => {
         expect(response.status).toBe(200);
         return (await response.json() as TodoSnapshot).tasks;
       };
-      const save = async (id: string, taskId: string, kind: string, patch: unknown = {}) => {
-        const response = await global.worker.fetch(new Request("https://test/shared-todos", { method: "POST", headers, body: JSON.stringify({ id, taskId, kind, patch }) }));
+      const save = async (id: string, taskId: string, kind: string, patch: unknown = {}, notesParts?: string[]) => {
+        const response = await global.worker.fetch(new Request("https://test/shared-todos", { method: "POST", headers, body: JSON.stringify({ id, taskId, kind, patch, notesParts }) }));
         expect(response.status).toBe(200);
       };
       return { phone, global, reader, fetchPrevious, load, save, online: () => { reachable = true; } };
@@ -182,6 +182,19 @@ describe("shared profile tasks", () => {
       await save("rename", "phone-task", "update", { title: "Phone homework, revised" });
       online();
       expect(await load()).toMatchObject([{ id: "phone-task", title: "Phone homework, revised", completed: true }]);
+    });
+    it("merges a held notes change into the recovered task instead of replacing its notes", async () => {
+      const { phone, global, load, save, online } = await outage();
+      await phone.send("phone-notes", "phone-task", "update", { notes: "LifeOS list: academic:cs\nLong essay" });
+      await save("move", "phone-task", "update", { notes: "LifeOS list: personal:Calls\nLifeOS order: 1000\nold" }, ["list", "order"]);
+      // Kept outside `patch`: a Worker from before this field copies `patch` onto the task.
+      const [held] = global.db.prepare("SELECT payload FROM shared_todo_pending_recovery WHERE kind = 'update'").all() as { payload: string }[];
+      expect(JSON.parse(held.payload).op).toMatchObject({ notesParts: ["list", "order"] });
+      expect(JSON.parse(held.payload).op.patch).toEqual({ notes: "LifeOS list: personal:Calls\nLifeOS order: 1000\nold" });
+      online();
+      const [task] = await load();
+      expect(task.notes).toBe("LifeOS list: personal:Calls\nLifeOS order: 1000\nLong essay");
+      expect(task).not.toHaveProperty("notesParts");
     });
     it("does not add a stale copy of a task that was edited in the shared list meanwhile", async () => {
       const { phone, global, load, save, online } = await outage();
@@ -337,6 +350,22 @@ describe("shared profile tasks", () => {
     await api.send("b", "task-a", "update", { title: "Math homework" });
     await api.send("c", "task-a", "update", { completed: true });
     expect((await api.read()).tasks[0]).toMatchObject({ title: "Math homework", completed: true });
+  });
+  it("merges list, order and text changes from stale devices, once each", async () => {
+    const api = service();
+    await api.send("a", "task-a", "create", { title: "Math", notes: "LifeOS list: personal\nLifeOS order: 1000\nold" });
+    await api.send("text", "task-a", "update", { notes: "LifeOS list: personal\nLifeOS order: 1000\nEssay" }, ["text"]);
+    const move = () => api.send("move", "task-a", "update", { notes: "LifeOS list: personal:Calls\nLifeOS order: 1000\nold" }, ["list"]);
+    expect((await move()).status).toBe(200);
+    const merged = "LifeOS list: personal:Calls\nLifeOS order: 1000\nEssay";
+    expect((await api.read()).tasks[0].notes).toBe(merged);
+    expect((await api.read()).tasks[0]).not.toHaveProperty("notesParts");
+    await api.send("back", "task-a", "update", { notes: "LifeOS list: personal\nold" }, ["list"]);
+    await move();
+    expect((await api.read()).tasks[0].notes).toBe(merged.replace("personal:Calls", "personal"));
+    // A phone from before the field still replaces the whole text.
+    await api.send("old-phone", "task-a", "update", { notes: "LifeOS list: academic:cs\nold" });
+    expect((await api.read()).tasks[0].notes).toBe("LifeOS list: academic:cs\nold");
   });
   it("does not resurrect deleted tasks from an old device or late update", async () => {
     const api = service();
