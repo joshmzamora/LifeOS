@@ -100,6 +100,8 @@ export interface OrcaState {
   nextStage: OrcaStage | null;
   /** 0–1 toward the next stage; 1 at the last stage. */
   stageProgress: number;
+  /** The Monday this week's fish and hoops are counted from. */
+  weekKey: string;
   fish: number;
   hoops: number;
   mood: OrcaMood;
@@ -171,6 +173,7 @@ export function orcaState(snapshot: Pick<SuiteSnapshot, "xpEvents" | "pet">, now
     stage,
     nextStage: next,
     stageProgress: progress,
+    weekKey,
     fish: weekChores.length,
     hoops: weekWorkouts.length,
     mood,
@@ -245,8 +248,11 @@ export function momentLine(moment: OrcaMoment, state: OrcaState, viewer: SuitePe
   const who = moment.actor === viewer ? "You" : personLabel(moment.actor);
   if (moment.kind === "quest") return `${who} claimed a weekly reward`;
   const fed = moment.kind === "fed";
+  const did = `${who} ${fed ? "fed" : "trained"} ${state.name}`;
+  // Last week's, from a phone that was away: this week's count isn't about it.
+  if (mondayKeyOf(new Date(moment.at)) < state.weekKey) return did;
   const count = fed ? state.fish : state.hoops;
   const goal = fed ? FISH_GOAL : HOOP_GOAL;
   const progress = count === goal ? "Goal reached!" : count > goal ? `+${count - goal} past goal` : `${count} of ${goal} ${fed ? "fish" : "hoops"}`;
-  return `${who} ${fed ? "fed" : "trained"} ${state.name} · ${progress}`;
+  return `${did} · ${progress}`;
 }

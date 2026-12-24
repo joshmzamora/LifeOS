@@ -26,8 +26,13 @@ vi.mock("@/lib/storage/workspace", () => ({
   WORKSPACE_HEADER: "x-lifeos-workspace",
 }));
 
-const { flushPersonalState, gymPendingSync, hydratePersonalState, queuePersonalStateSync, resolveGymSyncConflict } =
+let { flushPersonalState, gymPendingSync, hydratePersonalState, queuePersonalStateSync, resolveGymSyncConflict } =
   await import("./personal-state-client");
+/** Close and reopen the app: only what was saved survives. */
+async function restartApp() {
+  vi.resetModules();
+  ({ flushPersonalState, gymPendingSync, hydratePersonalState, queuePersonalStateSync, resolveGymSyncConflict } = await import("./personal-state-client"));
+}
 
 /** One workspace namespace on the server, with the Durable Object's revision check. */
 function cloud(payload: unknown, revision: number, namespace = "gym") {
@@ -308,6 +313,22 @@ describe("trackers changed on two devices", () => {
     await queuePersonalStateSync("trackers", shared);
     expect(await flushPersonalState("trackers")).toBe("cloud");
     expect(server.state.payload).toEqual(laptop);
+  });
+
+  it.each([false, true])("keeps a tracker removed after a lost reply and a restart (merged: %s)", async (merged) => {
+    const oops = { id: "oops", logs: {} };
+    cache("trackers", shared, 1);
+    const server = cloud(merged ? laptop : shared, merged ? 2 : 1, "trackers");
+    await queuePersonalStateSync("trackers", trackers(...phone.trackers, oops));
+    if (merged) server.respond.mockImplementationOnce(async (_url, options) => server.commit(options?.body as string));
+    server.respond.mockImplementationOnce(async (_url, options) => { server.commit(options?.body as string); throw new TypeError("Failed to fetch"); });
+    expect(await flushPersonalState("trackers")).toBe("offline");
+    expect(JSON.stringify(server.state.payload)).toContain("oops");
+
+    await queuePersonalStateSync("trackers", phone);
+    await restartApp();
+    expect(await flushPersonalState("trackers")).toBe("cloud");
+    expect(server.state.payload).toEqual(merged ? both : phone);
   });
 
   it("shows the latest completion when each device finished a repeating chore", async () => {

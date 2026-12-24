@@ -9,7 +9,7 @@ import { NativeMotion } from "@/components/native-motion";
 import { DEFAULT_ICON, ICON_COLOR_IDS, ICON_STYLE_IDS } from "@/lib/brand/mark";
 import { installMetadata } from "@/lib/brand/manifest";
 import { FRONT_DOOR_KEY, ICON_KEY } from "@/lib/brand/front-door-keys";
-import { PROFILE_STORAGE_PREFIX } from "@/lib/storage/profile-storage";
+import { PROFILE_STORAGE_PREFIX, deviceLinkKey } from "@/lib/storage/profile-storage";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { dallasSolarTheme } from "@/lib/preferences/solar-appearance";
 import { startingProfileId } from "@/lib/personalization/personal-profile";
@@ -37,7 +37,12 @@ const APPEARANCE_INIT = `(() => {
   } catch {}
   document.documentElement.dataset.lifeosProfile = profile;
   try {
-    const value = localStorage.getItem(${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + ".v1:lifeos.appearance.v1") ?? (profile === "josh" ? localStorage.getItem("lifeos.appearance.v1") : null);
+    // The same places as createProfileStorage (lib/storage/profile-storage.ts): a linked device keeps its own copy.
+    const link = localStorage.getItem(${JSON.stringify(deviceLinkKey("*"))}.replace("*", profile));
+    const linked = link && ${WORKSPACE_ID_PATTERN}.test(link) ? link : null;
+    const scope = ${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + (linked ? ".linked." + linked : ".v1") + ":";
+    const legacy = profile === "josh" && !linked;
+    const value = localStorage.getItem(scope + "lifeos.appearance.v1") ?? (legacy ? localStorage.getItem("lifeos.appearance.v1") : null);
     const appearance = value === "light" || value === "dark" || value === "system" || value === "sunset" ? value : "sunset";
     const resolved = appearance === "sunset" ? dallasSolarTheme(new Date())
       : appearance === "system" ? (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light")
@@ -51,7 +56,7 @@ const APPEARANCE_INIT = `(() => {
     meta.name = "theme-color";
     meta.content = resolved === "dark" ? "#0b0b0d" : "#f2f3f6";
     let saved = {};
-    try { saved = JSON.parse(localStorage.getItem(${JSON.stringify(PROFILE_STORAGE_PREFIX)} + profile + ".v1:lifeos.preferences") ?? (profile === "josh" ? localStorage.getItem("lifeos.preferences") : null) ?? "{}") || {}; } catch {}
+    try { saved = JSON.parse(localStorage.getItem(scope + "lifeos.preferences") ?? (legacy ? localStorage.getItem("lifeos.preferences") : null) ?? "{}") || {}; } catch {}
     // The same reading of older copies as withLook (lib/preferences/preferences.ts).
     if (!saved.lettering && saved.accent === "tab") saved.accent = undefined;
     for (const [name, key, usual] of ${JSON.stringify(LOOK_ATTRIBUTES)}) {

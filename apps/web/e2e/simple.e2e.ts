@@ -270,3 +270,35 @@ test("a full dock can swap a tab without losing the removed screen", async ({ pa
   await page.getByRole("button", { name: "Back", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
 });
+
+test("Settings fits a 320px phone in every lettering and text size", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?view=settings", { waitUntil: "networkidle" });
+  await openSettingsGroup(page, "Advanced");
+  for (const textSize of ["standard", "large"]) for (const lettering of ["round", "bookish", "typed", "poster"]) {
+    await page.evaluate(([size, font]) => Object.assign(document.documentElement.dataset, { lifeosText: size, lifeosLettering: font }), [textSize, lettering]);
+    for (const group of ["Tabs", "Gym and Chores", "Advanced"] as const) {
+      await openSettingsGroup(page, group);
+      const cut = await page.evaluate(() => {
+        const card = document.querySelector(".settings-groups")!.getBoundingClientRect();
+        return [...document.querySelectorAll<HTMLElement>(".settings-group[open] > div :is(button, select, a)")].filter((control) => {
+          const box = control.getBoundingClientRect();
+          if (!box.width) return false;
+          if (box.right > card.right || box.left < card.left || control.scrollWidth > control.clientWidth + 1) return true;
+          if (control.tagName !== "SELECT") return false;
+          // Each choice alone, with nothing holding it back.
+          return [...control.querySelectorAll("option")].some((option) => {
+            const alone = control.cloneNode() as HTMLElement;
+            alone.append(option.cloneNode(true));
+            alone.style.cssText = "max-width: none; position: absolute";
+            control.after(alone);
+            const needs = alone.getBoundingClientRect().width;
+            alone.remove();
+            return box.width < needs - 1;
+          });
+        }).map((control) => control.getAttribute("aria-label") ?? control.textContent);
+      });
+      expect(cut, `${group}, ${lettering}, ${textSize}`).toEqual([]);
+    }
+  }
+});

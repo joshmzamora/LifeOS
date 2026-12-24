@@ -12,6 +12,7 @@ import { ModalSheet } from "@/components/modal-sheet";
 import { appleCalendarPath, canExport, directionsUrl, googleCalendarUrl } from "@/lib/events/event-links";
 import { clockText, dayHeading, descriptionText, fullWhenText, metaText, milesText, placeText, repeatText, whenText } from "@/lib/events/event-text";
 import { FILTERS, FILTER_LABELS, buildSections, hasFreeFood, kindOf, planId, priceLabel, showOf, titleOf, type EventFilter, type EventKind } from "@/lib/events/picks";
+import { readHiddenEvents, saveHiddenEvents } from "@/lib/events/hidden-events";
 import { useEvents } from "@/lib/events/use-events";
 import { playHaptic } from "@/lib/haptics";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
@@ -24,15 +25,7 @@ import { isSuitePersonId, personLabel, type SuitePersonId } from "@/lib/suite/su
 const KIND_ICONS: Record<EventKind, LucideIcon> = {
   music: Music, comedy: Laugh, sports: Trophy, games: Swords, party: PartyPopper, food: Utensils, outdoors: Trees, arts: Drama, clubs: Users, career: Handshake, campus: GraduationCap, other: Sparkles,
 };
-const HIDDEN_KEY = "lifeos.events.hidden.v1";
 const SHOWN = 8;
-
-function readHidden(): string[] {
-  try {
-    const ids: unknown = JSON.parse(profileLocalStorage().getItem(HIDDEN_KEY) ?? "[]");
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : [];
-  } catch { return []; }
-}
 
 /** The event's photo, or the kind of thing it is when it has none (or it doesn't load). */
 export function EventArt({ event }: { event: UtdEventCandidate }) {
@@ -170,7 +163,7 @@ export function EventsView() {
   const [now, setNow] = useState(() => Date.now());
   const [filter, setFilter] = useState<EventFilter>("all");
   const [query, setQuery] = useState<string | null>(null);
-  const [hidden, setHidden] = useState(readHidden);
+  const [hidden, setHidden] = useState(readHiddenEvents);
   const [openEvent, setOpenEvent] = useState<UtdEventCandidate | null>(null);
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set());
   const [all, setAll] = useState(false);
@@ -224,7 +217,7 @@ export function EventsView() {
   }
   function saveHidden(next: string[]) {
     setHidden(next);
-    try { profileLocalStorage().setItem(HIDDEN_KEY, JSON.stringify(next)); } catch { /* Hidden until the app closes. */ }
+    saveHiddenEvents(next);
   }
 
   const cardProps = (event: UtdEventCandidate) => {

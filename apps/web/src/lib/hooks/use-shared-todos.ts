@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { parseTodoOperation, projectTodo, sameTodoTaskList, shareTodoTaskReferences, type TodoOperation, type TodoSnapshot } from "@/lib/storage/shared-todos";
 import { connectSharedTodos } from "@/lib/storage/shared-todos-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { TODO_PROFILE_HEADER, activeTodoWorkspaceId, sharedTodoWorkspaceForProfile } from "@/lib/storage/profile-todos-routing";
 import {
@@ -234,6 +235,11 @@ export function useSharedTodos(legacyTasks: Task[]) {
     });
     return () => cancelAnimationFrame(migrationFrame);
   }, [getStorage, legacyTasks, redraw, sync]);
+
+  useEffect(() => onLeavingWorkspace(async () => {
+    if (readPendingTodoOperations(getStorage()).length) await sync();
+    return !readPendingTodoOperations(getStorage()).length;
+  }), [getStorage, sync]);
 
   const flush = useCallback(async () => {
     await sync();

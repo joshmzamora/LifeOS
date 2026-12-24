@@ -69,7 +69,7 @@ export function LifeOSWorkspaceViews({
     <>
       {shown("home") && (
         <Activity mode={mode("home")}>
-          <HomeView profileName={profileName} preferences={preferences} shared={sharedTodos} onChange={onChangePreferences} onOpenTask={onEditTask} />
+          <HomeView profileName={profileName} preferences={preferences} store={store} shared={sharedTodos} onChange={onChangePreferences} onOpenTask={onEditTask} />
         </Activity>
       )}
 

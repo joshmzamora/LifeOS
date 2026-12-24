@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import { PROFILES, switchProfile } from "@/lib/hooks/use-mobile-profiles-surface";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { deviceLinkFromHash, deviceLinkProfileFromHash, normalizeDeviceLinkCode } from "@/lib/storage/device-link-code";
 import { deviceLinkKey, mountedDeviceLink, profileLocalStorage } from "@/lib/storage/profile-storage";
+import { onLeavingWorkspace, sendWaitingChanges } from "@/lib/storage/unsent-changes";
+import { sendSavedDocument } from "@/lib/todos/todo-document-unsent";
 import { getWorkspaceId, WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 import { calendarFeedSettingsStyles as styles } from "./lifeos-style-classes";
 
@@ -19,6 +22,11 @@ export function DeviceLinkSettings() {
   const [linked, setLinked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  /** Asks before changes this workspace doesn't have yet are left behind. */
+  const [leaving, setLeaving] = useState<"unlink" | "redeem" | null>(null);
+  const answer = useRef<(leave: boolean) => void>(() => undefined);
+
+  useEffect(() => onLeavingWorkspace(() => sendSavedDocument(getWorkspaceId())), []);
 
   useEffect(() => {
     const readInvitation = () => {
@@ -45,6 +53,28 @@ export function DeviceLinkSettings() {
     };
   }, []);
 
+  /** Resolves to false when the person would rather stay in this workspace for now. */
+  async function readyToLeave(action: "unlink" | "redeem"): Promise<boolean> {
+    setMessage("Sending your last changes…");
+    const sent = await sendWaitingChanges();
+    setMessage("");
+    if (sent) return true;
+    setLeaving(action);
+    const leave = await new Promise<boolean>((resolve) => { answer.current = resolve; });
+    setLeaving(null);
+    return leave;
+  }
+
+  async function unlink() {
+    if (busy) return;
+    setBusy(true);
+    if (await readyToLeave("unlink")) {
+      window.localStorage.removeItem(deviceLinkKey(activeProfile()));
+      window.location.replace("/?view=week");
+    }
+    setBusy(false);
+  }
+
   async function pair(action: "create" | "redeem") {
     if (busy) return;
     setBusy(true);
@@ -52,6 +82,8 @@ export function DeviceLinkSettings() {
     try {
       const profile = action === "redeem" && owner ? owner : activeProfile();
       const current = getWorkspaceId();
+      // Before the code is used, because it works once. Another profile's data isn't affected, and offline the code can't be used.
+      if (action === "redeem" && profile === activeProfile() && navigator.onLine !== false && !await readyToLeave(action)) return;
       const response = await fetch("/api/device-link", {
         method: "POST", cache: "no-store",
         headers: { "content-type": "application/json", [WORKSPACE_HEADER]: current },
@@ -111,11 +143,19 @@ export function DeviceLinkSettings() {
     {owner && <p className={styles.help} role="status">{ownerName ? `This link is for ${ownerName}. Linking opens Pod as ${ownerName} on this device.` : "This link is from a visitor. Linking opens Pod as a visitor on this device."}</p>}
     <div className={styles.actions}>
       <button type="button" disabled={busy || !normalizeDeviceLinkCode(code)} onClick={() => void pair("redeem")}>Link</button>
-      {linked && <button type="button" disabled={busy} onClick={() => {
-        window.localStorage.removeItem(deviceLinkKey(activeProfile()));
-        window.location.replace("/?view=week");
-      }}>Unlink</button>}
+      {linked && <button type="button" disabled={busy} onClick={() => void unlink()}>Unlink</button>}
     </div>
     {message && <p role="status">{message}</p>}
+    <ConfirmActionSheet
+      open={leaving !== null}
+      title="Some changes may not be sent yet"
+      message={leaving === "unlink"
+        ? "Anything left stays on this device and is sent if you link it again."
+        : "Anything left stays on this device and is sent once you unlink it."}
+      confirmLabel={leaving === "unlink" ? "Unlink anyway" : "Link anyway"}
+      cancelLabel={leaving === "unlink" ? "Stay linked" : "Not now"}
+      onCancel={() => answer.current(false)}
+      onConfirm={() => answer.current(true)}
+    />
   </section>;
 }

@@ -48,7 +48,7 @@ interface SimpleChoresProps {
   /** Without these, nobody can add or change a private one here. */
   onCreatePrivate?(input: NewTaskInput): Promise<void>;
   onUpdatePrivate?(id: string, input: NewTaskInput): Promise<void>;
-  /** Only the chores roommates added (Detailed layout), or only yours (Home). */
+  /** Only the chores roommates added (Detailed layout), or only yours and today's private ones (Home). */
   show?: "added" | "mine";
 }
 
@@ -286,7 +286,14 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
   if (show === "mine") {
     return (
       <div className="home-chores" data-lifeos-haptic="manual">
-        {mine.length > 0 ? list(mine, "Your chores") : <p className="home-note">Nothing to do this week.</p>}
+        {message && <p className="chore-board_message" role="alert">{message}</p>}
+        {mine.length > 0 ? list(mine, "Your chores") : personal.length === 0 && <p className="home-note">Nothing to do this week.</p>}
+        {personal.length > 0 && (
+          <section aria-label="Just you">
+            <h3><Lock size={13} aria-hidden="true" /> Just you</h3>
+            {list(personal, "Private chores for today")}
+          </section>
+        )}
         {addButton}
         {overlays}
       </div>

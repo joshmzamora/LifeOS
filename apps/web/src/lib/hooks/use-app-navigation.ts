@@ -100,6 +100,8 @@ export function useAppNavigation() {
       dropScreenMotion();
       saveScroll(current.current);
       restore();
+      // Profiles belongs to the screen it was opened on, like when a tab is opened (lifeos-app.tsx).
+      window.dispatchEvent(new Event("lifeos:close-profiles"));
       // Browsers skip hashchange when the query changes too, so announce the UTD section here.
       if (current.current === "utd") window.dispatchEvent(new Event("lifeos:utd-route"));
     };

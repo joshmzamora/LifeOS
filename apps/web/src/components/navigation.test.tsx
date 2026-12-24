@@ -141,6 +141,23 @@ describe("navigation", () => {
       } finally { nav.cleanup(); vi.useRealTimers(); }
     });
 
+    it("gives the focus back to a tab after Done or Escape", () => {
+      const nav = editable();
+      const edit = () => act(() => { nav.button("Gym").dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true })); });
+      const done = () => [...nav.host.querySelectorAll("button")].find((item) => item.textContent === "Done")!;
+      try {
+        edit();
+        done().focus();
+        act(() => done().click());
+        expect(document.activeElement).toBe(nav.button("Events"));
+        edit();
+        done().focus();
+        act(() => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+        expect(nav.host.querySelector(".nav-editor")).toBeNull();
+        expect(document.activeElement).toBe(nav.button("Events"));
+      } finally { nav.cleanup(); }
+    });
+
     it("slides or edits, never both, when a resting thumb drifts a little", () => {
       vi.useFakeTimers();
       const nav = editable();
