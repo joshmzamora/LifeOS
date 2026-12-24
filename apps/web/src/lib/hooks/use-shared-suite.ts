@@ -33,7 +33,7 @@ import {
 import { connectSharedSuite } from "@/lib/storage/shared-suite-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
-import { isSuitePersonId } from "@/lib/suite/suite-model";
+import { generateInstances, isSuitePersonId, suitePeriodWindow } from "@/lib/suite/suite-model";
 
 const LOAD_FAILED = "Chores couldn’t load. Check your connection.";
 const SAVE_FAILED = "Not saved yet · Keep Pod open and retry";
@@ -60,6 +60,18 @@ function readCache(storage: Storage): SuiteSnapshot | null {
 
 function writeCache(storage: Storage, snapshot: SuiteSnapshot): void {
   try { storage.setItem(CACHE_KEY, JSON.stringify(snapshot)); } catch { /* Optional cache. */ }
+}
+
+/**
+ * A copy saved weeks ago has no chores for this week. The Worker makes the same ones, with the same
+ * IDs, from the calendar, so they can be shown and checked off until it answers.
+ */
+function withCurrentPeriods(snapshot: SuiteSnapshot, now: Date): SuiteSnapshot["instances"] {
+  if (!snapshot.instances.length) return snapshot.instances;
+  const { weekMondays, monthKeys } = suitePeriodWindow(now);
+  const saved = new Set(snapshot.instances.map(({ id }) => id));
+  const missing = generateInstances(weekMondays, monthKeys, snapshot.epochMonday).filter(({ id }) => !saved.has(id));
+  return missing.length ? [...snapshot.instances, ...missing] : snapshot.instances;
 }
 
 export interface SharedSuite {
@@ -108,6 +120,8 @@ export function useSharedSuite(): SharedSuite {
   }, [getStorage]);
   const base = useRef<SuiteSnapshot>(emptySuiteSnapshot());
   const rendered = useRef<SuiteSnapshot>(base.current);
+  /** The Worker has answered since launch, so its periods are the right ones even if this clock is wrong. */
+  const answered = useRef(false);
   const syncing = useRef<Promise<void> | null>(null);
   const alive = useRef(true);
   const live = useRef(false);
@@ -126,7 +140,7 @@ export function useSharedSuite(): SharedSuite {
     const state = readSuiteQueue(storage).reduce<SuiteState>(
       // A phone goes by its own clock, even after that was set back, so what it shows holds still until the server answers.
       (current, op) => projectSuite(current, op, new Date(Math.max(op.at ?? 0, Date.now())).toISOString()),
-      { instances: base.current.instances, xpEvents: base.current.xpEvents, pet: base.current.pet, chores: base.current.chores, plans: base.current.plans },
+      { instances: answered.current ? base.current.instances : withCurrentPeriods(base.current, new Date()), xpEvents: base.current.xpEvents, pet: base.current.pet, chores: base.current.chores, plans: base.current.plans },
     );
     const next: SuiteSnapshot = { ...base.current, ...state };
     if (!sameSuiteSnapshot(rendered.current, next)) {
@@ -165,6 +179,7 @@ export function useSharedSuite(): SharedSuite {
           const incoming = parseSuiteSnapshot(await response.json());
           if (!incoming) throw new Error("Invalid suite response.");
           if (incoming.revision >= base.current.revision) base.current = incoming;
+          answered.current = true;
           if (op) writeSuiteQueue(storage, readSuiteQueue(storage).filter((entry) => entry.id !== op.id));
           writeCache(storage, base.current);
           if (alive.current) setReady(true);
@@ -258,6 +273,7 @@ export function useSharedSuite(): SharedSuite {
     const stopLive = connectSharedSuite((incoming) => {
       if (incoming.revision < base.current.revision) return;
       base.current = incoming;
+      answered.current = true;
       writeCache(storage, incoming);
       setReady(true);
       redraw();
