@@ -13,7 +13,10 @@ export function validLocationId(value: string): boolean {
   return /^[a-zA-Z0-9_-]{2,80}$/.test(value);
 }
 
-async function fetchJson(url: URL): Promise<{ ok: boolean; status: number; body?: unknown }> {
+const isRecord = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** The provider can answer HTTP 200 with a failure. That is a failed request, not an empty menu. */
+async function fetchJson(url: URL, isAnswer: (body: Record<string, unknown>) => boolean): Promise<{ ok: boolean; status: number; body?: unknown }> {
   try {
     const response = await fetch(url, {
       headers: {
@@ -23,7 +26,9 @@ async function fetchJson(url: URL): Promise<{ ok: boolean; status: number; body?
       signal: AbortSignal.timeout(8_000),
     });
     if (!response.ok) return { ok: false, status: response.status };
-    return { ok: true, status: response.status, body: await response.json() as unknown };
+    const body = await response.json() as unknown;
+    if (!isRecord(body) || String(body.status).toLowerCase() === "failure" || !isAnswer(body)) return { ok: false, status: 0 };
+    return { ok: true, status: response.status, body };
   } catch {
     return { ok: false, status: 0 };
   }
@@ -58,7 +63,7 @@ export async function loadDiningMenu(locationId: string, requestedDate: string):
   const periodsUrl = new URL(`${DINE_ON_CAMPUS_API}/location/${encodeURIComponent(locationId)}/periods`);
   periodsUrl.searchParams.set("platform", "0");
   periodsUrl.searchParams.set("date", requestedDate);
-  const periodsResponse = await fetchJson(periodsUrl);
+  const periodsResponse = await fetchJson(periodsUrl, (body) => Array.isArray(body.periods) || isRecord(body.menu));
 
   if (!periodsResponse.ok || !periodsResponse.body) return unavailableMenu(periodsResponse.status);
 
@@ -81,7 +86,7 @@ export async function loadDiningMenu(locationId: string, requestedDate: string):
       const detailUrl = new URL(`${DINE_ON_CAMPUS_API}/location/${encodeURIComponent(locationId)}/periods/${encodeURIComponent(periodId)}`);
       detailUrl.searchParams.set("platform", "0");
       detailUrl.searchParams.set("date", requestedDate);
-      const detail = await fetchJson(detailUrl);
+      const detail = await fetchJson(detailUrl, (body) => isRecord(body.menu));
       if (detail.ok && detail.body) return normalizeDineOnCampusMenu(detail.body);
       // The periods response already includes the dishes for one meal.
       if (!directPeriods.some((period) => period.id === periodId)) failedStatus = detail.status;

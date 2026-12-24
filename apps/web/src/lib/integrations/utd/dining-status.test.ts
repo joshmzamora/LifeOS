@@ -100,6 +100,19 @@ describe("UTD dining open-now reconciliation", () => {
     )).toBe(false);
   });
 
+  it("says only Closed when the schedule closes a place all day, unless it is open right now", () => {
+    const schedule: UtdDiningDaySchedule[] = [{ id: "saturday", label: "Saturday", items: [
+      { area: "Student Union (SU)", venue: "Crave", windows: [], closed: true },
+      { area: "Student Union (SU)", venue: "Tea Co", windows: [], closed: true },
+    ] }];
+    const [crave, tea] = reconcileDiningOpenStates([
+      { ...location("Student Union (SU)", "Crave", false), hours: "Closed. Opens Jan 19 at 11:00am." },
+      { ...location("Student Union (SU)", "Tea Co", true), hours: "Open. Closes at 3:00pm." },
+    ], schedule, new Date("2026-09-05T16:35:00Z"));
+    expect(crave).toMatchObject({ open: false, hours: "Closed" });
+    expect(tea).toMatchObject({ open: true, hours: "Open. Closes at 3:00pm." });
+  });
+
   it("keeps a positive live status even if the normal schedule is currently closed", () => {
     const now = new Date("2026-09-05T16:35:00Z");
     const [cometPi] = reconcileDiningOpenStates([

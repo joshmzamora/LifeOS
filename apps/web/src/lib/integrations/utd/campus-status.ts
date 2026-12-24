@@ -22,10 +22,15 @@ export interface UtdFacilityStatus {
   opensAt?: string;
 }
 
+interface HoursWindow {
+  startMinutes: number;
+  /** Past 1440 when it closes after midnight. */
+  endMinutes: number;
+}
+
 interface HoursRule {
   days: number[];
-  startMinutes: number;
-  endMinutes: number;
+  windows: HoursWindow[];
 }
 
 interface HeadingSection {
@@ -56,7 +61,7 @@ const DAY_INDEX: Record<string, number> = {
 function decodeHtml(value: string): string {
   return value
     .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
+    .replace(/&amp;|&#0*38;/gi, "&")
     .replace(/&quot;/gi, '"')
     .replace(/&#39;|&apos;/gi, "'")
     .replace(/&ndash;|&#8211;/gi, "–")
@@ -178,15 +183,25 @@ function formatClock(minutes: number): string {
 const TIME = "(?:Noon|Midnight|\\d{1,2}(?::\\d{2})?\\s*[ap]\\.?m\\.?)";
 const DAY = "(?:Sun(?:day)?|Mon(?:day)?|Tue(?:s|sday)?|Wed(?:nesday)?|Thu(?:r|rs|rsday)?|Fri(?:day)?|Sat(?:urday)?)";
 
+const WINDOW = `${TIME}\\s*[–—-]\\s*${TIME}`;
+/** One day can have two sessions: "7 a.m. – 1 p.m. & 4 p.m. – 10 p.m." */
+const WINDOWS = `${WINDOW}(?:\\s*(?:&|,|;|and)\\s*${WINDOW})*`;
+
+function parseWindows(value: string): HoursWindow[] {
+  return [...value.matchAll(new RegExp(`(${TIME})\\s*[–—-]\\s*(${TIME})`, "gi"))].flatMap(([, opens, closes]) => {
+    const start = parseClock(opens);
+    const end = parseClock(closes);
+    return start === null || end === null ? [] : [{ startMinutes: start, endMinutes: end <= start ? end + 1440 : end }];
+  });
+}
+
 function extractHoursRules(value: string): HoursRule[] {
   const text = blockText(value);
-  const pattern = new RegExp(`^\\s*(${DAY}(?:\\s*(?:[–—-]|to|through|and|&|,)\\s*${DAY})*)\\s*(?:\\|)?\\s*(${TIME})\\s*[–—-]\\s*(${TIME})`, "gim");
+  const pattern = new RegExp(`^\\s*(${DAY}(?:\\s*(?:[–—-]|to|through|and|&|,)\\s*${DAY})*)\\s*(?:\\|)?\\s*(${WINDOWS})`, "gim");
   return [...text.matchAll(pattern)].flatMap((match) => {
     const days = parseDays(match[1]);
-    const start = parseClock(match[2]);
-    const end = parseClock(match[3]);
-    if (days.length === 0 || start === null || end === null) return [];
-    return [{ days, startMinutes: start, endMinutes: end <= start ? end + 1440 : end } satisfies HoursRule];
+    const windows = parseWindows(match[2]);
+    return days.length > 0 && windows.length > 0 ? [{ days, windows }] : [];
   });
 }
 
@@ -194,20 +209,19 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?";
 const DATE_NUMBER = "(\\d{1,2})(?:st|nd|rd|th)?";
 
-/** Published hours for one date, such as "Dec. 17 – Jan. 10 | Closed"; undefined when that date is not listed. */
-function datedHours(value: string, date: { month: number; date: number }): Pick<HoursRule, "startMinutes" | "endMinutes"> | "closed" | undefined {
-  const pattern = new RegExp(`^\\s*(?:${DAY}\\.?,?\\s+)?(${MONTH})\\s*${DATE_NUMBER}(?:\\s*[–—-]\\s*(${MONTH})?\\s*${DATE_NUMBER})?\\s*\\|\\s*(?:(closed)|(${TIME})\\s*[–—-]\\s*(${TIME}))`, "gim");
+/** Published hours for one date, such as "Winter Break: Dec. 17 – Jan. 10 | Closed"; undefined when that date is not listed. */
+function datedHours(value: string, date: { month: number; date: number }): HoursWindow[] | "closed" | undefined {
+  const pattern = new RegExp(`^\\s*(?:[^\\n:|]+:\\s*)?(?:${DAY}\\.?,?\\s+)?(${MONTH})\\s*${DATE_NUMBER}(?:\\s*[–—-]\\s*(${MONTH})?\\s*${DATE_NUMBER})?\\s*\\|\\s*(?:(closed)|(${WINDOWS}))`, "gim");
   const ordinal = (month: string, day: string) => (MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1) * 100 + Number(day);
   const target = date.month * 100 + date.date;
-  for (const [, firstMonth, firstDay, lastMonth, lastDay, closed, opens, closes] of blockText(value).matchAll(pattern)) {
+  for (const [, firstMonth, firstDay, lastMonth, lastDay, closed, windows] of blockText(value).matchAll(pattern)) {
     const first = ordinal(firstMonth, firstDay);
     const last = lastDay ? ordinal(lastMonth ?? firstMonth, lastDay) : first;
     // A range such as Dec. 17 – Jan. 10 crosses the new year.
     if (first <= last ? target < first || target > last : target < first && target > last) continue;
     if (closed) return "closed";
-    const start = parseClock(opens);
-    const end = parseClock(closes);
-    if (start !== null && end !== null) return { startMinutes: start, endMinutes: end <= start ? end + 1440 : end };
+    const parsed = parseWindows(windows);
+    if (parsed.length > 0) return parsed;
   }
   return undefined;
 }
@@ -231,27 +245,21 @@ function dallasParts(now: Date): { day: number; minutes: number; month: number; 
 function facilityStatus(id: string, name: string, rules: HoursRule[], now: Date, adjustments = ""): UtdFacilityStatus {
   const { day, minutes } = dallasParts(now);
   const hoursOn = (weekday: number, at: Date) => datedHours(adjustments, dallasParts(at))
-    ?? rules.find((rule) => rule.days.includes(weekday));
+    ?? rules.find((rule) => rule.days.includes(weekday))?.windows;
   const hours = hoursOn(day, now);
-  const today = hours === "closed" ? undefined : hours;
+  const today = !hours || hours === "closed" ? [] : hours;
   // Two hours before midnight is the previous Dallas date, even on DST days.
   const earlier = hoursOn((day + 6) % 7, new Date(now.getTime() - (minutes + 121) * 60_000));
-  const previous = earlier && earlier !== "closed" && earlier.endMinutes > 1440 ? earlier : undefined;
-
-  let open = false;
-  let closesAt: string | undefined;
-  if (today && minutes >= today.startMinutes && minutes < today.endMinutes) {
-    open = true;
-    closesAt = formatClock(today.endMinutes);
-  } else if (previous && minutes < previous.endMinutes - 1440) {
-    open = true;
-    closesAt = formatClock(previous.endMinutes);
-  }
-
-  const hoursToday = today
-    ? `${formatClock(today.startMinutes)} – ${formatClock(today.endMinutes)}`
+  const current = today.find((window) => minutes >= window.startMinutes && minutes < window.endMinutes)
+    // Last night's closing time can be after midnight.
+    ?? (Array.isArray(earlier) ? earlier.find((window) => minutes < window.endMinutes - 1440) : undefined);
+  const open = current !== undefined;
+  const closesAt = current && formatClock(current.endMinutes);
+  const next = open ? undefined : today.find((window) => minutes < window.startMinutes);
+  const opensAt = next && formatClock(next.startMinutes);
+  const hoursToday = today.length > 0
+    ? today.map((window) => `${formatClock(window.startMinutes)} – ${formatClock(window.endMinutes)}`).join(" · ")
     : hours === "closed" ? "Closed" : null;
-  const opensAt = !open && today && minutes < today.startMinutes ? formatClock(today.startMinutes) : undefined;
 
   return {
     id,
@@ -302,7 +310,10 @@ export function parseUtdLibraryStatus(html: string, now = new Date()): UtdFacili
   const seasonalRules = seasonal ? extractHoursRules(seasonal.body) : [];
   const buildingRules = building ? extractHoursRules(building.body) : [];
   const rules = seasonalRules.length > 0 ? seasonalRules : buildingRules;
-  return facilityStatus("library", "McDermott Library", rules, now);
+  // Breaks and holidays have their own section. Never read dates from the rest of the page.
+  const adjustments = sections.filter((section) => /\b(?:holidays?|intersession|breaks?|closures?|closed)\b/i.test(section.name))
+    .map((section) => section.body).join("\n");
+  return facilityStatus("library", "McDermott Library", rules, now, adjustments);
 }
 
 function currentFacilityHoursBlock(html: string, now: Date): string | null {
@@ -312,14 +323,20 @@ function currentFacilityHoursBlock(html: string, now: Date): string | null {
     return facilityStart >= 0 ? html.slice(facilityStart) : null;
   }
 
-  const { month } = dallasParts(now);
+  const { month, date } = dallasParts(now);
+  // Spring starts in mid-January. Its hours apply from the January date it gives, or when nothing else covers January.
+  // Any other date is a leftover, such as "Fall hours will begin August 24th".
+  const spring = month === 1 ? blocks.find((section) => namedSeason(section.name) === "spring") : undefined;
+  const begins = spring && blockText(spring.body).match(new RegExp(`\\bbegins?\\b[^\\n|]*?\\bJan(?:uary)?\\.?\\s*${DATE_NUMBER}`, "i"));
+  const started = !begins || Number(begins[1]) <= date;
+  if (spring && begins && started) return spring.body;
   const matching = blocks.find((section) => seasonMatchesMonth(namedSeason(section.name), month));
   if (matching) return matching.body;
 
   const generic = blocks.find((section) => namedSeason(section.name) === null);
   // The fall term runs into December. Winter break closures arrive as dated adjustments.
   const fall = month === 12 ? blocks.find((section) => namedSeason(section.name) === "fall") : undefined;
-  return (generic ?? fall)?.body ?? null;
+  return (generic ?? fall ?? (started ? spring : undefined))?.body ?? null;
 }
 
 export function parseUtdRecreationStatuses(html: string, now = new Date()): UtdFacilityStatus[] {
