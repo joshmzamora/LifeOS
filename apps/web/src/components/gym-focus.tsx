@@ -79,10 +79,16 @@ function Dial({ owner, disabled, label, name, value, step, unit, onChange }: Dia
   return (
     <div className="focus-dial" role="group" aria-label={label}>
       <button type="button" aria-label={`Less ${label.toLowerCase()}`} {...side(-1)}><Minus size={24} strokeWidth={2.6} aria-hidden="true" /></button>
-      <label data-typing={typing !== null || undefined} data-empty={value === null || undefined}>
+      <label data-typing={typing === null ? undefined : typing === "" && value !== null ? "blank" : "on"} data-empty={value === null || undefined}>
         <RollingNumber value={shown} />
         <input aria-label={name} inputMode="decimal" enterKeyHint="done" readOnly={disabled} value={typing ?? (value === null ? "" : shown)}
-          onFocus={(event) => { setTyping(value === null ? "" : shown); const input = event.currentTarget; requestAnimationFrame(() => input.select()); }}
+          onFocus={(event) => {
+            // On a phone the first digit replaces the number, without selection handles over it.
+            if (matchMedia("(pointer: coarse)").matches) { setTyping(""); return; }
+            setTyping(value === null ? "" : shown);
+            const input = event.currentTarget;
+            requestAnimationFrame(() => input.select());
+          }}
           onChange={(event) => { setTyping(event.currentTarget.value); const typed = numberFromInput(event.currentTarget.value); if (typed !== null) onChange(typed); }}
           onBlur={() => setTyping(null)} onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} />
         <small>{unit ?? label}</small>
