@@ -22,18 +22,18 @@ import { choreBoardStyles as styles } from "@/components/lifeos-style-classes";
 interface ChoreSectionsProps {
   personalChores: Task[];
   sharedChores: Task[];
-  busyId: string | null;
+  busyIds: readonly string[];
   editingId: string | null;
   onToggle(task: Task): Promise<void>;
   onOpenTask(id: string): void;
   onEditingChange(id: string | null): void;
   onReplace(task: Task, patch: Partial<Pick<ChoreMeta, "scope" | "frequency" | "assignee">>): Promise<void>;
-  onDelete(task: Task): Promise<void>;
+  onDelete(task: Task): void;
 }
 
 function ChoreRow({
   task,
-  busyId,
+  busyIds,
   editingId,
   onToggle,
   onOpenTask,
@@ -43,7 +43,7 @@ function ChoreRow({
 }: Omit<ChoreSectionsProps, "personalChores" | "sharedChores"> & { task: Task }) {
   const meta = choreMeta(task);
   const editing = editingId === task.id;
-  const busy = busyId === task.id;
+  const busy = busyIds.includes(task.id);
 
   return (
     <li className={styles.chore} data-done={task.completed} data-due={isDueNow(task) || undefined} data-overdue={isOverdue(task) || undefined}>
@@ -83,14 +83,14 @@ function ChoreRow({
               <span>Type</span>
               <select value={meta.scope} disabled={busy} onChange={(event) => void onReplace(task, { scope: event.target.value as ChoreScope })}>
                 <option value="personal">Personal</option>
-                <option value="shared">Shared</option>
+                <option value="shared">To share later</option>
               </select>
             </label>
           </div>
         )}
       </div>
 
-      <button className={styles.delete} type="button" disabled={busy} onClick={() => void onDelete(task)} aria-label={`Delete ${task.title}`}>
+      <button className={styles.delete} type="button" disabled={busy} onClick={() => onDelete(task)} aria-label={`Delete ${task.title}`}>
         <Trash2 aria-hidden="true" size={15} />
       </button>
     </li>
@@ -99,9 +99,10 @@ function ChoreRow({
 
 function ChoreSection({
   title,
+  empty,
   items,
   ...props
-}: Omit<ChoreSectionsProps, "personalChores" | "sharedChores"> & { title: string; items: Task[] }) {
+}: Omit<ChoreSectionsProps, "personalChores" | "sharedChores"> & { title: string; empty: string; items: Task[] }) {
   const sorted = sortChores(items);
   const open = sorted.filter((task) => !task.completed);
   const completed = sorted.filter((task) => task.completed);
@@ -112,7 +113,7 @@ function ChoreSection({
       {open.length > 0 ? (
         <ul className={styles.list}>{open.map((task) => <ChoreRow key={task.id} task={task} {...props} />)}</ul>
       ) : (
-        <p className={`${styles.empty} lifeos-empty`}>No {title.toLowerCase()} chores yet.</p>
+        <p className={`${styles.empty} lifeos-empty`}>{empty}</p>
       )}
       {completed.length > 0 && (
         <details className={styles.completed}>
@@ -127,8 +128,8 @@ function ChoreSection({
 export function ChoreSections({ personalChores, sharedChores, ...props }: ChoreSectionsProps) {
   return (
     <div className={styles.sectionGrid}>
-      <ChoreSection title="Personal" items={personalChores} {...props} />
-      <ChoreSection title="Shared suite" items={sharedChores} {...props} />
+      <ChoreSection title="Personal" empty="No personal chores yet." items={personalChores} {...props} />
+      <ChoreSection title="To share later" empty="No chores to share later." items={sharedChores} {...props} />
     </div>
   );
 }

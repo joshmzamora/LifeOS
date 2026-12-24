@@ -115,6 +115,9 @@ export type AtomicLifeOSIntent =
       taskId: string;
       status: "open" | "completed";
     }
+  /** Checks off or reopens a private chore and adds or removes its next round with it.
+   * `nextDue`: when that round is due; none for a one-off. `completedAt`: the completion being taken back. */
+  | { kind: "set_chore_done"; taskId: string; done: boolean; nextDue?: string; completedAt?: string }
   | { kind: "start_work_session"; workSessionId: string; startedAt?: string }
   | {
       kind: "complete_work_session";
