@@ -3,7 +3,7 @@
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
 import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile } from "../personalization/personal-profile";
-import { readProfileWorkspaceBridge } from "./profile-workspace-bridge";
+import { adoptProfileBridge, readProfileWorkspaceBridge } from "./profile-workspace-bridge";
 import { WORKSPACE_ID_PATTERN } from "./workspace-identity";
 
 export const PROFILE_STORAGE_PREFIX = "lifeos.profile-state.";
@@ -83,17 +83,8 @@ function context() {
   const raw = window.localStorage;
   let current = localContexts.get(raw);
   if (!current) {
-    // iOS can copy cookies into a new Home Screen app without its local storage.
-    // Carry the person along with the recovery workspace, never just its UUID.
-    try {
-      if (raw.getItem(PERSONAL_PROFILE_STORAGE_KEY) === null && raw.getItem("lifeos.workspace") === null) {
-        const bridge = readProfileWorkspaceBridge(document.cookie);
-        if (bridge) {
-          raw.setItem(PERSONAL_PROFILE_STORAGE_KEY, bridge.profileId);
-          raw.setItem(`lifeos.profile-workspace.${bridge.profileId}.v1`, bridge.workspaceId);
-        }
-      }
-    } catch { /* Browser persistence is optional. */ }
+    // app/layout.tsx has normally done this already, before the first paint.
+    try { adoptProfileBridge(raw, readProfileWorkspaceBridge(document.cookie)); } catch { /* Browser persistence is optional. */ }
     const id = resolvePersonalProfile(raw)?.id ?? "none";
     const saved = raw.getItem(deviceLinkKey(id));
     const linked = saved && WORKSPACE_ID_PATTERN.test(saved) ? saved : null;

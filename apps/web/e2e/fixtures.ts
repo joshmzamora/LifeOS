@@ -24,11 +24,12 @@ export const test = base.extend<{ stubCampusFeeds: void }>({
 
 export { expect };
 
-/** A phone's browser opens the website first, and a new install asks who it is for (front-door.e2e.ts tests both). */
+/** A phone's browser opens the website first, and someone new is a guest (front-door.e2e.ts tests both).
+ * These specs are Josh's phone unless they choose someone else, saved as choosing a name in Profiles does. */
 export async function startInApp(page: Page): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem("pod.front-door.v1", "1");
-    localStorage.setItem("lifeos.e2e", "1");
+    if (localStorage.getItem("lifeos.personal-profile.v1") === null) localStorage.setItem("lifeos.personal-profile.v1", "josh");
   });
 }
 
