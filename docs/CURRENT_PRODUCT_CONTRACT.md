@@ -63,6 +63,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
   - Focus is trapped, Escape or a tap outside closes it, and focus returns to the opener.
 - **Deep links:** `?view=` accepts the live views (`home`, `upcoming`, `roommates`, `utd`, `tide`, `todo`, `settings`). Retired IDs redirect: `week`, `today` and `more` to Events; `campus` to UTD; `gym` to Chores; `track` and `inbox` to To Do (`lib/hooks/use-app-navigation.ts`). `#hours`, `#gym` and `#dining` pick the UTD section.
 - **There is no floating + and no global create action.** Editors open from the screen that owns them (Settings → Advanced → Add routine, To Do task options).
+- **Typing in a workout:** with the phone keyboard open, the active workout fits the space above it and shows only the exercise, its numbers, the log button and any warning. The rest returns when the keyboard closes.
 - **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. A hidden retained Gym never hides the dock on other screens.
 - **Retained screens:** `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state. Events loads eagerly; others lazy-load on first visit, and editors load when opened. Chores and Dining bundles warm after five quiet seconds (`lib/navigation/view-preload.ts`); a navigation touch starts its import immediately. Opening Profiles no longer preloads every secondary screen. The install page renders its sample calendar once the browser knows the local date.
 - **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the callout, and taps have no grey flash. Inputs, editors and event descriptions stay selectable. `:hover` styles apply only on devices that really hover.
@@ -174,7 +175,7 @@ These are enforced in code. See the To Do section of root `AGENTS.md` for owners
 
 ### Sync
 
-Sync uses WebSocket updates plus a bounded 60-second HTTP reconciliation while the screen is visible. The offline queue and local caches are profile-scoped and recoverable.
+Sync uses WebSocket updates plus a bounded 60-second HTTP reconciliation while the screen is visible. The offline queue and local caches are profile-scoped and recoverable. Dragging, moving or editing a task changes only what was changed, even from a device that missed newer edits. If two devices edit the same task's notes text, the last one to sync wins.
 
 ### One list per person
 
@@ -276,10 +277,13 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
 - Profile-tagged JSON export and import work only into the **same** profile. Imports merge by workout ID and keep both conflicting copies with stable recovery IDs.
 - **Sync conflicts:**
   - Cloud writes never overwrite a newer version from another device.
-  - A conflict offers Merge Gym changes, keeping server and device snapshots. Divergent routines become separate recovery copies. Competing active workouts become resumable recovery drafts.
+  - A conflict offers Merge Gym changes, keeping server and device snapshots. Divergent routines become separate recovery copies. Two copies of the same workout are joined, with every set either one had, once each. If they logged the same set differently, or have different names or notes, the other copy is also kept as a draft. Different unfinished workouts become resumable recovery drafts.
+  - Drafts are listed with their set counts under **Unfinished workouts** on Simple Gym and in the workout log's home. Resuming never replaces the current workout. A merge that kept a copy says so in the workout, and Simple Gym links to a waiting merge when no workout is open.
+  - A phone recognizes its own earlier uploads, also after a lost reply and a restart, so it never asks to merge with itself.
+  - A phone that logged something before it first read the cloud asks to merge. With only defaults, it takes the cloud copy.
   - Weights are normalized to the cloud unit before merging.
   - Cloud hydration never overwrites edits made while a request was in flight.
-- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement.
+- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement. A missing or unreadable Gym is restored from the phone's own cache at launch, under anything logged since.
 
 ### Look
 
@@ -316,7 +320,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
   - **Customize the look:** color (Pod, `By tab`, Blue, Green, Purple, Orange, Pink, Teal or Ink), lettering (Round, Clean, Bookish, Typed or Poster, all already on the phone), corners (Soft, Extra round or Sharp), motion (Bouncy, Calm, Snappy or Off), text size, touch feedback and Ocean motion (this device only). Looks belong to a profile and sync with it.
   - **Tabs:** reorder, remove or add up to five tabs, the screen Pod opens on, and **Tide above Events and Dining** while Tide isn't a tab.
   - **Gym and Chores:** Simple or Detailed layouts, Workout split (`Upper / Lower`, `Push / Pull / Legs`, `All my workouts`) and Weights in (`Pounds`/`Kilograms`).
-  - **Use Pod on another device:** a second device joins the same profile's private workspace with a single-use code. **Unlink** restores that device's separate data. A pairing link opens this row.
+  - **Use Pod on another device:** a second device joins the same profile's private workspace with a single-use code. **Unlink** restores that device's separate data. A pairing link opens this row and says whose it is. **Link** then joins as that profile, also on a device that has never opened Pod. Opening the link alone chooses nobody.
   - **Advanced:** what is rarely or never needed again: Planning day, Time format, Outlook import, the calendar subscription feed, the private workspace key for the optional local Canvas bridge, Routines, and **Reset look, tabs and layouts**, which never touches workouts, chores or calendar.
     - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times.
 - **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do. Browsers without vibration support, including iPhone Safari, hide the setting.
@@ -332,7 +336,7 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 
 `/get` is what a browser sees first: what Pod is, a demo, and the icon to add. The installed app never shows it.
 
-- **Who sees it:** in a browser, `/` without a query goes to `/get` on a phone, and on a computer that has never opened Pod. **Just look around** opens the app there and is remembered (`pod.front-door.v1`). Someone new gets the private `none` profile, never a roommate's: the app calls them You, and Chores says the list belongs to a suite and offers to choose a name.
+- **Who sees it:** in a browser, `/` without a query goes to `/get` on a phone, and on a computer that has never opened Pod. **Just look around** opens the app there and is remembered (`pod.front-door.v1`). Someone new gets the private `none` profile, never a roommate's, whichever link they open, and so does an installed app until **Who are you?** is answered. Devices with older saved data and no saved choice stay Josh's. The app calls someone new You, and Chores says the list belongs to a suite and offers to choose a name.
 - **The icon:** picking a color or a style changes the whole page, its lettering and corners included. Each of the 18 icons has its own address (`/get/varsity-rings`) whose head carries that icon, its launch images and its manifest. **Add to Home Screen** loads that address before it shows the steps, because iPhone reads the icon from the page as it was loaded. Browsers that can install by themselves do so instead.
 - **The demo** is a small phone made of the app's own tab bar, cards and rows. Events use a public feed with sample fallback. The other demos use sample data. The page saves nothing and loads nothing of the app until someone opens it. Every destination needs a line of text there (`INSIDE` in `front-door-demo.tsx`), or the build fails.
 - **First launch of a new install:** it opens in the icon's color and takes on its vibe, unless the profile already has a look. Then Profiles opens once, to ask who it is for.

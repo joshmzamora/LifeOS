@@ -6,7 +6,7 @@
  * utd-gym-panel.tsx adds splits, estimates, XP and the facility card.
  */
 import { prefersStill } from "@/lib/pwa/motion-tokens";
-import { ArrowUp, Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, TrendingUp } from "lucide-react";
+import { ArrowUp, Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, RotateCcw, TrendingUp } from "lucide-react";
 import { useState } from "react";
 import { MoreButton, useHoldMenu, type HoldMenu } from "@/components/hold-menu";
 import { coachPlan, planFor, type CoachPlan } from "@/lib/gym/gym-coach";
@@ -21,11 +21,13 @@ interface SimpleGymProps {
   nextRoutineId?: string | null;
   /** One line such as "Open until 11 PM". */
   hours: string;
+  /** Another device changed Gym too, and the two copies wait for a merge. */
+  conflict?: boolean;
 }
 
 const heaviest = (plan: CoachPlan) => Math.max(...plan.sets.map(({ weight }) => weight ?? 0));
 
-export function SimpleGym({ state, library, rotation, nextRoutineId, hours }: SimpleGymProps) {
+export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conflict = false }: SimpleGymProps) {
   // A look at another workout ends once something is logged, so the next one shows again.
   const latestLog = state.history[0]?.id;
   const [picked, setPicked] = useState<{ id: string; after?: string } | null>(null);
@@ -49,6 +51,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours }: Si
     ],
   });
 
+  const drafts = state.recoveredActiveWorkouts ?? [];
   const sets = active?.exercises.flatMap((exercise) => exercise.sets) ?? [];
   return (
     <div className="simple-screen" data-lifeos-haptic="manual">
@@ -92,6 +95,32 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours }: Si
       </div>
 
       <div className="simple-side">
+      {/* During a workout, the workout itself offers the merge. */}
+      {conflict && !active && (
+        <section className="simple-group" aria-label="Workouts to merge">
+          <nav className="simple-list simple-links">
+            <button type="button" onClick={() => requestGymOpen({ view: "history" })}><RotateCcw size={18} aria-hidden="true" /><span className="simple-copy"><strong>Merge your workouts</strong><small>Another device changed Gym too</small></span><ChevronRight size={17} aria-hidden="true" /></button>
+          </nav>
+        </section>
+      )}
+      {drafts.length > 0 && (
+        <section className="simple-group" aria-label="Unfinished workouts">
+          <header><h2>Unfinished workouts</h2></header>
+          <ul className="simple-list">
+            {drafts.map((draft) => {
+              const logged = completedSetCount(draft);
+              return (
+                <li key={draft.id} className="simple-row">
+                  <button type="button" className="simple-check" disabled={Boolean(active)} onClick={() => requestGymOpen({ draftId: draft.id })}>
+                    <span className="simple-copy"><strong>{draft.name}</strong><small>{logged} {logged === 1 ? "set" : "sets"} logged · {active ? "Finish the current workout first" : "Resume"}</small></span>
+                    {!active && <ChevronRight size={17} aria-hidden="true" />}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
       {rotation.length > 1 && !active && (
         <section className="simple-group" aria-label="Workouts">
           <header><h2>Workouts</h2></header>

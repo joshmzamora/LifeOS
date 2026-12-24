@@ -304,6 +304,49 @@ describe("merging a sync conflict", () => {
   });
 });
 
+describe("a copy kept by a merge", () => {
+  const kept = active([set("s1", { completed: true, weight: 95 })], { id: "kept", name: "Push (device recovery)" });
+
+  it("is pointed out in the workout", async () => {
+    const before = gymState({ activeWorkout: active([set("s1", { completed: true })]) });
+    saveGymState(before);
+    await mount();
+    await openGym();
+    sync.resolveGymSyncConflict.mockResolvedValue({ applied: true, state: { ...before, recoveredActiveWorkouts: [kept] } });
+    sync.gymPendingSync.mockResolvedValue(true);
+    await act(async () => { window.dispatchEvent(new Event("lifeos:gym-sync-conflict")); });
+    await act(async () => { button("Merge").click(); });
+    expect(host.textContent).toContain("An unfinished copy with different sets is kept in the workout log.");
+    act(() => button("OK").click());
+    expect(host.textContent).not.toContain("An unfinished copy");
+  });
+
+  it("opens from outside the workout log, but never over the current workout", async () => {
+    saveGymState(gymState({ recoveredActiveWorkouts: [kept] }));
+    await mount();
+    await act(async () => { requestGymOpen({ draftId: "kept" }); });
+    expect(loadGymState()).toMatchObject({ activeWorkout: { id: "kept" }, recoveredActiveWorkouts: [] });
+    const current = gymState({ activeWorkout: active([set("s1")]), recoveredActiveWorkouts: [kept] });
+    await applyRemote(current);
+    await act(async () => { requestGymOpen({ draftId: "kept" }); });
+    expect(loadGymState()).toMatchObject({ activeWorkout: { id: "w1" }, recoveredActiveWorkouts: [{ id: "kept" }] });
+  });
+});
+
+it("adds a set to what another tab saved instead of replacing it", async () => {
+  const shown = gymState({ activeWorkout: active([set("s1"), set("s2")]) });
+  saveGymState(shown);
+  await mount();
+  await openGym();
+  // Saved elsewhere, and this screen has not heard of it yet.
+  saveGymState({ ...shown, activeWorkout: active([set("s1"), set("s2", { completed: true })]), history: [log("other", [bench([set("o", { completed: true })])], "2026-11-01T15:00:00.000Z")] });
+  act(() => button("Log set 1").click());
+  const saved = loadGymState();
+  expect(saved.activeWorkout!.exercises[0].sets.map((item) => item.completed)).toEqual([true, true]);
+  expect(saved.history.map((entry) => entry.id)).toEqual(["other"]);
+  expect(saved.recoveredActiveWorkouts ?? []).toEqual([]);
+});
+
 describe("a device that cannot store Gym changes", () => {
   it("keeps the logged set when Gym is closed and resumed", async () => {
     saveGymState(gymState({ activeWorkout: active([set("s1")]) }));

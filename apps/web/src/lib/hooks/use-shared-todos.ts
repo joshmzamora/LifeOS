@@ -126,9 +126,9 @@ export function useSharedTodos(legacyTasks: Task[]) {
     return run;
   }, [getScope, getStorage, redraw]);
 
-  const mutate = useCallback(async (kind: TodoOperation["kind"], taskId: string, patch: TodoOperation["patch"], id = crypto.randomUUID()) => {
+  const mutate = useCallback(async (kind: TodoOperation["kind"], taskId: string, patch: TodoOperation["patch"], notesParts?: TodoOperation["notesParts"]) => {
     const storage = getStorage();
-    const op = parseTodoOperation({ id, taskId, kind, patch, queuedAt: nextQueuedAt() });
+    const op = parseTodoOperation({ id: crypto.randomUUID(), taskId, kind, patch, notesParts, queuedAt: nextQueuedAt() });
     if (!op) throw new Error("Enter a task title under 500 characters.");
     // Persist before acknowledging the edit. Storage failures keep the user's draft intact.
     queueTodoOperation(storage, op);

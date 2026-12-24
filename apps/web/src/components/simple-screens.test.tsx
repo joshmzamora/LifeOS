@@ -319,4 +319,26 @@ describe("simple Gym", () => {
     await act(async () => button("Edit workout").click());
     expect(gym.open).toHaveBeenLastCalledWith({ editRoutineId: state.routines[0].id });
   });
+
+  it("lists unfinished workouts with their sets and resumes one, but not over the current workout", async () => {
+    const draft = { id: "draft", name: "Push (device recovery)", startedAt: "2026-12-16T17:00:00Z", notes: "", restSeconds: 90,
+      exercises: [{ id: "e", exerciseId: "bench-press", name: "Bench", notes: "", sets: [true, true, false].map((completed, index) => ({ id: `s${index}`, weight: 100, reps: 5, rpe: null, completed })) }] };
+    const state = { ...defaultGymStateForProfile("joel"), recoveredActiveWorkouts: [draft] };
+    const show = (value: typeof state & { activeWorkout: typeof draft | null }) => act(async () =>
+      root.render(<SimpleGym state={value} library={EXERCISE_LIBRARY} rotation={state.routines} nextRoutineId={state.routines[0].id} hours="Open until 11 PM" />));
+    await show({ ...state, activeWorkout: null });
+    expect(section("Unfinished workouts").textContent).toContain("2 sets logged");
+    await act(async () => row("Push (device recovery)").click());
+    expect(gym.open).toHaveBeenLastCalledWith({ draftId: "draft" });
+    await show({ ...state, activeWorkout: { ...draft, id: "now", name: "Pull" } });
+    expect(row("Push (device recovery)").disabled).toBe(true);
+    expect(section("Unfinished workouts").textContent).toContain("Finish the current workout first");
+  });
+
+  it("leads to a merge that is waiting, also without an open workout", async () => {
+    const state = defaultGymStateForProfile("joel");
+    await act(async () => root.render(<SimpleGym state={state} library={EXERCISE_LIBRARY} rotation={state.routines} hours="Open until 11 PM" conflict />));
+    await act(async () => section("Workouts to merge").querySelector("button")!.click());
+    expect(gym.open).toHaveBeenLastCalledWith({ view: "history" });
+  });
 });

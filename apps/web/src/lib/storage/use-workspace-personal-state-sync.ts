@@ -10,6 +10,7 @@ import {
   flushPersonalState,
   hydratePersonalState,
   queuePersonalStateSync,
+  restoreGym,
   type PersonalStateNamespace,
 } from "@/lib/storage/personal-state-client";
 
@@ -185,7 +186,11 @@ export function useWorkspacePersonalStateSync() {
     const scannedBytes = new Map<PersonalStateNamespace, string | null>();
     const readBytes = (namespace: PersonalStateNamespace) => profileLocalStorage().getItem(STORAGE_KEYS[namespace]);
 
+    // Before anything reads the Gym in this browser. Without IndexedDB, nothing is uploaded either.
+    const recoverGym = () => restoreGym().catch(() => undefined);
+
     const initialize = async () => {
+      await recoverGym();
       await Promise.all(PERSONAL_STATE_NAMESPACES.map(async (namespace) => {
         if (cancelled) return;
         try {
@@ -252,6 +257,8 @@ export function useWorkspacePersonalStateSync() {
         try {
           const raw = readBytes(namespace);
           if (scannedBytes.has(namespace) && scannedBytes.get(namespace) === raw) return;
+          // Defaults standing in for a lost Gym are not an edit.
+          if (namespace === "gym" && !hasPersistedLocalValue(namespace)) return await recoverGym();
           const payload = currentPayload(namespace);
           const nextFingerprint = JSON.stringify(payload);
           const previous = fingerprints.current.get(namespace);
@@ -292,6 +299,7 @@ export function useWorkspacePersonalStateSync() {
       }
       return runExclusive(async () => {
       if (navigator.onLine === false) return;
+      if (namespaces.includes("gym")) await recoverGym();
       await Promise.all(namespaces.map(async (namespace) => {
         if (cancelled) return;
         try {

@@ -1,3 +1,4 @@
+import { mergeState } from "@/lib/storage/merge-state";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 export type GymUnit = "lb" | "kg";
@@ -114,6 +115,12 @@ export interface GymCardioSummary {
 }
 
 export const GYM_STORAGE_KEY = "lifeos.gym.v1";
+/** How many saves of each app launch the saved Gym includes: "launch:count,launch:count". A save over
+ * a missing or unreadable Gym starts over, because it holds none of what was there before. */
+const GYM_SAVE_MARK_KEY = "lifeos.gym.save-mark.v1";
+/** Data saved before marks existed. */
+export const FIRST_GYM_SAVE_MARK = "first:1";
+const GYM_SAVE_MARK_LAUNCHES = 20;
 
 export const EXERCISE_LIBRARY: GymExerciseDefinition[] = [
   { id: "smith-bench", name: "Smith Bench Press", muscle: "Chest", equipment: "Smith machine" },
@@ -356,18 +363,49 @@ export function loadGymState(): GymState {
   }
 }
 
+/** The mark of the Gym saved in this browser. */
+export function gymSaveMark(): string {
+  try {
+    return profileLocalStorage().getItem(GYM_SAVE_MARK_KEY) ?? FIRST_GYM_SAVE_MARK;
+  } catch {
+    return FIRST_GYM_SAVE_MARK;
+  }
+}
+
+let launchId = "";
+function savesByLaunch(mark: string): Map<string, number> {
+  return new Map(mark.split(",").filter(Boolean).map((part) => [part.split(":")[0], Number(part.split(":")[1])]));
+}
+
+/** The mark of this launch's next save, built on every copy in `marks`. */
+export function nextGymSaveMark(...marks: string[]): string {
+  launchId ||= freshId("").slice(1, 9);
+  const saves = new Map<string, number>();
+  for (const mark of marks) for (const [launch, count] of savesByLaunch(mark)) saves.set(launch, Math.max(count, saves.get(launch) ?? 0));
+  const count = (saves.get(launchId) ?? 0) + 1;
+  saves.delete(launchId);
+  return [...saves, [launchId, count]].slice(-GYM_SAVE_MARK_LAUNCHES).map((entry) => entry.join(":")).join(",");
+}
+
+/** True when a copy with `mark` includes every save of the copy with `earlier`, so replacing that one loses nothing. */
+export function gymSaveFollows(mark: string, earlier: string): boolean {
+  const saves = savesByLaunch(mark);
+  return [...savesByLaunch(earlier)].every(([launch, count]) => (saves.get(launch) ?? 0) >= count);
+}
+
 /**
  * Existing profile-local keys remain authoritative for offline UI. Never silently
  * discard a damaged snapshot: preserve its raw bytes before writing replacement
  * state so the user can recover it. False lets the UI warn on denied storage.
+ * `holds` is the mark of another copy that `state` includes.
  */
-export function saveGymState(state: GymState): boolean {
+export function saveGymState(state: GymState, holds?: string): boolean {
   if (typeof window === "undefined") return false;
   try {
     const storage = profileLocalStorage();
     const previous = storage.getItem(GYM_STORAGE_KEY);
+    let valid = false;
     if (previous !== null) {
-      let valid = false;
       try { valid = isGymState(JSON.parse(previous)); } catch { /* Keep unreadable bytes. */ }
       if (!valid) {
         const backupKey = "lifeos.gym.unreadable-backup.v1";
@@ -376,7 +414,14 @@ export function saveGymState(state: GymState): boolean {
         if (storage.getItem(backupKey) === null) return false;
       }
     }
+    // The app can close between the two writes. The mark must never claim more than the saved Gym
+    // holds, so it goes last, except that a new start gives up the old Gym's mark first.
+    const startsOver = !valid && holds === undefined;
+    if (!valid) launchId = "";
+    const mark = nextGymSaveMark(valid ? gymSaveMark() : "", holds ?? "");
+    if (startsOver) storage.setItem(GYM_SAVE_MARK_KEY, mark);
     storage.setItem(GYM_STORAGE_KEY, JSON.stringify(state));
+    if (!startsOver) try { storage.setItem(GYM_SAVE_MARK_KEY, mark); } catch { /* The Gym is saved; an older mark only claims less. */ }
     return true;
   } catch {
     return false;
@@ -430,35 +475,94 @@ function recoveryId(prefix: string, originalId: string, snapshot: unknown): stri
   return `${prefix}-${originalId}-${(hash >>> 0).toString(36)}`;
 }
 
+/** One set's values, whatever order or empty fields they were saved with. */
+function setValues(set: GymSet): string {
+  const filled = (value: object) => Object.entries(value).filter(([, item]) => item != null).sort(([a], [b]) => a < b ? -1 : 1);
+  return JSON.stringify(filled({ type: "working", ...set, cardio: set.cardio && filled(set.cardio) }));
+}
+
 /** True when `saved` already holds every logged set and note of `draft`. */
 function holdsLoggedWork(saved: Pick<ActiveGymWorkout, "notes" | "exercises">, draft: ActiveGymWorkout): boolean {
-  const sets = new Map(saved.exercises.flatMap((exercise) => exercise.sets.map((set) => [set.id, JSON.stringify(set)] as const)));
+  const sets = new Map(saved.exercises.flatMap((exercise) => exercise.sets.map((set) => [set.id, setValues(set)] as const)));
   const notes = new Map(saved.exercises.map((exercise) => [exercise.id, exercise.notes]));
   return (!draft.notes || draft.notes === saved.notes) && draft.exercises.every((exercise) => {
     const logged = exercise.sets.filter((set) => set.completed);
     return !logged.length || ((!exercise.notes || exercise.notes === notes.get(exercise.id))
-      && logged.every((set) => sets.get(set.id) === JSON.stringify(set)));
+      && logged.every((set) => sets.get(set.id) === setValues(set)));
   });
 }
 
+type GymSession = Pick<ActiveGymWorkout, "id" | "name" | "notes" | "exercises">;
+
+/** Notes typed further on one device, or on only one. Null when they really differ. */
+function joinNotes(first: string, second: string): string | null {
+  if (!second || first?.includes(second)) return first;
+  return !first || second.includes(first) ? second : null;
+}
+
+/**
+ * Two copies of one session become one: the copy with more logged sets, plus every set and
+ * exercise only the other has. `other` is the copy that lost something, when both logged the
+ * same set with different values, or their names or notes differ.
+ */
+function joinSessions<T extends GymSession>(cloud: T, device: T): { session: T; other: T | null } {
+  const [base, extra] = completedSetCount(device) > completedSetCount(cloud) ? [device, cloud] : [cloud, device];
+  const notes = joinNotes(base.notes, extra.notes);
+  let competing = base.name !== extra.name || notes === null;
+  const exercises = base.exercises.map((exercise) => ({ ...exercise, sets: [...exercise.sets] }));
+  for (const from of extra.exercises) {
+    const into = exercises.find((exercise) => exercise.id === from.id);
+    if (!into) {
+      exercises.push({ ...from, sets: [...from.sets], supersetGroup: undefined });
+      continue;
+    }
+    const joined = joinNotes(into.notes, from.notes);
+    if (joined === null) competing = true;
+    else into.notes = joined;
+    for (const set of from.sets) {
+      const at = into.sets.findIndex((item) => item.id === set.id);
+      if (at < 0) into.sets.push(set);
+      else if (set.completed && !into.sets[at].completed) into.sets[at] = set;
+      else if (set.completed && setValues(set) !== setValues(into.sets[at])) competing = true;
+    }
+  }
+  return { session: { ...base, notes: notes ?? base.notes, exercises }, other: competing ? extra : null };
+}
+
+/** A program's own routine, never edited here. */
+function isPublishedRoutine(routine: GymRoutine): boolean {
+  return Object.values(splits).flat().some((day) => day.id === routine.id && JSON.stringify(day) === JSON.stringify(routine));
+}
+
+/** A Gym that began empty on this device, without the routines it came with. */
+export function withoutPublishedRoutines(state: GymState): GymState {
+  return { ...state, routines: state.routines.filter((routine) => !isPublishedRoutine(routine)) };
+}
+
 /** Preserve divergent workouts, routine edits and unfinished sessions.
- * The cloud version retains the original ID and device conflicts become
- * independently editable recovery copies rather than overwriting either side.
+ * Copies of the same session are joined. The cloud version otherwise retains the
+ * original ID and device conflicts become independently editable recovery copies
+ * rather than overwriting either side.
  */
 export function mergeGymStates(remote: GymState, device: GymState): GymState {
   const local = gymStateInUnit(device, remote.unit);
 
   const history = remote.history.map((workout) => ({ ...workout }));
   const historyIds = new Set(history.map((workout) => workout.id));
-  const remoteHistory = new Map(history.map((workout) => [workout.id, workout]));
+  const remoteHistory = new Map(history.map((workout, index) => [workout.id, index]));
   for (const workout of local.history) {
-    const existing = remoteHistory.get(workout.id);
-    if (!existing) {
+    const index = remoteHistory.get(workout.id);
+    if (index === undefined) {
       if (!historyIds.has(workout.id)) {
         history.push(workout);
         historyIds.add(workout.id);
       }
-    } else if (JSON.stringify(existing) !== JSON.stringify(workout)) {
+    } else if (JSON.stringify(history[index]) !== JSON.stringify(workout)) {
+      const { session, other } = joinSessions(history[index], workout);
+      if (!other) {
+        history[index] = session;
+        continue;
+      }
       const id = recoveryId("recovered", workout.id, workout);
       if (!historyIds.has(id)) {
         history.push({ ...workout, id, name: `${workout.name} (device copy)` });
@@ -477,7 +581,7 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
         routines.push(cloneRoutine(routine));
         routineIds.add(routine.id);
       }
-    } else if (JSON.stringify(existing) !== JSON.stringify(routine)) {
+    } else if (JSON.stringify(existing) !== JSON.stringify(routine) && !isPublishedRoutine(routine)) {
       const id = recoveryId("recovered-routine", routine.id, routine);
       if (!routineIds.has(id)) {
         routines.push({ ...cloneRoutine(routine), id, name: `${routine.name} (device copy)` });
@@ -489,13 +593,14 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
   // A session finished on one device can still be open on the other. Reopening
   // it under its saved ID would leave a workout that can never be finished.
   const finished = new Map(history.map((workout) => [workout.id, workout]));
-  const activeWorkout = [remote.activeWorkout, local.activeWorkout]
-    .find((workout) => workout && !finished.has(workout.id)) ?? null;
+  const open = [remote.activeWorkout, local.activeWorkout].filter((workout) => workout && !finished.has(workout.id)) as ActiveGymWorkout[];
+  const joined = open.length === 2 && open[0].id === open[1].id ? joinSessions(open[0], open[1]) : null;
+  const activeWorkout = joined?.session ?? open[0] ?? null;
   // The ordinary Gym UI can show only one active session. Preserve conflicts
   // as uncompleted, resumable drafts rather than falsely logging them finished.
   const recoveredActiveWorkouts: ActiveGymWorkout[] = [];
   const draftsById = new Map<string, ActiveGymWorkout>();
-  const addDraft = (workout: ActiveGymWorkout) => {
+  const addDraft = (workout: ActiveGymWorkout, label = "device recovery") => {
     const existing = finished.get(workout.id) ?? draftsById.get(workout.id)
       ?? (activeWorkout?.id === workout.id ? activeWorkout : undefined);
     if (!existing) {
@@ -504,7 +609,7 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
     } else if (JSON.stringify(existing) !== JSON.stringify(workout)) {
       const id = recoveryId("recovered-active", workout.id, workout);
       if (!draftsById.has(id) && !finished.has(id)) {
-        const recovered = { ...workout, id, name: `${workout.name} (device recovery)` };
+        const recovered = { ...workout, id, name: `${workout.name} (${label})` };
         recoveredActiveWorkouts.push(recovered);
         draftsById.set(id, recovered);
       }
@@ -515,11 +620,18 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
     const newer = finished.get(workout.id) ?? (activeWorkout?.id === workout.id ? activeWorkout : undefined);
     if (!newer || !holdsLoggedWork(newer, workout)) addDraft(workout);
   }
+  if (joined?.other) addDraft(joined.other, joined.other === open[0] ? "other copy" : undefined);
   for (const workout of [remote.activeWorkout, local.activeWorkout]) {
-    if (!workout || workout === activeWorkout) continue;
+    if (!workout || joined || workout === activeWorkout) continue;
     const log = finished.get(workout.id);
     if (!log || !holdsLoggedWork(log, workout)) addDraft(workout);
   }
+
+  // A later draft of the same session can hold everything an earlier one did.
+  const origin = (workout: ActiveGymWorkout) => workout.id.replace(/^recovered-active-(.*)-[a-z0-9]+$/, "$1");
+  const drafts = recoveredActiveWorkouts.filter((workout, index) => !completedSetCount(workout)
+    || !recoveredActiveWorkouts.some((other, at) => at !== index && origin(other) === origin(workout)
+      && holdsLoggedWork(other, workout) && (at < index || !holdsLoggedWork(workout, other))));
 
   const byId = <T extends { id: string }>(server: T[], deviceItems: T[]) => {
     const result = [...server];
@@ -537,20 +649,48 @@ export function mergeGymStates(remote: GymState, device: GymState): GymState {
     bodyweight: byId(remote.bodyweight, local.bodyweight).sort((a, b) => b.date.localeCompare(a.date)),
     history: history.sort((a, b) => b.endedAt.localeCompare(a.endedAt)),
     activeWorkout,
-    ...(recoveredActiveWorkouts.length || remote.recoveredActiveWorkouts ? { recoveredActiveWorkouts } : {}),
+    ...(drafts.length || remote.recoveredActiveWorkouts ? { recoveredActiveWorkouts: drafts } : {}),
   };
 }
 
+/** True when `device` holds a workout, set, weight or edited routine that `cloud` does not. */
+export function addsToGym(cloud: GymState, device: GymState): boolean {
+  return JSON.stringify(mergeGymStates(cloud, withoutPublishedRoutines(device))) !== JSON.stringify(mergeGymStates(cloud, cloud));
+}
+
+/** Put a Gym that this device lost back under what was logged since. The workout on screen stays open. */
+export function rejoinGymStates(lost: GymState, since: GymState): GymState {
+  const current = gymStateInUnit(withoutPublishedRoutines(since), lost.unit);
+  const { activeWorkout: open } = current;
+  const kept = lost.activeWorkout;
+  return mergeGymStates(open && kept && open.id !== kept.id
+    ? { ...lost, activeWorkout: open, recoveredActiveWorkouts: [...(lost.recoveredActiveWorkouts ?? []), kept] }
+    : lost, current);
+}
+
 /** Reapply edits made on this device while a conflict merge was on its way.
- * The merge was built from `before`, so its copy of this device's open session
- * is only out of date, not a competing workout that needs a recovery draft.
+ * The merge was built from `before`, so what changed since then is a later edit
+ * of the merged session, not a competing workout that needs a recovery draft.
  */
 export function mergeLateGymEdits(merged: GymState, before: GymState, current: GymState): GymState {
   const sent = gymStateInUnit(before, merged.unit).activeWorkout;
-  const ownSession = JSON.stringify(merged.activeWorkout) === JSON.stringify(sent);
-  return mergeGymStates(ownSession
-    ? { ...merged, activeWorkout: gymStateInUnit(current, merged.unit).activeWorkout }
-    : merged, current);
+  const now = gymStateInUnit(current, merged.unit);
+  const open = merged.activeWorkout;
+  if (!sent || !now.activeWorkout || sent.id !== now.activeWorkout.id || sent.id !== open?.id) return mergeGymStates(merged, current);
+  const activeWorkout = mergeState(sent, now.activeWorkout, open) as ActiveGymWorkout;
+  const logged = (workout: ActiveGymWorkout) => new Set(workout.exercises.flatMap((exercise) =>
+    exercise.sets.filter((set) => set.completed).map(setValues)));
+  const [mine, result] = [logged(sent), logged(activeWorkout)];
+  // The late edit changed a set this screen never showed as the cloud has it: keep both.
+  if ([...logged(open)].some((set) => !mine.has(set) && !result.has(set))) return mergeGymStates(merged, current);
+  return mergeGymStates({ ...merged, activeWorkout }, { ...now, activeWorkout });
+}
+
+/** Open a kept draft. The workout already open is never replaced. */
+export function resumeGymDraft(state: GymState, id: string): GymState {
+  const draft = state.recoveredActiveWorkouts?.find((workout) => workout.id === id);
+  if (!draft || state.activeWorkout) return state;
+  return { ...state, activeWorkout: draft, recoveredActiveWorkouts: state.recoveredActiveWorkouts?.filter((workout) => workout.id !== id) };
 }
 
 export function allGymExercises(state: Pick<GymState, "customExercises">): GymExerciseDefinition[] {
