@@ -259,7 +259,7 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
   - A cardio interval needs a duration and can also log distance, incline and calories. Cardio durations keep second-level precision and round-trip exactly.
   - A logged set is only taken back with **Undo this set**. A double tap logs one set.
   - Editing a completed set keeps it complete while its values stay valid.
-- **Undo:** deleted sets can be restored during the workout.
+- **Undo:** a removed set, or a removed exercise with its sets, place and superset, can be restored for 10 seconds. The offer comes before any other notice.
 - **Finishing:**
   - An empty workout can't be finished.
   - A partial finish needs confirmation.

@@ -160,6 +160,61 @@ describe("changing the workout from its sheets", () => {
   });
 });
 
+describe("undoing a removal", () => {
+  const offered = () => [...host.querySelectorAll("button")].some((node) => node.textContent === "Undo");
+  const pair = () => active([], { exercises: [
+    { ...bench([set("a1", { completed: true })], "a"), supersetGroup: "g" },
+    { ...bench([set("b1", { completed: true, weight: 100 }), set("b2")], "b"), name: "Row", supersetGroup: "g" },
+    bench([set("c1")], "c"),
+  ] });
+  const removeRow = () => { act(() => button("More").click()); act(() => button("Remove exercise").click()); };
+
+  it("puts an exercise back with its sets, place and superset", async () => {
+    const before = pair();
+    saveGymState(gymState({ activeWorkout: before }));
+    await mount();
+    await openGym();
+    removeRow();
+    expect(loadGymState().activeWorkout!.exercises.map(({ id, supersetGroup }) => [id, supersetGroup])).toEqual([["a", undefined], ["c", undefined]]);
+    expect(host.textContent).toContain("Row removed.");
+    // Logging on does not take the offer away.
+    act(() => button("Log set 1").click());
+    expect(offered()).toBe(true);
+    act(() => button("Undo").click());
+    const { exercises } = loadGymState().activeWorkout!;
+    expect(exercises.slice(0, 2)).toEqual(before.exercises.slice(0, 2));
+    expect(exercises[2].sets[0].completed).toBe(true);
+    expect(host.querySelector(".focus-title h2")!.textContent).toBe("Row");
+    expect(offered()).toBe(false);
+  });
+
+  it("converts what comes back when the unit changed, and works from an emptied workout", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1", { completed: true, weight: 100 })]) }));
+    await mount();
+    await openGym();
+    removeRow();
+    expect(host.textContent).toContain("What are you starting with?");
+    await applyRemote({ ...loadGymState(), unit: "kg" });
+    act(() => button("Undo").click());
+    expect(loadGymState().activeWorkout!.exercises[0].sets[0]).toMatchObject({ weight: 45.4, completed: true });
+  });
+
+  it("is offered over an old warning and a waiting merge", async () => {
+    saveGymState(gymState({ activeWorkout: active([set("s1", { completed: true }), set("s2", { reps: null })]) }));
+    sync.gymPendingSync.mockResolvedValue(true);
+    await mount();
+    await openGym();
+    act(() => button("Log set 2").click());
+    expect(host.textContent).toContain("Enter reps before completing this set.");
+    act(() => button("More").click());
+    act(() => button("Remove this set").click());
+    expect(host.textContent).not.toContain("Enter reps");
+    act(() => button("Undo").click());
+    expect(logged()).toEqual([true, false]);
+    expect(button("Merge")).toBeTruthy();
+  });
+});
+
 describe("the screen after something is taken out", () => {
   const three = () => active([], { exercises: ["a", "b", "c"].map((id, index) => ({ ...bench([set(`${id}1`, { completed: index === 0 })], id), name: `Lift ${id}` })) });
   const title = () => host.querySelector(".focus-title h2")?.textContent;

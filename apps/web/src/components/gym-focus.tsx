@@ -246,6 +246,8 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
     if (exerciseId === exercise.id && after.exercises[index].sets.every((entry) => entry.completed)) advance(after, { exerciseId, setId });
   }
   function removeExercise(exerciseId: string) {
+    // Not back to the list, which would cover the Undo.
+    setSheet(null);
     if (exerciseId === exercise.id) {
       const near = exercises[index + 1] ?? exercises[index - 1];
       setPicked(near?.sets.some((entry) => !entry.completed) ? { exerciseId: near.id, setId: "" } : null);
