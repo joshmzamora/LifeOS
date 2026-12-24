@@ -29,9 +29,11 @@ vi.mock("@/components/lifeos-navigation-shell", () => ({ LifeOSNavigationShell: 
 vi.mock("@/components/lifeos-workspace-views", () => ({
   LifeOSWorkspaceViews: ({ onEditTask }: { onEditTask(id: string): void }) => createElement("button", { onClick: () => onEditTask(task.id) }, "Open task"),
 }));
+let deleteElsewhere = () => {};
 vi.mock("@/lib/hooks/use-shared-todos", () => ({
   useSharedTodos: function useTestTodos() {
     const [tasks, setTasks] = useState([task]);
+    deleteElsewhere = () => setTasks([]);
     return { tasks, flush: async () => undefined, mutate: async (kind: string, id: string, patch: Partial<Task>) => {
       mutations(kind, id, patch);
       // The real offline queue redraws before its async acknowledgement resolves.
@@ -99,6 +101,13 @@ it("keeps the app detail sheet mounted through an immediate queued deletion and 
     await click("Undo delete");
     expect(mutations).toHaveBeenLastCalledWith("restore", task.id, task);
     expect(host.textContent).toContain("Task restored.");
+    mutations.mockClear();
+    await act(async () => deleteElsewhere());
+    expect(host.querySelector("dialog")).toBe(originalSheet);
+    expect(host.textContent).toContain("deleted on another device");
+    expect(mutations).not.toHaveBeenCalled();
+    await click("Restore task");
+    expect(mutations).toHaveBeenLastCalledWith("restore", task.id, task);
   } finally {
     await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals();
   }

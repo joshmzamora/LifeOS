@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
-import { bestFirst, buildSections, hasFreeFood, isAcademicDate, isForSomeoneElse, kindOf, matchesFilter, pickScore, isOnCampus, priceLabel, seriesOf, titleOf, weekendDays } from "./picks";
+import { bestFirst, buildSections, hasFreeFood, isAcademicDate, isForSomeoneElse, kindOf, matchesFilter, pickScore, isOnCampus, priceLabel, planId, seriesOf, showOf, titleOf, weekendDays } from "./picks";
 
 // Tuesday afternoon in Dallas.
 const NOW = Date.parse("2026-12-08T21:00:00Z");
@@ -36,6 +36,16 @@ describe("what an event is", () => {
     expect(hasFreeFood(campus("Finals break", "2026-12-08T12:00", { description: "Lunch provided while it lasts." }))).toBe(true);
   });
 
+  it("knows free food from food that is served or free of something", () => {
+    const food = (title: string, description: string, more = {}) => hasFreeFood(event(title, "2026-12-08T19:00", { description, ...more }));
+    expect(food("Winter Gala", "Dinner will be served at eight.", { cost: "$75" })).toBe(false);
+    expect(food("Tasting", "Plenty of gluten-free food and dairy free snacks.")).toBe(false);
+    expect(food("New Year's Day at Toulouse", "A brunch menu. Dinner served from 5.", { cost: "Reservations" })).toBe(false);
+    expect(food("Science Luncheon", "Lunch will be provided to a maximum of 30.")).toBe(true);
+    expect(food("Concert", "Free pizza for everyone.", { cost: "$5" })).toBe(true);
+    expect(food("Mixer", "Free gluten-free pizza.")).toBe(true);
+  });
+
   it("drops a year or month from the end of a title, never the whole title", () => {
     expect(titleOf(event("Deerfield Holiday Lights 2026", "2026-12-08T19:00"))).toBe("Deerfield Holiday Lights");
     expect(titleOf(event("Live Music in the Lounge | December", "2026-12-08T19:00"))).toBe("Live Music in the Lounge");
@@ -68,6 +78,8 @@ describe("what is left out", () => {
     expect(isForSomeoneElse(games("Women's Basketball vs UT Permian Basin"))).toBe(false);
     expect(isOnCampus(campus("Christmas Bird Count", "2026-12-10T07:00", { miles: 19.6 }))).toBe(false);
     expect(isOnCampus(campus("Meetup", "2026-12-10T07:00", { ingestionSource: "ai" }))).toBe(false);
+    const neutral = games("Men's Basketball vs Oklahoma Baptist", { neutralSite: true });
+    expect([isOnCampus(neutral), isForSomeoneElse(neutral), isOnCampus(games("Men's Basketball vs Lamar"))]).toEqual([false, true, true]);
     // Both calendars list the same game day.
     const day = [games("Women's Basketball vs Lamar"), campus("Comet Women's/Men's Basketball", "2026-12-10T17:30", { externalId: "localist:2:2" }), campus("Comet Men's Basketball", "2026-12-14T17:30", { externalId: "localist:3:3" })];
     expect(buildSections(day, { now: NOW }).count).toBe(2);
@@ -165,6 +177,46 @@ describe("a first look", () => {
   });
 });
 
+describe("what counts as the same event", () => {
+  const all = (list: UtdEventCandidate[], options = {}) => {
+    const { top, today, weekend, later } = buildSections(list, { now: NOW, all: true, ...options });
+    return [...(top ? [top] : []), ...today, ...weekend, ...later.flatMap(({ events }) => events)];
+  };
+  const club = (organizer: string | undefined, title: string, at: string) => campus(title, at, { sourceIds: ["utd-clubs"], venue: undefined, organizer });
+  const nebula = [club("Nebula Labs", "Project Meeting - Clubs", "2026-12-09T17:30"), club("Nebula Labs", "Project Meeting - Portfolio", "2026-12-09T19:00")];
+
+  it("keeps two clubs' meetings and one club's two meetings apart, but not two copies of one", () => {
+    expect(all([club("Chess Club", "General Meeting", "2026-12-09T18:00"), club("Robotics", "General Meeting", "2026-12-09T19:00")])).toHaveLength(2);
+    expect(all(nebula)).toHaveLength(2);
+    expect(all(nebula, { hidden: new Set([showOf(nebula[0])]) })).toEqual([nebula[1]]);
+    expect(all([club("Chess Club", "Game Night", "2026-12-09T18:00"), club("Chess Club", "Game Night", "2026-12-09T20:00"), club(undefined, "Game Night", "2026-12-09T21:00")])).toHaveLength(1);
+  });
+
+  it("finds what a search matches, whatever else shares its title", () => {
+    const music = ["Jane", "Bob"].map((name, index) => event(`Live Music - ${name}`, `2026-12-${10 + index}T20:00`, { venue: "Legacy Hall" }));
+    expect(all(music)).toHaveLength(1);
+    expect(all(music, { query: "bob" })).toEqual([music[1]]);
+    expect(all(nebula, { query: "portfolio" })).toEqual([nebula[1]]);
+  });
+
+  it("shows every game against one team, but only two in a first look", () => {
+    const games = ["09T19:00", "10T13:00", "10T19:00", "11T19:00", "12T19:00"].map((at, index) => event("Rangers vs Athletics", `2026-12-${at}`, { externalId: `rangers:${index}`, sourceIds: ["rangers"], venue: "Globe Life Field" }));
+    expect(all(games)).toHaveLength(5);
+    expect(all(games, { all: false, filter: "sports" })).toHaveLength(5);
+    expect(all(games, { all: false }).length).toBeLessThanOrEqual(2);
+    expect(all(games, { going: new Set([planId(games[0])]) })).toHaveLength(4);
+    expect(all(games, { hidden: new Set([seriesOf(games[0])]) })).toHaveLength(0);
+  });
+
+  it("hides every performance of a show, also with a key saved before", () => {
+    const shows = [event("Sleeping Beauty", "2026-12-15T19:00", { venue: "Eisemann" }), event("Sleeping Beauty - Outreach Performances", "2026-12-16T19:00", { venue: "Eisemann" })];
+    for (const show of shows) {
+      expect(all(shows, { hidden: new Set([seriesOf(show)]) })).toEqual([]);
+      expect(all(shows, { hidden: new Set([showOf(show)]) })).toEqual([]);
+    }
+  });
+});
+
 describe("narrowing it down", () => {
   const list = [event("Trivia Night", "2026-12-08T19:00", { cost: "Free" }), event("Stand-up Comedy", "2026-12-09T19:00", { cost: "$20" }), campus("Comet Men's Basketball", "2026-12-10T19:00"), event("Kids Night Out", "2026-12-10T17:00")];
 
@@ -178,6 +230,18 @@ describe("narrowing it down", () => {
     expect(list.filter((item) => matchesFilter(item, "free"))).toEqual([list[0]]);
     expect(list.filter((item) => matchesFilter(item, "campus"))).toEqual([list[2]]);
     expect(list.filter((item) => matchesFilter(item, "sports"))).toEqual([list[2]]);
+  });
+
+  it("reads either apostrophe", () => {
+    const bars = [event("Trivia at Walk-On's", "2026-12-09T19:00"), event("Trivia at Eddie V’s", "2026-12-09T19:00")];
+    for (const query of ["walk-on's", "walk-on’s", "eddie v's", "eddie v‘s"]) expect(buildSections(bars, { now: NOW, query }).count, query).toBe(1);
+  });
+
+  it("shows academic dates under All, Campus and in a search only", () => {
+    const winter = [campus("Winter Break", "2026-12-12T00:00", { allDay: true, tags: ["Academic Calendar"] })];
+    const dates = (options: object) => buildSections(winter, { now: NOW, ...options }).dates.length;
+    expect((["all", "campus", "free", "music", "sports"] as const).map((filter) => dates({ filter }))).toEqual([1, 1, 0, 0, 0]);
+    expect(dates({ filter: "music", query: "winter" })).toBe(1);
   });
 
   it("finds by any word, also what browsing leaves out, and never what was hidden", () => {

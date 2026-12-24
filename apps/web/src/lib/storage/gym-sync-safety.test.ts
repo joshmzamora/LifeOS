@@ -243,6 +243,20 @@ describe("a phone that never read the cloud", () => {
   });
 });
 
+it("does not upload a Gym just because a damaged entry was repaired, and still takes newer copies", async () => {
+  const damaged = { ...gym(2), history: [null, ...gym(2).history] } as unknown as GymState;
+  Object.assign(server, { payload: damaged, revision: 4 });
+  const app = await launch();
+  await app.sync();
+  await app.sync();
+  await app.queuePersonalStateSync("gym", app.loadGymState());
+  await app.flushPersonalState("gym");
+  expect([has(app.loadGymState()), server.puts, record()?.dirty]).toEqual([[2, null], 0, false]);
+  Object.assign(server, { payload: gym(3), revision: 5 });
+  await app.sync();
+  expect([has(app.loadGymState()), server.puts]).toEqual([[3, null], 0]);
+});
+
 it("lets a deletion on another device win over this phone's unchanged copy", async () => {
   const app = await launch();
   await app.save(gym(3, 2));

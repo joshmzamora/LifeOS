@@ -31,9 +31,11 @@ import { useLifeOSStore } from "./use-lifeos-store";
 let root: Root;
 let host: HTMLDivElement;
 let refreshStore: (() => Promise<unknown>) | null = null;
+let shown: LifeOSSnapshot = EMPTY_SNAPSHOT;
 
 function Probe() {
-  const { refresh } = useLifeOSStore();
+  const { data, refresh } = useLifeOSStore();
+  useEffect(() => { shown = data; }, [data]);
   useEffect(() => {
     refreshStore = refresh;
     return () => { refreshStore = null; };
@@ -92,6 +94,30 @@ describe("offline queue startup reads", () => {
     await act(async () => { finishRemote(); });
     expect(storage.prune).toHaveBeenCalledTimes(2);
     expect(storage.readQueue).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["before", "after"])("never puts the saved copy back over the Worker's answer when the queue read ends %s it", async (order) => {
+    const task = {
+      id: "towels", title: "Towels", completed: false, priority: "normal" as const, schedulingType: "flexible" as const,
+      createdAt: "2026-12-24T12:00:00Z", updatedAt: "2026-12-24T12:00:00Z",
+    };
+    // Pod closed after the Worker saved the check but before this device heard back.
+    storage.readCache.mockResolvedValue({ ...EMPTY_SNAPSHOT, tasks: [task] });
+    let answer!: () => void;
+    storage.remote.mockImplementationOnce(() => new Promise((resolve) => {
+      answer = () => resolve({ ...EMPTY_SNAPSHOT, tasks: [{ ...task, completed: true }] });
+    }));
+    // Both startup paths wait for this one read, so they go on at the same moment.
+    let finishQueue!: () => void;
+    storage.readQueue.mockImplementationOnce(() => new Promise((resolve) => { finishQueue = () => resolve([]); }));
+
+    await act(async () => { root.render(createElement(Probe)); });
+    const steps = order === "before" ? [finishQueue, answer] : [answer, finishQueue];
+    for (const [index, step] of steps.entries()) {
+      await act(async () => step());
+      if (order === "before" && index === 0) expect(shown.tasks[0]?.completed).toBe(false);
+    }
+    expect(shown.tasks[0]?.completed).toBe(true);
   });
 
   it("reads new offline edits after the startup load settles and projects them over fresh server state", async () => {

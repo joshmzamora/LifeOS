@@ -54,6 +54,33 @@ it("keeps a long list windowed while preserving an offscreen rename draft", () =
   } finally { act(() => root.unmount()); }
 });
 
+it("keeps a new name when another device finishes the task while it is typed, but not after Escape", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const rename = async (value: string, key?: string) => {
+    props.onRenameTask.mockClear();
+    await act(async () => root.render(<SimpleTodoTaskList {...props} />));
+    await act(async () => host.querySelector<HTMLButtonElement>("[data-lifeos-task-edit]")!.click());
+    const input = host.querySelector("textarea")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      if (key) input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    });
+    await act(async () => root.render(<SimpleTodoTaskList {...props} items={[]} />));
+  };
+  try {
+    await rename("Lab report, part 2");
+    expect(props.onRenameTask).toHaveBeenCalledExactlyOnceWith("lab-report", "Lab report, part 2");
+    await rename("Not this", "Escape");
+    expect(props.onRenameTask).not.toHaveBeenCalled();
+    await rename("Lab report");
+    expect(props.onRenameTask).not.toHaveBeenCalled();
+  } finally { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); }
+});
+
 it("finds a task by the due date shown on its row, not the next UTC day", () => {
   const originalTimeZone = process.env.TZ;
   process.env.TZ = "America/Chicago";

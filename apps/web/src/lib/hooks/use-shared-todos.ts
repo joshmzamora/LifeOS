@@ -31,6 +31,12 @@ interface TodoSyncScope {
 
 let lastQueuedAt = 0;
 
+/** Changes are sent in this order, so a new one must follow everything already waiting,
+ * even if the clock was set back since or another tab queued it. */
+function continueQueue(storage: Storage): void {
+  lastQueuedAt = Math.max(lastQueuedAt, readPendingTodoOperations(storage).at(-1)?.queuedAt ?? 0);
+}
+
 function nextQueuedAt(): number {
   lastQueuedAt = Math.max(Date.now(), lastQueuedAt + 0.01);
   return lastQueuedAt;
@@ -128,6 +134,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
 
   const mutate = useCallback(async (kind: TodoOperation["kind"], taskId: string, patch: TodoOperation["patch"], notesParts?: TodoOperation["notesParts"]) => {
     const storage = getStorage();
+    continueQueue(storage);
     const op = parseTodoOperation({ id: crypto.randomUUID(), taskId, kind, patch, notesParts, queuedAt: nextQueuedAt() });
     if (!op) throw new Error("Enter a task title under 500 characters.");
     // Persist before acknowledging the edit. Storage failures keep the user's draft intact.
@@ -207,6 +214,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     const migrationFrame = requestAnimationFrame(() => {
       // Insert-only server imports are safe to repeat across devices, and respect tombstones.
       let queued = false;
+      continueQueue(storage);
       for (const task of legacyTasks) {
       try {
         if (hasTodoImportMarker(storage, task.id)) continue;

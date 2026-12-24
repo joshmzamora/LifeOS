@@ -65,6 +65,7 @@ function normalizeSidearmEvent(event: SidearmEvent, now: number): UtdEventCandid
     ...(details ? { description: details } : {}),
     url: scheduleUrl || "https://utdcomets.com/calendar",
     sourceIds: ["athletics-events"],
+    ...(event.location_indicator === "N" ? { neutralSite: true } : {}),
   };
 }
 
