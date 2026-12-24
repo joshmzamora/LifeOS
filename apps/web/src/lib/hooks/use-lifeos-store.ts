@@ -396,10 +396,10 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     repository.current = new WorkerLifeOSRepository();
     let bootstrapping = true;
     const initialFrame = window.requestAnimationFrame(() => {
-      let remoteFailed = false;
+      let remoteState: "pending" | "success" | "failed" = "pending";
       let hasPendingOfflineChanges = false;
       const remote = refresh().then((snapshot) => {
-        remoteFailed = !snapshot;
+        remoteState = snapshot ? "success" : "failed";
         return snapshot;
       });
       void Promise.all([
@@ -413,7 +413,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
         commitData(projectPendingOfflineMutations(cached, queued));
         // A cached first paint while the origin is still responding is not an
         // offline failure. Avoid flashing the banner and shifting every view.
-        if (remoteFailed || navigator.onLine === false) setConnection("cached");
+        if (remoteState === "failed" || navigator.onLine === false) setConnection("cached");
         setError(null);
         setLoading(false);
       }).finally(() => remote.finally(() => {
