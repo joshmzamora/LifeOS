@@ -80,7 +80,7 @@ afterEach(async () => {
 });
 
 const logged = () => loadGymState().activeWorkout!.exercises[0].sets.map(({ completed }) => completed);
-const pause = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 450)); });
+const pause = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 520)); });
 
 describe("typing and stepping a weight", () => {
   it("shows stepper changes while the weight field keeps focus", async () => {
@@ -110,6 +110,27 @@ describe("typing and stepping a weight", () => {
       type(minutes, text);
       expect(minutes.value).toBe(text);
     }
+  });
+
+  it("keeps a finished interval finished while typing 0.5, but not when it is left at 0", async () => {
+    const run = { ...bench([set("s1", { weight: null, reps: null, completed: true, cardio: { durationSeconds: 600, distanceKm: 1 } }), set("s2", { weight: null, reps: null })]), exerciseId: "treadmill", name: "Treadmill" };
+    saveGymState(gymState({ activeWorkout: active([], { exercises: [run] }) }));
+    await mount();
+    await openGym();
+    act(() => button(/^Set 1/).click());
+    const minutes = input("Treadmill minutes");
+    const first = () => loadGymState().activeWorkout!.exercises[0].sets[0];
+    act(() => minutes.focus());
+    for (const text of ["0", "0.", "0.5"]) {
+      type(minutes, text);
+      expect(first().completed).toBe(true);
+    }
+    act(() => minutes.blur());
+    expect(first()).toMatchObject({ completed: true, cardio: { durationSeconds: 30, distanceKm: 1 } });
+    act(() => minutes.focus());
+    type(minutes, "0");
+    act(() => minutes.blur());
+    expect(first().completed).toBe(false);
   });
 });
 
