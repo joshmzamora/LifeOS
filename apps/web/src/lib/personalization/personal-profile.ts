@@ -10,7 +10,25 @@ export interface PersonalProfileStorage {
 }
 
 export const PERSONAL_PROFILE_STORAGE_KEY = "lifeos.personal-profile.v1";
-export const DEFAULT_PERSONAL_PROFILE_ID = "josh";
+/** Saved data from before a choice was recorded, and unknown old choices, are Josh's. */
+const LEGACY_PROFILE_ID = "josh";
+type ProfileChoiceStorage = Pick<Storage, "getItem"> & Partial<Pick<Storage, "key" | "length">>;
+
+/**
+ * The saved choice, or who this browser is without one. Data from before choices were saved stays Josh's;
+ * a new browser, and an install whose "Who are you?" is unanswered, is the private `none` profile.
+ * app/layout.tsx copies this function into the page, so it uses nothing from outside itself.
+ */
+export function startingProfileId(storage: ProfileChoiceStorage): string {
+  const chosen = storage.getItem("lifeos.personal-profile.v1");
+  if (chosen !== null) return chosen;
+  if (storage.getItem("pod.profile-pending.v1") === "1") return "none";
+  if (storage.getItem("lifeos.workspace") !== null) return "josh";
+  for (let index = 0; index < (storage.length ?? 0); index++) {
+    if (storage.key?.(index)?.startsWith("lifeos.")) return "josh";
+  }
+  return "none";
+}
 
 const JOSH_ACTIVE_PROFILE: PersonalLifeOSProfile = {
   ...JOSH_PROFILE,
@@ -34,18 +52,10 @@ function normalizedProfileId(value: string | undefined | null): string | null {
   return normalized;
 }
 
-export function configuredPersonalProfileId(): string | null {
-  const configured = process.env.NEXT_PUBLIC_LIFEOS_PERSONAL_PROFILE;
-  return configured === undefined
-    ? DEFAULT_PERSONAL_PROFILE_ID
-    : normalizedProfileId(configured);
-}
-
-export function resolvePersonalProfile(storage?: Pick<PersonalProfileStorage, "getItem">): PersonalLifeOSProfile | null {
-  let override: string | null = null;
-  try { override = storage?.getItem(PERSONAL_PROFILE_STORAGE_KEY) ?? null; } catch { /* Use configured default. */ }
-  const id = override === null ? configuredPersonalProfileId() : normalizedProfileId(override);
-  return id === null ? null : PROFILES[id] ?? PROFILES[DEFAULT_PERSONAL_PROFILE_ID];
+export function resolvePersonalProfile(storage?: ProfileChoiceStorage): PersonalLifeOSProfile | null {
+  let id: string | null = null;
+  try { id = storage ? normalizedProfileId(startingProfileId(storage)) : null; } catch { /* Nothing readable: nobody. */ }
+  return id === null ? null : PROFILES[id] ?? PROFILES[LEGACY_PROFILE_ID];
 }
 
 export function getPersonalProfile(id: string): PersonalLifeOSProfile {

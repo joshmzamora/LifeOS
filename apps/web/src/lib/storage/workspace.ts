@@ -15,9 +15,13 @@ interface WorkspaceEnvironment {
   createId(): string;
 }
 
-function bridgeCookie(workspaceId: string, maxAge: number, profileId = "josh"): string {
+function bridgeCookie(workspaceId: string, maxAge: number, profileId: string): string {
   const value = workspaceId ? `${profileId}:${workspaceId}` : "";
   return `${WORKSPACE_BRIDGE_COOKIE}=${encodeURIComponent(value)}; Path=/; Max-Age=${maxAge}; SameSite=Strict; Secure`;
+}
+
+function currentProfileId(): string {
+  try { return resolvePersonalProfile(window.localStorage)?.id ?? "none"; } catch { return "none"; }
 }
 
 function syncWorkspaceBridge(environment: WorkspaceEnvironment, workspaceId: string): void {
@@ -54,7 +58,7 @@ export function resolveWorkspaceId(environment: WorkspaceEnvironment): string {
   if (bridged && WORKSPACE_ID_PATTERN.test(bridged)) {
     environment.storage.setItem(WORKSPACE_KEY, bridged);
     environment.storage.setItem(profileKey, bridged);
-    environment.setCookie(bridgeCookie("", 0));
+    environment.setCookie(bridgeCookie("", 0, profile));
     return bridged;
   }
 
@@ -90,18 +94,18 @@ export function getWorkspaceId(): string {
     return resolved;
   } catch {
     if (volatileWorkspaceId) return volatileWorkspaceId;
-    let bridged: string | null = null;
+    const profile = currentProfileId();
+    let handoff: ReturnType<typeof readProfileWorkspaceBridge> = null;
     try {
-      const handoff = readProfileWorkspaceBridge(document.cookie);
-      bridged = handoff?.profileId === (resolvePersonalProfile(window.localStorage)?.id ?? "none") ? handoff.workspaceId : null;
+      handoff = readProfileWorkspaceBridge(document.cookie);
     } catch {
       // Some embedded and privacy-restricted browsers deny all persistent storage.
     }
-    volatileWorkspaceId = bridged && WORKSPACE_ID_PATTERN.test(bridged)
-      ? bridged
-      : crypto.randomUUID();
+    volatileWorkspaceId = handoff?.profileId === profile ? handoff.workspaceId : crypto.randomUUID();
+    // The cookie may be the only readable record of who this device is; don't replace someone else's.
+    if (handoff && handoff.profileId !== profile) return volatileWorkspaceId;
     try {
-      const value = bridgeCookie(volatileWorkspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS);
+      const value = bridgeCookie(volatileWorkspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS, profile);
       document.cookie = window.location.protocol === "https:"
         ? value
         : value.replace(/; Secure$/, "");
@@ -126,7 +130,7 @@ export function setWorkspaceId(workspaceId: string): void {
     syncWorkspaceBridge({ ...environment, storage: raw }, workspaceId);
   } catch {
     try {
-      const value = bridgeCookie(workspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS);
+      const value = bridgeCookie(workspaceId, WORKSPACE_BRIDGE_MAX_AGE_SECONDS, currentProfileId());
       document.cookie = window.location.protocol === "https:"
         ? value
         : value.replace(/; Secure$/, "");
