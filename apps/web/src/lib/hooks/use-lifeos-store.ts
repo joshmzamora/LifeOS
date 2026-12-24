@@ -163,6 +163,8 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
   const repository = useRef<WorkerLifeOSRepository | null>(null);
   const storeToken = useRef<object>({});
   const dataRef = useRef<LifeOSSnapshot>(EMPTY_SNAPSHOT);
+  /** Set with the data itself, so whoever still waits on a slower read can tell it is too late. */
+  const hasData = useRef(false);
   const syncInFlight = useRef<Promise<void> | null>(null);
   const retryInFlight = useRef<Promise<void> | null>(null);
   const refreshInFlight = useRef<Promise<LifeOSSnapshot | undefined> | null>(null);
@@ -184,6 +186,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
   const [syncingMutations, setSyncingMutations] = useState(false);
 
   const commitData = useCallback((snapshot: LifeOSSnapshot) => {
+    hasData.current = true;
     dataRef.current = snapshot;
     setData(snapshot);
   }, []);
@@ -393,10 +396,10 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     repository.current = new WorkerLifeOSRepository();
     let bootstrapping = true;
     const initialFrame = window.requestAnimationFrame(() => {
-      let remoteState: "pending" | "success" | "failed" = "pending";
+      let remoteFailed = false;
       let hasPendingOfflineChanges = false;
       const remote = refresh().then((snapshot) => {
-        remoteState = snapshot ? "success" : "failed";
+        remoteFailed = !snapshot;
         return snapshot;
       });
       void Promise.all([
@@ -404,11 +407,13 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
         loadOfflineMutationState(getWorkspaceId()),
       ]).then(([cached, queued]) => {
         hasPendingOfflineChanges = queued.some((record) => record.status === "pending");
-        if (!cached || remoteState === "success") return;
+        // The saved copy only fills an empty screen. The Worker's answer waits for the same queue
+        // read, so it can be shown a moment before this runs, and nothing would refresh it again.
+        if (!cached || hasData.current) return;
         commitData(projectPendingOfflineMutations(cached, queued));
         // A cached first paint while the origin is still responding is not an
         // offline failure. Avoid flashing the banner and shifting every view.
-        if (remoteState === "failed" || navigator.onLine === false) setConnection("cached");
+        if (remoteFailed || navigator.onLine === false) setConnection("cached");
         setError(null);
         setLoading(false);
       }).finally(() => remote.finally(() => {
