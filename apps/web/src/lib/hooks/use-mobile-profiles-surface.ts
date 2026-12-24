@@ -30,7 +30,7 @@ function currentProfileId(): ProfileId | null {
     const profileId = resolvePersonalProfile(profileLocalStorage())?.id;
     if (!profileId) return null;
     return profileId === "joel" || profileId === "arav" ? profileId : "josh";
-  } catch { return "josh"; }
+  } catch { return null; }
 }
 function rememberCurrentWorkspace(profileId: ProfileId | null): void {
   if (!profileId) return;
@@ -57,11 +57,20 @@ function workspaceFor(profileId: ProfileId): string {
   } catch { return crypto.randomUUID(); }
 }
 
+/** Files the current workspace, then makes this browser someone else's (null: nobody's). The caller reloads. */
+export async function switchProfile(profileId: ProfileId | null): Promise<void> {
+  rememberCurrentWorkspace(currentProfileId());
+  const nextWorkspace = profileId && workspaceFor(profileId);
+  await releaseLegacyPushSubscription().catch(() => undefined);
+  setPersonalProfileOverride(profileLocalStorage(), profileId);
+  if (nextWorkspace) setWorkspaceId(nextWorkspace);
+}
+
 export function useMobileProfilesSurface() {
   const [open, setOpen] = useState(false);
-  /** A new install: the default profile is only a guess, so it counts as nobody. */
+  /** A new install, where nobody has said who it is for. */
   const [asking, setAsking] = useState(false);
-  const [activeProfile, setActiveProfile] = useState<ProfileId | null>("josh");
+  const [activeProfile, setActiveProfile] = useState<ProfileId | null>(null);
   const [switching, setSwitching] = useState<ProfileId | null>(null);
 
   useEffect(() => {
@@ -93,18 +102,12 @@ export function useMobileProfilesSurface() {
   async function selectProfile(profileId: ProfileId) {
     if (switching) return;
     if (profileId === activeProfile) {
-      // On a new install this answers the question, even when the guess was right.
-      if (asking) setPersonalProfileOverride(profileLocalStorage(), profileId);
       window.dispatchEvent(new Event("lifeos:close-profiles"));
       return;
     }
     setSwitching(profileId);
     try {
-      rememberCurrentWorkspace(activeProfile);
-      const nextWorkspace = workspaceFor(profileId);
-      await releaseLegacyPushSubscription().catch(() => undefined);
-      setPersonalProfileOverride(profileLocalStorage(), profileId);
-      setWorkspaceId(nextWorkspace);
+      await switchProfile(profileId);
       window.location.reload();
     } catch { setSwitching(null); }
   }

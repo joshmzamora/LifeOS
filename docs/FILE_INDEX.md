@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 685 files in 41 sections (including this index).
+**Coverage:** 686 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -228,6 +228,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/lifeos.css` — Root stylesheet entrypoint; imports ordered application style layers.
 - `apps/web/src/app/manifest.webmanifest/route.ts` — The app's own manifest.
 - `apps/web/src/app/page.tsx` — Application mount, bootstrap, gestures, and service worker registration.
+- `apps/web/src/app/starting-profile.test.tsx` — Who a browser is at first paint and on later visits, for every kind of saved data, cookie, install and link.
 
 ## apps/web/src/app/api
 

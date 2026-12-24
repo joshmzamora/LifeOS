@@ -28,7 +28,7 @@ export function MobileProfilesSurface() {
   const [choosing, setChoosing] = useState(false);
   const surfaceRef = useRef<HTMLElement>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
-  // A new install has to be answered: closed by a stray tap, it would quietly be Josh's.
+  // A new install has to be answered: a stray tap is not an answer.
   const close = () => { if (!asking) window.dispatchEvent(new Event("lifeos:close-profiles")); };
   const me = PROFILES.find(({ id }) => id === activeProfile);
   const screens = SCREENS.filter((tab) => !tabs.includes(tab));

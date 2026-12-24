@@ -68,6 +68,7 @@ function cache(namespace: string, payload: unknown, revision: number, dirty = fa
 beforeEach(() => {
   stores.clear();
   localStorage.clear();
+  localStorage.setItem("lifeos.personal-profile.v1", "josh");
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 });
 afterEach(() => {

@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { PROFILES, switchProfile } from "@/lib/hooks/use-mobile-profiles-surface";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
-import { deviceLinkFromHash, normalizeDeviceLinkCode } from "@/lib/storage/device-link-code";
+import { deviceLinkFromHash, deviceLinkProfileFromHash, normalizeDeviceLinkCode } from "@/lib/storage/device-link-code";
 import { deviceLinkKey, mountedDeviceLink, profileLocalStorage } from "@/lib/storage/profile-storage";
 import { getWorkspaceId, WORKSPACE_HEADER, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 import { calendarFeedSettingsStyles as styles } from "./lifeos-style-classes";
@@ -11,6 +12,8 @@ const activeProfile = () => resolvePersonalProfile(profileLocalStorage())?.id ??
 
 export function DeviceLinkSettings() {
   const [code, setCode] = useState("");
+  /** The profile a pairing link names, when this device is using another one. */
+  const [owner, setOwner] = useState<string | null>(null);
   const [issued, setIssued] = useState("");
   const [link, setLink] = useState("");
   const [linked, setLinked] = useState(false);
@@ -22,8 +25,10 @@ export function DeviceLinkSettings() {
       const incoming = deviceLinkFromHash(location.hash);
       if (!incoming) return;
       setCode(incoming);
+      const named = deviceLinkProfileFromHash(location.hash);
+      setOwner(named === activeProfile() ? null : named);
       setMessage("");
-      history.replaceState(history.state, "", location.pathname + location.search);
+      // The code stays in the address until it is used, so choosing a profile, which reloads, keeps it.
       const section = document.getElementById("device-link");
       const group = section?.closest("details");
       if (group) group.open = true;
@@ -45,7 +50,7 @@ export function DeviceLinkSettings() {
     setBusy(true);
     setMessage("");
     try {
-      const profile = activeProfile();
+      const profile = action === "redeem" && owner ? owner : activeProfile();
       const current = getWorkspaceId();
       const response = await fetch("/api/device-link", {
         method: "POST", cache: "no-store",
@@ -60,12 +65,14 @@ export function DeviceLinkSettings() {
         const issuedCode = normalizeDeviceLinkCode(result?.code);
         if (!issuedCode) throw new Error("Could not create a code. Try again.");
         setIssued(issuedCode);
-        setLink(new URL("/?view=settings#pair=" + issuedCode, location.origin).href);
+        setLink(new URL(`/?view=settings#pair=${issuedCode}&profile=${profile}`, location.origin).href);
       } else if (result?.workspaceId === current) {
+        history.replaceState(history.state, "", location.pathname + location.search);
         setMessage("This device already uses that workspace.");
       } else {
         const target = result?.workspaceId;
         if (typeof target !== "string" || !WORKSPACE_ID_PATTERN.test(target)) throw new Error("Invalid workspace.");
+        if (profile !== activeProfile()) await switchProfile(PROFILES.find(({ id }) => id === profile)?.id ?? null);
         if (target === window.localStorage.getItem(`lifeos.profile-workspace.${profile}.v1`)) {
           window.localStorage.removeItem(deviceLinkKey(profile));
         } else {
@@ -80,6 +87,7 @@ export function DeviceLinkSettings() {
     }
   }
 
+  const ownerName = PROFILES.find(({ id }) => id === owner)?.label;
   return <section id="device-link" className={`lifeos-panel ${styles.card}`} aria-label="Link devices">
     <p className={styles.help}>{linked ? "This device is linked." : "Create a code here, then enter it on the other device."}</p>
     <div className={styles.actions}>
@@ -99,7 +107,8 @@ export function DeviceLinkSettings() {
     </>}
     <p className={styles.help}>Or enter the code from the other device, with the same profile chosen on both. This one then shows that one’s workouts and settings, and you can go back.</p>
     <input className="lifeos-field" aria-label="Pairing code" autoComplete="off" autoCapitalize="characters" spellCheck={false}
-      value={code} onChange={event => setCode(event.target.value)} maxLength={24} />
+      value={code} onChange={event => { setCode(event.target.value); setOwner(null); }} maxLength={24} />
+    {owner && <p className={styles.help} role="status">{ownerName ? `This link is for ${ownerName}. Linking opens Pod as ${ownerName} on this device.` : "This link is from a visitor. Linking opens Pod as a visitor on this device."}</p>}
     <div className={styles.actions}>
       <button type="button" disabled={busy || !normalizeDeviceLinkCode(code)} onClick={() => void pair("redeem")}>Link</button>
       {linked && <button type="button" disabled={busy} onClick={() => {
