@@ -172,6 +172,7 @@ test.describe("To Do on a device that missed another's changes", () => {
       await page.getByRole("button", { name: "Save details" }).click();
       await expect(page.getByText("Task saved.")).toBeVisible();
       await page.getByRole("button", { name: "Close task options" }).click();
+      await expect(page.locator("dialog[data-task-detail]")).toHaveCount(0);
     };
     await saveDetails(`${name} T1`, () => page.getByLabel("Task list").selectOption(`personal:${name}`));
     await saveDetails(`${name} T2`, () => page.getByLabel("Task notes").fill("typed"));
@@ -197,13 +198,14 @@ test.describe("To Do on a device that missed another's changes", () => {
       net.lose();
       await other.save("update", `${name}-1`, { notes: `${list}\nLong essay` });
       await other.save("update", `${name}-2`, { notes: "LifeOS list: personal\nold 2" });
-      await row(`${name} T3`).dragTo(row(`${name} T1`));
+      // Grab the row's edge: pressing the title for half a second opens the task instead.
+      await row(`${name} T3`).dragTo(row(`${name} T1`), { sourcePosition: { x: 4, y: 6 } });
       await expect(row(name).first()).toContainText("T3");
       await net.restore();
 
       expect(await other.notes(`${name}-1`)).toBe(`LifeOS order: 2000\n${list}\nLong essay`);
       expect(await other.notes(`${name}-2`)).toBe("LifeOS list: personal\nold 2");
-      await expect(row(name).first()).toContainText("T3");
+      await expect(page.getByRole("region", { name: `${name} list` }).locator('[data-lifeos-task-row="true"]').first()).toContainText("T3");
     });
   });
 });
