@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 685 files in 41 sections (including this index).
+**Coverage:** 686 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -742,6 +742,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/lifeos-user-with-shared-suite.ts` — Authoritative shared-suite Durable Object: rotation instances, shared chores, idempotent ops, XP ledger and fan-out.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.
+- `apps/web/src/worker/shared-todos-convergence.test.ts` — Seeded random devices edit, drag and replay offline changes; checks the Worker saves only what each person changed.
 - `apps/web/src/worker/shared-todos.test.ts` — Regression tests for shared todos.
 - `apps/web/src/worker/todo-document.ts` — Transactional storage for the private workspace document.
 

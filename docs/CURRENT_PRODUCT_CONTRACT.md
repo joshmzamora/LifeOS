@@ -174,7 +174,7 @@ These are enforced in code. See the To Do section of root `AGENTS.md` for owners
 
 ### Sync
 
-Sync uses WebSocket updates plus a bounded 60-second HTTP reconciliation while the screen is visible. The offline queue and local caches are profile-scoped and recoverable.
+Sync uses WebSocket updates plus a bounded 60-second HTTP reconciliation while the screen is visible. The offline queue and local caches are profile-scoped and recoverable. Dragging, moving or editing a task changes only what was changed, even from a device that missed newer edits. If two devices edit the same task's notes text, the last one to sync wins.
 
 ### One list per person
 

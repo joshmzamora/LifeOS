@@ -1,4 +1,5 @@
 import type { Task } from "@lifeos/core";
+import { mergeTodoNotes, TODO_NOTES_LIMIT, TODO_NOTES_PARTS, type TodoNotesPart } from "../todos/simple-todo-model";
 
 export interface TodoSnapshot { revision: number; tasks: Task[] }
 export type TodoTaskPatch = Omit<Partial<Task>, "due" | "estimatedMinutes"> & { due?: string | null; estimatedMinutes?: number | null };
@@ -8,6 +9,10 @@ export type TodoOperation = {
   taskId: string;
   kind: "create" | "import" | "update" | "delete" | "restore";
   patch: TodoTaskPatch;
+  /** Updates only: the parts of `patch.notes` the person changed. The rest stays as saved.
+   * `patch.notes` is still the full text, and this stays outside `patch`, so a Worker or an
+   * app from before this field replaces the notes as it always did and never saves the field. */
+  notesParts?: TodoNotesPart[];
 };
 
 /** Compare all persisted data, including nested audit/source metadata and
@@ -66,7 +71,7 @@ export function parseTodoOperation(value: unknown): TodoOperation | null {
     patch.completed = op.patch.completed;
   }
   if (op.patch.notes !== undefined) {
-    if (typeof op.patch.notes !== "string" || op.patch.notes.length > 20000) return null;
+    if (typeof op.patch.notes !== "string" || op.patch.notes.length > TODO_NOTES_LIMIT) return null;
     patch.notes = op.patch.notes;
   }
   if (op.patch.due !== undefined) {
@@ -94,7 +99,13 @@ export function parseTodoOperation(value: unknown): TodoOperation | null {
       }
     }
   }
-  return { id: op.id, taskId: op.taskId, kind: op.kind, patch, queuedAt: Number.isFinite(op.queuedAt) ? op.queuedAt : 0 };
+  const sentParts: unknown = op.notesParts;
+  const notesParts = op.kind === "update" && patch.notes !== undefined && Array.isArray(sentParts)
+    ? TODO_NOTES_PARTS.filter(part => sentParts.includes(part)) : [];
+  return {
+    id: op.id, taskId: op.taskId, kind: op.kind, patch, ...(notesParts.length ? { notesParts } : {}),
+    queuedAt: Number.isFinite(op.queuedAt) ? op.queuedAt : 0,
+  };
 }
 
 /** Field patches preserve unrelated concurrent edits; imports never overwrite shared edits. */
@@ -104,6 +115,11 @@ export function projectTodo(tasks: Task[], op: TodoOperation, now: string): Task
   if ((op.kind === "create" || op.kind === "import" || op.kind === "restore") && existing) return tasks;
   if (op.kind === "update" && !existing) return tasks;
   const { due, estimatedMinutes, ...fields } = op.patch;
+  if (existing && op.notesParts && fields.notes !== undefined) {
+    const notes = mergeTodoNotes(existing.notes, fields.notes, op.notesParts);
+    if (notes === undefined) delete fields.notes;
+    else fields.notes = notes;
+  }
   const task: Task = {
     id: op.taskId, title: "", completed: false, priority: "normal", schedulingType: "flexible",
     createdAt: now, updatedAt: now, ...existing, ...fields,
