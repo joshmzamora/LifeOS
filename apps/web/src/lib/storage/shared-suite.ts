@@ -61,6 +61,8 @@ export interface SharedChore {
   repeat: SharedChoreRepeat;
   completedBy: SuitePersonId | null;
   completedAt: string | null;
+  /** See SuiteInstance.claimedAt. */
+  claimedAt?: string;
 }
 
 /** Something to go to together. The event is copied here, because its source drops it once it is over. */
@@ -103,6 +105,19 @@ export const SHARED_CHORE_LIMIT = 100;
 export const SHARED_PLAN_LIMIT = 60;
 const REPEATS: SharedChoreRepeat[] = ["once", "daily", "weekly", "biweekly", "monthly"];
 
+/** Saved dates belong in this range. */
+const FIRST_DATE = 0;
+const LAST_DATE = Date.UTC(2100, 0, 1);
+/** Before Pod existed: a phone that says so has lost its clock. */
+const FIRST_OPERATION = Date.UTC(2020, 0, 1);
+const inDateRange = (ms: number) => ms >= FIRST_DATE && ms < LAST_DATE;
+
+/** A saved time in the one form every browser reads alike, or null when it is damaged. */
+function savedTime(value: unknown): string | null {
+  const ms = typeof value === "string" ? Date.parse(value) : NaN;
+  return inDateRange(ms) ? new Date(ms).toISOString() : null;
+}
+
 /** The apartment's calendar day. Phones and the UTC Worker must agree on it. */
 const apartmentDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" });
 
@@ -116,7 +131,10 @@ export function parseChoreTitle(value: unknown): string | null {
 export function sharedChoreDone(chore: SharedChore, now: Date): boolean {
   if (!chore.completedBy || !chore.completedAt) return false;
   if (chore.repeat === "daily") return apartmentDay.format(new Date(chore.completedAt)) === apartmentDay.format(now);
-  if (chore.repeat === "biweekly") return weekIndexForMonday(mondayKeyOf(now)) - weekIndexForMonday(mondayKeyOf(chore.completedAt)) < 2;
+  if (chore.repeat === "biweekly") {
+    const weeks = weekIndexForMonday(mondayKeyOf(now)) - weekIndexForMonday(mondayKeyOf(chore.completedAt));
+    return weeks >= 0 && weeks < 2;
+  }
   if (chore.repeat === "weekly") return mondayKeyOf(chore.completedAt) === mondayKeyOf(now);
   if (chore.repeat === "monthly") return monthKeyOf(chore.completedAt) === monthKeyOf(now);
   return true;
@@ -182,16 +200,26 @@ function parseXpEvent(value: unknown): Omit<XpEvent, "at"> & { at?: string } | n
 /** Event ids come from many calendars, so they are only kept short and printable. */
 const validPlanId = (value: unknown): value is string => typeof value === "string" && /^[^\s<>"']{1,200}$/.test(value);
 const webAddress = (value: unknown): value is string => typeof value === "string" && value.length <= 600 && /^https:\/\/[^\s"'<>]+$/i.test(value);
-const isTime = (value: unknown): value is string => typeof value === "string" && value.length <= 40 && Number.isFinite(Date.parse(value));
+const isDayKey = (value: unknown): value is string =>
+  typeof value === "string" && /^\d{4}-\d\d-\d\d$/.test(value) && savedTime(value)?.slice(0, 10) === value;
+const isMonthKey = (value: unknown): value is string => typeof value === "string" && isDayKey(`${value}-01`);
+
+/** An event's time as its calendar wrote it, or rewritten when Safari and the server could read it differently. */
+function planTime(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 40) return null;
+  const time = savedTime(value);
+  return time && /^[\d-]{10}(T\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)?)?$/.test(value) && isDayKey(value.slice(0, 10)) ? value : time;
+}
 
 export function parsePlan(value: unknown): Omit<SharedPlan, "going"> | null {
   if (!value || typeof value !== "object") return null;
   const plan = value as Record<string, unknown>;
   const title = typeof plan.title === "string" ? plan.title.trim().replace(/\s+/g, " ").slice(0, 160) : "";
-  if (!validPlanId(plan.id) || !title || !isTime(plan.start) || !isTime(plan.end) || !webAddress(plan.url)) return null;
+  const [start, end] = [planTime(plan.start), planTime(plan.end)];
+  if (!validPlanId(plan.id) || !title || !start || !end || !webAddress(plan.url)) return null;
   const venue = typeof plan.venue === "string" ? plan.venue.trim().slice(0, 120) : "";
   return {
-    id: plan.id, title, start: plan.start, end: plan.end, url: plan.url,
+    id: plan.id, title, start, end, url: plan.url,
     ...(venue ? { venue } : {}),
     ...(webAddress(plan.image) ? { image: plan.image } : {}),
     ...(plan.allDay === true ? { allDay: true } : {}),
@@ -203,7 +231,8 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
   if (!value || typeof value !== "object") return null;
   const op = value as Record<string, unknown>;
   if (!validId(op.id)) return null;
-  const at = typeof op.at === "number" && Number.isFinite(op.at) && op.at > 0 ? op.at : undefined;
+  // A time no Date can hold counts as no time; the change itself is still good.
+  const at = typeof op.at === "number" && op.at > 0 && Number.isFinite(new Date(op.at).getTime()) ? op.at : undefined;
   if (op.kind === "complete-instance" || op.kind === "uncomplete-instance") {
     if (!validId(op.instanceId) || !isSuitePersonId(op.actor)) return null;
     const base = { id: op.id, instanceId: op.instanceId, actor: op.actor, at };
@@ -278,10 +307,38 @@ export function writeSuiteQueue(
   } catch { unstoredQueues.set(storage, ops); /* Still delivered while the app stays open. */ }
 }
 
-function opTime(op: SuiteOperation, now: string): string {
+/** The phone's time for an operation as it was sent, whether or not it can be right. */
+function claimedTime(op: SuiteOperation): string | undefined {
   if (op.at !== undefined) return new Date(op.at).toISOString();
-  if (op.kind === "post-xp" && op.event.at) return op.event.at;
-  return now;
+  return op.kind === "post-xp" && op.event.at ? new Date(op.event.at).toISOString() : undefined;
+}
+
+/**
+ * When an operation happened. A change made offline keeps its own time, however late it arrives.
+ * A time that is still to come, or from before Pod existed, means that phone's clock is wrong, so
+ * `now` counts instead. On the server `now` is the real time; a phone passes its own clock.
+ */
+function opTime(op: SuiteOperation, now: string): string {
+  const claimed = claimedTime(op);
+  if (!claimed) return now;
+  const [ms, limit] = [Date.parse(claimed), Date.parse(now)];
+  return ms <= limit && (ms >= FIRST_OPERATION || limit < FIRST_OPERATION) ? claimed : now;
+}
+
+/** A completion's time. When it isn't the phone's own, that one is kept too, so the phone's undo still finds it. */
+function completion(op: SuiteOperation, now: string): { completedAt: string; claimedAt?: string } {
+  const [completedAt, claimedAt] = [opTime(op, now), claimedTime(op)];
+  return claimedAt && claimedAt !== completedAt ? { completedAt, claimedAt } : { completedAt };
+}
+
+const isCompletion = (item: { completedAt: string | null; claimedAt?: string }, time: string) =>
+  item.completedAt === time || item.claimedAt === time;
+
+/** Keep `claimedAt` only with the completion it belongs to. */
+function withCompletion<T extends SharedChore | SuiteInstance>(item: T, completedBy: SuitePersonId | null, times?: { completedAt: string; claimedAt?: string }): T {
+  const next = { ...item, completedBy, completedAt: null, ...times };
+  if (!times?.claimedAt) delete next.claimedAt;
+  return next;
 }
 
 type ChoreOperation = Extract<SuiteOperation, { choreId: string }>;
@@ -297,21 +354,22 @@ function projectChores(chores: SharedChore[], op: ChoreOperation, now: string): 
   if (op.kind === "save-chore") {
     const details = { title: op.title, assignee: op.assignee, repeat: op.repeat };
     if (existing) return chores.map((chore) => chore === existing ? { ...chore, ...details } : chore);
-    const kept = retainedChores(chores, Date.parse(opTime(op, now)));
+    const kept = retainedChores(chores, Date.parse(now));
     if (kept.length >= SHARED_CHORE_LIMIT) return chores;
     return [...kept, { id: op.choreId, ...details, completedBy: null, completedAt: null }];
   }
   if (!existing) return chores;
   if (op.kind === "delete-chore") return chores.filter((chore) => chore !== existing);
-  const replace = (patch: Pick<SharedChore, "completedBy" | "completedAt">) =>
-    chores.map((chore) => chore === existing ? { ...chore, ...patch } : chore);
+  const replace = (next: SharedChore) => chores.map((chore) => chore === existing ? next : chore);
   if (op.kind === "uncomplete-chore") {
-    return existing.completedAt === op.completedAt ? replace({ completedBy: null, completedAt: null }) : chores;
+    return isCompletion(existing, op.completedAt) ? replace(withCompletion(existing, null)) : chores;
   }
-  const at = opTime(op, now);
+  const times = completion(op, now);
   // The first roommate to finish it this period keeps the credit, and a late sync can't move it back.
-  if (sharedChoreDone(existing, new Date(at)) || (existing.completedAt && existing.completedAt > at)) return chores;
-  return replace({ completedBy: op.actor, completedAt: at });
+  if (sharedChoreDone(existing, new Date(times.completedAt))) return chores;
+  // A completion saved for a time still to come, by a fast clock, can't hold back a real one.
+  if (existing.completedAt && existing.completedAt > times.completedAt && existing.completedAt <= now) return chores;
+  return replace(withCompletion(existing, op.actor, times));
 }
 
 function projectPlans(plans: SharedPlan[], op: Extract<SuiteOperation, { kind: "join-plan" | "leave-plan" }>, now: string): SharedPlan[] {
@@ -323,7 +381,7 @@ function projectPlans(plans: SharedPlan[], op: Extract<SuiteOperation, { kind: "
   const existing = plans.find((plan) => plan.id === op.plan.id);
   if (existing) return existing.going.includes(op.actor) ? plans : plans.map((plan) => plan === existing ? { ...plan, ...op.plan, going: [...plan.going, op.actor] } : plan);
   // What is over makes room for what is next.
-  const kept = plans.filter((plan) => Date.parse(plan.end) > Date.parse(opTime(op, now)) - 86_400_000);
+  const kept = plans.filter((plan) => Date.parse(plan.end) > Date.parse(now) - 86_400_000);
   return kept.length >= SHARED_PLAN_LIMIT ? plans : [...kept, { ...op.plan, going: [op.actor] }];
 }
 
@@ -359,11 +417,13 @@ export function projectSuite(state: SuiteState, op: SuiteOperation, now: string)
   }
   if (op.kind === "complete-instance") {
     if (instance.completedBy) return state;
-    const at = opTime(op, now);
+    const times = completion(op, now);
+    const at = times.completedAt;
     const instances = [...state.instances];
-    instances[index] = { ...instance, completedBy: op.actor, completedAt: at };
+    instances[index] = withCompletion(instance, op.actor, times);
     const event: XpEvent = {
-      id: `xp:chore:${instance.id}:${at}`,
+      // Named by the phone's own time, so the phone that sent it knows it as the same event.
+      id: `xp:chore:${instance.id}:${times.claimedAt ?? at}`,
       actor: op.actor,
       kind: "chore",
       refId: instance.id,
@@ -377,12 +437,12 @@ export function projectSuite(state: SuiteState, op: SuiteOperation, now: string)
   const completer = instance.completedBy;
   if (!completer || !instance.completedAt) return state;
   // A late undo must not erase a roommate's completion that replaced the one undone.
-  if (op.completedAt && op.completedAt !== instance.completedAt) return state;
+  if (op.completedAt && !isCompletion(instance, op.completedAt)) return state;
   const at = opTime(op, now);
   const instances = [...state.instances];
-  instances[index] = { ...instance, completedBy: null, completedAt: null };
+  instances[index] = withCompletion(instance, null);
   const event: XpEvent = {
-    id: `xp:chore-reversal:${instance.id}:${instance.completedAt}`,
+    id: `xp:chore-reversal:${instance.id}:${instance.claimedAt ?? instance.completedAt}`,
     actor: completer,
     kind: "chore-reversal",
     refId: instance.id,
@@ -398,14 +458,67 @@ export function emptySuiteSnapshot(): SuiteSnapshot {
   return { revision: 0, epochMonday: SUITE_EPOCH_MONDAY, instances: [], xpEvents: [] };
 }
 
+const records = (value: unknown): Record<string, unknown>[] =>
+  Array.isArray(value) ? value.filter((entry) => entry && typeof entry === "object") : [];
+
+/** Who finished it and when. Half a completion, or one with a damaged time, leaves the chore open. */
+function savedCompletion(item: Record<string, unknown>): Pick<SharedChore, "completedBy" | "completedAt" | "claimedAt"> {
+  const completedAt = savedTime(item.completedAt);
+  if (!completedAt || !isSuitePersonId(item.completedBy)) return { completedBy: null, completedAt: null, claimedAt: undefined };
+  return { completedBy: item.completedBy, completedAt, claimedAt: typeof item.claimedAt === "string" ? item.claimedAt : undefined };
+}
+
+function savedInstances(value: unknown): SuiteInstance[] {
+  return records(value).flatMap((item) => {
+    if (!validId(item.id) || typeof item.templateId !== "string" || typeof item.title !== "string" || !Number.isFinite(item.xp)
+      || !isSuitePersonId(item.assignee)) return [];
+    if (item.cadence === "weekly" ? !isDayKey(item.periodKey) : item.cadence !== "monthly" || !isMonthKey(item.periodKey)) return [];
+    return [withoutEmpty({ ...item, ...savedCompletion(item) }) as unknown as SuiteInstance];
+  });
+}
+
+function savedChores(value: unknown): SharedChore[] {
+  return records(value).flatMap((item) => {
+    if (!validId(item.id) || !parseChoreTitle(item.title) || !REPEATS.includes(item.repeat as SharedChoreRepeat)) return [];
+    const assignee = isSuitePersonId(item.assignee) ? item.assignee : null;
+    return [withoutEmpty({ ...item, assignee, ...savedCompletion(item) }) as unknown as SharedChore];
+  });
+}
+
+const withoutEmpty = (item: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(item).filter(([, entry]) => entry !== undefined));
+
+const XP_KINDS: unknown[] = ["chore", "gym", "quest", "gym-reversal", "chore-reversal"] satisfies XpEventKind[];
+
+/** An award and what takes it back are damaged together: keeping only one half would change the total. */
+function savedXpEvents(value: unknown): XpEvent[] {
+  const awards = new Map<string, string | null>();
+  return records(value).flatMap((item) => {
+    const event = item as unknown as XpEvent;
+    if (typeof event.id !== "string" || typeof event.refId !== "string" || !isSuitePersonId(event.actor)
+      || !XP_KINDS.includes(event.kind) || !Number.isInteger(event.xp) || Math.abs(event.xp) > 500) return [];
+    const award = `${event.kind.replace("-reversal", "")}:${event.refId}`;
+    let at = savedTime(event.at);
+    if (event.kind.endsWith("-reversal")) {
+      const awardedAt = awards.get(award);
+      if (awardedAt === null) return [];
+      at ??= awardedAt ?? null;
+    } else if (event.kind !== "quest") awards.set(award, at);
+    return at ? [{ ...event, at }] : [];
+  });
+}
+
+/**
+ * Reads a snapshot from the server, or saved on it or on this device. Damaged entries are left out
+ * or repaired one by one, so the rest of the suite always stays.
+ */
 export function parseSuiteSnapshot(value: unknown): SuiteSnapshot | null {
   if (!value || typeof value !== "object") return null;
   const snapshot = value as Partial<SuiteSnapshot>;
   if (!Number.isSafeInteger(snapshot.revision) || (snapshot.revision as number) < 0) return null;
-  if (!Array.isArray(snapshot.instances) || !Array.isArray(snapshot.xpEvents)) return null;
-  if (snapshot.epochMonday !== undefined && typeof snapshot.epochMonday !== "string") return null;
+  if (!Array.isArray(snapshot.instances) && !Array.isArray(snapshot.xpEvents)) return null;
   const petName = parsePetName(snapshot.pet?.name);
-  const chores = Array.isArray(snapshot.chores) ? snapshot.chores : [];
+  const chores = savedChores(snapshot.chores);
   const plans = (Array.isArray(snapshot.plans) ? snapshot.plans : []).flatMap((value) => {
     const plan = parsePlan(value);
     const going = Array.isArray(value?.going) ? value.going.filter(isSuitePersonId) : [];
@@ -413,9 +526,9 @@ export function parseSuiteSnapshot(value: unknown): SuiteSnapshot | null {
   });
   return {
     revision: snapshot.revision as number,
-    epochMonday: snapshot.epochMonday ?? SUITE_EPOCH_MONDAY,
-    instances: snapshot.instances as SuiteInstance[],
-    xpEvents: snapshot.xpEvents as XpEvent[],
+    epochMonday: isDayKey(snapshot.epochMonday) ? snapshot.epochMonday : SUITE_EPOCH_MONDAY,
+    instances: savedInstances(snapshot.instances),
+    xpEvents: savedXpEvents(snapshot.xpEvents),
     ...(petName ? { pet: { name: petName } } : {}),
     ...(chores.length ? { chores } : {}),
     ...(plans.length ? { plans } : {}),
