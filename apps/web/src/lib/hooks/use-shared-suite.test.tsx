@@ -130,6 +130,38 @@ describe("shared suite sync", () => {
   });
 });
 
+describe("a phone with a wrong clock", () => {
+  it.each(["2027-02-10T18:00:00Z", "1970-01-02T00:00:00Z"])("delivers and undoes a completion from %s", async (clock) => {
+    const trash = server.instances.find((item) => item.templateId === "trash-mon")!;
+    const done = () => suite.snapshot.instances.find((item) => item.id === trash.id)!.completedBy;
+    const real = "2026-12-10T18:00:00.000Z";
+    vi.mocked(fetch).mockImplementation(async (_, init) => {
+      if (!online) throw new TypeError("offline");
+      if (init?.method === "POST") server = { ...server, ...projectSuite(server, parseSuiteOperation(JSON.parse(init.body as string))!, real), revision: server.revision + 1 };
+      return Response.json(server);
+    });
+    vi.setSystemTime(new Date(clock));
+    online = false;
+    await act(async () => suite.completeInstance(trash.id, "josh"));
+    const shown = suite.snapshot;
+    await settle(5000);
+    expect(suite.snapshot).toBe(shown);
+    await act(async () => suite.uncompleteInstance(trash.id, "josh"));
+    online = true;
+    await settle(5000);
+    expect(suite.status).toBe("All changes saved");
+    expect([done(), server.instances.find((item) => item.id === trash.id)!.completedBy]).toEqual([null, null]);
+
+    await act(async () => suite.completeInstance(trash.id, "josh"));
+    await settle();
+    expect(done()).toBe("josh");
+    expect(server.instances.find((item) => item.id === trash.id)!.completedAt).toBe(real);
+    await act(async () => suite.uncompleteInstance(trash.id, "josh"));
+    await settle();
+    expect([done(), server.xpEvents.reduce((sum, { xp }) => sum + xp, 0)]).toEqual([null, 0]);
+  });
+});
+
 describe("moving an original chore to the shared list", () => {
   const draft = { kind: "save-chore", choreId: "task:1", title: "Dishes", assignee: null, repeat: "once" } as const;
   it("keeps the original offline and confirms one copy on retry", async () => {

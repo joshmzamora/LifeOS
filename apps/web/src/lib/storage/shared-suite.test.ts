@@ -13,7 +13,9 @@ import {
   suiteWorkspaceForProfile,
   type SuiteState,
 } from "./shared-suite";
-import { generateInstances, type SuiteInstance } from "@/lib/suite/suite-model";
+import { evaluateBadges, leaderboard, weeklyQuestProgress } from "@/lib/suite/gamification";
+import { orcaState } from "@/lib/suite/orca";
+import { SUITE_PEOPLE, generateInstances, mondayKeyOf, type SuiteInstance } from "@/lib/suite/suite-model";
 
 const NOW = "2026-12-10T12:00:00.000Z";
 
@@ -125,6 +127,132 @@ describe("shared-suite operations", () => {
     expect(suiteRoute(request("none"))).toBeNull();
     const live = new Request("https://lifeos.example/api/shared-suite/live?workspace=123e4567-e89b-12d3-a456-426614174000&profile=arav");
     expect(suiteRoute(live, true)).toEqual({ workspaceId: SUITE_WORKSPACE });
+  });
+
+  describe("times", () => {
+    const ODD_TIMES = ["+275760-09-13T00:00:00.000Z", "-271821-04-20T00:00:00.000Z", "9999-12-31T23:59:59.999Z", "0001-01-01T00:00:00.000Z", "1 Jan 2026 UTC", "", "soon"];
+    const ODD_NUMBERS = [8.64e15, 8.64e15 + 1, Number.MAX_VALUE, Number.MAX_SAFE_INTEGER, 1, -1, 0.5, 253402300800000];
+    const chore = { kind: "save-chore", choreId: "c1", title: "Dishes", assignee: null };
+    const plan = { id: "e1", title: "Trivia", start: NOW, end: NOW, url: "https://example.com/e1" };
+    const run = (state: SuiteState, now: string, ...drafts: object[]) => drafts.reduce<SuiteState>((current, draft, index) => {
+      const op = parseSuiteOperation({ id: `op-${index}`, ...draft });
+      return op ? projectSuite(current, op, now) : current;
+    }, state);
+    /** Everything the screens work out from a snapshot. */
+    const openScreens = (state: SuiteState) => {
+      for (const now of [new Date(NOW), new Date("2027-01-04T06:00:00Z")]) {
+        orcaState(state, now);
+        for (const range of ["week", "all"] as const) leaderboard(state, range, now);
+        for (const actor of SUITE_PEOPLE) { evaluateBadges(state, actor, now); weeklyQuestProgress(state, actor, now); }
+        for (const item of state.chores ?? []) { sharedChoreDone(item, now); if (item.completedAt) mondayKeyOf(item.completedAt); }
+        for (const { start, end } of state.plans ?? []) for (const time of [start, end]) {
+          expect(new Date(time).toISOString() >= "1970" && mondayKeyOf(time) < "2100").toBe(true);
+        }
+      }
+    };
+
+    it("saves a usable time with every change", () => {
+      const { state, trash } = stateWithWeek();
+      for (const at of [...ODD_NUMBERS, undefined, "soon", null]) for (const time of ODD_TIMES) {
+        for (const repeat of ["once", "daily", "weekly", "biweekly", "monthly"]) {
+          const next = run(state, NOW,
+            { kind: "complete-instance", instanceId: trash.id, actor: "josh", at },
+            { kind: "uncomplete-instance", instanceId: trash.id, actor: "josh", completedAt: `not ${time}`, at },
+            { kind: "post-xp", event: { id: "e", actor: "josh", kind: "gym", refId: "w", xp: 5, at: time }, at },
+            { ...chore, repeat, at }, { kind: "complete-chore", choreId: "c1", actor: "joel", at },
+            { kind: "uncomplete-chore", choreId: "c1", completedAt: `not ${time}`, at },
+            { kind: "join-plan", actor: "josh", plan, at }, { kind: "join-plan", actor: "josh", plan: { ...plan, id: "e2", start: time, end: time }, at });
+          openScreens(next);
+          expect(next.instances.find(({ id }) => id === trash.id)).toMatchObject({ completedBy: "josh", completedAt: NOW });
+          expect(next.chores).toMatchObject([{ completedBy: "joel", completedAt: NOW }]);
+          expect(next.plans!.map(({ id }) => id)).toContain("e1");
+          for (const { at: saved } of next.xpEvents) expect([NOW, "2026-01-01T00:00:00.000Z"]).toContain(saved);
+        }
+      }
+    });
+
+    it("repairs a saved snapshot entry by entry", () => {
+      const { state, trash, vacuum } = stateWithWeek();
+      const good = run(state, NOW, { kind: "complete-instance", instanceId: vacuum.id, actor: "joel" }, { ...chore, repeat: "weekly" },
+        { kind: "join-plan", actor: "arav", plan }, { kind: "rename-pet", name: "Splash" },
+        { kind: "post-xp", event: { id: "g1", actor: "arav", kind: "gym", refId: "w1", xp: 40 } });
+      const xp = good.xpEvents.at(-1)!;
+      const [other, broken] = good.instances.filter(({ id }) => id !== trash.id && id !== vacuum.id);
+      for (const time of [...ODD_TIMES.filter((value) => value !== "1 Jan 2026 UTC"), 5, null, {}]) {
+        const snapshot = parseSuiteSnapshot({
+          ...emptySuiteSnapshot(), ...good, revision: 7, epochMonday: time,
+          instances: [...good.instances.filter(({ id }) => id !== trash.id && id !== broken.id && id !== other.id),
+            { ...trash, completedBy: "josh", completedAt: time }, { ...broken, periodKey: time }, { ...other, title: { a: 1 } }, null, 3],
+          xpEvents: [...good.xpEvents, { ...xp, id: "x1", refId: "w2", at: time }, { ...xp, id: "x2", refId: "w2", kind: "gym-reversal", xp: -40 },
+            { ...xp, id: "x3", actor: "mallory" }, { ...xp, id: "x4", xp: "40" }, null],
+          chores: [...good.chores!, { ...good.chores![0], id: "c2", completedBy: "josh", completedAt: time }, { ...good.chores![0], id: "c3", title: [] }, { ...good.chores![0], id: "c4", repeat: "hourly" }, null],
+          plans: [...good.plans!, { ...good.plans![0], id: "e2", start: time }],
+        })!;
+        expect(snapshot).toMatchObject({ revision: 7, epochMonday: "2026-12-07", pet: { name: "Splash" }, xpEvents: good.xpEvents, plans: good.plans });
+        expect(snapshot.instances).toHaveLength(good.instances.length - 2);
+        expect(snapshot.instances.find(({ id }) => id === trash.id)).toEqual(trash);
+        expect(snapshot.instances.find(({ id }) => id === vacuum.id)!.completedBy).toBe("joel");
+        expect(snapshot.chores).toEqual([good.chores![0], { ...good.chores![0], id: "c2" }]);
+        openScreens(snapshot);
+      }
+      // Undamaged data comes back exactly as it was saved.
+      const saved = JSON.parse(JSON.stringify({ ...emptySuiteSnapshot(), ...good }));
+      expect(parseSuiteSnapshot(saved)).toEqual(saved);
+      expect(parseSuiteSnapshot({ revision: 2, instances: "x", xpEvents: good.xpEvents })?.xpEvents).toEqual(good.xpEvents);
+    });
+
+    it("keeps taken-back XP taken back when only the reversal's date is damaged", () => {
+      const award = { id: "g1", actor: "josh", kind: "gym", refId: "w1", xp: 40, at: NOW };
+      const events = parseSuiteSnapshot({ revision: 1, instances: [], xpEvents: [award, { ...award, id: "g2", kind: "gym-reversal", xp: -40, at: "soon" }] })!.xpEvents;
+      expect(events.map(({ xp, at }) => [xp, at])).toEqual([[40, NOW], [-40, NOW]]);
+    });
+
+    it("uses the server's time for a phone whose clock is ahead, and keeps late changes at their own", () => {
+      const { state, trash } = stateWithWeek();
+      const ahead = Date.parse(NOW) + 30 * 86_400_000;
+      const add = { ...chore, repeat: "daily" };
+      const plans = [{ ...plan, id: "soon", end: "2026-12-15T03:00:00Z" }, { ...plan, id: "later", end: "2026-12-22T03:00:00Z" }];
+      const before = run(state, NOW, add, { ...add, choreId: "once", repeat: "once" }, { kind: "complete-chore", choreId: "once", actor: "joel" },
+        ...plans.map((value) => ({ kind: "join-plan", actor: "joel", plan: value })));
+      const after = run(before, NOW, { kind: "complete-chore", choreId: "c1", actor: "josh", at: ahead },
+        { kind: "join-plan", actor: "josh", plan: { ...plan, id: "new", end: "2027-02-01T00:00:00Z" }, at: ahead }, { ...add, choreId: "c2", at: ahead });
+      expect(after.plans!.map(({ id }) => id)).toEqual(["soon", "later", "new"]);
+      expect(after.chores!.map(({ id }) => id)).toEqual(["c1", "once", "c2"]);
+      expect(after.chores![0].completedAt).toBe(NOW);
+      const nextDay = run(after, "2026-12-11T20:00:00.000Z", { kind: "complete-chore", choreId: "c1", actor: "joel", at: Date.parse("2026-12-11T19:00:00Z") });
+      expect(nextDay.chores![0]).toEqual({ ...before.chores![0], completedBy: "joel", completedAt: "2026-12-11T19:00:00.000Z" });
+      const late = run(state, "2027-01-20T12:00:00.000Z", { kind: "complete-instance", instanceId: trash.id, actor: "josh", at: Date.parse(NOW) });
+      expect(late.xpEvents[0].at).toBe(NOW);
+    });
+
+    it("lets a real check-off replace one already saved for a time still to come", () => {
+      for (const repeat of ["daily", "weekly", "biweekly"] as const) {
+        const saved: SuiteState = { instances: [], xpEvents: [], chores: [{ id: "c1", title: "Dishes", assignee: null, repeat, completedBy: "josh", completedAt: "2027-01-22T22:28:47.497Z" }] };
+        expect(run(saved, NOW, { kind: "complete-chore", choreId: "c1", actor: "joel", at: Date.parse(NOW) - 1000 }).chores![0].completedBy).toBe("joel");
+      }
+    });
+
+    it("undoes a completion by the phone's time or the server's, and leaves a roommate's alone", () => {
+      const { state, trash } = stateWithWeek();
+      for (const at of [Date.parse(NOW) + 86_400_000, 1000]) {
+        const claimed = new Date(at).toISOString();
+        const server = run(state, NOW, { ...chore, repeat: "daily" }, { kind: "complete-instance", instanceId: trash.id, actor: "josh", at }, { kind: "complete-chore", choreId: "c1", actor: "josh", at });
+        const phone = run(state, claimed, { kind: "complete-instance", instanceId: trash.id, actor: "josh", at });
+        // The same event on both, so it is celebrated once.
+        expect(server.xpEvents[0].id).toBe(phone.xpEvents[0].id);
+        const cached = parseSuiteSnapshot(JSON.parse(JSON.stringify({ ...emptySuiteSnapshot(), ...server })))!;
+        const undo = (from: SuiteState, completedAt: string) => run(from, NOW,
+          { kind: "uncomplete-instance", instanceId: trash.id, actor: "josh", completedAt, at }, { kind: "uncomplete-chore", choreId: "c1", completedAt, at });
+        for (const completedAt of [claimed, NOW]) {
+          const undone = undo(cached, completedAt);
+          expect(undone.instances.find(({ id }) => id === trash.id)).toEqual(trash);
+          expect(undone.chores![0].completedAt).toBeNull();
+          expect(undone.xpEvents.reduce((sum, { xp }) => sum + xp, 0)).toBe(0);
+        }
+        const joels = run(state, "2026-12-10T11:00:00.000Z", { kind: "complete-instance", instanceId: trash.id, actor: "joel" });
+        expect(undo(run(joels, NOW, { kind: "complete-instance", instanceId: trash.id, actor: "josh", at }), claimed)).toEqual(joels);
+      }
+    });
   });
 
   describe("chores roommates add", () => {
