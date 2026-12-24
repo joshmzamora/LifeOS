@@ -1,7 +1,7 @@
 "use client";
 
 import type { Routine } from "@lifeos/core";
-import { ChevronLeft, MonitorSmartphone, Pencil, Plus, Power, Trash2, Wrench } from "lucide-react";
+import { ChevronLeft, ChevronRight, MonitorSmartphone, Pencil, Plus, Power, Trash2, Wrench } from "lucide-react";
 import { useState } from "react";
 import { formatClockTime } from "@/lib/dates/calendar";
 import { DEFAULT_PREFERENCES, type LifeOSPreferences } from "@/lib/preferences/preferences";
@@ -157,6 +157,10 @@ export function SettingsView({
           )}
           </section>
           <button type="button" className="lifeos-action" onClick={() => setResetting(true)}>Reset look, tabs and layouts</button>
+          {/* A page of its own (public/lab), so a check that goes wrong can't touch the app. */}
+          <div className={preferenceStyles.preferenceList}>
+            <a className={preferenceStyles.preferenceRow} href="/lab/"><span>iPhone checks</span><ChevronRight aria-hidden="true" size={17} /></a>
+          </div>
         </SettingsGroup>
         </SettingsCustomize>
       </div>

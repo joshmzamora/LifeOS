@@ -30,6 +30,12 @@ Automated checks cover WebKit and headless Chromium. Installed iPhone behavior s
 
 **Done when:** each item works, or the broken ones are written down with a screenshot.
 
+### 1b. Run the iPhone test page
+
+Settings → Advanced → **iPhone checks** (`apps/web/public/lab/`) checks on a real phone what an installed web app may do: haptic click, tilt, AR, tag shortcuts, sound, Lock Screen audio, video, passkeys, two phones in step and protected storage.
+
+**Done when:** the results are in. Then delete the folder, its row in `settings-view.tsx`, `e2e/lab.e2e.ts` and its lines in `public/_headers`, and keep `scripts/tide-usdz.py` only if AR is built.
+
 ### 2. Decide on a login
 
 Anyone with the link can pick a profile, then read and change its To Do list. Josh accepted this for now. [Issue #665](https://github.com/joshmzamora/LifeOS/issues/665) covers putting Cloudflare Access (an emailed code or Google sign-in) in front of the site.
