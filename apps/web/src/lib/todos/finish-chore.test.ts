@@ -1,7 +1,7 @@
 import type { Task } from "@lifeos/core";
 import { describe, expect, it } from "vitest";
 import { buildChoreNotes, nextChoreDue, type ChoreFrequency } from "./chore-model";
-import { applyChoreDone, choreDoneIntent, nextRoundId } from "./finish-chore";
+import { applyChoreDone, choreDoneIntent, nextRoundId, sharedCopyOf } from "./finish-chore";
 
 const now = new Date(2026, 11, 23, 15);
 const at = now.toISOString();
@@ -47,5 +47,19 @@ describe("finishing a private chore", () => {
     expect(undo(chore("a:round:2", 9, { updatedAt: at })).removed).toBeUndefined();
     expect(undo(chore("a:round:2", 7, { completed: true, completedAt: at })).removed).toBeUndefined();
     expect(undo(chore("a:round:2", 9, { updatedAt: at })).task.completed).toBe(false);
+  });
+});
+
+describe("the suite's copy of a private chore", () => {
+  const copy = (id: string, repeat: "once" | "weekly" = "weekly", title = "Wash dishes") => ({ id, title, assignee: "arav" as const, repeat, completedBy: null, completedAt: null });
+  it("is known by ID and name, for the chore itself and its later rounds", () => {
+    expect(sharedCopyOf(chore("a", 0), [copy("task:b"), copy("task:a", "once")])?.id).toBe("task:a");
+    expect(sharedCopyOf(chore("a:round:3", 0), [copy("task:a"), copy("task:a:round:3")])?.id).toBe("task:a:round:3");
+    expect(sharedCopyOf(chore("a:round:2", 0), [copy("task:a")])?.id).toBe("task:a");
+  });
+  it("is never another chore that only looks the same", () => {
+    expect(sharedCopyOf(chore("a", 0), [copy("task:b"), copy("chore:a"), copy("task:a:round:2"), copy("task:a", "weekly", "Dishes")])).toBeUndefined();
+    // Changed to happen once, it no longer stands for the rounds after it.
+    expect(sharedCopyOf(chore("a:round:2", 0), [copy("task:a", "once")])).toBeUndefined();
   });
 });

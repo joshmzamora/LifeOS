@@ -172,6 +172,20 @@ describe("moving an original chore to the shared list", () => {
     await act(async () => { await suite.copyChore(draft); });
     expect(server.chores).toMatchObject([{ id: "task:1", title: "Dishes" }]);
   });
+  it("tells when the suite has the copy, and sharing again keeps a roommate's changes", async () => {
+    online = false;
+    await act(async () => { await expect(suite.copyChore(draft)).rejects.toThrow("pending"); });
+    expect(suite.confirmedChores).toBeNull();
+    online = true;
+    await settle(5000);
+    expect(suite.confirmedChores).toMatchObject([{ id: "task:1" }]);
+    apply({ id: "arav-edit", kind: "save-chore", choreId: "task:1", title: "Dishes", assignee: "arav", repeat: "weekly" });
+    await act(async () => { await suite.copyChore(draft); });
+    expect(server.chores).toMatchObject([{ id: "task:1", assignee: "arav", repeat: "weekly" }]);
+    // Offline, what it last saw proves nothing: a roommate may have removed it.
+    online = false;
+    await act(async () => { await expect(suite.copyChore(draft)).rejects.toThrow("pending"); });
+  });
   it("keeps the original if a roommate filled the last slot before sync", async () => {
     server.chores = Array.from({ length: SHARED_CHORE_LIMIT }, (_, i) => ({
       id: "other:" + i, title: "Laundry", assignee: null, repeat: "weekly", completedAt: null, completedBy: null,

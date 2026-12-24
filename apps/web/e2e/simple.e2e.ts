@@ -87,10 +87,33 @@ test.describe("Simple Gym and Chores on iPhone", () => {
     await share();
     await expect(page.getByText(/Sharing is pending/)).toBeVisible();
     await expect(original).toBeVisible();
+    // Back online it finishes without another tap.
     await page.unroute("**/api/shared-suite");
-    await share();
     await expect(original).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Your chores" }).getByRole("button", { name: title })).toHaveCount(1);
+  });
+
+  test("sharing a chore while the suite can't be reached finishes by itself, also after a restart", async ({ page }) => {
+    const title = uniqueTitle("Shake rug");
+    const chores = () => page.goto("/?view=roommates", { waitUntil: "networkidle" });
+    await chores();
+    await page.getByRole("button", { name: "Add a chore" }).click();
+    const form = page.getByRole("dialog", { name: "Add a chore" });
+    await form.getByLabel("Chore name").fill(title);
+    await form.getByRole("button", { name: "Just me" }).click();
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    const original = page.getByRole("list", { name: "Private chores for today" }).getByRole("button", { name: title });
+    await expect(original).toBeVisible();
+    await page.route("**/api/shared-suite", (route) => route.request().method() === "POST" ? route.abort() : route.continue());
+    await hold(page, original);
+    await page.getByText("Share with roommates", { exact: true }).click();
+    await expect(page.getByText(/Sharing is pending/)).toBeVisible();
+    await expect(original).toBeVisible();
+    await page.unroute("**/api/shared-suite");
+    await chores();
+    await expect(original).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Your chores" }).getByRole("button", { name: title })).toHaveCount(1);
+    await expect(page.getByText(/Sharing is pending/)).toHaveCount(0);
   });
 
   test("a chore just for you leaves when it is done and comes back when it is due", async ({ page }) => {
