@@ -273,10 +273,13 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
 - Profile-tagged JSON export and import work only into the **same** profile. Imports merge by workout ID and keep both conflicting copies with stable recovery IDs.
 - **Sync conflicts:**
   - Cloud writes never overwrite a newer version from another device.
-  - A conflict offers Merge Gym changes, keeping server and device snapshots. Divergent routines become separate recovery copies. Competing active workouts become resumable recovery drafts.
+  - A conflict offers Merge Gym changes, keeping server and device snapshots. Divergent routines become separate recovery copies. Two copies of the same workout are joined, with every set either one had, once each. If they logged the same set differently, or have different names or notes, the other copy is also kept as a draft. Different unfinished workouts become resumable recovery drafts.
+  - Drafts are listed with their set counts under **Unfinished workouts** on Simple Gym and in the workout log's home. Resuming never replaces the current workout. A merge that kept a copy says so in the workout, and Simple Gym links to a waiting merge when no workout is open.
+  - A phone recognizes its own earlier uploads, also after a lost reply and a restart, so it never asks to merge with itself.
+  - A phone that logged something before it first read the cloud asks to merge. With only defaults, it takes the cloud copy.
   - Weights are normalized to the cloud unit before merging.
   - Cloud hydration never overwrites edits made while a request was in flight.
-- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement.
+- If browser storage fails, a warning appears during the workout, and unreadable snapshots are backed up before replacement. A missing or unreadable Gym is restored from the phone's own cache at launch, under anything logged since.
 
 ### Look
 
