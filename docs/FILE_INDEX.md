@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 716 files in 41 sections (including this index).
+**Coverage:** 717 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -788,6 +788,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/FILE_INDEX.md` — This inventory of every tracked file.
 - `docs/NEXT_STEPS.md` — Ordered list of what to do next: steps, owning files and a finish line for each.
 - `docs/ORCA.md` — Tide, the shared suite orca: files, design rules, moment counting, styling and how to extend it.
+- `docs/PROFILE_LOCK.md` — Lock with Face ID: threat model, how it works, moving addresses and the owner reset.
 - `docs/RUNTIME_DATA_FLOW.md` — How data moves between screens, device storage, the Worker and outside feeds.
 - `docs/STATE_COMPATIBILITY.md` — Workspace/profile identity, optimistic queues, migration and Durable Object safety invariants.
 - `docs/UI_ARCHITECTURE.md` — Where each part of the screen lives: shell tree, navigation events, feature owners, tests.
