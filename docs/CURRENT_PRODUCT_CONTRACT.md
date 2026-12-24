@@ -213,6 +213,8 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 
 - Search, place type, day and open/closed filters come before results.
 - Open/closed filters follow live status and scheduled closures.
+- Published break and holiday dates override a facility's weekly hours. A day can list two sessions. In January, spring hours apply once nothing dated or seasonal covers the day.
+- The Library and Recreation shortcuts also show closed places. Open now and Clear hide them again.
 - Quick access is a horizontal rail, so search and results stay above the fold.
 - Dining Hall West's row has a contextual View menu action.
 
