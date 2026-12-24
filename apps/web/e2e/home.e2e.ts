@@ -1,4 +1,4 @@
-import { expect, expectTodoSaved, openTaskLists, savePreferences, test, uniqueTitle } from "./fixtures";
+import { expect, expectTodoSaved, openTaskLists, savePreferences, startInApp, test, uniqueTitle } from "./fixtures";
 
 /** Home and the keyboard: what a computer gets that a phone doesn't. */
 test.describe("Home on a computer", () => {
@@ -44,6 +44,77 @@ test.describe("Home on a computer", () => {
     await page.getByRole("button", { name: "Customize" }).click();
     await page.getByRole("button", { name: "Add Tide" }).click();
     await expect.poll(order).toContain("tide");
+  });
+
+  test("a dragged card settles in one place under the pointer and is saved when it is let go", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 1400 });
+    await page.goto("/?view=home", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Customize" }).click();
+    const cards = () => page.locator(".home-card").evaluateAll((all) => all.map((card) => { const { x, y } = card.getBoundingClientRect(); return { card: (card as HTMLElement).dataset.card, x, y }; })
+      .sort((left, right) => left.y - right.y || left.x - right.x).map(({ card }) => card).join());
+    const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem("lifeos.profile-state.josh.v1:lifeos.preferences") ?? "{}").homeCards?.join());
+    const before = await saved();
+    // Dining Hall West is wide, so moving it moves everything around it.
+    const [from, to] = [(await page.locator('[data-card="dining"]').boundingBox())!, (await page.locator('[data-card="chores"]').boundingBox())!];
+    const [x, y] = [to.x + to.width / 2, to.y + to.height / 2];
+    await page.mouse.move(from.x + 60, from.y + 30);
+    await page.mouse.down();
+    const seen = [await cards()];
+    const look = async () => { await page.waitForTimeout(25); const now = await cards(); if (now !== seen.at(-1)) seen.push(now); };
+    for (let step = 1; step <= 40; step++) { await page.mouse.move(from.x + 60 + (x - from.x - 60) * step / 40, from.y + 30 + (y - from.y - 30) * step / 40); await look(); }
+    // Each order comes once: the cards never go back and forth.
+    expect(new Set(seen).size).toBe(seen.length);
+    const settled = seen.length;
+    for (let step = 0; step < 20; step++) { await page.mouse.move(x + step % 2 * 4, y + step % 3); await look(); }
+    expect(seen).toHaveLength(settled);
+    expect(await saved()).toBe(before);
+    await page.mouse.up();
+    await expect.poll(saved).not.toBe(before);
+    const order = await saved();
+    expect(order.split(",").indexOf("dining")).toBeLessThan(4);
+    await page.reload({ waitUntil: "networkidle" });
+    await expect.poll(() => page.locator(".home-card").evaluateAll((all) => all.map((card) => (card as HTMLElement).dataset.card).join())).toBe(order);
+  });
+
+  test("Coming up leaves out what is Not for me on Events", async ({ page }) => {
+    const start = new Date(Date.now() + 26 * 3_600_000);
+    const event = (id: string, title: string) => ({ externalId: `e2e:${id}`, title, start: start.toISOString(), end: new Date(start.getTime() + 7_200_000).toISOString(), allDay: false, venue: "Legacy Hall", miles: 8, url: `https://example.com/${id}`, sourceIds: ["visit-plano"], cost: "Free" });
+    await page.route("**/api/events/dallas", (route) => route.fulfill({ json: { events: [event("trivia", "E2E Movie Trivia Night"), event("comic", "E2E Stand-up Comedy")] } }));
+    await page.goto("/?view=home", { waitUntil: "networkidle" });
+    const coming = page.getByRole("region", { name: "Coming up" });
+    await expect(coming.getByRole("link")).toHaveCount(2);
+    await page.locator(".sidebar").getByRole("button", { name: "Events", exact: true }).click();
+    await page.locator(".events-view").getByRole("button", { name: /E2E Movie Trivia Night/ }).click({ button: "right" });
+    await page.getByRole("button", { name: "Not for me" }).click();
+    await page.locator(".sidebar").getByRole("button", { name: "Home", exact: true }).click();
+    await expect(coming.getByRole("link")).toHaveCount(1);
+    await expect(coming).toContainText("E2E Stand-up Comedy");
+  });
+
+  test("Your chores has your private ones too, marked as yours alone", async ({ page, browser }) => {
+    const title = uniqueTitle("Water my plant");
+    await page.goto("/?view=home", { waitUntil: "networkidle" });
+    const card = page.locator('[data-card="chores"]');
+    await card.getByRole("button", { name: "Add a chore" }).click();
+    const form = page.getByRole("dialog", { name: "Add a chore" });
+    await form.getByLabel("Chore name").fill(title);
+    await form.getByRole("button", { name: "Just me" }).click();
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    const mine = card.getByRole("region", { name: "Just you" }).getByRole("button", { name: title, exact: true });
+    await expect(mine).toHaveAttribute("aria-pressed", "false");
+    await mine.click();
+    await expect(mine).toHaveAttribute("aria-pressed", "true");
+    // The same chore on its own screen.
+    await page.locator(".sidebar").getByRole("button", { name: "Chores", exact: true }).click();
+    await expect(page.locator(".simple-screen").getByRole("region", { name: "Just you" }).getByRole("button", { name: title, exact: true })).toHaveAttribute("aria-pressed", "true");
+    // A roommate's Home knows nothing of it.
+    const other = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await other.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "joel"));
+    await startInApp(other);
+    await other.goto(page.url().replace(/view=\w+/, "view=home"), { waitUntil: "networkidle" });
+    await expect(other.locator('[data-card="chores"] .simple-row').first()).toBeVisible();
+    await expect(other.getByText(title)).toHaveCount(0);
+    await other.close();
   });
 
   test("number keys and Ctrl+K go places and add tasks, but never while typing", async ({ page }) => {
