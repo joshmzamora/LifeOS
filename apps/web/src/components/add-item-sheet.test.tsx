@@ -39,13 +39,9 @@ describe("manual task fallback", () => {
     expect(html).not.toMatch(/name="schedulingType"[^>]*checked=""[^>]*value="fixed"/);
   });
 
-  it("treats a selected task due date as the end of that local day", () => {
-    const due = new Date(taskDueFromDateInput("2026-08-14")!);
-    expect(due.getFullYear()).toBe(2026);
-    expect(due.getMonth()).toBe(7);
-    expect(due.getDate()).toBe(14);
-    expect(due.getHours()).toBe(23);
-    expect(due.getMinutes()).toBe(59);
+  it("treats a selected task due date as the end of that day in Dallas", () => {
+    expect(taskDueFromDateInput("2026-08-14")).toBe("2026-08-15T04:59:59.999Z");
+    expect(taskDueFromDateInput("")).toBeUndefined();
   });
 
   it("uses human product copy in the advanced fallback", () => {

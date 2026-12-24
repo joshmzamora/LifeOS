@@ -24,7 +24,7 @@ export function documentTaskSections(tasks: Task[], courses: { id: string; code:
     tasks: items.map(task => ({
       title: task.title, notes: todoHumanNotes(task), checked: task.completed,
       // Formatted here because only the browser knows the local day; the Worker runs in UTC.
-      ...(todoDueTime(task) !== null ? { due: displayDate(new Date(task.due!), new Date(0)) } : {}),
+      ...(todoDueTime(task) !== null ? { due: displayDate(new Date(todoDueTime(task)!), new Date(0)) } : {}),
     })),
   }));
 }

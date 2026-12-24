@@ -3,6 +3,7 @@
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
 import type { Task } from "@lifeos/core";
+import { dueDay } from "../dates/due-day";
 
 export type TodoList = "personal" | `personal:${string}` | `academic:${string}`;
 type TodoDueState = "overdue" | "today" | "upcoming" | "none";
@@ -151,10 +152,17 @@ function startOfDay(now: number): number {
   return date.getTime();
 }
 
-export function todoDueTime(task: Task): number | null {
+/** When a task is due, as a time on its due day here. The saved time can fall on another day
+ * outside Dallas, so show, compare and search this one instead of `task.due`. */
+export function todoDueTime(task: Pick<Task, "due">): number | null {
   if (!task.due) return null;
   const parsed = Date.parse(task.due);
-  return Number.isFinite(parsed) ? parsed : null;
+  if (!Number.isFinite(parsed)) return null;
+  const [year, month, day] = dueDay(parsed).split("-").map(Number);
+  const here = new Date(parsed);
+  if (here.getDate() === day && here.getMonth() === month - 1) return parsed;
+  const end = new Date(year, month - 1, day, 23, 59, 59, 999).getTime();
+  return Number.isFinite(end) ? end : parsed;
 }
 
 export function todoDueState(task: Task, now = Date.now()): TodoDueState {

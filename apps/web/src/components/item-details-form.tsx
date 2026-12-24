@@ -4,6 +4,7 @@ import type { Event, SchedulingType, Task } from "@lifeos/core";
 import { CalendarPlus, CheckSquare2, Trash2, X } from "lucide-react";
 import type { FormEvent, MouseEvent } from "react";
 import { toDateInputValue } from "@/lib/dates/calendar";
+import { todoDueTime } from "@/lib/todos/simple-todo-model";
 import {
   draftHas,
   draftString,
@@ -138,7 +139,7 @@ export function ItemDetailsForm({
                 <input
                   type="date"
                   name="due"
-                  defaultValue={draftString(draft, "due", currentTask?.due ? toDateInputValue(new Date(currentTask.due)) : initialDate ? defaults.date : "")}
+                  defaultValue={draftString(draft, "due", currentTask && todoDueTime(currentTask) !== null ? toDateInputValue(new Date(todoDueTime(currentTask)!)) : initialDate ? defaults.date : "")}
                 />
               </label>
               <label className="field">
