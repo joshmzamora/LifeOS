@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 713 files in 41 sections (including this index).
+**Coverage:** 716 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -662,6 +662,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/storage/shared-todos-live.test.ts` — Regression tests for shared todos live.
 - `apps/web/src/lib/storage/shared-todos-live.ts` — Reusable storage module: shared todos live.
 - `apps/web/src/lib/storage/shared-todos.ts` — Validate and project shared To Do operations onto task snapshots.
+- `apps/web/src/lib/storage/unsent-changes.test.ts` — Checks that leaving a workspace waits for every queue, but not forever.
+- `apps/web/src/lib/storage/unsent-changes.ts` — Sends everything waiting on this device before it changes workspace.
 - `apps/web/src/lib/storage/use-workspace-personal-state-sync.test.tsx` — Deterministic concurrency regressions for hydration, foreground triggers, retries, pending writes, reconnect ordering and unmount cleanup.
 - `apps/web/src/lib/storage/use-workspace-personal-state-sync.ts` — Reusable storage module: use workspace personal state sync.
 - `apps/web/src/lib/storage/worker-repository.test.ts` — Regression tests for worker repository.
@@ -699,6 +701,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/simple-todo-persistence.ts` — Reusable todos module: simple todo persistence.
 - `apps/web/src/lib/todos/todo-document-import.ts` — One-time, atomic import of scheduled task text into private rich documents.
 - `apps/web/src/lib/todos/todo-document-session.ts` — Workspace editor session, IndexedDB log, and network reconciliation.
+- `apps/web/src/lib/todos/todo-document-unsent.ts` — Sends writing a closed To Do document still holds, without loading the editor in Settings.
 - `apps/web/src/lib/todos/todo-document.test.ts` — Concurrent edits, replay, offline deletions, and invalid updates.
 - `apps/web/src/lib/todos/todo-document.ts` — Initial document identity, update comparison, and binary merge.
 - `apps/web/src/lib/todos/todo-draft.test.ts` — Regression tests for todo draft.

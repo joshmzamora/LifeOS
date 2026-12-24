@@ -34,6 +34,7 @@ import {
 } from "@/lib/storage/shared-suite";
 import { connectSharedSuite } from "@/lib/storage/shared-suite-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { generateInstances, isSuitePersonId, suitePeriodWindow } from "@/lib/suite/suite-model";
 
@@ -341,6 +342,11 @@ export function useSharedSuite(): SharedSuite {
       channel.current = null;
     };
   }, [confirm, getScope, getStorage, redraw, sync, tick]);
+
+  useEffect(() => onLeavingWorkspace(async () => {
+    if (readSuiteQueue(getStorage()).length) await sync();
+    return !readSuiteQueue(getStorage()).length;
+  }), [getStorage, sync]);
 
   const issue = status === LOAD_FAILED ? "load" : status === SAVE_FAILED ? "storage" : undefined;
   return { snapshot, status, issue, ready, now, mutate, confirmedChores, copyChore, completeInstance, uncompleteInstance, reassignInstance, postXp, renamePet, retry: sync };

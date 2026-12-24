@@ -30,6 +30,9 @@ interface CachedPersonalState {
   base?: { payload: unknown };
   /** Hashes of recent uploads without a reply. The server may hold one of them. */
   sent?: string[];
+  /** The last merge sent, by hash, and the local copy that went into it. If its reply is lost, that
+   * copy, not the older base, is what this device last shared. */
+  sentMerge?: { hash: string; payload: unknown };
   /** Gym only: the save mark of `payload`, to notice a browser copy that was not built on it. */
   saveMark?: string;
 }
@@ -81,9 +84,6 @@ const REQUEST_TIMEOUT_MS = 30_000;
 let databasePromise: Promise<IDBPDatabase<PersonalStateDB>> | null = null;
 const pendingFlushes = new Map<string, number>();
 const inFlightFlushes = new Map<string, Promise<"cloud" | "offline">>();
-/** The last merge sent per state, and the local copy that went into it. If its reply is lost, that
- * copy, not the older base, is what this device last shared. */
-const sentMerges = new Map<string, { fingerprint: string; payload: unknown }>();
 
 function stateId(workspaceId: string, namespace: PersonalStateNamespace): string {
   return `${workspaceId}:${namespace}`;
@@ -276,6 +276,16 @@ async function rememberUpload(record: WorkspaceCachedPersonalState): Promise<str
   return sent;
 }
 
+/** Like rememberUpload, for a merge: only this device can tell what it had put into it. */
+async function rememberMerge(record: WorkspaceCachedPersonalState, merged: string): Promise<void> {
+  const sentMerge = { hash: await hash(merged), payload: record.payload };
+  const db = await database();
+  const transaction = db.transaction("workspaceStates", "readwrite");
+  const latest = await transaction.store.get(record.id);
+  if (latest) await transaction.store.put({ ...latest, sentMerge });
+  await transaction.done;
+}
+
 /** Never acknowledge an older upload over a newer unsent local revision. */
 async function saveAcknowledged(
   workspaceId: string,
@@ -294,7 +304,7 @@ async function saveAcknowledged(
   const changedDuringUpload = Boolean(latest?.dirty && latest.fingerprint !== uploaded.fingerprint);
   if (changedDuringUpload && latest) {
     await transaction.store.put({
-      ...latest, revision: envelope.revision, sent: undefined,
+      ...latest, revision: envelope.revision, sent: undefined, sentMerge: undefined,
       ...(envelope.namespace === "gym" ? {} : { base: { payload: envelope.payload } }),
     });
   } else {
@@ -317,8 +327,8 @@ async function saveMerged(workspaceId: string, uploaded: WorkspaceCachedPersonal
   const latest = await transaction.store.get(uploaded.id);
   const changedDuringUpload = Boolean(latest?.dirty && latest.fingerprint !== uploaded.fingerprint);
   await transaction.store.put(changedDuringUpload && latest
-    ? { ...latest, base: { payload: uploaded.payload }, sent: undefined }
-    : { ...uploaded, dirty: false, base: undefined, sent: undefined });
+    ? { ...latest, base: { payload: uploaded.payload }, sent: undefined, sentMerge: undefined }
+    : { ...uploaded, dirty: false, base: undefined, sent: undefined, sentMerge: undefined });
   await transaction.done;
   if (changedDuringUpload) scheduleFlush(workspaceId, uploaded.namespace);
 }
@@ -368,7 +378,8 @@ async function flushPersonalStateForWorkspaceOnce(
 
     // Our own earlier upload is not another device's change.
     const currentFingerprint = fingerprint(conflict.current.payload);
-    if (sent.includes(await hash(currentFingerprint))) {
+    const currentHash = await hash(currentFingerprint);
+    if (sent.includes(currentHash)) {
       try {
         const reported = namespace === "gym" && await gymPendingSync();
         const saved = currentFingerprint === record.fingerprint
@@ -392,18 +403,16 @@ async function flushPersonalStateForWorkspaceOnce(
     }
     try {
       await archiveConflict(workspaceId, conflict.current);
-      const sentMerge = sentMerges.get(record.id);
-      const base = sentMerge?.fingerprint === currentFingerprint ? sentMerge.payload : record.base?.payload;
+      const base = record.sentMerge?.hash === currentHash ? record.sentMerge.payload : record.base?.payload;
       const combined = namespace === "preferences"
         ? mergePreferences(mergeState, base, record.payload, conflict.current.payload)
         : mergeState(base, record.payload, conflict.current.payload);
       const merged = namespace === "trackers" ? withLatestCompletions(combined) : combined;
       const mergedFingerprint = fingerprint(merged);
       if (mergedFingerprint !== currentFingerprint) {
-        sentMerges.set(record.id, { fingerprint: mergedFingerprint, payload: record.payload });
+        await rememberMerge(record, mergedFingerprint);
         await putRemote(workspaceId, namespace, merged, conflict.current.revision);
       }
-      sentMerges.delete(record.id);
       await saveMerged(workspaceId, record);
       return "cloud";
     } catch {
@@ -495,6 +504,12 @@ export async function gymPendingSync(): Promise<boolean> {
   return archived.some((entry) => entry.namespace === "gym" && entry.revision > cached.revision);
 }
 
+/** Whether this device's copy may hold something its workspace doesn't. `saved` tells if it has one. */
+export async function isPersonalStateUnsent(namespace: PersonalStateNamespace, saved: boolean): Promise<boolean> {
+  const cached = await readState(getWorkspaceId(), namespace);
+  return cached ? cached.dirty : saved;
+}
+
 export async function flushPersonalState(namespace: PersonalStateNamespace): Promise<"cloud" | "offline"> {
   return await flushPersonalStateForWorkspace(getWorkspaceId(), namespace);
 }
@@ -551,6 +566,7 @@ async function queuePersonalStateSyncForWorkspace(
     revision,
     dirty: true,
     ...(current?.sent ? { sent: current.sent } : {}),
+    ...(current?.sentMerge ? { sentMerge: current.sentMerge } : {}),
     ...(saveMark ? { saveMark } : {}),
     // Gym never merges by itself, and its history is too large to keep twice.
     ...(namespace === "gym" ? {} : { base: current?.dirty ? current.base : { payload: current ? current.payload : before } }),

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, openDocument, openSettingsGroup, startInApp, test, uniqueTitle } from "./fixtures";
+import { expect, openDockTab, openDocument, openMoreScreen, openSettingsGroup, startInApp, test, uniqueTitle } from "./fixtures";
 
 async function documentOn(page: Page) {
   await page.goto("/?view=todo");
@@ -133,4 +133,163 @@ test("a pairing code is still there after someone new chooses their profile", as
   } finally {
     await fresh.close();
   }
+});
+
+test.describe("Unlinking with changes that haven't been sent", () => {
+  test.setTimeout(120_000);
+  let source: string;
+  let newCode: () => Promise<string>;
+  let closeLaptop: () => Promise<void>;
+
+  async function link(phone: Page) {
+    await phone.goto(await newCode());
+    await phone.getByRole("button", { name: "Link", exact: true }).click();
+    await expect(phone).not.toHaveURL(/view=settings/, { timeout: 15_000 });
+    expect(await phone.evaluate(() => localStorage.getItem("lifeos.profile-workspace.josh.linked.v1"))).toBe(source);
+  }
+  async function openLinkSettings(phone: Page) {
+    await openMoreScreen(phone, "Settings");
+    await openSettingsGroup(phone, "Use Pod on another device");
+  }
+  const read = async (phone: Page, path: string) => {
+    const response = await phone.request.get(path, { headers: { "x-lifeos-workspace": source, "x-lifeos-profile": "josh" } });
+    return response.ok() ? await response.json() : null;
+  };
+  const unlinked = (phone: Page) => expect.poll(() => phone.evaluate(() => localStorage.getItem("lifeos.profile-workspace.josh.linked.v1")).catch(() => "loading")).toBeNull();
+  const question = (phone: Page) => phone.getByRole("alertdialog", { name: "Some changes may not be sent yet" });
+
+  test.beforeEach(async ({ browser, baseURL }) => {
+    const laptop = await browser.newPage({ baseURL });
+    closeLaptop = () => laptop.close();
+    await startInApp(laptop);
+    await laptop.goto("/?view=settings");
+    await openSettingsGroup(laptop, "Use Pod on another device");
+    newCode = async () => {
+      const issued = laptop.waitForResponse("**/api/device-link");
+      await laptop.getByRole("button", { name: "Create a code" }).click();
+      const { code } = await (await issued).json() as { code: string };
+      const invitation = laptop.getByRole("textbox", { name: "Private pairing link" });
+      await expect(invitation).toHaveValue(new RegExp(code));
+      return invitation.inputValue();
+    };
+    await expect.poll(() => laptop.evaluate(() => localStorage.getItem("lifeos.profile-workspace.josh.v1"))).toBeTruthy();
+    source = (await laptop.evaluate(() => localStorage.getItem("lifeos.profile-workspace.josh.v1")))!;
+  });
+  test.afterEach(async () => { await closeLaptop(); });
+
+  test("asks first, then sends a workout, its XP and a task before leaving", async ({ page: phone }) => {
+    await link(phone);
+    await openDockTab(phone, "Gym");
+    await expect(phone.getByRole("button", { name: "Start Upper A", exact: true })).toBeVisible();
+    await phone.route("**/api/**", (route) => route.abort());
+
+    await phone.getByRole("button", { name: "Start Upper A", exact: true }).click();
+    const log = phone.getByRole("region", { name: "Active workout" });
+    await log.getByLabel("Smith Bench Press weight").fill("95");
+    await log.getByLabel("Smith Bench Press reps").fill("8");
+    await log.getByRole("button", { name: "Log set 1" }).click();
+    await phone.waitForTimeout(600);
+    await phone.getByRole("button", { name: "Finish early" }).click();
+    await phone.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();
+    await phone.waitForTimeout(700);
+    await phone.locator(".gym-recap").getByRole("button", { name: "Done" }).click();
+    await phone.evaluate(() => window.scrollTo(0, 0));
+    await openMoreScreen(phone, "To Do");
+    const title = uniqueTitle("Before unlinking");
+    const entry = phone.getByRole("textbox", { name: "Add task to Personal" });
+    await entry.fill(title);
+    await entry.press("Enter");
+    await expect(phone.getByText(title)).toBeVisible();
+    await phone.getByRole("button", { name: "Back" }).first().click();
+
+    await openLinkSettings(phone);
+    await phone.getByRole("button", { name: "Unlink" }).click();
+    await expect(question(phone)).toBeVisible({ timeout: 15_000 });
+    await question(phone).getByRole("button", { name: "Stay linked" }).click();
+    await expect(question(phone)).toHaveCount(0);
+    await expect(phone).toHaveURL(/view=settings/);
+    expect((await read(phone, "/api/personal-state/gym"))?.payload.history ?? []).toHaveLength(0);
+
+    await phone.unroute("**/api/**");
+    await phone.getByRole("button", { name: "Unlink" }).click();
+    await unlinked(phone);
+    const { history } = (await read(phone, "/api/personal-state/gym")).payload as { history: Array<{ id: string }> };
+    expect(history).toHaveLength(1);
+    const suite = await read(phone, "/api/shared-suite");
+    expect(suite.xpEvents.filter((event: { refId?: string }) => event.refId === history[0].id)).toHaveLength(1);
+    expect(JSON.stringify(await read(phone, "/api/shared-todos"))).toContain(title);
+  });
+
+  test("sends a setting changed a moment before, without asking", async ({ page: phone }) => {
+    await link(phone);
+    await openMoreScreen(phone, "Settings");
+    await openSettingsGroup(phone, "Advanced");
+    await phone.getByLabel("Time format").selectOption("24-hour");
+    await openSettingsGroup(phone, "Use Pod on another device");
+    await phone.getByRole("button", { name: "Unlink" }).click();
+    await unlinked(phone);
+    expect((await read(phone, "/api/personal-state/preferences")).payload.timeFormat).toBe("24-hour");
+  });
+
+  test("Unlink anyway keeps the changes and sends them after linking again", async ({ page: phone }) => {
+    await link(phone);
+    await openMoreScreen(phone, "Settings");
+    await phone.route("**/api/**", (route) => route.abort());
+    await openSettingsGroup(phone, "Advanced");
+    await phone.getByLabel("Time format").selectOption("24-hour");
+    await openSettingsGroup(phone, "Use Pod on another device");
+    await phone.getByRole("button", { name: "Unlink" }).click();
+    await question(phone).getByRole("button", { name: "Unlink anyway" }).click({ timeout: 15_000 });
+    await unlinked(phone);
+    await phone.unroute("**/api/**");
+    await phone.goto("/?view=settings");
+    await openSettingsGroup(phone, "Advanced");
+    await expect(phone.getByLabel("Time format")).toHaveValue("12-hour");
+    expect((await read(phone, "/api/personal-state/preferences"))?.payload.timeFormat).not.toBe("24-hour");
+
+    await link(phone);
+    await expect.poll(async () => (await read(phone, "/api/personal-state/preferences")).payload.timeFormat, { timeout: 15_000 }).toBe("24-hour");
+  });
+
+  test("Link asks too, before it uses the code", async ({ page: phone }) => {
+    await phone.goto(await newCode());
+    await expect(phone.getByLabel("Pairing code")).not.toHaveValue("");
+    const own = await phone.evaluate(() => localStorage.getItem("lifeos.profile-workspace.josh.v1"));
+    await phone.route(/\/api\/(?!device-link)/, (route) => route.abort());
+    await openSettingsGroup(phone, "Advanced");
+    await phone.getByLabel("Time format").selectOption("24-hour");
+    await openSettingsGroup(phone, "Use Pod on another device");
+    await phone.getByRole("button", { name: "Link", exact: true }).click();
+    await question(phone).getByRole("button", { name: "Not now" }).click({ timeout: 15_000 });
+    await phone.unroute(/\/api\/(?!device-link)/);
+    await phone.getByRole("button", { name: "Link", exact: true }).click();
+    await expect(phone).not.toHaveURL(/view=settings/, { timeout: 15_000 });
+    expect(await phone.evaluate(() => localStorage.getItem("lifeos.profile-workspace.josh.linked.v1"))).toBe(source);
+    const saved = await phone.request.get("/api/personal-state/preferences", { headers: { "x-lifeos-workspace": own! } });
+    expect((await saved.json()).payload.timeFormat).toBe("24-hour");
+  });
+
+  test("sends document writing left from an earlier launch", async ({ page: phone, browser, baseURL }) => {
+    await link(phone);
+    await documentOn(phone);
+    await expect(phone.getByRole("button", { name: "Document sync: Saved", exact: true })).toBeVisible();
+    await phone.route("**/api/**", (route) => route.abort());
+    const text = uniqueTitle("Written without signal");
+    await phone.getByRole("textbox", { name: "Document body" }).fill(text);
+    await phone.waitForTimeout(500);
+    await phone.goto("/?view=settings");
+    await openSettingsGroup(phone, "Use Pod on another device");
+    await phone.getByRole("button", { name: "Unlink" }).click();
+    await question(phone).getByRole("button", { name: "Stay linked" }).click({ timeout: 15_000 });
+    await phone.unroute("**/api/**");
+    await phone.getByRole("button", { name: "Unlink" }).click();
+    await unlinked(phone);
+
+    const other = await browser.newPage({ baseURL });
+    try {
+      await startInApp(other);
+      await link(other);
+      await expect(await documentOn(other)).toContainText(text);
+    } finally { await other.close(); }
+  });
 });
