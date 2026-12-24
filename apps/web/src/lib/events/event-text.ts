@@ -19,9 +19,10 @@ export function dayHeading(day: string, now: number): string {
   return long.format(fromDay(day));
 }
 
-/** "Tonight · 7 PM", "Sat · 9 AM", "Jan 9 · All day", "Now · until 10 PM". */
+/** "Tonight · 7 PM", "Sat · 9 AM", "Jan 9 · All day", "From Jan 2", "Now · until 10 PM". */
 export function whenText(event: UtdEventCandidate, now: number): string {
   const [start, end] = [Date.parse(event.start), Date.parse(event.end)];
+  if (isRunning(event) && start > now) return `From ${dallasDay(start) === dallasDay(now) ? clockText(event.start) : date.format(new Date(start))}`;
   if (isRunning(event)) return `Until ${date.format(event.lastDay ? fromDay(event.lastDay) : new Date(end - 1))}`;
   if (start <= now && end > now && !event.allDay) return dallasDay(end) === dallasDay(now) || end - now < DAY / 2 ? `Now · until ${clockText(event.end)}` : "Now";
   const day = dallasDay(start);
@@ -34,10 +35,15 @@ export function whenText(event: UtdEventCandidate, now: number): string {
 }
 
 /** The full line of the event's own sheet. */
-export function fullWhenText(event: UtdEventCandidate): string {
+export function fullWhenText(event: UtdEventCandidate, now = Date.now()): string {
   const start = new Date(event.start);
-  if (isRunning(event)) return `Until ${long.format(event.lastDay ? fromDay(event.lastDay) : new Date(Date.parse(event.end) - 1))}`;
-  if (event.allDay) return `${long.format(start)}, all day`;
+  // An end at midnight belongs to the day before.
+  const last = new Date(Date.parse(event.end) - 1);
+  if (isRunning(event)) {
+    const until = long.format(event.lastDay ? fromDay(event.lastDay) : last);
+    return start.getTime() > now ? `${long.format(start)} – ${until}` : `Until ${until}`;
+  }
+  if (event.allDay) return `${long.format(start)}${last > start && dallasDay(last.getTime()) !== dallasDay(event.start) ? ` – ${long.format(last)}` : ""}, all day`;
   const sameDay = dallasDay(event.start) === dallasDay(event.end) || Date.parse(event.end) - start.getTime() < DAY / 2;
   return `${long.format(start)}, ${clockText(event.start)} – ${sameDay ? "" : `${weekday.format(new Date(event.end))} `}${clockText(event.end)}`;
 }

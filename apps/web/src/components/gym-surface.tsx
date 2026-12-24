@@ -25,7 +25,9 @@ import {
   loadGymState,
   mergeGymStates,
   mergeLateGymEdits,
+  completedSetCount,
   resumeGymDraft,
+  withoutLoggedSets,
   selectGymSplit,
   isGymState,
   workoutsInLastDays,
@@ -84,6 +86,12 @@ type GymSurfaceProps = {
   locationAutoOpenEnabled?: boolean;
 };
 
+/** What Undo puts back into the open workout: a set, or an exercise with its place in a superset. */
+type RemovedPart = { workoutId: string; index: number; unit: GymUnit } & (
+  | { kind: "set"; exerciseId: string; set: GymSet }
+  | { kind: "exercise"; exercise: ActiveGymWorkout["exercises"][number]; partnerIds: string[] }
+);
+
 interface GymConfirmation {
   title: string;
   message: string;
@@ -116,7 +124,7 @@ export function GymSurface({
   const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [keptCopy, setKeptCopy] = useState(false);
-  const [deletedSet, setDeletedSet] = useState<{ workoutId: string; exerciseId: string; set: GymSet; index: number; unit: GymUnit } | null>(null);
+  const [removed, setRemoved] = useState<RemovedPart | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<GymConfirmation | null>(null);
@@ -249,10 +257,10 @@ export function GymSurface({
 
   // Long enough to notice; then the advice is worth more than the offer.
   useEffect(() => {
-    if (!deletedSet) return;
-    const timer = window.setTimeout(() => setDeletedSet(null), 10_000);
+    if (!removed) return;
+    const timer = window.setTimeout(() => setRemoved(null), 10_000);
     return () => window.clearTimeout(timer);
-  }, [deletedSet]);
+  }, [removed]);
 
   const updateActive = (change: (workout: ActiveGymWorkout) => ActiveGymWorkout) => {
     setState((current) => current.activeWorkout
@@ -344,6 +352,10 @@ export function GymSurface({
       setSessionWarning("Complete at least one set before finishing.");
       return;
     }
+    if (!completedSetCount(withoutLoggedSets(finishLog(active), state.history))) {
+      setSessionWarning("These sets are already in Past workouts. Log something new, or discard this copy.");
+      return;
+    }
     if (completed < total) {
       const open = total - completed;
       setConfirmation({
@@ -359,11 +371,12 @@ export function GymSurface({
 
   const saveFinishedWorkout = (active: ActiveGymWorkout) => {
     if (finishingWorkoutIdRef.current === active.id) return;
-    const log = finishLog(active);
+    const log = withoutLoggedSets(finishLog(active), state.history);
     finishingWorkoutIdRef.current = active.id;
     setState((current) => recordFinishedWorkout(current, log));
     setSessionWarning(null);
-    setJustFinished({ ...log, snapshotUnit: state.unit });
+    // Undo brings the whole workout back.
+    setJustFinished({ ...log, exercises: active.exercises, snapshotUnit: state.unit });
     setExpandedHistoryId(log.id);
     setView("history");
     window.dispatchEvent(new Event(GYM_COMPLETED_EVENT));
@@ -389,7 +402,7 @@ export function GymSurface({
       activeWorkout: { ...restored, exercises: convertWorkoutLogUnit(justFinished, justFinished.snapshotUnit, current.unit).exercises },
       history: current.history.filter((workout) => workout.id !== justFinished.id),
     }));
-    postGymXp(justFinished, state.history, "reversal");
+    postGymXp(state.history.find(({ id }) => id === justFinished.id) ?? justFinished, state.history, "reversal");
     setRecap(null);
     setJustFinished(null);
     setView("workout");
@@ -468,7 +481,8 @@ export function GymSurface({
       restEndsAt: undefined, // Rest timers are retired.
     }));
     setSessionWarning(null);
-    setDeletedSet(null);
+    // A removed exercise can hold several logged sets, so that offer keeps its full time.
+    setRemoved((current) => current?.kind === "set" ? null : current);
     refreshClock();
     if (message) setPrToast(message);
     playHaptic(message ? "celebration" : "success");
@@ -490,8 +504,8 @@ export function GymSurface({
     const exercise = active?.exercises.find((entry) => entry.id === exerciseId);
     const index = exercise?.sets.findIndex((set) => set.id === setId) ?? -1;
     if (!active || !exercise || index < 0 || exercise.sets.length <= 1) return;
-    const removed = exercise.sets[index];
-    setDeletedSet({ workoutId: active.id, exerciseId, set: removed, index, unit: state.unit });
+    setRemoved({ kind: "set", workoutId: active.id, exerciseId, set: exercise.sets[index], index, unit: state.unit });
+    setSessionWarning(null);
     playHaptic("selection");
     updateActive((workout) => ({
       ...workout,
@@ -501,19 +515,38 @@ export function GymSurface({
     }));
   };
 
-  const restoreDeletedSet = () => {
-    if (!deletedSet) return;
-    updateActive((workout) => workout.id !== deletedSet.workoutId ? workout : ({
-      ...workout,
-      exercises: workout.exercises.map((exercise) => exercise.id !== deletedSet.exerciseId || exercise.sets.some((set) => set.id === deletedSet.set.id)
-        ? exercise : { ...exercise,
-          sets: [...exercise.sets.slice(0, deletedSet.index), convertSetUnit(deletedSet.set, deletedSet.unit, state.unit), ...exercise.sets.slice(deletedSet.index)],
-        }),
-    }));
-    setDeletedSet(null);
+  const restoreRemoved = () => {
+    if (!removed) return;
+    const { index } = removed;
+    updateActive((workout) => {
+      if (workout.id !== removed.workoutId) return workout;
+      if (removed.kind === "set") return {
+        ...workout,
+        exercises: workout.exercises.map((exercise) => exercise.id !== removed.exerciseId || exercise.sets.some((set) => set.id === removed.set.id)
+          ? exercise : { ...exercise,
+            sets: [...exercise.sets.slice(0, index), convertSetUnit(removed.set, removed.unit, state.unit), ...exercise.sets.slice(index)],
+          }),
+      };
+      if (workout.exercises.some((exercise) => exercise.id === removed.exercise.id)) return workout;
+      const { supersetGroup } = removed.exercise;
+      // A partner that joined another superset meanwhile stays there.
+      const partners = new Set(workout.exercises.filter((exercise) => removed.partnerIds.includes(exercise.id) && !exercise.supersetGroup).map(({ id }) => id));
+      const exercises = workout.exercises.map((exercise) => partners.has(exercise.id) ? { ...exercise, supersetGroup } : exercise);
+      const restored = convertExercise(removed.exercise, removed.unit, state.unit);
+      exercises.splice(index, 0, supersetGroup && !partners.size ? { ...restored, supersetGroup: undefined } : restored);
+      return { ...workout, exercises };
+    });
+    if (removed.kind === "exercise") setFocusStop({ exerciseId: removed.exercise.id, setId: "" });
+    setRemoved(null);
   };
 
   const removeWorkoutExercise = (exerciseId: string) => {
+    const index = active?.exercises.findIndex((exercise) => exercise.id === exerciseId) ?? -1;
+    if (!active || index < 0) return;
+    const exercise = active.exercises[index];
+    setRemoved({ kind: "exercise", workoutId: active.id, exercise, index, unit: state.unit,
+      partnerIds: exercise.supersetGroup ? active.exercises.filter((item) => item !== exercise && item.supersetGroup === exercise.supersetGroup).map(({ id }) => id) : [] });
+    setSessionWarning(null);
     updateActive((workout) => {
       const removed = workout.exercises.find((exercise) => exercise.id === exerciseId);
       const group = removed?.supersetGroup;
@@ -855,14 +888,14 @@ export function GymSurface({
   if (!open) return null;
 
   if (active) {
-    const undoRemoval = deletedSet?.workoutId === active.id;
+    const undoRemoval = removed?.workoutId === active.id ? removed : null;
     return (
       <>
         <GymFocus active={active} state={state} library={library} clock={clock} weightStep={weightStep} record={prToast}
           stop={focusStop} onStop={setFocusStop}
-          warning={sessionWarning ?? (saveFailed && !syncConflict ? "This isn’t saving. Your phone may be out of storage." : null)}
-          offer={syncConflict ? { text: recoveryStatus ?? (saveFailed ? "This isn’t saving, and another device changed this workout." : "Another device changed this workout."), action: recovering ? "Merging…" : "Merge", busy: recovering, onAction: () => void recoverCloudHistory() }
-            : undoRemoval ? { text: "Set removed.", action: "Undo", onAction: restoreDeletedSet }
+          warning={undoRemoval ? null : sessionWarning ?? (saveFailed && !syncConflict ? "This isn’t saving. Your phone may be out of storage." : null)}
+          offer={undoRemoval ? { text: `${sessionWarning ? `${sessionWarning} ` : ""}${undoRemoval.kind === "set" ? "Set" : undoRemoval.exercise.name} removed.`, action: "Undo", onAction: restoreRemoved }
+            : syncConflict ? { text: recoveryStatus ?? (saveFailed ? "This isn’t saving, and another device changed this workout." : "Another device changed this workout."), action: recovering ? "Merging…" : "Merge", busy: recovering, onAction: () => void recoverCloudHistory() }
               : keptCopy ? { text: `Merged. An unfinished copy with different sets is kept ${simple ? "on the Gym tab" : "in the workout log"}.`, action: "OK", onAction: () => setKeptCopy(false) } : null}
           edits={{
             onRename: (name) => updateActive((workout) => ({ ...workout, name })),

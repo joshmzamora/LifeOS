@@ -4,9 +4,11 @@ import { ChevronDown, History, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import {
+  allGymExercises,
   completedSetCount,
   formatGymDate,
   formatWorkoutDuration,
+  isCardioWorkoutExercise,
   workoutDurationMinutes,
   workoutVolume,
   type GymState,
@@ -286,6 +288,17 @@ export function GymHistoryView({
     } : null);
   };
 
+  // A skipped cardio set has no interval yet, so the exercise decides. One already saved as weight
+  // and reps stays that way. Decided from the saved workout, so typing never swaps the fields.
+  const editedWorkout = editing && state.history.find(({ id }) => id === editing.id);
+  const cardioSetIds = useMemo(() => {
+    const library = allGymExercises({ customExercises: state.customExercises });
+    return new Set((editedWorkout?.exercises ?? []).flatMap((exercise) => {
+      const cardio = isCardioWorkoutExercise(exercise, library.find(({ id }) => id === exercise.exerciseId));
+      return exercise.sets.filter((set) => set.cardio || (cardio && !set.reps)).map(({ id }) => id);
+    }));
+  }, [editedWorkout, state.customExercises]);
+
   // Only the held workout is state here, so typing in another one never rerenders every summary.
   const [held, setHeld] = useState<GymWorkoutLog | null>(null);
   const beginEditing = useCallback((workout: GymWorkoutLog) => {
@@ -378,8 +391,8 @@ export function GymHistoryView({
                       event.preventDefault();
                       if (!editing.name.trim()) return;
                       const invalid = editing.exercises.some((exercise) => exercise.sets.some((set) => set.completed
-                        && (set.cardio
-                          ? !set.cardio.durationSeconds || set.cardio.durationSeconds <= 0
+                        && (cardioSetIds.has(set.id)
+                          ? !set.cardio?.durationSeconds || set.cardio.durationSeconds <= 0
                           : !set.reps || set.reps <= 0 || (set.weight !== null && set.weight < 0))));
                       if (invalid) { setEditError("Completed sets need a valid weight and reps, or a positive cardio duration."); return; }
                       setEditError(null);
@@ -394,32 +407,32 @@ export function GymHistoryView({
                           {exercise.sets.map((set, index) => (
                             <div className="gym-history-edit-set" key={set.id}>
                               <span>Set {index + 1}</span>
-                              {set.cardio ? (
+                              {cardioSetIds.has(set.id) ? (
                                 <>
                                   <label>Minutes{historyNumberInput(
                                     `${exercise.id}:${set.id}:minutes`,
-                                     cardioMinutesInputValue(set.cardio.durationSeconds),
+                                     cardioMinutesInputValue(set.cardio?.durationSeconds),
                                     `${exercise.name} set ${index + 1} minutes`,
                                     "decimal",
                                      (minutes) => updateDraftCardio(exercise.id, set.id, { durationSeconds: cardioSecondsFromMinutes(minutes) }),
                                   )}</label>
                                   <label>Km{historyNumberInput(
                                     `${exercise.id}:${set.id}:distance`,
-                                    set.cardio.distanceKm,
+                                    set.cardio?.distanceKm,
                                     `${exercise.name} set ${index + 1} distance`,
                                     "decimal",
                                     (distanceKm) => updateDraftCardio(exercise.id, set.id, { distanceKm }),
                                   )}</label>
                                   <label>Incline %{historyNumberInput(
                                     `${exercise.id}:${set.id}:incline`,
-                                    set.cardio.inclinePercent,
+                                    set.cardio?.inclinePercent,
                                     `${exercise.name} set ${index + 1} incline`,
                                     "decimal",
                                     (inclinePercent) => updateDraftCardio(exercise.id, set.id, { inclinePercent }),
                                   )}</label>
                                   <label>Calories{historyNumberInput(
                                     `${exercise.id}:${set.id}:calories`,
-                                    set.cardio.calories,
+                                    set.cardio?.calories,
                                     `${exercise.name} set ${index + 1} calories`,
                                     "numeric",
                                     (calories) => updateDraftCardio(exercise.id, set.id, { calories }),

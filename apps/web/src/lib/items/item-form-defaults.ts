@@ -1,3 +1,5 @@
+import { endOfDueDay } from "@/lib/dates/due-day";
+
 function nextHalfHour(date: Date): Date {
   const result = new Date(date);
   result.setSeconds(0, 0);
@@ -58,5 +60,5 @@ export function localDateTime(date: string, time: string): string {
 }
 
 export function taskDueFromDateInput(due: string): string | undefined {
-  return due ? new Date(`${due}T23:59:59.999`).toISOString() : undefined;
+  return due ? endOfDueDay(due) : undefined;
 }
