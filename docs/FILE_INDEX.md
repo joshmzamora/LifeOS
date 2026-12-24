@@ -45,7 +45,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/home.e2e.ts` — Desktop browser tests: Home cards, customizing, number keys and Ctrl+K.
 - `apps/web/e2e/moments.e2e.ts` — iPhone e2e: finished tasks leave without gaps, and a segmented highlight ends on the last choice.
 - `apps/web/e2e/offline-changes.e2e.ts` — iPhone e2e: a rejected offline change shows the bar; Retry saves it and Discard drops it.
-- `apps/web/e2e/offline-releases.e2e.ts` — New file: document its purpose and owner before merging.
+- `apps/web/e2e/offline-releases.e2e.ts` — Browser tests of the real app and service worker across releases: open pages, interrupted updates, rollback and full storage.
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: one screen without scrolling, play, claiming once, the shared name, reduced motion, and the strip.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/private-chores.e2e.ts` — Private repeating chores keep exactly one next round through closes, lost replies, offline checks and two devices.
@@ -605,7 +605,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/editor-recovery.ts` — Reusable pwa module: editor recovery.
 - `apps/web/src/lib/pwa/entrance.test.ts` — Checks which blocks arrive, late content, and screens still on their way.
 - `apps/web/src/lib/pwa/entrance.ts` — Brings a tab's content in block by block from the side it is on.
-- `apps/web/src/lib/pwa/fixtures/sw-without-records.txt` — New file: document its purpose and owner before merging.
+- `apps/web/src/lib/pwa/fixtures/sw-without-records.txt` — The service worker phones had until December 2026, kept to test upgrades and rollbacks.
 - `apps/web/src/lib/pwa/list-motion.test.ts` — Checks which rows glide, and when a list should change at once.
 - `apps/web/src/lib/pwa/list-motion.ts` — Glides list rows to their new places when one is added, finished, removed or moved.
 - `apps/web/src/lib/pwa/motion-tokens.test.ts` — Checks that speeds are read as written and as the build shortens them.
@@ -621,8 +621,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/segment-motion.test.ts` — Checks where a segmented highlight starts, including mid-slide.
 - `apps/web/src/lib/pwa/segment-motion.ts` — Slides the highlight of a segmented control to the new choice.
 - `apps/web/src/lib/pwa/service-worker-contract.test.ts` — Regression tests for service worker contract.
-- `apps/web/src/lib/pwa/service-worker-releases.test.ts` — New file: document its purpose and owner before merging.
-- `apps/web/src/lib/pwa/service-worker-simulation.ts` — New file: document its purpose and owner before merging.
+- `apps/web/src/lib/pwa/service-worker-releases.test.ts` — Saved files across releases: every stopping point, open pages, rollback, full storage and random runs (`SW_RUNS`).
+- `apps/web/src/lib/pwa/service-worker-simulation.ts` — Test-only simulated browser and server for the release tests.
 - `apps/web/src/lib/pwa/sheet-motion.ts` — How every sheet follows a finger and slides away when it closes.
 
 ## apps/web/src/lib/routines
