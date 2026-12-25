@@ -208,6 +208,8 @@ export function useSharedTodos(legacyTasks: Task[]) {
       redraw();
       void sync();
     };
+    // A sync already on its way was sent before this device signed in, so ask once more after it.
+    const onLockChanged = () => { void (syncing.current ?? Promise.resolve()).then(resume); };
     const onStorage = (event: StorageEvent) => { if (profileStorageEventKey(event.key)?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) resume(); };
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible" || navigator.onLine === false) return;
@@ -216,7 +218,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     }, 2000);
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
-    window.addEventListener(LOCK_CHANGED_EVENT, resume);
+    window.addEventListener(LOCK_CHANGED_EVENT, onLockChanged);
     window.addEventListener("storage", onStorage);
     document.addEventListener("visibilitychange", resume);
     return () => {
@@ -226,7 +228,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
       clearInterval(timer);
       window.removeEventListener("online", resume);
       window.removeEventListener("focus", resume);
-      window.removeEventListener(LOCK_CHANGED_EVENT, resume);
+      window.removeEventListener(LOCK_CHANGED_EVENT, onLockChanged);
       window.removeEventListener("storage", onStorage);
       document.removeEventListener("visibilitychange", resume);
       channel.current?.close();

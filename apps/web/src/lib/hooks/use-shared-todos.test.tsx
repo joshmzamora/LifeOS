@@ -5,11 +5,14 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Task } from "@lifeos/core";
 import { parseTodoOperation, projectTodo } from "@/lib/storage/shared-todos";
 
-vi.mock("@/lib/storage/shared-todos-live", () => ({ connectSharedTodos: () => () => undefined }));
+const live = vi.hoisted(() => ({ open: 0 }));
+vi.mock("@/lib/storage/shared-todos-live", () => ({ connectSharedTodos: () => { live.open++; return () => { live.open--; }; } }));
 
 let todos: ReturnType<typeof import("./use-shared-todos").useSharedTodos>;
 let root: Root;
 let online: boolean;
+let locked: boolean;
+let notice: string | null;
 let sent: string[];
 let server: { revision: number; tasks: Task[] };
 const NONE: Task[] = [];
@@ -37,14 +40,17 @@ beforeEach(() => {
   sent = [];
   server = { revision: 1, tasks: [] };
   online = false;
+  locked = false;
+  notice = null;
   vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => {
     if (!online) throw new TypeError("offline");
+    if (locked) return Response.json({ error: "Unlock to sync.", lock: "on" }, { status: 401 });
     if (init.method === "POST") {
       const op = parseTodoOperation(JSON.parse(init.body as string))!;
       sent.push(op.kind);
       server = { revision: server.revision + 1, tasks: projectTodo(server.tasks, op, new Date().toISOString()) };
     }
-    return Response.json(server);
+    return Response.json(server, { headers: notice ? { "x-pod-lock": notice } : {} });
   }));
 });
 afterEach(async () => {
@@ -65,4 +71,44 @@ it("sends changes in the order they were made, though the clock was set back in 
   await act(async () => { await todos.retry(); });
   expect(sent).toEqual(["create", "update"]);
   expect(server.tasks).toMatchObject([{ id: "a", title: "Pack", completed: true }]);
+});
+
+it("keeps the saved list and every change while the list is locked, and sends them after unlocking", async () => {
+  online = true;
+  server = { revision: 4, tasks: projectTodo([], parseTodoOperation({ id: "s", taskId: "a", kind: "create", patch: { title: "Pack" } })!, "2026-12-01T00:00:00Z") };
+  await launch();
+  expect(todos).toMatchObject({ locked: false, status: "All changes saved" });
+  await act(async () => root.unmount());
+
+  locked = true;
+  await launch();
+  expect(todos).toMatchObject({ locked: true, status: "Unlock to sync", tasks: [{ id: "a", title: "Pack" }] });
+  expect(live.open).toBe(0);
+  await act(async () => todos.mutate("update", "a", { completed: true }));
+  await act(async () => { await vi.advanceTimersByTimeAsync(50); });
+  expect(todos).toMatchObject({ status: "Saved on this device · Unlock to sync", tasks: [{ completed: true }] });
+  // It waits for the person instead of asking every two seconds.
+  const asked = vi.mocked(fetch).mock.calls.length;
+  await act(async () => { await vi.advanceTimersByTimeAsync(30_000); });
+  expect(vi.mocked(fetch).mock.calls.length).toBe(asked);
+  // Closing Pod in between loses nothing.
+  await act(async () => root.unmount());
+  await launch();
+  expect(todos.tasks).toMatchObject([{ id: "a", completed: true }]);
+
+  locked = false;
+  await act(async () => { window.dispatchEvent(new Event("pod:lock-changed")); await vi.advanceTimersByTimeAsync(50); });
+  expect(todos).toMatchObject({ locked: false, status: "All changes saved" });
+  expect(server.tasks).toMatchObject([{ id: "a", completed: true }]);
+  expect(live.open).toBe(1);
+});
+
+it("passes on that a lock is about to start, until it is stopped", async () => {
+  online = true;
+  notice = "1798567200000 Windows computer";
+  await launch();
+  expect(todos.lockNotice).toEqual({ startsAt: 1798567200000, askedOn: "Windows computer" });
+  notice = null;
+  await act(async () => { await todos.retry(); });
+  expect(todos.lockNotice).toBeNull();
 });

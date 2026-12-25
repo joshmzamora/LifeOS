@@ -60,7 +60,7 @@ export async function makePasskey(options: CreateOptions): Promise<object> {
   } };
 }
 
-async function usePasskey(options: GetOptions): Promise<object> {
+async function answerWithPasskey(options: GetOptions): Promise<object> {
   const used = await prompt(() => navigator.credentials.get({ publicKey: { ...options, challenge: toBytes(options.challenge), allowCredentials: [] } }));
   const response = used.response as AuthenticatorAssertionResponse;
   return { id: used.id, rawId: toText(used.rawId), type: used.type, clientExtensionResults: {}, response: {
@@ -82,7 +82,7 @@ async function prompt(run: () => Promise<Credential | null>): Promise<PublicKeyC
 }
 
 export async function unlockDevice(): Promise<void> {
-  await ask({ action: "unlock", credential: await usePasskey(await ask<GetOptions>({ action: "unlock-options" })) });
+  await ask({ action: "unlock", credential: await answerWithPasskey(await ask<GetOptions>({ action: "unlock-options" })) });
   announce();
 }
 

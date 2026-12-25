@@ -20,6 +20,8 @@ import {
 } from "@/lib/todos/simple-todo-model";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import { useOptionalSections } from "@/lib/preferences/use-optional-sections";
+import { UnlockList } from "@/components/profile-lock-notice";
+import { unlockDevice } from "@/lib/profile-lock/profile-lock-client";
 import { useSimpleTodoTaskCreation } from "@/lib/todos/use-simple-todo-task-creation";
 import { useSimpleTodoLists } from "@/lib/todos/use-simple-todo-lists";
 import { useSimpleTodoTaskActions } from "@/lib/todos/use-simple-todo-task-actions";
@@ -205,13 +207,15 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
         <div className="todo-title-block">
           <h1 className="lifeos-page-title">To Do</h1>
           <p className="todo-summary">
-            {summary.open === 0 ? "All clear" : `${summary.open} open`}
+            {summary.open === 0 && shared.locked && !tasks.length ? "Locked" : summary.open === 0 ? "All clear" : `${summary.open} open`}
             {summary.overdue > 0 && <span data-due-state="overdue"> · {summary.overdue} overdue</span>}
             {summary.today > 0 && <span data-due-state="today"> · {summary.today} due today</span>}
           </p>
         </div>
-        <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void shared.retry()} aria-label={`Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
+        <button className={styles.syncStatus} data-saved={saved} type="button" onClick={() => void (shared.locked ? unlockDevice().catch((error: Error) => setMessage(error.message)) : shared.retry())} aria-label={shared.locked ? shared.status : `Retry task sync. ${shared.status}`} title={shared.status}><span className={styles.statusDot} aria-hidden="true" /><span role="status">{saved ? "All saved" : shared.status}</span></button>
       </header>
+
+      {shared.locked && !tasks.length && tab !== "daily" && <UnlockList />}
 
       {tab === "daily" && <button className="lifeos-action" type="button" onClick={() => changeTab("tasks")}>Back to tasks</button>}
 

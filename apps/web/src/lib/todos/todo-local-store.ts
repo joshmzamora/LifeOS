@@ -62,6 +62,11 @@ export function writeTodoSnapshotCache(storage: Storage, snapshot: TodoSnapshot)
   storage.setItem(TODO_CACHE_STORAGE_KEY, JSON.stringify(snapshot));
 }
 
+/** Signing out takes the saved list off this device. Changes that aren't sent yet stay in the queue. */
+export function forgetTodoSnapshot(storage: Storage): void {
+  storage.removeItem(TODO_CACHE_STORAGE_KEY);
+}
+
 function todoImportMarkerKey(taskId: string): string {
   return TODO_IMPORTED_MARKER_PREFIX + taskId;
 }

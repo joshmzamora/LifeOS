@@ -1,13 +1,15 @@
 "use client";
 
 import type { Routine } from "@lifeos/core";
-import { ChevronLeft, ChevronRight, MonitorSmartphone, Pencil, Plus, Power, Trash2, Wrench } from "lucide-react";
+import { ChevronLeft, ChevronRight, MonitorSmartphone, Pencil, Plus, Power, ScanFace, Trash2, Wrench } from "lucide-react";
 import { useState } from "react";
 import { formatClockTime } from "@/lib/dates/calendar";
 import { DEFAULT_PREFERENCES, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
 import { SettingsCustomize, SettingsGroup } from "./settings-customize";
 import { DeviceLinkSettings } from "./device-link-settings";
+import { ProfileLockSettings } from "./profile-lock-settings";
+import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 
@@ -61,6 +63,9 @@ export function SettingsView({
         <SettingsCustomize preferences={preferences} onChange={onChangePreferences}>
 
         <SettingsGroup label="Use Pod on another device" icon={MonitorSmartphone}><DeviceLinkSettings /></SettingsGroup>
+
+        {/* A visitor's list opens only with this device's own key already. */}
+        {browserActiveProfileId() !== "none" && <SettingsGroup label="Lock with Face ID" icon={ScanFace}><ProfileLockSettings /></SettingsGroup>}
 
         {/* Rarely or never needed again, and some of it can't be made again, so it is here and not gone. */}
         <SettingsGroup label="Advanced" icon={Wrench}>

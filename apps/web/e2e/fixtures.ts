@@ -63,7 +63,7 @@ export async function openDockTab(page: Page, name: "Events" | "Gym" | "Chores" 
 }
 
 /** Opens one of Settings' rows. */
-export async function openSettingsGroup(page: Page, name: "Customize the look" | "Tabs" | "Gym and Chores" | "Use Pod on another device" | "Advanced"): Promise<void> {
+export async function openSettingsGroup(page: Page, name: "Customize the look" | "Tabs" | "Gym and Chores" | "Use Pod on another device" | "Lock with Face ID" | "Advanced"): Promise<void> {
   await page.locator(".settings-group > summary", { hasText: name }).click();
 }
 

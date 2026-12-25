@@ -29,13 +29,13 @@ const MAX_ONCE = 500;
 /** ES256, EdDSA and RS256: what phones, computers and security keys make. */
 const ALGORITHMS = [-7, -8, -257];
 
-interface Config { startsAt: number; askedOn: string; userId: string; codeHash: string; nextCodeHash?: string }
+interface Config { startsAt: number; askedOn: string; codeHash: string; nextCodeHash?: string }
 interface Ended { how: "cancelled" | "reset"; on?: string; at: number }
 interface PasskeyRow extends Record<string, SqlStorageValue> { id: string; public_key: string; counter: number; transports: string; host: string; label: string; added_at: number }
 interface SessionRow extends Record<string, SqlStorageValue> { hash: string; id: string; label: string; passkey: string; last_used: number; renewed_at: number; verified_at: number }
 interface NewPasskey { id: string; public_key: string; counter: number; transports: string; host: string }
-interface Challenge { purpose: "start" | "add" | "unlock"; host: string; userId?: string; session?: string }
-interface Draft { passkey: NewPasskey; userId: string; codeHash: string }
+interface Challenge { purpose: "start" | "add" | "unlock"; host: string; session?: string }
+interface Draft { passkey: NewPasskey; codeHash: string }
 type OnceKind = "challenge" | "draft" | "invite";
 
 interface Host {
@@ -104,6 +104,16 @@ export class ProfileLock {
       });
     }
     return this.read<Config>("lock");
+  }
+
+  /** A random name for this list's passkeys. It stays the same after a lock ends, so a phone replaces
+   * the passkey of an unfinished or earlier lock and doesn't offer one that no longer works. */
+  private userId(): string {
+    const saved = this.read<string>("user");
+    if (saved) return saved;
+    const created = newSecret();
+    this.write("user", created);
+    return created;
   }
 
   /** Off again. The list isn't touched. */
@@ -264,26 +274,26 @@ export class ProfileLock {
     }
   }
 
-  private async registrationOptions(request: Request, purpose: "start" | "add", userId: string, session?: string) {
+  private async registrationOptions(request: Request, purpose: "start" | "add", session?: string) {
     const { host, name } = this.context(request);
     const { generateRegistrationOptions } = await import("@simplewebauthn/server");
     const options = await generateRegistrationOptions({
-      rpName: "Pod", rpID: host, userName: name ? `Pod: ${name}` : "Pod", userDisplayName: name || "Pod", userID: bytesOf(userId),
+      rpName: "Pod", rpID: host, userName: name ? `Pod: ${name}` : "Pod", userDisplayName: name || "Pod", userID: bytesOf(this.userId()),
       timeout: CHALLENGE_MS, attestationType: "none", supportedAlgorithmIDs: ALGORITHMS,
       authenticatorSelection: { residentKey: "required", userVerification: "required" },
       excludeCredentials: purpose === "add" ? this.passkeys().filter((row) => row.host === host).map((row) => ({ id: row.id })) : [],
     });
-    this.putOnce("challenge", await sha256(options.challenge), { purpose, host, userId, session } satisfies Challenge, CHALLENGE_MS);
+    this.putOnce("challenge", await sha256(options.challenge), { purpose, host, session } satisfies Challenge, CHALLENGE_MS);
     return options;
   }
 
-  private async takeChallenge(credential: unknown, purpose: Challenge["purpose"], request: Request, session?: string) {
+  private async takeChallenge(credential: unknown, purpose: Challenge["purpose"], request: Request, session?: string): Promise<string> {
     const challenge = challengeOf(credential);
     const saved = this.takeOnce<Challenge>("challenge", await sha256(challenge));
     if (!saved || saved.purpose !== purpose || saved.host !== this.context(request).host || saved.session !== session) {
       throw new Refused("That took too long. Try again.", 400);
     }
-    return { challenge, saved };
+    return challenge;
   }
 
   private async verifyNewPasskey(request: Request, credential: unknown, challenge: string): Promise<NewPasskey> {
@@ -319,15 +329,15 @@ export class ProfileLock {
       case "start-options": {
         mustBeOff();
         await this.checkHistory(request);
-        return ok(await this.registrationOptions(request, "start", newSecret()));
+        return ok(await this.registrationOptions(request, "start"));
       }
       case "start": {
         mustBeOff();
         await this.checkHistory(request);
-        const { challenge, saved } = await this.takeChallenge(body.credential, "start", request);
+        const challenge = await this.takeChallenge(body.credential, "start", request);
         const passkey = await this.verifyNewPasskey(request, body.credential, challenge);
         const [code, draft] = [newRecoveryCode(), newSecret()];
-        this.putOnce("draft", await sha256(draft), { passkey, userId: saved.userId!, codeHash: await sha256(code) } satisfies Draft, DRAFT_MS);
+        this.putOnce("draft", await sha256(draft), { passkey, codeHash: await sha256(code) } satisfies Draft, DRAFT_MS);
         return ok({ code, draft });
       }
       case "start-confirm": {
@@ -338,7 +348,7 @@ export class ProfileLock {
           const draft = this.takeOnce<Draft>("draft", draftHash);
           if (!draft || draft.codeHash !== codeHash) throw new Refused("That took too long. Start again.", 400);
           this.clear();
-          this.write("lock", { startsAt: Date.now() + (local ? this.host.periods().waitMs ?? WAIT_MS : WAIT_MS), askedOn: device, userId: draft.userId, codeHash } satisfies Config);
+          this.write("lock", { startsAt: Date.now() + (local ? this.host.periods().waitMs ?? WAIT_MS : WAIT_MS), askedOn: device, codeHash } satisfies Config);
           this.savePasskey(draft.passkey, device);
           return ok({}, this.startSession(request, draft.passkey.id));
         });
@@ -364,7 +374,7 @@ export class ProfileLock {
       }
       case "unlock": {
         mustExist();
-        const { challenge } = await this.takeChallenge(body.credential, "unlock", request);
+        const challenge = await this.takeChallenge(body.credential, "unlock", request);
         const response = body.credential as AuthenticationResponseJSON;
         const known = this.passkeys().find((row) => row.id === response.id && row.host === host);
         if (!known) throw new Refused("That passkey isn’t for this list.", 401);
@@ -390,11 +400,11 @@ export class ProfileLock {
       // Managing it.
       case "add-options": {
         const session = this.fresh(request);
-        return ok(await this.registrationOptions(request, "add", mustExist().userId, session.hash));
+        return ok(await this.registrationOptions(request, "add", session.hash));
       }
       case "add": {
         const session = this.fresh(request);
-        const { challenge } = await this.takeChallenge(body.credential, "add", request, session.hash);
+        const challenge = await this.takeChallenge(body.credential, "add", request, session.hash);
         const passkey = await this.verifyNewPasskey(request, body.credential, challenge);
         this.fresh(request);
         const saved = this.passkeys();

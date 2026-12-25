@@ -78,12 +78,14 @@ export async function profileLockResponse(request: Request, env: CloudflareEnv):
 
 /** Lets a device link also sign the other device in. Null when the link can go ahead, with or without that. */
 export async function inviteWithLink(request: Request, env: CloudflareEnv, profile: string, link: string): Promise<Response | null> {
-  if (!canLock(profile)) return null;
+  if (!canLock(profile) || !Object.keys(await sessionHeaders(request, profile)).length) return null;
   const { response } = await ask(request, env, profile, "/profile-lock/invite", JSON.stringify({ link }));
   return response.ok ? null : new Response(response.body, { status: response.status, headers: { "content-type": "application/json", "cache-control": "no-store" } });
 }
 
-/** The cookie for a device that just used a link made by a signed-in one. */
+/** The cookie for a device that just used a link made by a signed-in one. The link itself is used up
+ * by now, so a failure here must not take the workspace from the device. */
 export async function joinWithLink(request: Request, env: CloudflareEnv, profile: string, link: string): Promise<string | null> {
-  return canLock(profile) ? (await ask(request, env, profile, "/profile-lock/join", JSON.stringify({ link }))).cookie : null;
+  if (!canLock(profile)) return null;
+  return ask(request, env, profile, "/profile-lock/join", JSON.stringify({ link })).then(({ cookie }) => cookie, () => null);
 }

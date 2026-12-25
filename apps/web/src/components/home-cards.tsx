@@ -25,6 +25,7 @@ import { DHW_LOCATION_ID, diningMenuCache, fetchClientViewSnapshot, isCacheableD
 import { preferredDiningMenuPeriodId, type UtdDiningMenuPeriod } from "@/lib/integrations/utd/dining";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import { isGuest } from "@/lib/personalization/profile-access";
+import { UnlockList } from "./profile-lock-notice";
 import { FISH_GOAL, HOOP_GOAL, orcaState } from "@/lib/suite/orca";
 import { isChore } from "@/lib/todos/chore-model";
 import { privateChores } from "@/lib/todos/private-chores";
@@ -94,7 +95,7 @@ export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
         <button type="submit" aria-label="Save task" disabled={!title.trim()}><Plus size={18} aria-hidden="true" /></button>
       </form>
       {error && <p className="home-note" role="alert">{error}</p>}
-      {open.length === 0 ? <p className="home-note">Nothing to do.</p> : (
+      {shared.locked && !shared.tasks.length ? <UnlockList /> : open.length === 0 ? <p className="home-note">Nothing to do.</p> : (
         <ul className="home-rows">
           {open.slice(0, 8).map((task) => {
             const due = todoDueTime(task);
