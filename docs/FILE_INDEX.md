@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 769 files in 43 sections (including this index).
+**Coverage:** 772 files in 43 sections (including this index).
 
 ## Repository root
 
@@ -754,6 +754,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/todos/simple-todo-persistence.test.ts` — Regression tests for simple todo persistence.
 - `apps/web/src/lib/todos/simple-todo-persistence.ts` — Reusable todos module: simple todo persistence.
 - `apps/web/src/lib/todos/todo-document-import.ts` — One-time, atomic import of scheduled task text into private rich documents.
+- `apps/web/src/lib/todos/todo-document-recovery.test.ts` — Restyling against edits elsewhere in both orders, retries, undo, older versions, and seeded random convergence.
+- `apps/web/src/lib/todos/todo-document-recovery.ts` — Puts back text a merge would remove without its sender having seen it.
+- `apps/web/src/lib/todos/todo-document-session.test.ts` — Reopening with unsent words, edits during a save, older Workers, and the size-limit retry.
 - `apps/web/src/lib/todos/todo-document-session.ts` — Workspace editor session, IndexedDB log, and network reconciliation.
 - `apps/web/src/lib/todos/todo-document-unsent.ts` — Sends writing a closed To Do document still holds, without loading the editor in Settings.
 - `apps/web/src/lib/todos/todo-document.test.ts` — Concurrent edits, replay, offline deletions, and invalid updates.

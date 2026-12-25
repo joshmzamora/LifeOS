@@ -5,7 +5,7 @@ import * as Y from "yjs";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
 import { TASK_LIST_IMPORT, type DocumentTaskSections } from "./todo-document-import";
-import { documentMatchesRemote, emptyDocumentUpdate } from "./todo-document";
+import { compactUpdate, emptyDocumentUpdate, hasUnsentChanges } from "./todo-document";
 import { documentDatabaseName } from "./todo-document-unsent";
 
 const REMOTE = Symbol("remote");
@@ -141,8 +141,6 @@ export class DocumentSession {
     if (this.busy) return;
     if (!navigator.onLine) { this.markOffline(); return; }
     this.busy = true;
-    const changes = this.changes;
-
     try {
       const post = this.dirty && this.remoteVector !== undefined;
       const source = !post && this.remoteVector ? this.taskSource : undefined;
@@ -152,18 +150,31 @@ export class DocumentSession {
       const query = importing ? "?import=task-lists" : !post && this.revision ? "?revision=" + this.revision : "";
       const url = "/api/todo-document" + query;
       const headers = { [WORKSPACE_HEADER]: this.workspaceId, "content-type": importing ? "application/json" : "application/octet-stream" };
-      const response = await fetch(url, {
-        method: post || importing ? "POST" : "GET", headers, cache: "no-store", signal: AbortSignal.timeout(15000),
-        body: importing ? JSON.stringify(sections) : post ? new Uint8Array(Y.encodeStateAsUpdate(this.doc, this.remoteVector)) : undefined,
+      const request = (body?: Uint8Array<ArrayBuffer> | string) => fetch(url, {
+        method: post || importing ? "POST" : "GET", headers, cache: "no-store", signal: AbortSignal.timeout(15000), body,
       });
+      const vector = this.remoteVector;
+      const edits = post ? new Uint8Array(Y.encodeStateAsUpdate(this.doc, vector)) : undefined;
+      let sent = this.changes;
+      let response = await request(edits ?? (importing ? JSON.stringify(sections) : undefined));
+      if (response.status === 413 && edits && vector) {
+        // Undo still holds text that was deleted to get back under the limit. Try once without it.
+        const smaller = new Uint8Array(compactUpdate(this.doc, vector));
+        sent = this.changes;
+        if (smaller.length < edits.length) response = await request(smaller);
+      }
       if (response.status !== 304) {
         if (!response.ok) throw new Error(response.status === 413 ? "Document is too large to sync" : "Sync paused");
         const update = new Uint8Array(await response.arrayBuffer());
         this.remoteVector = Y.encodeStateVectorFromUpdate(update);
-        Y.applyUpdate(this.doc, update, REMOTE);
-        this.revision = response.headers.get("x-document-revision") ?? "";
-        // A successful write acknowledges the sent edit, even if server GC compacted its undo history.
-        this.dirty = changes !== this.changes || (!post && !documentMatchesRemote(this.doc, update, this.remoteVector));
+        // Applying another device's deletions first would make unsent words here look deliberately deleted,
+        // so anything the Worker hasn't seen goes out before its copy comes in.
+        // A successful write acknowledges the sent edits, even if the Worker compacted their undo history.
+        this.dirty = sent !== this.changes || (!post && hasUnsentChanges(this.doc, update, this.remoteVector));
+        if (!this.dirty) {
+          Y.applyUpdate(this.doc, update, REMOTE);
+          this.revision = response.headers.get("x-document-revision") ?? "";
+        }
       }
       this.setStatus(this.dirty ? "Saving…" : "Saved");
       if (this.doc.getMap("meta").has(TASK_LIST_IMPORT)) this.taskSource = undefined;
