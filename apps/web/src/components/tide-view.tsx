@@ -51,7 +51,7 @@ function smallTalk(state: OrcaState, asleep: boolean, still: boolean): string {
   return still ? `Tap ${state.name} to say hi.` : `Swim with ${state.name}: drag anywhere.`;
 }
 
-interface Said { text: string; key: number; /** Taken back when this is undone. */ moment?: string }
+interface Said { text: string; key: number; /** Taken back when this is undone. */ moment?: string; /** This week’s counts when it was said. */ fish: number; hoops: number }
 /** How long an answer to a tap stays. News stays until something else is said. */
 const CHAT_MS = 8_000;
 const GREET_MS = 1_300;
@@ -132,7 +132,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   const quiet = useRef(0);
   function say(text: string, news?: OrcaMoment) {
     window.clearTimeout(quiet.current);
-    setSaid({ text, key: ++count.current, moment: news?.id });
+    setSaid({ text, key: ++count.current, moment: news?.id, fish: state.fish, hoops: state.hoops });
     if (!news) quiet.current = window.setTimeout(() => setSaid(null), CHAT_MS);
   }
   function play(act: Act, text: string, news?: OrcaMoment) {
@@ -141,7 +141,8 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     if (!news) setWoken(true);
     say(text, news);
   }
-  const line = said && (!said.moment || state.moments.some(({ id }) => id === said.moment)) ? said : { text: smallTalk(state, asleep && !woken, still), key: 0 };
+  // News names a count, so it goes once something in it was undone.
+  const line = said && (!said.moment || (state.fish >= said.fish && state.hoops >= said.hoops && state.moments.some(({ id }) => id === said.moment))) ? said : { text: smallTalk(state, asleep && !woken, still), key: 0 };
 
   /** A roommate's news gets the animation of the latest thing in it. At night Tide sleeps on. */
   function tell(moments: OrcaMoment[], text: string) {
@@ -321,7 +322,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
             </form>
           ) : (
             <div>
-              <h1 data-long={state.name.length > 12 || undefined}>{state.name}</h1>
+              <h1 data-long={state.name.length > 18 ? "very" : state.name.length > 12 || undefined}>{state.name}</h1>
               <p>{state.stage.label} · {state.totalXp.toLocaleString("en-US")} XP</p>
             </div>
           )}

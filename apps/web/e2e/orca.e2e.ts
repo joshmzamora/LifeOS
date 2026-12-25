@@ -43,6 +43,14 @@ test.describe("Tide's own screen", () => {
     for (const [width, height] of [[844, 390], [667, 375], [568, 320], [320, 568]]) {
       await page.setViewportSize({ width, height });
       await page.locator(".tide-toys").getByRole("button", { name: "More" }).click();
+      // Two rewards to claim at once are the most a week can hold.
+      const panelOfWeek = page.getByRole("region", { name: "Week" });
+      await panelOfWeek.evaluate((panel) => { for (const value of panel.querySelectorAll("li > :last-child")) value.outerHTML = '<button class="tide-claim" style="animation: none">Claim 40 XP</button>'; });
+      const week = await panelOfWeek.evaluate((panel) => {
+        const { bottom } = panel.getBoundingClientRect();
+        return [...panel.querySelectorAll("li *")].filter((part) => part.getBoundingClientRect().bottom > bottom).map((part) => part.textContent);
+      });
+      expect(week, `Week at ${width}x${height}`).toEqual([]);
       await page.getByRole("button", { name: "Crew", exact: true }).click();
       const crew = page.getByRole("region", { name: "Crew" });
       // Totals as they are after a few months.
@@ -219,4 +227,23 @@ test.describe("Tide's strip, for a bar without its tab", () => {
     await expect(page.locator(".orca-bar .orca-swim")).toBeVisible();
     await expect(page.locator(".orca-bar canvas")).toBeHidden();
   });
+});
+
+test("on the smallest phone a long name stays clear of the meters, and Save can be seen", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?view=tide", { waitUntil: "networkidle" });
+  const rename = async (name: string) => {
+    await page.getByRole("button", { name: "Extras" }).click();
+    await page.getByRole("button", { name: /^Rename / }).click();
+    await page.getByLabel("Orca name").fill(name);
+    const save = page.getByRole("button", { name: "Save" });
+    expect(await save.evaluate((button) => getComputedStyle(button).backgroundColor)).not.toMatch(/, 0(\.\d+)?\)|transparent|\/ 0/);
+    await save.click();
+    await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  };
+  await rename("Sir Splashington the Mag");
+  const level = (await page.locator(".tide-name p").boundingBox())!;
+  const meters = (await page.locator(".tide-goals").boundingBox())!;
+  expect(level.y + level.height).toBeLessThanOrEqual(meters.y);
+  await rename("Tide");
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { SETTLE_MS } from "@/components/modal-sheet";
 import { confirmActionSheetStyles as styles } from "@/components/lifeos-style-classes";
 
 interface ConfirmActionSheetProps {
@@ -38,10 +39,12 @@ export function ConfirmActionSheet({
 }: ConfirmActionSheetProps) {
   const panel = useRef<HTMLElement>(null);
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const openedAt = useRef(0);
 
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    openedAt.current = performance.now();
     const focusTimer = window.setTimeout(() => {
       const target = cancelButton.current?.disabled ? panel.current : cancelButton.current;
       target?.focus({ preventScroll: true });
@@ -106,7 +109,7 @@ export function ConfirmActionSheet({
       className={styles.backdrop}
       role="presentation"
       onPointerDown={(event) => {
-        if (event.target === event.currentTarget && !pending) onCancel();
+        if (event.target === event.currentTarget && !pending && performance.now() - openedAt.current >= SETTLE_MS) onCancel();
       }}
     >
       <section

@@ -5,7 +5,8 @@
 /** A newline is a task boundary. Preserve repeated titles: they may be intentional. */
 export function todoDraftTitles(draft: string): string[] {
   return draft.split(/\r?\n/)
-    .map(line => line.trim().replace(/^(?:[-*•]\s+|\d+[.)]\s+)/, "").trim())
+    // The box of a pasted checklist goes with its bullet. On its own, "[x]" may be meant.
+    .map(line => line.trim().replace(/^(?:[-*•](?:\s+\[[ xX]?\](?=\s|$))?|\d+[.)])(?:\s+|$)/, "").trim())
     .filter(Boolean);
 }
 

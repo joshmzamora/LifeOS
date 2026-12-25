@@ -6,6 +6,10 @@ describe("multi-task drafts", () => {
     expect(todoDraftTitles("  Buy milk\r\n\n- Study\n2. Study\n• Call home")).toEqual(["Buy milk", "Study", "Study", "Call home"]);
   });
 
+  it("takes the boxes off a pasted checklist, and leaves other brackets alone", () => {
+    expect(todoDraftTitles("- [ ] Milk\n- [x] Eggs\n* [X]  Bread\n- [ ]\n- [draft] Essay\n[x] marks the spot")).toEqual(["Milk", "Eggs", "Bread", "[draft] Essay", "[x] marks the spot"]);
+  });
+
   it("validates the whole draft before queueing any tasks", async () => {
     const create = vi.fn();
     await expect(submitTodoDraft(`Valid\n${"a".repeat(501)}`, create)).rejects.toThrow("500");

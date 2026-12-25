@@ -131,6 +131,16 @@ it("puts what the server adds while it opens into one greeting, and greets again
   expect(line()).toBe("Arav fed Tide.");
 });
 
+it("stops naming a count once another chore in it was undone", async () => {
+  const chores = [1, 2, 3].map((n) => event(`chore:${n}`, "joel", "chore", `2026-12-10T17:0${n}:00Z`));
+  await show([]);
+  await wait(1_400);
+  for (let n = 1; n <= 3; n++) await show(chores.slice(0, n));
+  expect(line()).toContain("3 of 6");
+  await show(chores.slice(1));
+  expect(line()).not.toContain("of 6");
+});
+
 it("takes back what was undone, and stops chatting after a while", async () => {
   await show([]);
   await wait(1_400);
