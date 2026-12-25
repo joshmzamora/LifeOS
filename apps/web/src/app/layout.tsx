@@ -8,7 +8,7 @@ import { NativeAppChrome } from "@/components/native-app-chrome";
 import { NativeMotion } from "@/components/native-motion";
 import { DEFAULT_ICON, ICON_COLOR_IDS, ICON_STYLE_IDS } from "@/lib/brand/mark";
 import { installMetadata } from "@/lib/brand/manifest";
-import { FRONT_DOOR_KEY, ICON_KEY } from "@/lib/brand/front-door-keys";
+import { FRONT_DOOR_KEY, ICON_KEY, OPENED_KEY } from "@/lib/brand/front-door-keys";
 import { PROFILE_STORAGE_PREFIX, deviceLinkKey } from "@/lib/storage/profile-storage";
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { dallasSolarTheme } from "@/lib/preferences/solar-appearance";
@@ -95,6 +95,10 @@ const MODE_INIT = `(() => {
       if (/^(?:${ICON_COLOR_IDS.join("|")})-(?:${ICON_STYLE_IDS.join("|")})$/.test(asked ?? "")) localStorage.setItem(${JSON.stringify(ICON_KEY)}, asked);
       const icon = (localStorage.getItem(${JSON.stringify(ICON_KEY)}) ?? "").split("-")[0];
       if (icon) root.dataset.lifeosIcon = icon;
+      // Known before the first paint, so a reload never shows the opening's word again (mobile-pwa-launch-screen.tsx).
+      let opened = null;
+      try { opened = sessionStorage.getItem(${JSON.stringify(OPENED_KEY)}); } catch {}
+      root.dataset.lifeosLaunch = opened ? "again" : "first";
     } else if (location.pathname === "/") {
       const bare = !location.search && !location.hash && localStorage.getItem(${JSON.stringify(FRONT_DOOR_KEY)}) === null;
       // A phone's browser shows the website first; so does a computer that has never opened the app.

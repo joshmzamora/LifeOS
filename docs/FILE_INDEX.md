@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 732 files in 41 sections (including this index).
+**Coverage:** 745 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -34,6 +34,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/cloudflare-env.d.ts` — cloudflare env d project file.
 - `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
 - `apps/web/e2e/app-feel.e2e.ts` — iPhone WebKit app-feel checks: long-press selection, re-tap tab to top, More push/pop motion, launch images load.
+- `apps/web/e2e/chore-stickers.e2e.ts` — A sticker from Pod to another phone's browser: name, lost answer, retry, undo, print and turn off.
 - `apps/web/e2e/desktop.e2e.ts` — Desktop Playwright checks: wheel scrolling with fixed sidebar, Settings section links, and right-click/More menus.
 - `apps/web/e2e/device-link.e2e.ts` — Exercises pairing, To Do document and preference sync across devices, and restoration of the original workspace.
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
@@ -44,6 +45,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
 - `apps/web/e2e/home.e2e.ts` — Desktop browser tests: Home cards, customizing, number keys and Ctrl+K.
 - `apps/web/e2e/lab.e2e.ts` — The iPhone test page loads, remembers answers and never calls Pod’s API.
+- `apps/web/e2e/launch.e2e.ts` — The installed app's opening, frame by frame: launch image match, no returning word, no jumps, reloads, late screens, photos.
 - `apps/web/e2e/moments.e2e.ts` — iPhone e2e: finished tasks leave without gaps, and a segmented highlight ends on the last choice.
 - `apps/web/e2e/offline-changes.e2e.ts` — iPhone e2e: a rejected offline change shows the bar; Retry saves it and Discard drops it.
 - `apps/web/e2e/offline-releases.e2e.ts` — Browser tests of the real app and service worker across releases: open pages, interrupted updates, rollback and full storage.
@@ -284,6 +286,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/chore-board.test.tsx` — ChoreBoard component regression tests for post-create filter visibility; owned by web UI.
 - `apps/web/src/components/chore-board.tsx` — Private custom chore board used in Detailed Chores layout; style in app/lifeos.css.
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
+- `apps/web/src/components/chore-stickers.test.tsx` — The stickers sheet: the right code, what can be printed, print or share, and asking before Turn off.
+- `apps/web/src/components/chore-stickers.tsx` — Stickers sheet in Chores: list, one sticker with code and NFC steps, print page, Turn off, and the Stickers link.
 - `apps/web/src/components/comet-links.tsx` — UT Dallas shortcuts shared by Profiles, the desktop sidebar and keyboard search.
 - `apps/web/src/components/command-palette.tsx` — Ctrl+K palette and number-key navigation.
 - `apps/web/src/components/confirm-action-sheet.test.tsx` — Interaction regression tests for destructive confirmation keyboard isolation.
@@ -684,6 +688,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## apps/web/src/lib/suite
 
+- `apps/web/src/lib/suite/chore-stickers-client.ts` — Pod's requests to list, make and turn off stickers, and a sticker's address.
+- `apps/web/src/lib/suite/chore-stickers.ts` — What a sticker is, and the chore it means at a given moment with the suite operations to finish or undo it.
 - `apps/web/src/lib/suite/gamification.test.ts` — Regression tests for levels, weekly streaks, badges, quests, leaderboard and gym XP.
 - `apps/web/src/lib/suite/gamification.ts` — Pure suite gamification derivations: levels, badges, forgiving weekly streaks, quests, leaderboard and gym XP.
 - `apps/web/src/lib/suite/orca-memory.ts` — Device memory for Tide: celebrated moments, milestones and the last visit.
@@ -691,6 +697,10 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/suite/orca.ts` — Pure Tide model derived from the suite snapshot: name, stage, weekly fish/hoops, mood, tricks, world, hour, moments.
 - `apps/web/src/lib/suite/post-xp.test.ts` — Regression tests for queue-first suite XP operations and corrupt-queue handling.
 - `apps/web/src/lib/suite/post-xp.ts` — Queue-first posting and flushing of suite XP events from Gym finishes, reversals and restores.
+- `apps/web/src/lib/suite/qr-code.test.ts` — Codes match another encoder's for every size used.
+- `apps/web/src/lib/suite/qr-code.ts` — Makes QR codes on the device, without a dependency.
+- `apps/web/src/lib/suite/sticker-paper.test.ts` — Wrapping long chore names on printed stickers.
+- `apps/web/src/lib/suite/sticker-paper.ts` — Draws stickers as Letter pages for the preview, the printer and the share sheet.
 - `apps/web/src/lib/suite/suite-model.test.ts` — Regression tests for suite templates, deterministic rotation fairness and period windows.
 - `apps/web/src/lib/suite/suite-model.ts` — Suite chore templates and the deterministic three-person rotation over weekly/monthly periods.
 - `apps/web/src/lib/suite/tide-postcard.ts` — Draws the weekly postcard and hands it to the share sheet.
@@ -774,6 +784,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/worker.
 - `apps/web/src/worker/README.md` — SQLite Durable Object inheritance chain, routing, migrations and notification-retirement boundaries.
 - `apps/web/src/worker/calendar-feed.test.ts` — Worker tests for calendar feed token storage, ICS rendering and regeneration.
+- `apps/web/src/worker/chore-sticker-page.ts` — The small page a sticker opens, the sticker routes and the one check of who may use them.
+- `apps/web/src/worker/chore-stickers.test.ts` — Scans through the real routes and suite: opening changes nothing, once per tap, undo, week change, renamed, removed, off.
+- `apps/web/src/worker/chore-stickers.ts` — Saved stickers in the suite's Durable Object; a tap becomes an ordinary suite operation.
 - `apps/web/src/worker/dining-menu-store.test.ts` — Sharing, freshness, back-off and cleanup of saved menus.
 - `apps/web/src/worker/dining-menu-store.ts` — Shared saved copy of each day's menu, with back-off when the provider refuses.
 - `apps/web/src/worker/events-store.test.ts` — Asks once, refreshes only what is old, survives a failing source.
