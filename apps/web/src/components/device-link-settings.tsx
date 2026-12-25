@@ -137,8 +137,8 @@ export function DeviceLinkSettings() {
         }}>Copy pairing link</button>
       </div>
     </>}
-    <p className={styles.help}>Or enter the code from the other device, with the same profile chosen on both. This one then shows that one’s workouts and settings, and you can go back.</p>
-    <input className="lifeos-field" aria-label="Pairing code" autoComplete="off" autoCapitalize="characters" spellCheck={false}
+    <p className={styles.help}>Or enter a code from the other device. Open the same profile on both first. You can unlink again later.</p>
+    <input className="lifeos-field" aria-label="Pairing code" autoComplete="off" autoCapitalize="characters" spellCheck={false} placeholder="Code from the other device"
       value={code} onChange={event => { setCode(event.target.value); setOwner(null); }} maxLength={24} />
     {owner && <p className={styles.help} role="status">{ownerName ? `This link is for ${ownerName}. Linking opens Pod as ${ownerName} on this device.` : "This link is from a visitor. Linking opens Pod as a visitor on this device."}</p>}
     <div className={styles.actions}>

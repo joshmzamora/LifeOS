@@ -285,7 +285,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
               <span className="simple-copy"><strong>{row.title}</strong>{row.note && <small>{row.note}</small>}</span>
               <TouchClick />
             </button>
-            <MoreButton label={row.title} onClick={() => open(row.menu())} />
+            <MoreButton label={row.title} onClick={(at) => open(row.menu(), at)} />
           </li>
         ))}
       </ul>

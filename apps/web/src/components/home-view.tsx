@@ -5,7 +5,7 @@
  * its cards, their order and which are wide. Phones can add it as a tab.
  */
 import { ArrowLeft, ArrowRight, EyeOff, Maximize2, Minimize2, Plus, SlidersHorizontal } from "lucide-react";
-import { useRef, useState, type DragEvent, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { MoreButton, useHoldMenu, type HoldMenu } from "@/components/hold-menu";
 import { ChoresCard, DiningCard, EventsCard, GymCard, TideCard, TodoCard } from "@/components/home-cards";
@@ -106,6 +106,18 @@ export function HomeView({ profileName, preferences, store, shared, onChange, on
     }
   }
 
+  // Cards of different heights pack without holes: each says how tall it is, and the wide grid counts in pixels.
+  useLayoutEffect(() => {
+    const element = grid.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    const measure = (card: Element) => (card as HTMLElement).style.setProperty("--rows", String((card as HTMLElement).offsetHeight));
+    [...element.children].forEach(measure);
+    element.dataset.packed = "";
+    const heights = new ResizeObserver((entries) => entries.forEach(({ target }) => measure(target)));
+    [...element.children].forEach((card) => heights.observe(card));
+    return () => heights.disconnect();
+  }, [cards]);
+
   const hidden = HOME_CARDS.filter((card) => !cards.includes(card));
   return (
     <div className="view home" onDragOver={dragOver} onDrop={drop}>
@@ -151,7 +163,7 @@ export function HomeView({ profileName, preferences, store, shared, onChange, on
             <header>
               {/* While arranging, holding a card starts a drag. */}
               <button type="button" className="home-card_title" {...(editing ? { onContextMenu: bind(menu(card)).onContextMenu } : bind(menu(card)))} onClick={() => openDestination(card)}>{LABELS[card]}</button>
-              <MoreButton label={LABELS[card]} onClick={() => open(menu(card)())} />
+              <MoreButton label={LABELS[card]} onClick={(at) => open(menu(card)(), at)} />
             </header>
             {/* Nothing inside reacts while cards are being arranged. */}
             <div className="home-card_body" inert={editing}>{body(card)}</div>

@@ -96,7 +96,7 @@ describe("Private chores that are saving", () => {
 
   it("never says that roommates can see a chore that is only saved here", async () => {
     await draw([chore("Mop", "shared")], async () => undefined);
-    expect(host.textContent).toContain("Only you can see these, even ones with a roommate’s name.");
+    expect(host.textContent).toContain("Only you see these, whoever’s name is on them.");
     expect([...host.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual(["Personal", "To share later"]);
     expect([...host.querySelectorAll('select[aria-label="Chore type"] option')].map((option) => option.textContent)).toEqual(["Personal", "To share later"]);
     // Still saved as before, so Simple goes on offering to share it.

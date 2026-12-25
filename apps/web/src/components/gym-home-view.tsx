@@ -69,7 +69,7 @@ export function GymHomeView({
       {!simple && <GymSplitPicker value={currentGymSplit(state)} onChange={onChooseSplit} />}
       <section className="gym-home-hero" aria-label="Start a workout">
         <div className="gym-home-hero-top">
-          <span className="gym-home-kicker">{suggested ? "Today's workout" : "Training"}</span>
+          <span className="gym-home-kicker">{suggested ? "Today’s workout" : "Training"}</span>
           <span className="gym-home-hero-symbol" aria-hidden="true"><Zap size={19} /></span>
         </div>
         <h2>{suggested ? suggested.name : "Ready to move?"}</h2>
@@ -175,7 +175,7 @@ export function GymHomeView({
             );
           })}
           {!simple && <button type="button" className="gym-home-program-link" onClick={onOpenJoelProgram}>
-            <Copy size={18} aria-hidden="true" /><span>View Joel&apos;s program<small>Push, Pull and Legs/Abs · copy and customize</small></span><ChevronRight size={17} aria-hidden="true" />
+            <Copy size={18} aria-hidden="true" /><span><strong>Joel’s program</strong><small>Push, Pull and Legs/Abs to copy</small></span><ChevronRight size={17} aria-hidden="true" />
           </button>}
         </div>
       </section>

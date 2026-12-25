@@ -99,7 +99,7 @@ describe("routine management UI", () => {
       }),
     );
     expect(createHtml).toContain("New routine");
-    expect(createHtml).toContain("Only active routines are considered by Find time.");
+    expect(createHtml).toContain("Find time skips it while this is off.");
     expect(createHtml).toContain("name=\"title\"");
     expect(createHtml).toContain("name=\"active\"");
     expect(createHtml).toContain("name=\"daysOfWeek\"");

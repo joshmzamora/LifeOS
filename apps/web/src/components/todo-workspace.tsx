@@ -37,8 +37,7 @@ export function TodoWorkspace(props: ComponentProps<typeof SimpleTodoView>) {
     {/* Hidden, not removed: a list's entry line can hold text that isn't added yet. */}
     <Activity mode={screen === "tasks" ? "visible" : "hidden"}>
       <div className="view doc-secondary">
-        <button type="button" className="lifeos-action" onClick={() => setScreen("document")}>Open document</button>
-        <SimpleTodoView {...props} trackOpenRequest={0} />
+        <SimpleTodoView {...props} trackOpenRequest={0} onOpenDocument={() => setScreen("document")} />
       </div>
     </Activity>
   </>;

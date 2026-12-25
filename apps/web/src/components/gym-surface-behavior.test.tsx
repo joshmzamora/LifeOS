@@ -276,8 +276,8 @@ it("opens the log and its history with a damaged entry among the good ones", asy
   saveGymState(gymState({ history: [null, { id: "half", name: "Half", startedAt: "2026-11-02T15:00:00.000Z" }, log("good", [bench([set("s", { completed: true })])], "2026-11-01T15:00:00.000Z")] as never }));
   await mount();
   await act(async () => { requestGymOpen({ view: "history" }); });
-  expect(host.textContent).toContain("2 sessions");
-  expect(button("Export Gym backup")).toBeTruthy();
+  expect(input("Search workout history").placeholder).toBe("Search 2 workouts");
+  expect(button("Export backup")).toBeTruthy();
 });
 
 describe("returning to a retained Gym screen", () => {
@@ -323,10 +323,10 @@ describe("the seven-day rhythm", () => {
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
     expect(host.querySelector(".gym-home-week-copy")!.textContent).toContain("0 of 7");
     act(() => button("Progress").click());
-    expect(host.textContent).toContain("17 days");
+    expect(host.textContent).toContain("1workout in 7 days");
     vi.setSystemTime(new Date(2026, 10, 12, 8, 0));
     await act(async () => { document.dispatchEvent(new Event("visibilitychange")); });
-    expect(host.textContent).toContain("07 days");
+    expect(host.textContent).toContain("0workouts in 7 days");
   });
 });
 

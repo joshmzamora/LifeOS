@@ -65,12 +65,8 @@ export function SettingsView({
   return (
     <>
       <div className={`view settings-view ${layoutStyles.view}`}>
-        <header className="view-header">
-          <div className="lifeos-secondary-heading">
-            {onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" /> More</button>}
-            <h1 className="lifeos-page-title">Settings</h1>
-          </div>
-        </header>
+        {onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>}
+        <header className="lifeos-page-header"><h1 className="lifeos-page-title">Settings</h1></header>
 
         <SettingsCustomize preferences={preferences} onChange={onChangePreferences}>
 

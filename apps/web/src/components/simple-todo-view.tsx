@@ -6,7 +6,7 @@
  */
 import { countUse } from "@/lib/stats/count";
 import type { WorkSession } from "@lifeos/core";
-import { Clock3, Ellipsis, Plus } from "lucide-react";
+import { Clock3, Ellipsis, FileText, Plus } from "lucide-react";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
@@ -31,6 +31,7 @@ interface SimpleTodoViewProps {
   workSessions: WorkSession[];
   onAddDetailed(): void;
   onOpenTask(id: string): void;
+  onOpenDocument?(): void;
   trackOpenRequest?: number;
   onTrackRequestHandled?(request: number): void;
 }
@@ -40,7 +41,7 @@ const TrackerDashboardV2 = dynamic(() => import("@/components/tracker-dashboard-
   loading: () => <p role="status">Loading tracking…</p>,
 });
 
-export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask, trackOpenRequest = 0, onTrackRequestHandled }: SimpleTodoViewProps) {
+export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask, onOpenDocument, trackOpenRequest = 0, onTrackRequestHandled }: SimpleTodoViewProps) {
   const { sections } = useOptionalSections();
   const [mobileCompleted, setMobileCompleted] = useState(false);
   const [desktopCompletedOpen, setDesktopCompletedOpen] = useState(false);
@@ -252,9 +253,10 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
 
       {tab !== "daily" && (
         <div role="search" className={styles.search}>
-          <input className="lifeos-field" type="search" aria-label="Search tasks" placeholder="Search all tasks in this view"
+          <input className="lifeos-field" type="search" aria-label="Search tasks" placeholder="Search tasks"
             value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
           {searchQuery && <button type="button" className="lifeos-action" onClick={() => setSearchQuery("")}>Clear</button>}
+          {onOpenDocument && !searchQuery && <button type="button" className="lifeos-action" aria-label="Open document" onClick={onOpenDocument}><FileText size={17} aria-hidden="true" /> Document</button>}
           {searchTerms.length > 0 && <span role="status" className={styles.searchCount}>{searchCount === 0 ? "No matches" : `${searchCount} found`}</span>}
         </div>
       )}

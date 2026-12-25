@@ -139,7 +139,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
                     <span className="simple-copy"><strong>{routine.name}</strong><small>{last ? `Last done ${formatGymDate(last.endedAt)}` : "Not done yet"}</small></span>
                     {current && <Check size={18} aria-hidden="true" />}
                   </button>
-                  <MoreButton label={routine.name} onClick={() => open(menu(routine)())} />
+                  <MoreButton label={routine.name} onClick={(at) => open(menu(routine)(), at)} />
                 </li>
               );
             })}

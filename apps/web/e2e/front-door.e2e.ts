@@ -75,6 +75,8 @@ test("the demo is the app: what a visitor does there works, is answered, and rea
   // The next idea leaves the workout and opens its screen.
   await expect(hint).toContainText("Dining", { timeout: 10_000 });
   await hint.click();
+  // Whatever the hour: breakfast has no pizza.
+  await demo.getByRole("button", { name: "Dinner", exact: true }).click();
   await demo.getByRole("button", { name: /^Oven/ }).click();
   await demo.getByRole("button", { name: /Margherita pizza/ }).first().click();
   await expect(hint).toHaveText("You’ll see when it’s back.");

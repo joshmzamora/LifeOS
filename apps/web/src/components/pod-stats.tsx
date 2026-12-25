@@ -124,10 +124,10 @@ export function PodStatsView() {
 
   return (
     <div className="view stats-view">
-      <header className="view-header">
+      <header className="lifeos-page-header"><div>
         <h1 className="lifeos-page-title">Pod stats</h1>
         <p>How often each of us opens a screen. Never what anyone writes.</p>
-      </header>
+      </div></header>
       <div className="lifeos-segmented" role="group" aria-label="Period" data-switches-content>
         {PERIODS.map(({ id, label }) => <button type="button" key={id} aria-pressed={period === id} onClick={() => setPeriod(id)}>{label}</button>)}
       </div>
