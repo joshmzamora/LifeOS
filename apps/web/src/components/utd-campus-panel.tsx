@@ -70,12 +70,12 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
       if (!isLatest() || part === "dining") return;
       const failed = results.filter((result) => result.status === "rejected").length;
       setError(failed === 0 ? "" : failed === results.length
-        ? "Live UTD status could not be loaded."
-        : "Some live UTD status could not be loaded.");
+        ? "Campus hours couldn’t load."
+        : "Some campus hours couldn’t load.");
     } catch (loadError) {
       // The food menu is independent of the hours feed. Don't obscure saved
       // dishes with a status-service error.
-      if (isLatest() && part !== "dining") setError(loadError instanceof Error ? loadError.message : "Live UTD status could not be loaded.");
+      if (isLatest() && part !== "dining") setError(loadError instanceof Error ? loadError.message : "Campus hours couldn’t load.");
     } finally {
       // A stale refresh must not dismiss the loading state of a newer request.
       if (isLatest()) {
@@ -131,7 +131,7 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
     <div className="utd-campus-shell" data-active-view={part} data-embedded="true">
       <section className="utd-campus-main" aria-label="UTD campus details">
         {part === "hours" && <header className="lifeos-page-header"><h1 className="lifeos-page-title">Campus hours</h1></header>}
-        {part === "hours" && error && <div className="utd-campus-alert"><strong>Live UTD data is unavailable.</strong><span>{error}</span><button type="button" onClick={() => void loadCampus(false, true)}>Try again</button></div>}
+        {part === "hours" && error && <div className="utd-campus-alert"><span>{error}</span><button type="button" onClick={() => void loadCampus(false, true)}>Try again</button></div>}
         <section className="utd-campus-content" aria-live="polite">
           {part === "gym" && <RcwGymPanel rcw={rcw} loading={contentLoading} />}
           {part === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={contentLoading} onOpenDining={onOpenDining} />}

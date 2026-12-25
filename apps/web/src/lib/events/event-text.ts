@@ -55,6 +55,8 @@ export const milesText = (event: UtdEventCandidate) =>
 
 export const placeText = (event: UtdEventCandidate) => event.venue ?? event.location?.split(" · ")[0] ?? event.organizer;
 export const metaText = (event: UtdEventCandidate) => [placeText(event), milesText(event), priceLabel(event)].filter(Boolean).join(" · ");
+/** A line of facts breaks between them, never inside one such as "8 mi" or "From $15". Long ones may still break. */
+export const factLine = (text: string) => text.split(" · ").map((fact) => fact.length <= 12 ? fact.replaceAll(" ", "\u00a0") : fact).join("\u00a0· ");
 /** Some club pages send their markup as text. Feeds are cut at 600 characters; end on a whole word. */
 export const descriptionText = (text: string) => (text.length < 600 ? text : `${text.replace(/\s+\S*$/, "")}…`)
   .replace(/<br\s*\/?>|<\/p>/gi, "\n").replace(/<\/?[a-z][^<>]*(?:>|$)/gi, "").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();

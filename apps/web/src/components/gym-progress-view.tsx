@@ -66,15 +66,15 @@ export function GymProgressView({
   return (
     <div className={styles.screen}>
       <div className={styles.progressCards}>
-        <div><strong>{recentSeven.length}</strong><span>7 days</span></div>
-        <div><strong>{Math.round(thirtyDayVolume).toLocaleString()}</strong><span>30d volume</span></div>
-        <div><strong>{records.length}</strong><span>PR lifts</span></div>
-        <div><strong>{latestWeight ? `${latestWeight}` : "—"}</strong><span>Bodyweight {state.unit}</span></div>
+        <div><strong>{recentSeven.length}</strong><span>{recentSeven.length === 1 ? "workout" : "workouts"} in 7 days</span></div>
+        <div><strong>{Math.round(thirtyDayVolume).toLocaleString()}</strong><span>{state.unit} lifted in 30 days</span></div>
+        <div><strong>{records.length}</strong><span>{records.length === 1 ? "record" : "records"}</span></div>
+        <div><strong>{latestWeight ? `${latestWeight}` : "—"}</strong><span>{state.unit} bodyweight</span></div>
       </div>
 
       <section className={styles.nativeSection} aria-label="Exercise progression">
         <div className={styles.sectionTitle}><strong>Exercise progression</strong></div>
-        {records.length === 0 ? <div className={styles.emptyInline}>Complete weighted working sets to see progression over time.</div> : (
+        {records.length === 0 ? <div className={styles.emptyInline}>Log a set with weight to see how it grows.</div> : (
           <div className="gym-trend">
             <label className="gym-trend-select">Exercise
               <select aria-label="Choose an exercise for progress" value={selectedExerciseId} onChange={(event) => setExerciseId(event.target.value)}>
@@ -86,7 +86,7 @@ export function GymProgressView({
               <button type="button" aria-pressed={metric === "totalVolume"} onClick={() => setMetric("totalVolume")}>Total volume</button>
             </div>
             {change !== null && <p role="status">{change === 0 ? "Same as last time" : `${Math.abs(change).toLocaleString()} ${measure} ${change > 0 ? "more" : "less"} than last time`}</p>}
-            <p className="gym-trend-context">{selectedRecord?.name} · Last {points.length} workouts · {state.unit}{metric === "totalVolume" ? " × reps" : ""}</p>
+            <p className="gym-trend-context">{points.length === 1 ? "Last workout" : `Last ${points.length} workouts`} · {state.unit}{metric === "totalVolume" ? " × reps" : ""}</p>
             <ol className="gym-trend-bars" aria-label={`${selectedRecord?.name} ${metric === "bestWeight" ? "top weight" : "workout volume"} history`}>
               {points.map((point) => (
                 <li key={point.workoutId} aria-label={`${formatGymDate(point.date)}: ${point[metric].toLocaleString()} ${measure}`}>
@@ -117,7 +117,7 @@ export function GymProgressView({
       <section className={styles.nativeSection}>
         <div className={styles.sectionTitle}><strong>Personal records</strong><Trophy size={18} aria-hidden="true" /></div>
         <div className={styles.prList}>
-          {records.length === 0 ? <div className={styles.emptyInline}>No PRs yet</div> : records.slice(0, 12).map((record) => (
+          {records.length === 0 ? <div className={styles.emptyInline}>No records yet</div> : records.slice(0, 12).map((record) => (
             <div key={record.exerciseId}><span><strong>{record.name}</strong><small>{formatGymDate(record.lastPerformedAt)}</small></span><em>{record.heaviestWeight || "—"} {state.unit}</em></div>
           ))}
         </div>

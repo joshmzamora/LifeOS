@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowLeft, ArrowUp, ChevronRight, Copy, Dumbbell, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Copy, Dumbbell, Pencil, Plus, Trash2, X } from "lucide-react";
 import { EXERCISE_LIBRARY, JOEL_PROGRAM, type GymExerciseDefinition, type GymExerciseTarget, type GymRoutine, type GymState } from "@/lib/gym/gym-model";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { useState } from "react";
@@ -94,17 +94,16 @@ export function GymRoutinesView({
     return (
       <div className={`${styles.screen} gym-routine-detail-screen`}>
         <div className="gym-routine-detail-toolbar">
-          <button type="button" onClick={() => onEditingRoutineId(null)}><ArrowLeft size={18} aria-hidden="true" /> Workouts</button>
+          <button type="button" onClick={() => onEditingRoutineId(null)}><ChevronLeft size={18} aria-hidden="true" /> Workouts</button>
           <span role={saveFailed ? "alert" : undefined}>{saveFailed ? "Changes not saved" : "Changes save automatically"}</span>
           <button type="button" className="gym-routine-detail-done" onClick={() => onEditingRoutineId(null)}>Done</button>
         </div>
         <div className="gym-routine-detail-heading">
-          <span className="gym-home-kicker">Edit workout</span>
           <label>
             <span>Workout name</span>
             <input aria-label="Workout name" value={editing.name} onChange={(event) => onUpdateRoutine(editing.id, { name: event.target.value })} />
           </label>
-          <p>{editing.exerciseIds.length} exercises · Set your targets and exercise order</p>
+          <p>{editing.exerciseIds.length} {editing.exerciseIds.length === 1 ? "exercise" : "exercises"}</p>
         </div>
         <section className="gym-routine-detail-section" aria-label="Edit routine exercises">
           <div className="gym-routine-detail-section-title">
@@ -166,10 +165,6 @@ export function GymRoutinesView({
 
       {panel === "mine" ? (
         <>
-          <div className="gym-programs-title">
-            <div><h2 className="gym-routines-heading">My routines</h2><p>Choose a workout or edit your plan.</p></div>
-            <span>{state.routines.length} workouts</span>
-          </div>
           <form className={styles.createRoutineRow} onSubmit={(event) => { event.preventDefault(); onAddRoutine(); }}>
             <input value={newRoutineName} placeholder="Name a new workout" aria-label="New routine" onChange={(event) => onNewRoutineName(event.target.value)} />
             <button type="submit" aria-label="Create routine" disabled={!newRoutineName.trim()}><Plus size={20} aria-hidden="true" /></button>
@@ -182,7 +177,7 @@ export function GymRoutinesView({
                   <span className="gym-programs-routine-icon"><Dumbbell size={19} aria-hidden="true" /></span>
                   <div><strong>{routine.name || "Untitled workout"}</strong><small>{routine.exerciseIds.length} exercises</small></div>
                 </div>
-                <div className="gym-programs-routine-preview">{routine.exerciseIds.slice(0, 3).map((id) => names.get(id) ?? id).join(" · ") || "Add exercises to build this workout"}{routine.exerciseIds.length > 3 ? ` · +${routine.exerciseIds.length - 3} more` : ""}</div>
+                <div className="gym-programs-routine-preview">{routine.exerciseIds.slice(0, 3).map((id) => names.get(id) ?? id).join(", ") || "Add exercises to build this workout"}{routine.exerciseIds.length > 3 ? ` and\u00a0${routine.exerciseIds.length - 3}\u00a0more` : ""}</div>
                 <div className="gym-programs-routine-actions">
                   <button type="button" className="gym-programs-start" onClick={() => onStartRoutine(routine)}><Dumbbell size={16} aria-hidden="true" /> Start workout</button>
                   <button type="button" onClick={() => onEditingRoutineId(routine.id)}><Pencil size={16} aria-hidden="true" /> Edit</button>
