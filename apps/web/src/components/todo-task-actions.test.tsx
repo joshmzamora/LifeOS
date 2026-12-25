@@ -44,7 +44,7 @@ describe("shared task detail sheet", () => {
     const list = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task list")!;
     expect(list.value).toBe("legacy-calendar");
     await fill("Task notes", "Ask about the ride");
-    await click("Save details");
+    await click("Save");
     expect(save).toHaveBeenCalledWith({ notes: "LifeOS list: legacy-calendar\nAsk about the ride" }, ["text"]);
   });
   describe("closing", () => {
@@ -105,16 +105,16 @@ describe("shared task detail sheet", () => {
     await fill("Task due date", ""); await fill("Estimated minutes", ""); await fill("Task notes", "New notes");
     const list = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task list")!;
     await act(async () => { list.value = "personal:Calls"; list.dispatchEvent(new Event("change", { bubbles: true })); });
-    await click("Save details");
+    await click("Save");
     expect(save).toHaveBeenCalledWith(expect.objectContaining({ due: null, estimatedMinutes: null, notes: "LifeOS list: personal:Calls\nLifeOS order: 1000\nLegacy To Do ID: old-id\nNew notes" }), ["list", "text"]);
     expect(host.textContent).toContain("Task saved.");
   });
   it("retains edits and offers retry after a save fails", async () => {
     save.mockRejectedValueOnce(new Error("Storage full"));
-    await fill("Task title", "Call family"); await click("Save details");
+    await fill("Task title", "Call family"); await click("Save");
     expect(host.querySelector('[role="alert"]')?.textContent).toBe("Storage full");
     expect(host.querySelector<HTMLInputElement>('[aria-label="Task title"]')?.value).toBe("Call family");
-    await click("Save details"); expect(save).toHaveBeenCalledTimes(2);
+    await click("Save"); expect(save).toHaveBeenCalledTimes(2);
   });
   it("keeps deletion reversible under the original identity", async () => {
     await click("Delete task"); expect(remove).toHaveBeenCalledOnce();
@@ -153,7 +153,7 @@ describe("shared task detail sheet", () => {
     await fill("Task notes", "Bring groceries");
     const updatedTask = { ...task, title: "Call Dad", priority: "high" as const, updatedAt: "2026-10-02T12:00:00Z" };
     await act(async () => root.render(createElement(TodoTaskActions, { task: updatedTask, tasks: [updatedTask], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
-    await click("Save details");
+    await click("Save");
     expect(save).toHaveBeenCalledWith({ notes: expect.stringContaining("Bring groceries") }, ["text"]);
   });
   it("sends only edited fields, so an offline save cannot revert another device's changes", async () => {
@@ -162,40 +162,40 @@ describe("shared task detail sheet", () => {
       const priority = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task priority")!;
       priority.value = "high"; priority.dispatchEvent(new Event("change", { bubbles: true }));
     });
-    await click("Save details");
+    await click("Save");
     expect(save).toHaveBeenCalledExactlyOnceWith({ priority: "high" }, []);
   });
   it("names only the list when a move is saved from notes that may be stale", async () => {
     const list = [...host.querySelectorAll("select")].find(item => item.getAttribute("aria-label") === "Task list")!;
     await act(async () => { list.value = "personal:Calls"; list.dispatchEvent(new Event("change", { bubbles: true })); });
-    await click("Save details");
+    await click("Save");
     expect(save).toHaveBeenCalledExactlyOnceWith({ notes: "LifeOS list: personal:Calls\nLifeOS order: 1000\nLegacy To Do ID: old-id\nAsk about the visit" }, ["list"]);
   });
   it("accepts another edit after saving notes that end with a blank line", async () => {
     const show = (next: Task) => act(async () => root.render(createElement(TodoTaskActions, { task: next, tasks: [next], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
-    await fill("Task notes", "Bring snacks\n"); await click("Save details");
+    await fill("Task notes", "Bring snacks\n"); await click("Save");
     await show({ ...task, notes: "LifeOS list: personal\nBring snacks" });
-    await fill("Task notes", "Bring snacks and water"); await click("Save details");
+    await fill("Task notes", "Bring snacks and water"); await click("Save");
     expect(host.querySelector('[role="alert"]')).toBeNull();
     expect(save).toHaveBeenCalledTimes(2);
   });
   it("saves the same field again without reporting its own first save as another device's change", async () => {
     const show = (next: Task) => act(async () => root.render(createElement(TodoTaskActions, { task: next, tasks: [next], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
-    await fill("Task title", "Call Mom"); await click("Save details");
+    await fill("Task title", "Call Mom"); await click("Save");
     await show({ ...task, title: "Call Mom" });
-    await fill("Task title", "Call Grandma"); await click("Save details");
+    await fill("Task title", "Call Grandma"); await click("Save");
     expect(host.querySelector('[role="alert"]')).toBeNull();
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call Grandma" }), []);
     await show({ ...task, title: "Call Grandma" });
     // Returning to the title the sheet opened with is still an edit.
-    await fill("Task title", "Call home"); await click("Save details");
+    await fill("Task title", "Call home"); await click("Save");
     expect(save).toHaveBeenLastCalledWith(expect.objectContaining({ title: "Call home" }), []);
   });
   it("blocks a conflicting remote field update instead of overwriting it", async () => {
     await fill("Task title", "Call Mom");
     const updatedTask = { ...task, title: "Call Dad", updatedAt: "2026-10-02T12:00:00Z" };
     await act(async () => root.render(createElement(TodoTaskActions, { task: updatedTask, tasks: [updatedTask], sessions: [], timeFormat: "12-hour", onSave: save, onPreview: preview, onApply: apply, onToggle: async () => undefined, onDelete: remove, onClose: close })));
-    await click("Save details");
+    await click("Save");
     expect(save).not.toHaveBeenCalled();
     expect(host.textContent).toContain("changed on another device");
   });

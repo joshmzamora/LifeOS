@@ -47,7 +47,7 @@ test.describe("To Do on iPhone", () => {
     });
     await page.getByLabel("Task due date").fill(tomorrow);
     await page.getByLabel("Estimated minutes").fill("90");
-    await page.getByRole("button", { name: "Save details" }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     const pacing = classList.locator(".simple-todo-view_pacing");
     await expect(pacing).toContainText(/\d+ due this week/);
     await expect(pacing).toContainText(/h left|m left/);
@@ -221,7 +221,7 @@ test.describe("To Do on a device that missed another's changes", () => {
     const saveDetails = async (title: string, change: () => Promise<unknown>) => {
       await page.getByRole("button", { name: `Options for ${title}` }).click();
       await change();
-      await page.getByRole("button", { name: "Save details" }).click();
+      await page.getByRole("button", { name: "Save", exact: true }).click();
       await expect(page.getByText("Task saved.")).toBeVisible();
       await page.getByRole("button", { name: "Close task options" }).click();
       await expect(page.locator(".simple-todo-view_taskActions")).toHaveCount(0);

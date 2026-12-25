@@ -14,7 +14,7 @@ it("keeps an unsent task draft while the document is open", async () => {
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { callback(0); return 1; });
   const host = document.body.appendChild(document.createElement("div"));
   const root = createRoot(host);
-  const click = async (text: string) => act(async () => [...host.querySelectorAll("button")].find(item => item.textContent === text)!.click());
+  const click = async (text: string) => act(async () => [...host.querySelectorAll("button")].find(item => (item.ariaLabel ?? item.textContent) === text)!.click());
   const entry = () => host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Add task to Personal"]')!;
   const nothing = async () => undefined;
   try {
