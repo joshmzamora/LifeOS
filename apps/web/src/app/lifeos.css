@@ -2311,6 +2311,14 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   /* Section titles stand on the same edge as the cards under them. */
   :is(.events-body h2, .chore-stickers > :is(h2, p), .chore-form :is(legend, p), .simple-group > header, .simple-group > h3, .dhw-elsewhere > h2, .dhw-results-note, .suite-sync, .gym-split small, .hours-area-group > header, .hours-links, .simple-todo-view_groupHeading,
     .gym-surface_sectionTitle, .gym-programs-title, .gym-history-heading, .gym-routine-detail-section-title, .suite-section-title, .chore-board_topline, .chore-board_sectionHeading) { padding-inline: 0; }
+  .settings-view { max-width: 760px; margin-inline: 0; }
+  input[role="switch"] { width: 42px; height: 26px; }
+  input[role="switch"]::before { width: 22px; height: 22px; }
+  input[role="switch"]:checked::before { transform: translateX(16px); }
+  input[role="switch"]:not(:checked) { background: var(--quiet-bar); }
+  .settings-vibes { grid-template-columns: repeat(6, minmax(0, 108px)); }
+  .settings-colors { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+  .preferences_preferenceRow > select { padding-right: 20px; background-position: right center; }
   .doc-secondary { position: relative; }
   .doc-secondary > .lifeos-action { position: absolute; top: 0; right: 46px; z-index: 1; }
   .doc-secondary > .lifeos-action + .simple-todo-view_view .simple-todo-view_header { padding-right: calc(58px + var(--fs-sub) * 10.4); }
@@ -2509,6 +2517,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 
 /* ========== 7 Preferences ========== */
 @media (hover: hover) {
+  :where(select:not(:disabled), input[role="switch"]) { cursor: pointer; }
   .hold-more { display: grid; }
   .hold-more:hover { background: var(--fill-2); color: var(--text); }
   /* Rows and quiet buttons tint. */
