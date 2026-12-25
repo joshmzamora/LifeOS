@@ -39,7 +39,7 @@ test("iPhone checks open from Settings, stand alone and remember their answers",
   await page.getByRole("button", { name: "It’s moving there too" }).click();
   await page.locator("#judge").getByRole("button", { name: "Smooth" }).click();
   await expect(page.locator("#count")).toHaveText("2 of 9 checked");
-  const [model, hello] = await Promise.all([page.request.get("/lab/tide.usdz"), page.request.get("/lab/hello")]);
+  const [model, hello] = await Promise.all([page.request.get("/tide-room-calf-v1.usdz"), page.request.get("/lab/hello")]);
   expect(model.headers()["content-type"]).toContain("model/vnd.usdz+zip");
   const { now } = await hello.json();
   expect(Math.abs(now - Date.now())).toBeLessThan(5_000);

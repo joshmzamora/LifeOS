@@ -7,7 +7,7 @@ Tide is one shared pet for Josh, Joel and Arav, in its own tab: one screen of wa
 | Piece | File | Notes |
 | --- | --- | --- |
 | Model (pure) | `lib/suite/orca.ts` | Name, growth, weekly fish and hoops, mood, tricks, the world (`TIDE_WORLD`), the hour (`tideHour`), news since the last visit. All derived from a `SuiteSnapshot`. |
-| Screen | `components/tide-view.tsx` | Name, the two weekly goals, one line of news, three toys and More, which opens five panels of one height (Week, Tricks, World, Badges, Crew). The round **Extras** button holds what changes the ocean itself (sounds, tilt) and renaming. `?view=tide`. |
+| Screen | `components/tide-view.tsx` | Name, the two weekly goals, one line of news, three toys and More, which opens five panels of one height (Week, Tricks, World, Badges, Crew). The round **Extras** button holds what changes the ocean itself (sounds, tilt), Tide in your room and renaming. `?view=tide`. |
 | Water | `components/tide-water.tsx` | Stacks the water, the world and Tide, and keeps the drawn Tide until the real one is ready. Also in the website's demo. |
 | Ocean | `components/tide-ocean.ts` | WebGL 2: the water, and Tide steering itself, following a finger and doing tricks. |
 | Body | `components/orca-model.ts` | The model, how it bends and how light falls on it. Shared with the portraits. |
@@ -16,6 +16,7 @@ Tide is one shared pet for Josh, Joel and Arav, in its own tab: one screen of wa
 | Strip | `components/orca-bar.tsx` | Only for a tab bar without Tide: above Events and Dining (and Detailed Gym/Chores) when `tideBar` is on. Always mounted, because it also plays the toast for a new moment. |
 | Voice | `lib/suite/tide-sounds.ts`, `tide-voice.ts` | The sounds, made in code, and when they may be heard. |
 | Tilt | `lib/suite/tide-tilt.ts` | Which way is down, a shake, and asking iPhone for motion. |
+| Room | `lib/suite/tide-room.ts`, `scripts/tide-usdz.py` | The models for Apple's AR viewer, one for each stage of growth. |
 | Memory | `lib/suite/orca-memory.ts` | What this device has celebrated, and the last visit. |
 | Postcard | `lib/suite/tide-postcard.ts` | A picture of Tide and the week, made on the phone and handed to its share sheet. |
 | Shared state | `lib/hooks/use-shared-suite.ts`, `lib/suite/use-tide.ts` | The suite client, and everything the strip and the screen say about it. |
@@ -64,6 +65,13 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 - The water turns against the phone, so its surface stays level: one to one for small tips, held back softly after that. Lying flat or upside down it goes back to normal. It sloshes a little, and Tide leans after it. Bubbles rise toward the surface, wherever it is, and a shake sends up more.
 - iPhones report where gravity pulls, the opposite sign of the specification. `tide-tilt.ts` explains the axes, and its tests hold Apple's documented values and both landscapes.
 - It listens only while Tide's screen is in front with ocean motion on. The website's demo and the strip never tilt.
+
+## Tide in your room
+
+- Extras has the link only where the browser can open AR (`relList.supports("ar")`), so iPhones and iPads. It opens Apple's own viewer with an animated model. Pod never sees the camera, and nothing is downloaded before the tap.
+- `public/tide-room-<stage>-v1.usdz` are about 1 MB each, for the five stages: 2.4, 2.7, 3.1, 3.5 and 3.9 metres, with a slower stroke for a bigger body. After the calf that is smaller than life, or it wouldn't fit a room. A pinch changes the size.
+- iPhone needs a picture as the link's first child, at most one more element, and the file's own content type (`public/_headers`).
+- Phones keep these files for good. A change needs a new version in `scripts/tide-usdz.py`, `tide-room.ts` and `/lab`.
 
 ## Tide's voice
 

@@ -16,6 +16,7 @@ import { FISH_GOAL, HOOP_GOAL, TIDE_WORLD, momentLine, newsLine, orcaState, rece
 import { readVisit, rememberCelebrated, rememberVisit } from "@/lib/suite/orca-memory";
 import { mondayKeyOf, personLabel } from "@/lib/suite/suite-model";
 import { makePostcard, sharePostcard } from "@/lib/suite/tide-postcard";
+import { canSeeInRoom, tideRoomModel } from "@/lib/suite/tide-room";
 import { askForMotion, canTilt, followTilt, onTideTiltChange, setTideTilt, tideTiltOn } from "@/lib/suite/tide-tilt";
 import { onTideSoundChange, openTideVoice, playTide, setTideSound, tideSoundOn } from "@/lib/suite/tide-voice";
 import { useTide } from "@/lib/suite/use-tide";
@@ -38,6 +39,9 @@ function Goal({ label, value, goal, icon: Icon }: { label: string; value: number
 function ExtraRow({ icon: Icon, label, note, children }: { icon: LucideIcon; label: string; note?: string; children?: ReactNode }) {
   return <><Icon size={20} aria-hidden="true" /><span><strong>{label}</strong>{note && <small>{note}</small>}</span>{children}</>;
 }
+
+/** iPhone opens its AR viewer only for a link that begins with a picture, so the icon (Lucide's box) is one. */
+const ROOM_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>')}`;
 
 /** Something to say when nothing happened. */
 function smallTalk(state: OrcaState, asleep: boolean, still: boolean): string {
@@ -82,6 +86,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   useEffect(openTideVoice, []);
   const tilting = useSyncExternalStore(onTideTiltChange, tideTiltOn, () => false);
   const tiltable = useSyncExternalStore(onTideTiltChange, canTilt, () => false) && !still;
+  const roomy = useSyncExternalStore(onTideTiltChange, canSeeInRoom, () => false);
   const [refused, setRefused] = useState(false);
   useEffect(() => tilting && tiltable ? followTilt((level) => water.current?.tilt(level), () => water.current?.shake()) : undefined, [tilting, tiltable]);
   async function tilt(on: boolean) {
@@ -332,6 +337,10 @@ export function TideView({ onBack }: { onBack?: () => void }) {
               <ul className="tide-extras">
                 <li><label><ExtraRow icon={Volume2} label="Sounds" note="Soft clicks and a quiet sea"><input type="checkbox" role="switch" checked={sound} onChange={(event) => { playHaptic("selection"); setTideSound(event.target.checked); if (event.target.checked) playTide("clicks"); }} /></ExtraRow></label></li>
                 {tiltable && <li><label><ExtraRow icon={Waves} label="Tilt the water" note={refused ? "Your phone didn’t allow motion" : "Tip your phone, or shake it"}><input type="checkbox" role="switch" checked={tilting} onChange={(event) => void tilt(event.target.checked)} /></ExtraRow></label></li>}
+                {roomy && <li><a rel="ar" href={tideRoomModel(state.stage.id)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={ROOM_ICON} alt="" width={20} height={20} /><span><strong>{state.name} in your room</strong><small>Point your phone at the floor</small></span>
+                </a></li>}
                 <li><button type="button" onClick={() => { setPanel(null); setDraft(state.name); setRenaming(true); }}><ExtraRow icon={Pencil} label={`Rename ${state.name}`} /></button></li>
               </ul>
             </>}
