@@ -93,3 +93,17 @@ test("the review step keeps what was typed before it", async ({ page }) => {
   await edit.click();
   await expect(title).toHaveValue("Stretch");
 });
+
+test("a double tap opens a sheet and leaves it open", async ({ page }) => {
+  await page.goto("/?view=roommates", { waitUntil: "networkidle" });
+  const box = (await page.getByRole("button", { name: "Add a chore" }).boundingBox())!;
+  const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  await page.touchscreen.tap(...at);
+  await page.waitForTimeout(80);
+  await page.touchscreen.tap(...at);
+  await page.waitForTimeout(700);
+  const sheet = page.locator("dialog.lifeos-modal-sheet[open]");
+  await expect(sheet).toBeVisible();
+  await page.touchscreen.tap(200, 12);
+  await expect(sheet).toHaveCount(0);
+});

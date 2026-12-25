@@ -334,6 +334,15 @@ test("Add Pod explains each platform and recovers from an expired install prompt
   await expect(sheet).toContainText("Add to Dock");
   await expect(sheet).toContainText("Install this site as an app");
   await expect(sheet).toContainText("Install page as app");
+
+  // Back closes the steps and stays here; closing them leaves nothing behind for Back.
+  await page.goBack();
+  await expect(sheet).toHaveCount(0);
+  await expect(page).toHaveURL(/\/get$/);
+  await page.getByRole("button", { name: "Install Pod" }).first().click();
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(sheet).toHaveCount(0);
+  expect(await page.evaluate(() => Boolean(history.state?.steps))).toBe(false);
 });
 
 test("every install page serves its chosen Apple icon, manifest and launch URL", async ({ request }) => {

@@ -86,6 +86,16 @@ export function FrontDoor({ served }: { served: IconLook }) {
   const stage = useRef<HTMLDivElement>(null);
   const answer = useRef(0);
 
+  /** Back closes the steps, as it closes the demo, instead of leaving the page. */
+  const openSteps = () => { window.history.pushState({ steps: true }, ""); setSteps(true); };
+  const closeSteps = () => { if (window.history.state?.steps) window.history.back(); else setSteps(false); };
+  useEffect(() => {
+    if (!steps) return;
+    const onPop = () => setSteps(false);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [steps]);
+
   useEffect(() => {
     // The whole page wears the look, exactly as the app does.
     const { dataset } = document.documentElement;
@@ -102,7 +112,7 @@ export function FrontDoor({ served }: { served: IconLook }) {
       setDevice(currentDevice());
       if (new URLSearchParams(location.search).has("add")) {
         window.history.replaceState(null, "", location.pathname);
-        setSteps(true);
+        openSteps();
       }
     }, 0);
     // Chrome and Edge can install by themselves.
@@ -218,11 +228,11 @@ export function FrontDoor({ served }: { served: IconLook }) {
       setInstall(null);
       try {
         await install.prompt();
-        if ((await install.userChoice).outcome === "accepted") setSteps(false);
+        if ((await install.userChoice).outcome === "accepted") closeSteps();
         return;
       } catch { /* An expired prompt still has a manual path. */ }
     }
-    setSteps(true);
+    openSteps();
   }
 
   const action = device === "Computer" ? "Install Pod" : "Add to Home Screen";
@@ -311,8 +321,8 @@ export function FrontDoor({ served }: { served: IconLook }) {
       </section>
 
       {steps && (
-        <ModalSheet label={action} onClose={() => setSteps(false)} className="door-steps">
-          <header><PodIcon {...look} /><h2>Add Pod</h2><button type="button" aria-label="Close" onClick={() => setSteps(false)}><X size={18} aria-hidden="true" /></button></header>
+        <ModalSheet label={action} onClose={closeSteps} className="door-steps">
+          <header><PodIcon {...look} /><h2>Add Pod</h2><button type="button" aria-label="Close" onClick={closeSteps}><X size={18} aria-hidden="true" /></button></header>
           {install && <button className="lifeos-action button-primary" type="button" onClick={() => void add()}>Install now</button>}
           <div className="lifeos-segmented" role="group" aria-label="Installation instructions">
             {(Object.keys(directions) as Device[]).map(name => <button key={name} type="button" data-active={device === name} aria-pressed={device === name} onClick={() => setDevice(name)}>{name}</button>)}

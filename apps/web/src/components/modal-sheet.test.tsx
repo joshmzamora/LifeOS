@@ -7,17 +7,21 @@ import { ModalSheet } from "./modal-sheet";
 let host: HTMLDivElement;
 let root: Root;
 const onClose = vi.fn();
+let now = 0;
 
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
   HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
   onClose.mockReset();
+  now = 5_000;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
   await act(async () => root.render(<ModalSheet label="Event" onClose={onClose}><p>Description</p></ModalSheet>));
   vi.spyOn(host.querySelector("dialog")!, "getBoundingClientRect").mockReturnValue({ left: 100, right: 500, top: 100, bottom: 500 } as DOMRect);
+  now += 1_000;
 });
 
 afterEach(async () => {
@@ -35,6 +39,14 @@ it("closes when the backdrop is tapped", async () => {
   await fire(dialog, "pointerdown", 20);
   await fire(dialog, "click", 20);
   expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("stays open when the second tap of a double tap lands beside it", async () => {
+  now -= 750;
+  const dialog = host.querySelector("dialog")!;
+  await fire(dialog, "pointerdown", 20);
+  await fire(dialog, "click", 20);
+  expect(onClose).not.toHaveBeenCalled();
 });
 
 it("stays open when its own margin is tapped, or a press there ends outside", async () => {

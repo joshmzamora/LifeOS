@@ -40,6 +40,7 @@ test.describe("LifeOS on a computer", () => {
     await hold(page, row.locator(".simple-check"));
     await expect(menu).toBeVisible();
     // Like any menu on a computer, a click beside it closes it.
+    await page.waitForTimeout(450); // Sooner, it would be the end of a double click (modal-sheet.tsx).
     await page.mouse.click(1200, 540);
     await expect(menu).toHaveCount(0);
     // Nothing above checked the chore.

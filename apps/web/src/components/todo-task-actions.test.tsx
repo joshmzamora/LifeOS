@@ -55,7 +55,12 @@ describe("shared task detail sheet", () => {
       ["Escape or a pull", () => act(async () => { dialog().dispatchEvent(new Event("cancel", { cancelable: true })); })],
       ["Close", () => act(async () => host.querySelector<HTMLButtonElement>('[aria-label="Close task options"]')!.click())],
     ];
-    beforeEach(() => { vi.spyOn(dialog(), "getBoundingClientRect").mockReturnValue({ left: 100, right: 500, top: 100, bottom: 500 } as DOMRect); });
+    beforeEach(() => {
+      vi.spyOn(dialog(), "getBoundingClientRect").mockReturnValue({ left: 100, right: 500, top: 100, bottom: 500 } as DOMRect);
+      // The sheet has been open for a while: right after it opens, a tap outside is the end of a double tap.
+      const later = performance.now() + 1_000;
+      vi.spyOn(performance, "now").mockReturnValue(later);
+    });
 
     it.each(ways)("%s keeps typed notes until the person chooses", async (_name, leave) => {
       await fill("Task notes", "A paragraph");

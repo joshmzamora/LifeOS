@@ -86,7 +86,7 @@ const problems = (page: Page) => page.evaluate(() => {
   return [...out];
 });
 
-const SIZES = [[320, 568, ""], [375, 667, ""], [402, 874, ""], [430, 932, ""], [402, 874, "large"]] as const;
+const SIZES = [[320, 568, ""], [375, 667, ""], [402, 874, ""], [430, 932, ""], [402, 874, "large"], [320, 568, "large"]] as const;
 
 for (const [width, height, textSize] of SIZES) {
   test(`every screen is in line at ${width}px${textSize && ` with ${textSize} text`}`, async ({ page }) => {
