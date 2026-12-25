@@ -134,7 +134,7 @@ it("forces a retry and does not let a quiet cache hit replace its pending result
     ? Promise.reject(new Error("campus offline")) as never
     : Promise.resolve(diningResponse("Cached dining")) as never);
   await mount("hours");
-  expect(host.textContent).toContain("Some live UTD status could not be loaded.");
+  expect(host.textContent).toContain("Some campus hours couldn’t load.");
 
   const pendingCampus = deferred<CampusStatusResponse>();
   const pendingDining = deferred<DiningResponse>();
@@ -160,7 +160,7 @@ it("reports a partial Hours failure while retaining successful and previously lo
     ? Promise.reject(new Error("campus offline")) as never
     : Promise.resolve(diningResponse("Updated dining")) as never);
   await act(async () => { window.dispatchEvent(new Event("focus")); });
-  expect(host.textContent).toContain("Some live UTD status could not be loaded.");
+  expect(host.textContent).toContain("Some campus hours couldn’t load.");
   expect(host.textContent).toContain("Initial campus|Updated dining|ready");
 });
 
@@ -169,10 +169,10 @@ it("keeps an existing Hours warning through failed quiet refreshes and clears it
     ? Promise.reject(new Error("campus offline")) as never
     : Promise.resolve(diningResponse("Initial dining")) as never);
   await mount("hours");
-  expect(host.textContent).toContain("Some live UTD status could not be loaded.");
+  expect(host.textContent).toContain("Some campus hours couldn’t load.");
   fetchMock.mockImplementation(() => Promise.reject(new Error("offline")) as never);
   await act(async () => { window.dispatchEvent(new Event("focus")); });
-  expect(host.textContent).toContain("Live UTD status could not be loaded.");
+  expect(host.textContent).toContain("Campus hours couldn’t load.");
   fetchMock.mockImplementation(async (key) => (key === "campus" ? campusResponse("Recovered campus") : diningResponse("Recovered dining")) as never);
   await act(async () => { window.dispatchEvent(new Event("focus")); });
   expect(host.textContent).not.toContain("Live UTD data is unavailable.");
@@ -195,18 +195,18 @@ it("does not carry a failed Hours feed warning into the independent Dining menu"
     ? Promise.reject(new Error("campus offline")) as never
     : Promise.resolve(diningResponse("Dining Hall West available")) as never);
   await mount("hours");
-  expect(host.textContent).toContain("Some live UTD status could not be loaded.");
+  expect(host.textContent).toContain("Some campus hours couldn’t load.");
   await act(async () => { root.render(<UtdCampusPanel part="dining" />); });
   expect(host.textContent).not.toContain("Live UTD data is unavailable.");
   await act(async () => { vi.advanceTimersByTime(1); });
   expect(host.textContent).toContain("Dining Hall West available|ready");
-  expect(host.textContent).not.toContain("Some live UTD status could not be loaded.");
+  expect(host.textContent).not.toContain("Some campus hours couldn’t load.");
 });
 
 it("retries visible Hours on reconnect without waiting for focus", async () => {
   fetchMock.mockRejectedValueOnce(new Error("offline"));
   await mount("hours");
-  expect(host.textContent).toContain("Some live UTD status could not be loaded.");
+  expect(host.textContent).toContain("Some campus hours couldn’t load.");
   await act(async () => { window.dispatchEvent(new Event("online")); });
   expect(fetchMock).toHaveBeenCalledTimes(4);
   expect(host.textContent).not.toContain("Live UTD data is unavailable.");

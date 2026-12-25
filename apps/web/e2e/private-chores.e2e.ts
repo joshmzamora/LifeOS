@@ -107,7 +107,7 @@ test("two linked devices finishing the same chore offline leave it done, with on
 test("Detailed saves two chores checked in quick succession, and says they are only yours", async ({ page }) => {
   await savePreferences(page, { choresLayout: "detailed" });
   await openChores(page);
-  await expect(page.getByText("Only you can see these, even ones with a roommate’s name.")).toBeVisible();
+  await expect(page.getByText("Only you see these, whoever’s name is on them.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "To share later" })).toBeVisible();
   const titles = [uniqueTitle("Alpha"), uniqueTitle("Bravo")];
   for (const title of titles) {

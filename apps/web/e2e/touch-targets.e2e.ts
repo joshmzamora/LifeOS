@@ -90,8 +90,8 @@ test.describe("iPhone tap targets", () => {
     await openDockTab(page, "Chores");
     await expect(page.getByRole("button", { name: /^Complete / }).first()).toBeVisible();
     await expectTouchSafe(page, "Chores");
-    await page.getByText("Assignment and repeat").click();
-    await page.getByText("Assignment and repeat").scrollIntoViewIfNeeded();
+    await page.getByText("Who and how often").click();
+    await page.getByText("Who and how often").scrollIntoViewIfNeeded();
     await expectTouchSafe(page, "chore options");
 
     await openDockTab(page, "Dining");

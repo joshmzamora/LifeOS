@@ -80,11 +80,11 @@ export function RoutineDetailsForm({
 
           <label className={styles.activeToggle}>
             <input type="checkbox" name="active" defaultChecked={draftHas(draft, "active", routine?.active ?? true)} />
-            <span><strong>Active</strong><small>Only active routines are considered by Find time.</small></span>
+            <span><strong>Active</strong><small>Find time skips it while this is off.</small></span>
           </label>
 
           <fieldset className={styles.days}>
-            <legend>Eligible days</legend>
+            <legend>Days</legend>
             <div>
               {DAYS.map((day) => (
                 <label key={day.value} title={day.long}>

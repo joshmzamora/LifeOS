@@ -51,7 +51,7 @@ test.describe("Simple Gym and Chores on iPhone", () => {
     await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();
     const recap = page.locator(".gym-recap");
     await expect(recap).toContainText("That’s done.");
-    await expect(recap).toContainText("sets");
+    await expect(recap).toContainText(/sets?/);
     await expect(recap.getByRole("button", { name: "Undo finish" })).toHaveAttribute("data-early-click", "sent");
     await expect(recap).toBeVisible();
     await page.waitForTimeout(700);

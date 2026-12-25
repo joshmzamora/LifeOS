@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHold, useHoldMenu } from "@/components/hold-menu";
 import { ModalSheet } from "@/components/modal-sheet";
 import { appleCalendarPath, canExport, directionsUrl, googleCalendarUrl } from "@/lib/events/event-links";
-import { clockText, dayHeading, descriptionText, fullWhenText, metaText, milesText, placeText, repeatText, whenText } from "@/lib/events/event-text";
+import { clockText, dayHeading, descriptionText, factLine, fullWhenText, metaText, milesText, placeText, repeatText, whenText } from "@/lib/events/event-text";
 import { FILTERS, FILTER_LABELS, buildSections, hasFreeFood, kindOf, planId, priceLabel, showOf, titleOf, type EventFilter, type EventKind } from "@/lib/events/picks";
 import { readHiddenEvents, saveHiddenEvents } from "@/lib/events/hidden-events";
 import { useEvents } from "@/lib/events/use-events";
@@ -73,7 +73,7 @@ export function EventPoster({ event, now, going, hold, onOpen, lead }: CardProps
       <span className="event-poster_copy">
         <small>{whenText(event, now)}</small>
         <strong>{titleOf(event)}</strong>
-        <span>{metaText(event)}</span>
+        <span>{factLine(metaText(event))}</span>
       </span>
       <Going people={going} />
     </button>
@@ -86,7 +86,7 @@ export function EventRow({ event, now, going, hold, onOpen, day }: CardProps & {
       <EventArt event={event} />
       <span className="event-row_copy">
         <strong>{titleOf(event)}</strong>
-        <small>{day ? event.allDay ? "All day" : clockText(event.start) : whenText(event, now)}{metaText(event) && ` · ${metaText(event)}`}</small>
+        <small>{factLine([day ? event.allDay ? "All day" : clockText(event.start) : whenText(event, now), metaText(event)].filter(Boolean).join(" · "))}</small>
       </span>
       <Going people={going} />
     </button>
@@ -113,7 +113,7 @@ export function EventSheet({ event, me, going, onToggle, onHide, onClose }: Shee
     <ModalSheet label={titleOf(event)} onClose={onClose} className="event-sheet">
       <div className="event-sheet_art" data-photo={Boolean(event.image) || undefined}><EventArt event={event} /><button type="button" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
       <h2>{titleOf(event)}</h2>
-      <p className="event-sheet_when"><strong>{fullWhenText(event)}</strong>{placeText(event) && <span>{placeText(event)}</span>}</p>
+      <p className="event-sheet_when"><strong>{fullWhenText(event).replace(/ (?=[AP]M\b)/g, "\u00a0")}</strong>{placeText(event) && <span>{placeText(event)}</span>}</p>
       {facts.length > 0 && <ul className="event-facts" aria-label="About this event">{facts.map((fact) => <li key={String(fact)}>{fact}</li>)}</ul>}
       {me && planOf(event) && (
         <button type="button" className={joined ? "lifeos-action event-join" : "lifeos-action button-primary event-join"} data-complete={joined || undefined} onClick={onToggle}>
@@ -224,16 +224,16 @@ export function EventsView() {
     return {
       event, now, going,
       onOpen: () => setOpenEvent(event),
-      hold: hold(() => openMenu({
+      hold: hold((at) => openMenu({
         title: titleOf(event),
-        detail: `${whenText(event, now)}${metaText(event) && ` · ${metaText(event)}`}`,
+        detail: factLine([whenText(event, now), metaText(event)].filter(Boolean).join(" · ")),
         actions: [
           ...(me && planOf(event) ? [{ label: joined ? "I’m not going" : "I’m in", icon: Users, onSelect: () => toggle(event, joined) }] : []),
           { label: "Share", icon: Share, onSelect: () => void shareEvent(event) },
           // Under "You're going" it would stay in sight.
           ...(going.length ? [] : [{ label: "Not for me", icon: EyeOff, onSelect: () => hide(event) }]),
         ],
-      })),
+      }, at)),
     };
   };
   const rows = (list: UtdEventCandidate[], id: string, limit: number, day = false) => {

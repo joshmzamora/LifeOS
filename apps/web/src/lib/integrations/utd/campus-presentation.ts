@@ -7,7 +7,7 @@ import type {
 
 export function campusStatusText(status: UtdFacilityStatus | null | undefined): string {
   if (!status || status.open === null) return "Status unavailable";
-  if (status.open) return status.closesAt ? `Open · closes ${status.closesAt}` : "Open now";
+  if (status.open) return status.closesAt ? `Open until ${status.closesAt}` : "Open now";
   return status.opensAt ? `Closed · opens ${status.opensAt}` : "Closed now";
 }
 
