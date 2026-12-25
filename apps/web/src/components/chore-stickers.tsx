@@ -54,6 +54,18 @@ export function ChoreStickers({ make, chores, onClose }: {
     return () => { open.current = false; };
   }, []);
 
+  // Each screen starts at its top, and the keyboard stays in the sheet when the button it pressed is gone.
+  const top = useRef<HTMLSpanElement>(null);
+  const shown = `${screen.name} ${"id" in screen ? screen.id : ""}`;
+  const first = useRef(shown);
+  useEffect(() => {
+    if (first.current === shown) return;
+    first.current = shown;
+    const dialog = top.current?.closest("dialog");
+    dialog?.focus({ preventScroll: true });
+    dialog?.scrollTo(0, 0);
+  }, [shown]);
+
   const sticker = "id" in screen ? stickers?.find((item) => item.id === screen.id) : undefined;
   const list = () => { setProblem(null); setScreen({ name: "list" }); };
   const back = <button type="button" className="lifeos-back-link" onClick={list}><ChevronLeft size={18} aria-hidden="true" />Stickers</button>;
@@ -108,7 +120,7 @@ export function ChoreStickers({ make, chores, onClose }: {
     </>;
   }
 
-  return <ModalSheet label="Chore stickers" className="chore-stickers" onClose={onClose} calm>{content()}</ModalSheet>;
+  return <ModalSheet label="Chore stickers" className="chore-stickers" onClose={onClose} calm><span ref={top} hidden />{content()}</ModalSheet>;
 }
 
 function OneSticker({ sticker, onPrint, onOff }: { sticker: ChoreSticker; onPrint(): void; onOff(): void }) {

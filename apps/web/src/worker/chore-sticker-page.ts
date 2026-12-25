@@ -104,17 +104,17 @@ export function resultPart(scan: StickerScan, who: SuitePersonId | null, now: Da
   }
   const turn = scan.assignee === null ? "Anyone can do this one" : scan.assignee === who ? "Your turn" : `${personLabel(scan.assignee)}’s turn`;
   const lines = [`${scan.undone ? "Undone. " : ""}${turn}${scan.period && scan.assignee ? ` ${scan.period}` : ""}.`];
-  if (!who) return result(title, lines, `<h2>Who are you?</h2><p>Your name marks it done. This phone remembers it.</p>${SUITE_PEOPLE.map((person) => nameButton(person, false)).join("")}`, "open");
-  return result(title, lines, `${nameButton(who, true, "Mark done")}<details><summary>Not ${personLabel(who)}?</summary><p>Your name marks it done. This phone remembers it.</p>${
-    SUITE_PEOPLE.filter((person) => person !== who).map((person) => nameButton(person, false)).join("")}</details>`, "open");
+  if (!who) return result(title, lines, `<h2>Who are you?</h2><p>Your name marks it done. This phone remembers it.</p><div class="names">${SUITE_PEOPLE.map((person) => nameButton(person, false)).join("")}</div>`, "open");
+  return result(title, lines, `${nameButton(who, true, "Mark done")}<details><summary>Not ${personLabel(who)}?</summary><p>Your name marks it done. This phone remembers it.</p><div class="names">${
+    SUITE_PEOPLE.filter((person) => person !== who).map((person) => nameButton(person, false)).join("")}</div></details>`, "open");
 }
 
 /** Pod's own colors, from the tokens in app/lifeos.css. This page can't wait for that stylesheet. */
 const STYLE = `
-:root{color-scheme:light dark;--bg:#f2f3f6;--text:#17181c;--soft:#62646d;--fill:#fff;--line:rgb(50 54 66/.12);--accent:oklch(.41 .085 161);--on:oklch(.93 .16 124)}
-@media(prefers-color-scheme:dark){:root{--bg:#0b0b0d;--text:#f5f5f7;--soft:#a6a6b0;--fill:rgb(255 255 255/.1);--line:rgb(255 255 255/.1);--accent:oklch(.89 .17 124);--on:oklch(.26 .06 160)}}
+:root{color-scheme:light dark;--bg:#f2f3f6;--text:#17181c;--soft:#62646d;--fill:#fff;--line:rgb(50 54 66/.18);--accent:oklch(.41 .085 161);--on:oklch(.93 .16 124)}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0b0d;--text:#f5f5f7;--soft:#a6a6b0;--fill:rgb(255 255 255/.1);--line:rgb(255 255 255/.18);--accent:oklch(.89 .17 124);--on:oklch(.26 .06 160)}}
 *{box-sizing:border-box;margin:0}
-body{min-height:100dvh;display:grid;grid-template-rows:1fr auto;max-width:460px;margin:auto;padding:32px max(20px,env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) + 24px);background:var(--bg);color:var(--text);font:17px/1.4 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;display:grid;grid-template-rows:1fr auto;row-gap:24px;max-width:460px;margin:auto;padding:32px max(20px,env(safe-area-inset-left)) calc(env(safe-area-inset-bottom) + 24px);background:var(--bg);color:var(--text);font:17px/1.4 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 main{display:contents}
 h1,h2,b,button,summary{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
 .say{display:grid;justify-items:center;align-content:center;gap:8px;text-align:center;overflow-wrap:anywhere}
@@ -124,7 +124,7 @@ h2{font-size:22px;line-height:1.2}
 svg{width:96px;margin-bottom:12px;fill:none;stroke:var(--line);stroke-width:5}
 .done circle{fill:var(--accent);stroke:var(--accent)}
 .done path{stroke:var(--on);stroke-width:9;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60}
-.act,#failed,details[open]{display:grid;gap:10px;text-align:center}
+.act,#failed,.names{display:grid;gap:10px;text-align:center}
 .act>p,details p,#failed p{color:var(--soft);font-size:15px;margin-bottom:6px}
 button{width:100%;min-height:56px;border:0;border-radius:18px;background:var(--fill);color:inherit;font-size:18px;font-weight:650;touch-action:manipulation}
 .main,#again{background:var(--accent);color:var(--on)}
@@ -135,7 +135,8 @@ main[aria-busy=true] .act{opacity:.5;pointer-events:none}
 main.stuck .act{display:none}
 @media(prefers-reduced-motion:no-preference){.pop svg{animation:pop .5s cubic-bezier(.3,1.35,.5,1)}.pop path{animation:draw .35s .12s both}}
 @keyframes pop{from{transform:scale(.6)}}@keyframes draw{from{stroke-dashoffset:60}}
-@media(max-height:480px){body{padding-top:16px}svg{width:56px;margin:0}}`;
+@media(max-height:600px){body{padding-top:16px;row-gap:16px}svg{width:64px;margin:0}.names{grid-auto-flow:column;grid-auto-columns:1fr}}
+@media(max-height:420px){svg{width:44px}h1{font-size:26px}.say{gap:4px}}`;
 
 /** One tap is one id and one start time, kept through every retry until the server has answered. */
 const SCRIPT = `

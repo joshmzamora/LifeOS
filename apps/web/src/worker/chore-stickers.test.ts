@@ -161,6 +161,6 @@ it("checks who asks in one place and takes only its own kind of request", async 
 it("is one small page that needs nothing else", async () => {
   const app = pod();
   const html = await app.open(await app.make(TRASH));
-  expect(html.length).toBeLessThan(9000);
+  expect(new TextEncoder().encode(html).length).toBeLessThan(9000);
   expect(html).not.toMatch(/<script[^>]+src|<link[^>]+stylesheet|https?:\/\/(?!www\.w3)/);
 });
