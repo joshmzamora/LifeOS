@@ -14,6 +14,8 @@ Owner: `apps/web/src/app/lifeos.css`, the only stylesheet. It styles phone and d
 | 6 Desktop | The single layout breakpoint |
 | 7 Preferences | Hover, reduced motion, reduced transparency |
 
+The page a chore sticker opens (`worker/chore-sticker-page.ts`) is the one screen outside it: it carries a copy of the few tokens it needs, because it must show at once on a weak signal. Change them together.
+
 ## Rules
 
 1. **Use a token.** A screen never writes a color, radius, duration or easing. If something looks wrong everywhere, change the token.
