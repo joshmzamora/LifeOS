@@ -150,7 +150,16 @@ export function FrontDoor({ served }: { served: IconLook }) {
     const full = glass.getBoundingClientRect();
     const away = { transform: `translate(${small.left - full.left}px, ${small.top - full.top}px) scale(${small.width / full.width})`, clipPath: "inset(0 round var(--r-xl))" };
     const here = { transform: "none", clipPath: "inset(0 round 0px)" };
-    return glass.animate(from === "small" ? [away, here] : [here, away], { ...motionToken("--t-sheet", "--glide"), fill: "both" });
+    const timing = { ...motionToken("--t-sheet", "--glide"), fill: "both" } as const;
+    const way = <T,>(looking: T, playing: T) => from === "small" ? [looking, playing] : [playing, looking];
+    // The words give way to the ground and the bar, and come back.
+    const others = [
+      stage.current!.animate(way<Keyframe>({ backgroundColor: "transparent" }, { backgroundColor: "var(--door)" }), { ...timing, easing: "linear" }),
+      stage.current!.querySelector(".door-bar")?.animate(way<Keyframe>({ opacity: 0 }, { opacity: 1 }), { ...timing, easing: "linear" }),
+    ];
+    const moving = glass.animate(way<Keyframe>(away, here), timing);
+    moving.oncancel = () => { for (const other of others) other?.cancel(); };
+    return moving;
   };
   function play(next?: TabKey) {
     setAsked(true);

@@ -5,7 +5,6 @@
  * storage behind them (lib/demo). It tells the website which screen is open and what the visitor did.
  */
 import dynamic from "next/dynamic";
-import { useEffect, useState, useSyncExternalStore } from "react";
 import { AppearanceController } from "@/components/appearance-controller";
 import { LifeOSHaptics } from "@/components/lifeos-haptics";
 import { openDestination, tabKeyFor, type AppView } from "@/components/navigation";
@@ -23,8 +22,6 @@ import { DEFAULT_PREFERENCES, PREFERENCES_STORAGE_KEY, loadPreferences, savePref
 import { vibeOf, type Look } from "@/lib/preferences/vibes";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { keepTideUp } from "@/lib/suite/orca";
-
-const LifeOSApp = dynamic(() => import("@/components/lifeos-app").then((module) => module.LifeOSApp), { ssr: false });
 
 const tell = (message: FromDemo) => window.parent.postMessage(message, "*");
 const LOOK_KEYS = ["accent", "lettering", "corners", "motion"] as const;
@@ -110,13 +107,13 @@ function open(): void {
   tell({ pod: "hello" });
 }
 
-const never = () => () => undefined;
+function Nothing() { return null; }
 
-export function PodDemo() {
-  // Nothing is drawn on the server: the phone's contents are made in the visitor's browser.
-  const here = useSyncExternalStore(never, () => window.top !== window, () => false);
-  const [ready, setReady] = useState(false);
-  useEffect(() => { if (here) { open(); setReady(true); } }, [here]);
-  if (!ready) return null;
-  return <><AppearanceController /><LifeOSApp /><LifeOSHaptics /></>;
-}
+/** Never drawn on the server: the pretend phone is filled in the visitor's browser, before the app's code runs. */
+export const PodDemo = dynamic(async () => {
+  // Opened by itself, it is on its way to the website (demo-boot.ts).
+  if (window.top === window) return Nothing;
+  open();
+  const { LifeOSApp } = await import("@/components/lifeos-app");
+  return function App() { return <><AppearanceController /><LifeOSApp /><LifeOSHaptics /></>; };
+}, { ssr: false });

@@ -1559,7 +1559,7 @@ html:has(.front-door[data-playing]), html:has(.front-door[data-playing]) body { 
 .door-cover { position: absolute; inset: 0 -22px; }
 [data-playing] .door-stage { position: fixed; inset: 0; z-index: 30; background: var(--door); }
 [data-playing] .door-glass { top: var(--door-bar); height: calc(100dvh - var(--door-bar)); border-radius: 0; box-shadow: none; transform: none; }
-.door-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px; height: var(--door-bar); padding: 0 12px 8px; animation: lifeos-fade var(--t-sheet) var(--ease); }
+.door-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px; height: var(--door-bar); padding: 0 12px 8px; }
 .door-bar > :is(button, p) { min-height: var(--tap); }
 .door-close { display: grid; place-items: center; width: var(--tap); border-radius: 50%; background: var(--line-deep); }
 .door-hint { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-sub); font-weight: 650; line-height: 1.15; text-align: center; text-wrap: balance; animation: lifeos-fade var(--t-sheet) var(--ease); }
