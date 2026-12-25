@@ -86,8 +86,9 @@ export function UtdHoursPanel({
   return (
     <div className="utd-hours-panel">
       <section className="hours-overview" aria-label="UTD hours summary">
-        <div><span>{viewingToday ? "Open now" : activeDay?.label ?? "Selected day"}</span><strong>{openDiningCount}</strong><small>{viewingToday ? "dining locations" : "dining locations scheduled"}</small></div>
-        <div><span>Campus facilities</span><strong>{openFacilityCount}</strong><small>open right now</small></div>
+        {/* Nothing known is a dash: 0 would say that everything is closed. */}
+        <div><span>{viewingToday || !activeDay ? "Open now" : activeDay.label}</span><strong>{activeDay ? openDiningCount : "–"}</strong><small>{viewingToday || !activeDay ? "dining locations" : "dining locations scheduled"}</small></div>
+        <div><span>Campus facilities</span><strong>{facilities.length ? openFacilityCount : "–"}</strong><small>open right now</small></div>
       </section>
       {/* Someone asking for one place's hours needs them most when it is closed. */}
       <nav className={discovery.shortcuts} aria-label="UTD quick access">
@@ -126,7 +127,7 @@ export function UtdHoursPanel({
         <button type="button" data-active={showClosed} aria-pressed={showClosed} onClick={() => setShowClosed((current) => !current)}>{showClosed ? "Showing closed" : "Closed hidden"}</button>
       </div>
 
-      {loading ? <UtdCampusLoadingRows /> : !hasResults ? <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No matching places</strong><p>Try a shorter search or show closed locations.</p></div> : (
+      {loading ? <UtdCampusLoadingRows /> : !hasResults ? (activeDay || facilities.length > 0) && <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No matching places</strong><p>Try a shorter search or show closed locations.</p></div> : (
         <div className="hours-schedule">
           {groupedDining.map(([area, items]) => <section className="hours-area-group" key={area}>
             <header><MapPin size={15} aria-hidden /><h2>{area}</h2><span>{items.length}</span></header>
@@ -146,7 +147,7 @@ export function UtdHoursPanel({
           </section>)}
         </div>
       )}
-      <div className="hours-links"><span>{scheduledCount} dining locations{dining?.scheduleSource === "official-snapshot" ? ` · snapshot ${dateLabel(dining.scheduleCheckedAt ?? "2026-08-29")}` : ""}</span><a href={UREC_URL} target="_blank" rel="noreferrer">UREC hours <ExternalLink size={13} /></a><a href={`${UTD_DINING_URL}#${activeDay?.id ?? today}`} target="_blank" rel="noreferrer">Official schedule <ExternalLink size={13} /></a></div>
+      <div className="hours-links"><span>{activeDay && `${scheduledCount} dining locations`}{dining?.scheduleSource === "official-snapshot" ? ` · snapshot ${dateLabel(dining.scheduleCheckedAt ?? "2026-08-29")}` : ""}</span><a href={UREC_URL} target="_blank" rel="noreferrer">UREC hours <ExternalLink size={13} /></a><a href={`${UTD_DINING_URL}#${activeDay?.id ?? today}`} target="_blank" rel="noreferrer">Official schedule <ExternalLink size={13} /></a></div>
     </div>
   );
 }

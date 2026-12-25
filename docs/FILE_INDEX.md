@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 754 files in 42 sections (including this index).
+**Coverage:** 756 files in 42 sections (including this index).
 
 ## Repository root
 
@@ -639,6 +639,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/entrance.test.ts` — Checks which blocks arrive, late content, and screens still on their way.
 - `apps/web/src/lib/pwa/entrance.ts` — Brings a tab's content in block by block from the side it is on.
 - `apps/web/src/lib/pwa/fixtures/sw-without-records.txt` — The service worker phones had until December 2026, kept to test upgrades and rollbacks.
+- `apps/web/src/lib/pwa/icon-titles.test.ts` — Tests that a mouse sees an icon button’s name, and that words and own hints are left alone.
+- `apps/web/src/lib/pwa/icon-titles.ts` — Shows the name of an icon-only button under a mouse, from its accessible name.
 - `apps/web/src/lib/pwa/list-motion.test.ts` — Checks which rows glide, and when a list should change at once.
 - `apps/web/src/lib/pwa/list-motion.ts` — Glides list rows to their new places when one is added, finished, removed or moved.
 - `apps/web/src/lib/pwa/motion-tokens.test.ts` — Checks that speeds are read as written and as the build shortens them.

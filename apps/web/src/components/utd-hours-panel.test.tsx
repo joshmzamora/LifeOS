@@ -16,7 +16,7 @@ function dining(days: Array<["monday" | "tuesday", string]>): DiningResponse {
   };
 }
 
-const render = (response: DiningResponse) =>
+const render = (response: DiningResponse | null) =>
   act(async () => root.render(<UtdHoursPanel campus={null} dining={response} loading={false} onOpenDining={() => {}} />));
 const button = (text: string) => [...host.querySelectorAll("button")].find((item) => item.textContent?.startsWith(text))!;
 
@@ -64,4 +64,11 @@ it.each([["Library hours", "McDermott Library"], ["Recreation hours", "Rec Cente
   await act(async () => button(shortcut).click());
   await act(async () => button("Open now").click());
   expect(button("Closed hidden")).toBeDefined();
+});
+
+it("shows a dash, not zero, when neither source has answered", async () => {
+  await render(null);
+  expect([...host.querySelectorAll(".hours-overview strong")].map((count) => count.textContent)).toEqual(["–", "–"]);
+  expect(host.textContent).not.toContain("No matching places");
+  expect(host.textContent).not.toContain("0 dining locations");
 });
