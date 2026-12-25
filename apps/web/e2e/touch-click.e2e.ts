@@ -119,6 +119,8 @@ test("logging a set clicks once, saves what is being typed and ignores a double 
 });
 
 test("Home's checks click too", async ({ page }) => {
+  // Joel's list is short. Other specs leave tasks in Josh's, and Home shows only the first eight.
+  await page.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "joel"));
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/?view=home", { waitUntil: "networkidle" });
   const title = uniqueTitle("Home click");
