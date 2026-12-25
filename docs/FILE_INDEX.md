@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 757 files in 42 sections (including this index).
+**Coverage:** 762 files in 42 sections (including this index).
 
 ## Repository root
 
@@ -51,6 +51,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/offline-releases.e2e.ts` — Browser tests of the real app and service worker across releases: open pages, interrupted updates, rollback and full storage.
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: one screen without scrolling, play, claiming once, the shared name, reduced motion, and the strip.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
+- `apps/web/e2e/phone-layout.e2e.ts` — Measures every phone screen: shared left edge and title line, nothing cut off or wider than the screen.
 - `apps/web/e2e/private-chores.e2e.ts` — Private repeating chores keep exactly one next round through closes, lost replies, offline checks and two devices.
 - `apps/web/e2e/screen-load-error.e2e.ts` — iPhone e2e: a screen whose file is missing shows the message; Reload opens it and Open Events leaves it.
 - `apps/web/e2e/screens.e2e.ts` — iPhone e2e: a full screen slides over its tab, and swiping back returns through the tabs.
@@ -639,6 +640,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/pwa/entrance.test.ts` — Checks which blocks arrive, late content, and screens still on their way.
 - `apps/web/src/lib/pwa/entrance.ts` — Brings a tab's content in block by block from the side it is on.
 - `apps/web/src/lib/pwa/fixtures/sw-without-records.txt` — The service worker phones had until December 2026, kept to test upgrades and rollbacks.
+- `apps/web/src/lib/pwa/icon-titles.test.ts` — Tests that a mouse sees an icon button’s name, and that words and own hints are left alone.
+- `apps/web/src/lib/pwa/icon-titles.ts` — Shows the name of an icon-only button under a mouse, from its accessible name.
 - `apps/web/src/lib/pwa/list-motion.test.ts` — Checks which rows glide, and when a list should change at once.
 - `apps/web/src/lib/pwa/list-motion.ts` — Glides list rows to their new places when one is added, finished, removed or moved.
 - `apps/web/src/lib/pwa/motion-tokens.test.ts` — Checks that speeds are read as written and as the build shortens them.
@@ -825,6 +828,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/AGENT_COORDINATION.md` — Cross-chat agent coordination rules, live GitHub evidence hierarchy, PR handoffs and truthful completion status.
 - `docs/AI_DEBUGGING_RUNBOOK.md` — Symptom-to-owner diagnosis and safe regression troubleshooting playbooks.
 - `docs/AI_HANDOFF.md` — First read for a new AI session: guardrails and where each feature lives.
+- `docs/CURRENT_PRODUCT_CONTRACT.md` — How every screen behaves now.
+- `docs/CURRENT_PRODUCT_CONTRACT.md` — How every screen behaves now.
 - `docs/CURRENT_PRODUCT_CONTRACT.md` — How every screen behaves now.
 - `docs/DECISIONS.md` — Dated product decision log (why LifeOS works as it does); current behavior stays in CURRENT_PRODUCT_CONTRACT.md.
 - `docs/DESIGN_SYSTEM.md` — Rules, tokens, parts and verification steps for the one stylesheet, `lifeos.css`.

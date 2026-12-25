@@ -76,6 +76,23 @@ test.describe("Home on a computer", () => {
     await expect.poll(() => page.locator(".home-card").evaluateAll((all) => all.map((card) => (card as HTMLElement).dataset.card).join())).toBe(order);
   });
 
+  test("cards of different heights pack without holes, also after the window changes size", async ({ page }) => {
+    await page.goto("/?view=home", { waitUntil: "networkidle" });
+    /** The space under each card down to the next one that shares its columns. */
+    const gaps = () => page.locator(".home-card").evaluateAll((all) => {
+      const boxes = all.map((card) => card.getBoundingClientRect());
+      return boxes.flatMap((card) => {
+        const under = boxes.filter((other) => other !== card && other.left < card.right && card.left < other.right && other.top > card.top);
+        // A wide card waits for the taller of the two above it.
+        return under.length ? [Math.round(Math.min(...under.map((other) => Math.min(...boxes.filter((above) => above !== other && above.left < other.right && other.left < above.right && above.top < other.top).map((above) => other.top - above.bottom)))))] : [];
+      });
+    });
+    for (const width of [1440, 1024, 768, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(async () => { const found = await gaps(); return found.length > 0 && found.every((gap) => Math.abs(gap - 16) <= 1); }, { message: `gaps at ${width}` }).toBe(true);
+    }
+  });
+
   test("Coming up leaves out what is Not for me on Events", async ({ page }) => {
     const start = new Date(Date.now() + 26 * 3_600_000);
     const event = (id: string, title: string) => ({ externalId: `e2e:${id}`, title, start: start.toISOString(), end: new Date(start.getTime() + 7_200_000).toISOString(), allDay: false, venue: "Legacy Hall", miles: 8, url: `https://example.com/${id}`, sourceIds: ["visit-plano"], cost: "Free" });

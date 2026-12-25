@@ -41,6 +41,12 @@ function subscribeActiveProfile(onStoreChange: () => void): () => void {
   return () => window.removeEventListener("storage", onStoreChange);
 }
 
+/** The screen itself is on the page, not only on its way. */
+function isShown({ view, section }: Screen): boolean {
+  return document.querySelector<HTMLElement>(".app-shell")?.dataset.activeView === view
+    && (view !== "utd" || !section || document.querySelector(`[data-utd-active-section="${section}"]`) !== null);
+}
+
 function utdSectionFromHash(): UtdSection {
   const hash = window.location.hash.slice(1);
   return hash === "gym" || hash === "hours" ? hash : "dining";
@@ -137,16 +143,13 @@ export function LifeOSApp() {
     const next: Screen = { view, section: utdSection };
     const same = here.view === view && (view !== "utd" || !utdSection || here.section === utdSection);
     if (!same && isTab(here.view, here.section ?? "dining")) trail.current = [...trail.current, here].slice(-12);
-    if (!same && !tabs.includes(tabKeyFor(view, utdSection ?? "dining"))) moveScreen("push", () => show(next));
+    if (!same && !tabs.includes(tabKeyFor(view, utdSection ?? "dining"))) moveScreen("push", () => show(next), () => isShown(next));
     else {
       const from = tabs.indexOf(tabKeyFor(here.view, here.section ?? "dining"));
       const to = tabs.indexOf(tabKeyFor(view, utdSection ?? "dining"));
       // On screen first, so what arrives is already there to be tapped.
       flushSync(() => show(next));
-      if (!same) enterScreen(isDesktop() || from < 0 ? "below" : to > from ? "right" : "left", () => {
-        const shown = document.querySelector<HTMLElement>(".app-shell")?.dataset.activeView === view;
-        return shown && (view !== "utd" || !utdSection || document.querySelector(`[data-utd-active-section="${utdSection}"]`) !== null);
-      });
+      if (!same) enterScreen(isDesktop() || from < 0 ? "below" : to > from ? "right" : "left", () => isShown(next));
     }
   }, [isTab, show, tabs]);
 
@@ -167,7 +170,7 @@ export function LifeOSApp() {
     settleScreenMotion();
     const target = behind() ?? { view: "upcoming" };
     leaveTrail(target);
-    moveScreen("pop", () => show(target));
+    moveScreen("pop", () => show(target), () => isShown(target));
   }, [behind, leaveTrail, show]);
 
   useEffect(() => {
@@ -269,7 +272,7 @@ export function LifeOSApp() {
             </div>}
             {store.connection === "cached" && (
               <div className="connection-banner lifeos-workspace-banner" role="status">
-                <span>You’re offline. You can read your saved data; changes will resume when Pod reconnects.</span>
+                <span>You’re offline. This is what’s saved here.</span>
                 <button type="button" onClick={() => void store.refresh()}><RefreshCw aria-hidden="true" size={14} /> Try again</button>
               </div>
             )}

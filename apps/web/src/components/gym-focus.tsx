@@ -292,7 +292,7 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
           <button type="button" className="focus-icon" disabled={index === 0} onClick={() => go(index - 1)} aria-label="Previous exercise"><ChevronLeft size={22} aria-hidden="true" /></button>
           <div>
             <button type="button" className="focus-place" aria-label={`Exercise ${index + 1} of ${exercises.length}. All exercises`} onClick={() => setSheet({ kind: "list", suggested: null })}>{index + 1} of {exercises.length}{definition ? ` · ${definition.muscle}` : ""}<ChevronDown size={15} aria-hidden="true" /></button>
-            <h2>{exercise.name}</h2>
+            <h2 data-long={exercise.name.length > 18 || undefined}>{exercise.name}</h2>
           </div>
           <button type="button" className="focus-icon" disabled={index === exercises.length - 1} onClick={() => go(index + 1)} aria-label="Next exercise"><ChevronRight size={22} aria-hidden="true" /></button>
         </div>
