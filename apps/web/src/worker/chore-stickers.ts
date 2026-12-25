@@ -5,7 +5,7 @@
  * chore-sticker-page.ts, before a request gets this far.
  */
 import type { SuiteOperation, SuiteSnapshot } from "../lib/storage/shared-suite";
-import { isSuitePersonId } from "../lib/suite/suite-model";
+import { isSuitePersonId, type SuitePersonId } from "../lib/suite/suite-model";
 import { STICKER_LIMIT, isStickerChore, stickerChore, type ChoreSticker, type StickerChore } from "../lib/suite/chore-stickers";
 
 export const STICKERS_PATH = "/chore-stickers";
@@ -25,6 +25,8 @@ type Row = { id: string; chore: string; title: string };
 interface Suite {
   current(now: Date): SuiteSnapshot;
   apply(op: SuiteOperation, now: string): SuiteSnapshot;
+  /** For Pod stats: this tap finished the chore. */
+  scanned(person: SuitePersonId, at: Date): void;
 }
 
 export class ChoreStickers {
@@ -93,7 +95,10 @@ export class ChoreStickers {
         const waited = typeof change.waited === "number" && change.waited > 0 && change.waited < LONGEST_WAIT ? change.waited : 0;
         seen = new Date(now - waited);
         const chore = stickerChore(row.chore, suite, seen);
-        if (chore && !chore.done) suite = this.suite.apply(chore.complete(op, change.who), new Date(now).toISOString());
+        if (chore && !chore.done) {
+          suite = this.suite.apply(chore.complete(op, change.who), new Date(now).toISOString());
+          if (stickerChore(row.chore, suite, seen)?.done?.by === change.who) this.suite.scanned(change.who, seen);
+        }
       }
     }
     const chore = stickerChore(row.chore, suite, seen);

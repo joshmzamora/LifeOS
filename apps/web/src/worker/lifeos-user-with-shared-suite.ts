@@ -10,6 +10,7 @@
 import { ChoreStickers, STICKERS_PATH, STICKER_SCAN_PATH } from "./chore-stickers";
 import { DINING_MENU_PATH, DiningMenuStore } from "./dining-menu-store";
 import { EVENTS_PATH, EventsStore } from "./events-store";
+import { PodStatsStore, STATS_PATH } from "./pod-stats";
 import { LifeOSUserWithSharedTodos } from "./lifeos-user-with-shared-todos";
 import {
   emptySuiteSnapshot,
@@ -34,6 +35,7 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
   private diningMenus?: DiningMenuStore;
   private events?: EventsStore;
   private stickers?: ChoreStickers;
+  private stats?: PodStatsStore;
 
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
@@ -108,12 +110,17 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
     return result;
   }
 
+  private podStats(): PodStatsStore {
+    return this.stats ??= new PodStatsStore(this.suiteStorage);
+  }
+
   override async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
     if (path === DINING_MENU_PATH) return (this.diningMenus ??= new DiningMenuStore(this.suiteStorage)).serve(request);
     if (path === EVENTS_PATH) return (this.events ??= new EventsStore(this.suiteState)).serve();
+    if (path === STATS_PATH) return this.podStats().serve(request);
     if (path === STICKERS_PATH || path === STICKER_SCAN_PATH) {
-      this.stickers ??= new ChoreStickers(this.suiteStorage.sql, { current: (now) => this.currentSuite(now), apply: (op, now) => this.applySuite(op, now) });
+      this.stickers ??= new ChoreStickers(this.suiteStorage.sql, { current: (now) => this.currentSuite(now), apply: (op, now) => this.applySuite(op, now), scanned: (person, at) => this.podStats().countScan(person, at) });
       return this.stickers.serve(request);
     }
     if (path !== SHARED_SUITE_PATH && path !== SHARED_SUITE_LIVE_PATH) {

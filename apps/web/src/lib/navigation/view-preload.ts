@@ -27,6 +27,7 @@ export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
       }
       break;
     case "settings": void settleViewPreload(import("@/components/settings-view")); break;
+    case "stats": void settleViewPreload(import("@/components/pod-stats")); break;
     default: break;
   }
 }

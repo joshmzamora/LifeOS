@@ -23,6 +23,7 @@ import { VIBES, vibeOf } from "@/lib/preferences/vibes";
 import { PodMark } from "@/components/pod-mark";
 import { enterScreen } from "@/lib/pwa/entrance";
 import { prefersStill } from "@/lib/pwa/motion-tokens";
+import { countUse } from "@/lib/stats/count";
 import { onTideSoundChange, setTideSound, tideSoundOn } from "@/lib/suite/tide-voice";
 
 interface SettingsCustomizeProps {
@@ -36,6 +37,7 @@ const LETTERING_LABELS: Record<Lettering, string> = { round: "Round", clean: "Cl
 const CORNER_LABELS: Record<Corners, string> = { soft: "Soft", round: "Extra round", sharp: "Sharp" };
 const MOTION_LABELS: Record<Motion, string> = { bouncy: "Bouncy", calm: "Calm", snappy: "Snappy", off: "Off" };
 const TEXT_LABELS: Record<TextSize, string> = { small: "Small", standard: "Standard", large: "Large" };
+const LOOK = ["accent", "lettering", "corners", "motion", "textSize"] as const;
 const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 
 function Choice<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: Array<{ id: T; label: string }>; onChange(value: T): void }) {
@@ -97,7 +99,11 @@ export function SettingsGroup({ label, icon: Icon, children }: { label: string; 
 }
 
 /** `children` are the rows that aren't about look or layout. */
-export function SettingsCustomize({ preferences, onChange, children }: SettingsCustomizeProps) {
+export function SettingsCustomize({ preferences, onChange: save, children }: SettingsCustomizeProps) {
+  const onChange = (patch: Partial<LifeOSPreferences>) => {
+    if (LOOK.some((part) => part in patch)) countUse("look");
+    save(patch);
+  };
   const { tabs } = preferences;
   const vibe = vibeOf(preferences)?.id;
   const motion = useOceanMotion();

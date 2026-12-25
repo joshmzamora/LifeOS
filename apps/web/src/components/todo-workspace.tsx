@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Activity, useEffect, useState, type ComponentProps } from "react";
+import { countUse } from "@/lib/stats/count";
 import { SimpleTodoView } from "./simple-todo-view";
 
 const TodoDocumentEditor = dynamic(() => import("./todo-document-editor").then(module => module.TodoDocumentEditor), {
@@ -18,6 +19,7 @@ export function TodoWorkspace(props: ComponentProps<typeof SimpleTodoView>) {
     window.addEventListener("lifeos:open-track", open);
     return () => window.removeEventListener("lifeos:open-track", open);
   }, []);
+  useEffect(() => { if (screen !== "tasks") countUse(screen); }, [screen]);
   const [lastRequest, setLastRequest] = useState(0);
   if (trackOpenRequest && lastRequest !== trackOpenRequest) {
     setLastRequest(trackOpenRequest);

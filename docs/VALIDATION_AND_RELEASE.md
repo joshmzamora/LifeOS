@@ -57,6 +57,7 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 - Screens (`screens.e2e.ts`): Settings opens over a tab, swiping back returns to it at the same scroll position, and swipes walk back through the tabs, one at a time even in quick succession, and can start on a text field; a tap during a slide still counts.
 - Small motions (`moments.e2e.ts`): finished tasks leave without a gap or overlap, and a segmented highlight ends on the last choice.
 - iPhone's click (`touch-click.e2e.ts`): a finger's tap on a chore, task or set lands on a native switch once, and only then. Whether the phone clicks needs a real iPhone.
+- Pod stats (`pod-stats.e2e.ts`): the note comes once per person and nothing is counted before it, visits and reloads, no typed text in any request, turning off, deleting, guests and offline.
 - Sheets (`sheets.e2e.ts`): they slide away when closed, follow a finger, spring back or close, and keep a form with typed text.
 - Tap targets: every visible, enabled control on Events, To Do, Dining, Profiles, Settings, both Chores layouts, Track, Campus hours, Tide, both Gym layouts, an active workout, the hold menu and the tab editor has a 44x44px hit area. It hit-tests from each control's centre, so `::after` touch rows count and hidden or covered controls don't. Prefer this over a CSS-string assertion when adding a phone control.
 

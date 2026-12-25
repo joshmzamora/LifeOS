@@ -7,6 +7,7 @@
 
 import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { playHaptic } from "@/lib/haptics";
+import { countUse } from "@/lib/stats/count";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Heart, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -145,6 +146,7 @@ export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations
     } catch { setFavoriteError(true); return; }
     setFavoriteError(false);
     window.dispatchEvent(new Event("pod-dishes"));
+    if (next.has(key)) countUse("dish-heart");
     playHaptic("selection");
   }
   const [date, setDate] = useState(() => dallasDate());
