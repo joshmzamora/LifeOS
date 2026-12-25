@@ -8,7 +8,7 @@ import { ActivityQuest } from "./orca-bar";
 import { SimpleGym } from "./simple-gym";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
-import { allGymExercises, completedSetCount, currentGymSplit, gymRotation, latestExercisePerformance, loadGymState, saveGymState, selectGymSplit, workoutDurationMinutes, type GymSplit, type GymState } from "@/lib/gym/gym-model";
+import { allGymExercises, completedSetCount, currentGymSplit, formatWorkoutDuration, gymRotation, latestExercisePerformance, loadGymState, saveGymState, selectGymSplit, workoutDurationMinutes, type GymSplit, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import { campusStatusText as statusText, dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { markTrackerDoneForDate } from "@/lib/trackers/tracker-storage";
@@ -118,7 +118,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
         <section className="rcw-active-session" aria-label="Current workout">
           <div>
             <strong>{activeWorkout.name}</strong>
-            <span>In progress · {completed} of {total} sets completed</span>
+            <span>{completed} of {total} sets done</span>
           </div>
           <button type="button" onClick={() => openWorkoutLog()}>Resume <ChevronRight size={16} aria-hidden /></button>
         </section>
@@ -147,7 +147,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
                 {SPLIT_META[routine.id]?.day ?? `Day ${index + 1}`}
                 {isNext && !activeWorkout && <strong>Up next</strong>}
               </span>
-              <div className="rcw-plan-meta"><span>{routine.exerciseIds.length} exercises</span>{sets > 0 && exercises.every(exercise => routine.targets?.[exercise.id]) && <span>{sets} sets</span>}<span>{minutes ? `Last time · ${minutes} min` : `~${estimate} min`}</span></div>
+              <p className="rcw-plan-meta">{[`${routine.exerciseIds.length} exercises`, sets > 0 && exercises.every(exercise => routine.targets?.[exercise.id]) && `${sets} sets`, minutes ? `Last time ${formatWorkoutDuration(minutes)}` : `About ${estimate} min`].filter(Boolean).join(" · ")}</p>
               <h3>{routine.name}</h3>
               <p>{focus}</p>
               {exercises.length > 0 && (
@@ -158,7 +158,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
                     const last = latestExercisePerformance(gymState.history, exercise.id)?.sets.find(set => set.completed && set.reps && set.weight && (!set.type || set.type === "working"));
                     return <li key={position}>{exercise.name}
                       {target ? <span>{target.sets} × {target.minReps}{target.maxReps !== target.minReps && `–${target.maxReps}`}</span>
-                        : <span>{last ? `Last · ${last.weight} ${gymState.unit} × ${last.reps}` : exercise.muscle}</span>}
+                        : <span>{last ? `${last.weight} ${gymState.unit} × ${last.reps}` : exercise.muscle}</span>}
                     </li>;
                   })}</ol>
                 </details>

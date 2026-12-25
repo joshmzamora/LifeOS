@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Dumbbell, History, RotateCcw } from "lucide-react";
+import { BarChart3, ClipboardList, Dumbbell, History } from "lucide-react";
 import type {
   ExerciseRecord,
   GymExerciseDefinition,
@@ -21,7 +21,7 @@ export type GymView = "workout" | "routines" | "history" | "progress";
 
 export const GYM_TABS: Array<{ id: GymView; label: string; icon: typeof Dumbbell }> = [
   { id: "workout", label: "Workout", icon: Dumbbell },
-  { id: "routines", label: "Routines", icon: RotateCcw },
+  { id: "routines", label: "Routines", icon: ClipboardList },
   { id: "history", label: "History", icon: History },
   { id: "progress", label: "Progress", icon: BarChart3 },
 ];
