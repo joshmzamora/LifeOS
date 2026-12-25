@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from "vitest";
-import { defaultGymStateForProfile, formatGymDate, gymStateInUnit, loadGymState, mergeGymStates, repairGymHistory, saveGymState, type GymState, type GymWorkoutLog } from "./gym-model";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { announceGymSaved, defaultGymStateForProfile, formatGymDate, gymAfter, gymStateInUnit, loadGymState, mergeGymStates, repairGymHistory, saveGymState, type GymState, type GymWorkoutLog } from "./gym-model";
 
 const GYM = "lifeos.profile-state.josh.v1:lifeos.gym.v1";
 const good = (id: string): GymWorkoutLog => ({ id, name: "Push", startedAt: "2026-12-01T10:00:00Z", endedAt: "2026-12-01T11:00:00Z", notes: "", restSeconds: 90,
@@ -37,5 +37,33 @@ describe("a damaged entry in past workouts", () => {
     expect(localStorage.getItem(GYM)).toBe(raw);
     expect(saveGymState(loaded)).toBe(true);
     expect(localStorage.getItem("lifeos.profile-state.josh.v1:lifeos.gym.unreadable-backup.v1")).toBe(raw);
+  });
+
+  it("doesn't read a sound copy of its own back, and still looks at one from elsewhere", () => {
+    const first = state(good("a"));
+    expect(saveGymState(first)).toBe(true);
+    const parse = vi.spyOn(JSON, "parse");
+    expect(saveGymState({ ...first, notes: "again" } as never)).toBe(true);
+    expect(parse).not.toHaveBeenCalled();
+    parse.mockRestore();
+    // Another tab, or an older version, leaves something this page can't read.
+    const raw = "{ damaged";
+    localStorage.setItem(GYM, raw);
+    expect(saveGymState(first)).toBe(true);
+    expect(localStorage.getItem("lifeos.profile-state.josh.v1:lifeos.gym.unreadable-backup.v1")).toBe(raw);
+  });
+
+  it("hands what was saved to the other screens, and reads storage for any other event", () => {
+    const saved = state(good("a"));
+    expect(saveGymState(saved)).toBe(true);
+    const newer = state(good("a"), good("b"));
+    let heard: unknown;
+    const listen = (event: Event) => { heard = gymAfter(event); };
+    window.addEventListener("lifeos:gym-updated", listen);
+    announceGymSaved(newer);
+    expect(heard).toBe(newer);
+    window.dispatchEvent(new Event("lifeos:gym-updated"));
+    window.removeEventListener("lifeos:gym-updated", listen);
+    expect((heard as typeof saved).history.map(({ id }) => id)).toEqual(["a"]);
   });
 });

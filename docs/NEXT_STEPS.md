@@ -52,14 +52,6 @@ If they want it changed, use `America/Chicago` dates there. The same function da
 
 **Done when:** they have answered and, if it changes, tests cover Sunday evening in winter and summer.
 
-## Fixes, most important first
-
-### 9. Make Gym logging faster on phones
-
-[Issue #667](https://github.com/joshmzamora/LifeOS/issues/667) (`agent-ready`) has the likely slow spots and the rules. Measure first with `npm run test:perf` in `apps/web`, fix the biggest one, and never delay saving to gain speed.
-
-**Done when:** the acceptance list in #667 passes, with before and after numbers.
-
 ## Smaller cleanup
 
 ### 10. Retire the Fall 2026 class lists

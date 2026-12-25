@@ -15,7 +15,7 @@ import { buildSections, titleOf } from "@/lib/events/picks";
 import { useHiddenEvents } from "@/lib/events/hidden-events";
 import { loadAllEvents } from "@/lib/events/use-events";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
-import { allGymExercises, gymRotation, loadGymState, type GymState } from "@/lib/gym/gym-model";
+import { allGymExercises, gymRotation, gymAfter, loadGymState, type GymState } from "@/lib/gym/gym-model";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { playHaptic } from "@/lib/haptics";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
@@ -125,7 +125,7 @@ export function ChoresCard({ store }: { store: ReturnType<typeof useLifeOSStore>
 export function GymCard() {
   const [state, setState] = useState<GymState>(loadGymState);
   useEffect(() => {
-    const read = () => setState(loadGymState());
+    const read = (event?: Event | number) => setState(gymAfter(event));
     // Returning to Home reconnects this effect, so a workout finished meanwhile shows.
     const frame = requestAnimationFrame(read);
     window.addEventListener("lifeos:gym-updated", read);
