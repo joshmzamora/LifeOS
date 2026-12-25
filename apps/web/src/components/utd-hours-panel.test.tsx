@@ -34,8 +34,8 @@ afterEach(async () => {
 });
 
 it.each([
-  ["the Open now shortcut", () => button("Open now")],
-  ["today in the day list", () => button("Mon")],
+  ["the Open now filter", () => button("Open now")],
+  ["today in the day list", () => host.querySelector<HTMLButtonElement>(".hours-day-strip button")!],
 ])("keeps following today after midnight when %s was used", async (_name, control) => {
   vi.setSystemTime(new Date("2026-12-14T18:00:00Z")); // Monday noon in Dallas
   await render(dining([["monday", "Monday, Dec 14"], ["tuesday", "Tuesday, Dec 15"]]));
@@ -63,5 +63,5 @@ it.each([["Library hours", "McDermott Library"], ["Recreation hours", "Rec Cente
   expect(rows()).toEqual([]);
   await act(async () => button(shortcut).click());
   await act(async () => button("Open now").click());
-  expect(button("Closed hidden")).toBeDefined();
+  expect(button("Show closed").getAttribute("aria-pressed")).toBe("false");
 });
