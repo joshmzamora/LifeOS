@@ -2354,8 +2354,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .sidebar-theme-toggle { margin-top: 0; }
   .local-note { padding-left: 12px; font-size: 12px; }
   .app-shell .local-note { font-size: 12px; }
-  .workspace, .utd-hub_content { scrollbar-width: thin; scrollbar-color: var(--fill-3) transparent; }
   :is(.lifeos-filters, .todo-mobile-menu, .utd-discovery_shortcuts, .hours-day-strip) { flex-wrap: wrap; margin-inline: 0; padding-inline: 0; }
+  .workspace, .utd-hub_content { scrollbar-width: thin; scrollbar-color: var(--fill-3) transparent; }
   .lifeos-segmented { width: fit-content; grid-auto-columns: minmax(96px, auto); }
   .lifeos-segmented > button { min-height: 34px; padding-inline: 18px; }
   :where(.suite-instance-check, .chore-board_check)::after { inset: -8px; }
@@ -2369,6 +2369,17 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .sheet-exit > * { animation-name: lifeos-modal-out; }
   :where(dialog):is(.lifeos-modal-sheet, .simple-todo-view_taskActions) { inset: 0; width: min(520px, calc(100vw - 48px)); height: fit-content; margin: auto; padding-bottom: 20px; animation-name: lifeos-modal; }
 
+  :is(.hold-menu > .lifeos-action, .chore-form_actions > button, .chore-stickers > .button-primary, .confirm-action-sheet_actions > button, .workout-list > .lifeos-action) { min-height: 42px; }
+  /* A menu a mouse opened sits at the pointer, like every other on a computer (hold-menu.tsx). */
+  .hold-menu.hold-menu_at { --at-x: 0px; --at-y: 0px; inset: var(--at-y) auto auto var(--at-x); width: 248px; margin: 0; padding: 6px; border-radius: var(--r-md); }
+  .hold-menu_at::backdrop, .sheet-exit:has(> .hold-menu_at) { background: none; }
+  .hold-menu_at > header { gap: 1px; padding: 6px 10px 8px; }
+  .hold-menu_at h2 { font-size: var(--fs-note); letter-spacing: 0; }
+  .hold-menu_at p { font-size: 12px; }
+  .hold-menu_at > .hold-menu_actions { margin: 0; border-radius: var(--r-sm); background: none; }
+  .hold-menu_at > .hold-menu_actions > button { gap: 10px; min-height: 34px; padding: 4px 10px; border: 0; border-radius: var(--r-sm); font-size: var(--fs-sub); }
+  .hold-menu_at > .hold-menu_actions > button > svg { width: 16px; height: 16px; }
+  .hold-menu_at > .hold-menu_cancel { display: none; }
   /* Calendar */
 
   /* Gym */

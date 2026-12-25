@@ -16,7 +16,7 @@ import {
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { cardioDurationLabel, cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
-import { HoldMenuSheet, useHold } from "@/components/hold-menu";
+import { HoldMenuSheet, useHold, type MenuPoint } from "@/components/hold-menu";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 
@@ -46,13 +46,13 @@ const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expan
   expanded: boolean;
   onExpandedHistoryId(id: string | null): void;
   onEdit(workout: GymWorkoutLog): void;
-  onHold(workout: GymWorkoutLog): void;
+  onHold(workout: GymWorkoutLog, at?: MenuPoint): void;
   currentYear: number;
 }) {
   const hold = useHold();
   const date = formatGymDate(workout.endedAt, currentYear);
   return <div className="gym-history-card-top">
-    <button type="button" className={styles.historySummary} aria-expanded={expanded} {...hold(() => onHold(workout))} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
+    <button type="button" className={styles.historySummary} aria-expanded={expanded} {...hold((at) => onHold(workout, at))} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
       <span><small>{date}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} {completedSetCount(workout) === 1 ? "set" : "sets"} · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
       <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
     </button>
@@ -300,7 +300,9 @@ export function GymHistoryView({
   }, [editedWorkout, state.customExercises]);
 
   // Only the held workout is state here, so typing in another one never rerenders every summary.
-  const [held, setHeld] = useState<GymWorkoutLog | null>(null);
+  const [holding, setHolding] = useState<{ workout: GymWorkoutLog; at?: MenuPoint } | null>(null);
+  const holdWorkout = useCallback((workout: GymWorkoutLog, at?: MenuPoint) => setHolding({ workout, at }), []);
+  const held = holding?.workout;
   const beginEditing = useCallback((workout: GymWorkoutLog) => {
     setEditError(null);
     setNumberDrafts({});
@@ -383,7 +385,7 @@ export function GymHistoryView({
                 const expanded = expandedHistoryId === workout.id;
                 return <article role="listitem" aria-setsize={visibleHistory.length} aria-posinset={historyIndex + 1}
                   data-history-index={historyIndex} data-workout-id={workout.id} className={styles.historyCard} key={workout.id}>
-              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} onHold={setHeld} currentYear={currentYear} />
+              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} onHold={holdWorkout} currentYear={currentYear} />
               {expanded && (
                 <div className={styles.historyDetails}>
                   {editing?.id === workout.id ? (
@@ -506,7 +508,7 @@ export function GymHistoryView({
           </div>
         </div>
       </details>
-      {held && <HoldMenuSheet onClose={() => setHeld(null)} menu={{
+      {held && <HoldMenuSheet at={holding.at} onClose={() => setHolding(null)} menu={{
         title: held.name,
         detail: formatGymDate(held.endedAt, currentYear),
         actions: [

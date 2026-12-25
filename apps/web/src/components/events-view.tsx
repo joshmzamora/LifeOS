@@ -224,7 +224,7 @@ export function EventsView() {
     return {
       event, now, going,
       onOpen: () => setOpenEvent(event),
-      hold: hold(() => openMenu({
+      hold: hold((at) => openMenu({
         title: titleOf(event),
         detail: `${whenText(event, now)}${metaText(event) && ` · ${metaText(event)}`}`,
         actions: [
@@ -233,7 +233,7 @@ export function EventsView() {
           // Under "You're going" it would stay in sight.
           ...(going.length ? [] : [{ label: "Not for me", icon: EyeOff, onSelect: () => hide(event) }]),
         ],
-      })),
+      }, at)),
     };
   };
   const rows = (list: UtdEventCandidate[], id: string, limit: number, day = false) => {
