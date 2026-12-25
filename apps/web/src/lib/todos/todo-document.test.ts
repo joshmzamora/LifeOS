@@ -1,7 +1,7 @@
 import { documentTaskSections, importDocumentTasks } from "./todo-document-import";
 import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
-import { documentMatchesRemote, emptyDocumentUpdate, mergeDocumentUpdate, sameUpdate } from "./todo-document";
+import { emptyDocumentUpdate, hasUnsentChanges, mergeDocumentUpdate, sameUpdate } from "./todo-document";
 
 function replica(update = emptyDocumentUpdate()) {
   const doc = new Y.Doc();
@@ -33,7 +33,7 @@ describe("To Do document sync", () => {
     text.insert(0, "draft");
     text.delete(0, 5);
     const remote = mergeDocumentUpdate(emptyDocumentUpdate(), Y.encodeStateAsUpdate(doc));
-    expect(documentMatchesRemote(doc, remote, Y.encodeStateVectorFromUpdate(remote))).toBe(true);
+    expect(hasUnsentChanges(doc, remote, Y.encodeStateVectorFromUpdate(remote))).toBe(false);
     undo.destroy();
   });
 
