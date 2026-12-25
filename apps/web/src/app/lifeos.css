@@ -2352,9 +2352,16 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .app-main :is(.lifeos-page-header, .roommates-view_header, .tide-name) { padding-right: 0; }
   .sidebar .lifeos-profile-avatar-item { order: 2; }
   .simple-hint_touch { display: none; }
-  .simple-screen { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 26px 32px; max-width: 1040px; }
+  /* Side by side where both fit, else one under the other. */
+  .simple-screen { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 26px 32px; }
+  .simple-main { flex: 1.5 1 320px; }
+  .simple-side { flex: 1 1 260px; }
   .simple-start { min-height: 44px; }
-  .simple-screen > .chore-board_message { grid-column: 1 / -1; }
+  :is(.simple-check, .simple-links > button, .simple-person > summary) { min-height: var(--row); padding-block: 8px; }
+  .simple-copy > strong, .simple-person > summary > strong { font-size: var(--fs-body); }
+  .simple-add { min-height: 42px; }
+  .simple-hint { padding-inline: 0; text-align: left; }
+  .simple-screen > .chore-board_message { flex-basis: 100%; }
   .sidebar :is(.navigation-simple_item, .sidebar-theme-toggle) { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; border-radius: var(--r-md); color: var(--text-2); font-size: 15px; font-weight: 500; }
   .sidebar .navigation-simple_item[data-active="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
   .sidebar-search { position: sticky; top: 0; z-index: 2; display: flex; flex: none; align-items: center; gap: 6px; min-height: 44px; margin-bottom: 4px; padding: 0 8px; border-radius: var(--r-md); background: var(--fill-2); color: var(--text-2); font-size: var(--fs-sub); }
@@ -2451,7 +2458,9 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .gym-routine-detail-footer { display: flex; align-items: center; }
 
   /* Chores */
-  .suite-board { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  .suite-board { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(340px, 34%)), 1fr)); }
+  .suite-instances { overflow: hidden; }
+  .activity-quest > button { max-width: none; padding-inline: 16px; white-space: nowrap; }
   .suite-instance-assignee { font-size: var(--fs-sub); }
   .chore-board_sectionGrid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 28px; }
   .chore-board_composerOptions > div { grid-template-columns: repeat(3, 1fr); max-width: 520px; }
