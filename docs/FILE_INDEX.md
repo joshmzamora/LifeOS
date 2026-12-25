@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 754 files in 42 sections (including this index).
+**Coverage:** 766 files in 43 sections (including this index).
 
 ## Repository root
 
@@ -51,6 +51,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/offline-releases.e2e.ts` — Browser tests of the real app and service worker across releases: open pages, interrupted updates, rollback and full storage.
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: one screen without scrolling, play, claiming once, the shared name, reduced motion, and the strip.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
+- `apps/web/e2e/pod-stats.e2e.ts` — iPhone e2e for Pod stats: the one-time note, visits, the page, turning off, deleting, and no typed text sent.
 - `apps/web/e2e/private-chores.e2e.ts` — Private repeating chores keep exactly one next round through closes, lost replies, offline checks and two devices.
 - `apps/web/e2e/screen-load-error.e2e.ts` — iPhone e2e: a screen whose file is missing shows the message; Reload opens it and Open Events leaves it.
 - `apps/web/e2e/screens.e2e.ts` — iPhone e2e: a full screen slides over its tab, and swiping back returns through the tabs.
@@ -264,6 +265,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/api/integrations/utd/events/route.test.ts` — Regression tests for UTD events route filtering, merging and error fallback.
 - `apps/web/src/app/api/integrations/utd/events/route.ts` — API route for integrations/utd/events; inspect forwarding/scope.
 - `apps/web/src/app/api/personal-state/[namespace]/route.ts` — API route for personal state/[namespace]; inspect forwarding/scope.
+- `apps/web/src/app/api/pod-stats/route.ts` — Validates the suite profile and forwards Pod stats to the shared-suite Durable Object.
 - `apps/web/src/app/api/proposals/[id]/apply/route.ts` — API route for proposals/[id]/apply; inspect forwarding/scope.
 - `apps/web/src/app/api/shared-suite/route.ts` — Validates suite profile routing and forwards GET/POST to the shared-suite Durable Object.
 - `apps/web/src/app/api/shared-todos/route.ts` — Scoped API forwarding for shared To Do GET/POST requests.
@@ -360,6 +362,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/pod-demo.tsx` — Starts the app for a visitor and tells the website what they do.
 - `apps/web/src/components/pod-icon.tsx` — A Home Screen icon drawn live.
 - `apps/web/src/components/pod-mark.tsx` — Renders the Pod mark in the current colors.
+- `apps/web/src/components/pod-stats-notice.tsx` — The one-time note that Pod counts opened screens; starts the counter.
+- `apps/web/src/components/pod-stats.tsx` — The Pod stats page: screens, days and features per person, what nobody opened, the switch and deleting.
 - `apps/web/src/components/radio-keys.ts` — Arrow, Home and End keys shared by the radio groups in Settings.
 - `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
 - `apps/web/src/components/rolling-number.tsx` — A number whose digits roll to their next value; read out as one number.
@@ -663,6 +667,15 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/routines/routine-operations.test.ts` — Regression tests for routine operations.
 - `apps/web/src/lib/routines/routine-operations.ts` — Reusable routines module: routine operations.
 
+## apps/web/src/lib/stats
+
+- `apps/web/src/lib/stats/count.test.ts` — Counting, retries, offline, other phones and deleting, against a pretend Worker.
+- `apps/web/src/lib/stats/count.ts` — Counts visits and uses on this device and sends them in batches that can be retried.
+- `apps/web/src/lib/stats/pod-stats.test.ts` — What is a visit, what can be saved, folding days and what counts as unopened.
+- `apps/web/src/lib/stats/pod-stats.ts` — The fixed list of counted names, their validation, and folding days for the page.
+- `apps/web/src/lib/stats/use-counting.ts` — Whether this person is counted, for React.
+- `apps/web/src/lib/stats/visits.ts` — The one definition of opening a screen.
+
 ## apps/web/src/lib/storage
 
 - `apps/web/src/lib/storage/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/storage.
@@ -810,6 +823,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/lifeos-user-with-shared-suite.ts` — Authoritative shared-suite Durable Object: rotation instances, shared chores, idempotent ops, XP ledger and fan-out.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.
+- `apps/web/src/worker/pod-stats.test.ts` — Pod stats on real SQLite: retries, bad input, turning off, deleting, limits and stickers.
+- `apps/web/src/worker/pod-stats.ts` — Saved daily counts per person, inside the shared-suite Durable Object.
 - `apps/web/src/worker/private-chores.test.ts` — Private chore completion and one-time next-round recovery on real SQLite.
 - `apps/web/src/worker/shared-suite.test.ts` — The suite Durable Object: change times, wrong clocks and repairing saved snapshots.
 - `apps/web/src/worker/shared-todos-convergence.test.ts` — Seeded random devices edit, drag and replay offline changes; checks the Worker saves only what each person changed.

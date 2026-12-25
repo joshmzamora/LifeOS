@@ -74,8 +74,8 @@ test("each person is told once, and only then Pod counts the screens they open",
   await expect(card(page, "Joel")).toContainText("Used on 1 day");
   await expect(page.getByRole("region", { name: "Nobody has opened these" })).toContainText("Counting began");
   await expect(card(page, "Arav")).toContainText("Not counted yet");
-  // Settings was only passed on the way here or stayed open a moment; either is fine. Nothing else is there.
-  expect(Object.keys(await saved(page, "joel")).filter((name) => name !== "settings").sort()).toEqual(["dining", "gym"]);
+  // Settings and this page may have been sent by now too. Nothing else is there.
+  expect(Object.keys(await saved(page, "joel")).filter((name) => name !== "settings" && name !== "stats").sort()).toEqual(["dining", "gym"]);
 
   // Back leads to Settings, and the other phone knows.
   await page.getByRole("button", { name: "Back" }).click();
@@ -116,6 +116,8 @@ test("only names, days and numbers are sent, and counting can be turned off and 
   await page.getByRole("button", { name: "Cancel" }).click();
   await page.getByRole("region", { name: "Your chores" }).locator(".simple-check").first().click();
   await stay(page);
+  // Back to the top, where the profile button is.
+  await openDockTab(page, "Chores");
   await openStats(page);
   await expect(card(page, "Arav").getByRole("list", { name: "Features used" })).toContainText("Checking off chores1");
   await expect(card(page, "Arav").getByRole("list", { name: "Features used" })).toContainText("Adding tasks1");
