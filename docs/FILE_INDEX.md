@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 784 files in 44 sections (including this index).
+**Coverage:** 779 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -287,7 +287,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/calendar-feed-settings.test.tsx` — Component tests for calendar feed URL creation, copy, regeneration and disable flows.
 - `apps/web/src/components/calendar-feed-settings.tsx` — UI module: calendar feed settings; style in app/lifeos.css.
 - `apps/web/src/components/calendar-instant-load-contract.test.ts` — Regression tests for calendar instant load contract.
-- `apps/web/src/components/calendar-responsive-foundation-contract.test.ts` — Regression tests for calendar responsive foundation contract.
 - `apps/web/src/components/chore-board.test.tsx` — ChoreBoard component regression tests for post-create filter visibility; owned by web UI.
 - `apps/web/src/components/chore-board.tsx` — Private custom chore board used in Detailed Chores layout; style in app/lifeos.css.
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
@@ -298,7 +297,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/confirm-action-sheet.test.tsx` — Interaction regression tests for destructive confirmation keyboard isolation.
 - `apps/web/src/components/confirm-action-sheet.tsx` — UI module: confirm action sheet; style in app/lifeos.css.
 - `apps/web/src/components/css-contract.test.ts` — Enforces the single stylesheet: tokens only, no `!important`, one breakpoint, no dead classes.
-- `apps/web/src/components/desktop-gym-layout-contract.test.ts` — Regression tests for desktop gym layout contract.
 - `apps/web/src/components/device-link-settings.tsx` — Creates and accepts device invitations in Settings and restores the original workspace.
 - `apps/web/src/components/embedded-gym-surface.tsx` — UI module: embedded gym surface; style in app/lifeos.css.
 - `apps/web/src/components/events-view.tsx` — Events tab: the lead poster, tonight, the weekend rail, days, plans and an event's sheet.
@@ -337,7 +335,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/lifeos-style-classes.ts` — UI module: lifeos style classes; style in app/lifeos.css.
 - `apps/web/src/components/lifeos-workspace-views.tsx` — Retained React Activity screens and on-demand imports.
 - `apps/web/src/components/mobile-gym-accessibility-contract.test.ts` — Regression tests for mobile gym accessibility contract.
-- `apps/web/src/components/mobile-nav-safe-area-contract.test.ts` — Regression tests for mobile nav safe area contract.
 - `apps/web/src/components/mobile-profiles-accessibility.test.ts` — Regression tests for mobile profiles accessibility.
 - `apps/web/src/components/mobile-profiles-surface.test.tsx` — Accessibility and link tests for the Profiles sheet, More screens and appearance controls.
 - `apps/web/src/components/mobile-profiles-surface.tsx` — Profiles sheet: switch profile, More links (Tide, Campus hours, Settings), UT Dallas links, Appearance.
@@ -370,9 +367,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/profile-lock-notice.tsx` — The banner before a lock starts, and what To Do shows instead of a list this device can’t open.
 - `apps/web/src/components/profile-lock-settings.tsx` — Settings → Lock with Face ID: setup, recovery code, devices, passkeys, sign out and turning it off.
 - `apps/web/src/components/radio-keys.ts` — Arrow, Home and End keys shared by the radio groups in Settings.
-- `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
 - `apps/web/src/components/rolling-number.tsx` — A number whose digits roll to their next value; read out as one number.
-- `apps/web/src/components/roommates-top-level-contract.test.ts` — Regression tests for roommates top level contract.
 - `apps/web/src/components/roommates-view.tsx` — Chores tab: SimpleChores by default, or SuiteChoresBoard + added shared chores + private ChoreBoard in Detailed layout.
 - `apps/web/src/components/routine-details-form.tsx` — UI module: routine details form; style in app/lifeos.css.
 - `apps/web/src/components/routine-proposal-review.tsx` — UI module: routine proposal review; style in app/lifeos.css.
