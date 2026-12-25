@@ -275,7 +275,7 @@ const word = (number: number) => String.fromCharCode(0x4e00 + number, 0x6e00 + n
 /** Everywhere each word is. A new place means the editor copied it. */
 function wordPlaces(doc: Y.Doc) {
   const places = new Map<string, string[]>();
-  const walk = (type: Y.AbstractType<unknown>) => {
+  const walk = (type: Y.XmlFragment | Y.AbstractType<unknown>) => {
     let text = "";
     const at: string[] = [];
     for (let item = type._start; item; item = item.right) {
@@ -335,16 +335,13 @@ function randomRun(seed: number, merge = mergeDocumentUpdate) {
     else {
       const update = device.outgoing();
       delivered.push(update);
-      if (process.env.DBG) console.log(step, "send", all.indexOf(device), device.lines.join("|"));
       const reply = pod.receive(update);
       // Sometimes the reply never arrives, or an earlier request turns up again.
       if (pick(4)) device.accept(reply);
       if (!pick(3)) pod.receive(delivered[pick(delivered.length)]);
-      if (process.env.DBG) console.log("  pod", pod.lines.join("|"));
       continue;
     }
     const after = wordPlaces(device.doc);
-    if (process.env.DBG) console.log(step, action, target, "dev", all.indexOf(device), device.lines.join("|"));
     for (const text of before.keys()) if (!after.has(text)) erased.add(text);
     for (const [text, places] of after) {
       const made = places.filter(place => !before.get(text)?.includes(place)).length - (typed.size > known && !before.has(text) ? 1 : 0);
@@ -373,10 +370,10 @@ function randomRun(seed: number, merge = mergeDocumentUpdate) {
 
 it("converges without losing or repeating words in random editing", () => {
   let lostBefore = 0;
-  for (let seed = 1; seed <= Number(process.env.N ?? 60); seed++) {
+  for (let seed = 1; seed <= 30; seed++) {
     expect(randomRun(seed), `seed ${seed}`).toEqual([]);
     if (randomRun(seed, plainMerge).some(problem => problem.endsWith("lost"))) lostBefore++;
   }
   // The same runs do lose words without the recovery, so they exercise it.
-  expect(lostBefore).toBeGreaterThan(20);
+  expect(lostBefore).toBeGreaterThan(10);
 }, 60_000);

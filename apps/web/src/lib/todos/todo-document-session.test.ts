@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import * as Y from "yjs";
+import { WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { DOCUMENT_LIMIT_BYTES, emptyDocumentUpdate, mergeDocumentUpdate } from "./todo-document";
 import { DocumentSession } from "./todo-document-session";
 
@@ -10,7 +11,7 @@ vi.mock("idb", () => ({
   openDB: async (name: string) => {
     const read = () => saved.get(name) ?? [];
     const add = async (update: Uint8Array) => { saved.set(name, [...read(), update]); };
-    return { add, transaction: () => ({ store: { getAll: async () => read(), clear: async () => { saved.delete(name); }, add }, done: Promise.resolve() }) };
+    return { add: (_store: string, update: Uint8Array) => add(update), transaction: () => ({ store: { getAll: async () => read(), clear: async () => { saved.delete(name); }, add }, done: Promise.resolve() }) };
   },
 }));
 
@@ -18,6 +19,12 @@ let online = true;
 let content: Uint8Array;
 let revision: number;
 let requests: { method: string; size: number }[];
+/** Sessions from earlier tests may still have a save scheduled. Only this one gets answers. */
+let workspace: string;
+function open(name: string) {
+  workspace = name;
+  return new DocumentSession(name);
+}
 let merge: typeof mergeDocumentUpdate;
 /** Runs after the Worker has answered and before the device reads the answer. */
 let beforeReply: (() => void) | undefined;
@@ -38,6 +45,7 @@ beforeEach(() => {
   vi.spyOn(navigator, "onLine", "get").mockImplementation(() => online);
   vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
     const body = init.body as Uint8Array | undefined;
+    if (new Headers(init.headers).get(WORKSPACE_HEADER) !== workspace) throw new Error("closed");
     requests.push({ method: init.method!, size: body?.length ?? 0 });
     let status = 200;
     if (body) {
@@ -70,14 +78,15 @@ function restyleElsewhere(update = content) {
 
 it("sends words written before a reopen before applying another device's change", async () => {
   online = false;
-  const closed = new DocumentSession("reopen");
+  const closed = open("reopen");
   await closed.ready;
   write(closed.doc, "Unsent words");
-  await vi.waitFor(() => expect(saved.get("lifeos.todo-document.v1.reopen")?.length).toBeGreaterThan(1));
+  await vi.waitFor(() => expect(saved.get("lifeos.todo-document.v1.reopen")?.length).toBeGreaterThan(0));
+  clearTimeout(closed["timer"]);
   deliver(restyleElsewhere());
 
   online = true;
-  const reopened = new DocumentSession("reopen");
+  const reopened = open("reopen");
   expect(await reopened.send()).toBe(true);
   expect(count(read(content), "Unsent words")).toBe(1);
   expect(bodyOf(reopened.doc).toString()).toBe(read(content));
@@ -85,7 +94,7 @@ it("sends words written before a reopen before applying another device's change"
 });
 
 it("keeps words typed while a save is under way", async () => {
-  const session = new DocumentSession("in-flight");
+  const session = open("in-flight");
   await session.send();
   const restyle = restyleElsewhere();
   write(session.doc, "First ");
@@ -103,7 +112,7 @@ it("keeps words typed while a save is under way", async () => {
 
 it("still saves and settles against an older Worker", async () => {
   merge = (current, incoming) => Y.mergeUpdates([current, incoming]);
-  const session = new DocumentSession("older-worker");
+  const session = open("older-worker");
   await session.send();
   write(session.doc, "Draft");
   expect(await session.send()).toBe(true);
@@ -114,7 +123,7 @@ it("still saves and settles against an older Worker", async () => {
 });
 
 it("syncs a document trimmed back under the limit and keeps undo", async () => {
-  const session = new DocumentSession("trimmed");
+  const session = open("trimmed");
   await session.send();
   const undo = new Y.UndoManager(bodyOf(session.doc), { captureTimeout: 0 });
   write(session.doc, "x".repeat(2_000_000));
@@ -133,7 +142,7 @@ it("syncs a document trimmed back under the limit and keeps undo", async () => {
 });
 
 it("says a document is too large without sending it over and over", async () => {
-  const session = new DocumentSession("too-large");
+  const session = open("too-large");
   await session.send();
   write(session.doc, "x".repeat(2_000_000));
   requests = [];

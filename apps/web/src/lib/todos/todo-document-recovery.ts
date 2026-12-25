@@ -236,16 +236,23 @@ function putBack(doc: Y.Doc, body: Y.XmlFragment, lines: Placed[]) {
   const mark = Y.getState(doc.store, doc.clientID);
   returned.insert(0, [0]);
   returned.delete(0, 1);
-  lines.forEach(({ index, line }, before) => {
-    const paragraph = new Y.XmlElement("paragraph");
-    const text = new Y.XmlText();
-    body.insert(index + before, [paragraph]);
-    paragraph.insert(0, [text]);
-    let clock = Y.getState(doc.store, doc.clientID);
-    text.insert(0, line.map(piece => piece.text).join(""));
-    for (const { id, text: { length } } of line) {
-      if (id) returned.push([[id.client, id.clock, length, doc.clientID, clock, mark]]);
-      clock += length;
-    }
-  });
+  const records: Returned[] = [];
+  for (let from = 0, to: number; from < lines.length; from = to) {
+    const { index } = lines[from];
+    for (to = from; to < lines.length && lines[to].index === index;) to++;
+    const texts = lines.slice(from, to).map(({ line }) => new Y.XmlText(line.map(piece => piece.text).join("")));
+    body.insert(index + from, texts.map(text => {
+      const paragraph = new Y.XmlElement("paragraph");
+      paragraph.insert(0, [text]);
+      return paragraph;
+    }));
+    texts.forEach((text, at) => {
+      let { clock } = text._start!.id;
+      for (const { id, text: { length } } of lines[from + at].line) {
+        if (id) records.push([id.client, id.clock, length, doc.clientID, clock, mark]);
+        clock += length;
+      }
+    });
+  }
+  returned.push(records);
 }
