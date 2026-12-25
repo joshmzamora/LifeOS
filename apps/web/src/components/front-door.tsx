@@ -5,8 +5,9 @@
  * app never shows it. On a phone the demo opens to the whole screen; on a computer it stands beside the words
  * and can be a computer too.
  */
-import { Check, Plus, Share, X } from "lucide-react";
+import { Check, ChevronDown, Plus, Share, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { DemoFrame, GUIDE, INSIDE, SCREENS, TRY, nextHint, type DemoHandle } from "@/components/front-door-demo";
 import { ModalSheet } from "@/components/modal-sheet";
 import { DESTINATIONS } from "@/components/navigation";
@@ -187,13 +188,15 @@ export function FrontDoor({ served }: { served: IconLook }) {
 
   /** Opens one screen of the demo, wherever that is on this device. */
   function show(next: TabKey) {
-    if (next === "home" && wide) setSize("computer");
+    if (next === "home" && wide) { resize("computer"); return; }
     play(next);
     if (wide) stage.current?.scrollIntoView({ block: "center", behavior: prefersStill() ? "auto" : "smooth" });
   }
   function resize(next: typeof size) {
     if (next === size) return;
-    setSize(next);
+    // The computer is under the words and fills the window.
+    flushSync(() => setSize(next));
+    stage.current?.scrollIntoView({ block: next === "computer" ? "center" : "end", behavior: prefersStill() ? "auto" : "smooth" });
     if (next === "computer") demo.current?.open("home");
     else if (tab === "home") demo.current?.open("tide");
   }
@@ -232,7 +235,7 @@ export function FrontDoor({ served }: { served: IconLook }) {
           <a className="door-look" href="/" onClick={lookAround}>Just look around</a>
         </header>
         <div className="door-words" inert={playing}>
-          <h1 id="door-title">Do the dishes. Feed the orca.</h1>
+          <h1 id="door-title"><span>Do the dishes.</span> <span>Feed the orca.</span></h1>
           <p>One app for your suite at UT Dallas: chores, gym, dining and what’s on tonight.</p>
           <div className="door-actions">
             <button type="button" className="door-add door-play" onClick={() => play()}>Try it</button>
@@ -247,7 +250,7 @@ export function FrontDoor({ served }: { served: IconLook }) {
             const finished = did.has(deed!);
             return (
               <li key={key} data-done={finished || undefined} data-here={tab === key || undefined}>
-                <button type="button" onClick={() => show(key)}><Icon size={20} aria-hidden="true" /><span>{finished ? done : ask}</span>{finished && <Check size={18} strokeWidth={3} aria-label="Done" />}</button>
+                <button type="button" onClick={() => show(key)}><Icon size={20} aria-hidden="true" /><span>{key === "tide" && latest === "chore" ? "See Tide eat it" : finished ? done : ask}</span>{finished && <Check size={18} strokeWidth={3} aria-label="Done" />}</button>
                 {key === "settings" && vibes}
               </li>
             );
@@ -256,7 +259,7 @@ export function FrontDoor({ served }: { served: IconLook }) {
         <div className="door-stage" ref={stage}>
           {playing && (
             <div className="door-bar">
-              <button type="button" className="door-close" aria-label="Close the demo" onClick={() => stop()}><X size={20} aria-hidden="true" /></button>
+              <button type="button" className="door-close" aria-label="Close the demo" onClick={() => stop()}><ChevronDown size={24} aria-hidden="true" /></button>
               {hint.to ? <button type="button" className="door-hint" key={hint.text} onClick={() => play(hint.to)}>{hint.text}<b>{latest ? "See" : "Go"}</b></button>
                 : <p className="door-hint" key={hint.text}>{hint.text}</p>}
               <button type="button" className="door-get" onClick={() => stop(() => void add())}>Get Pod</button>
@@ -282,9 +285,8 @@ export function FrontDoor({ served }: { served: IconLook }) {
       </section>
 
       <section className="door-end" id="choose-icon" aria-labelledby="door-end-title" inert={playing}>
-        <div ref={icon} className="door-icon"><PodIcon {...look} /></div>
         <h2 id="door-end-title">Pick your icon.</h2>
-        <p>The app opens in its colors.</p>
+        <div ref={icon} className="door-icon"><PodIcon {...look} /></div>
         <div className="door-choice" role="radiogroup" aria-label="Color">
           {ICON_COLOR_IDS.map((color) => (
             <button key={color} type="button" role="radio" aria-checked={look.color === color} aria-label={VIBES.find(({ id }) => id === color)!.label} onClick={() => choose({ ...look, color })}><PodIcon color={color} style={look.style} /></button>

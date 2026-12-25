@@ -53,7 +53,7 @@ export function sampleMenu(date: string) {
 
 export function sampleDining(now: Date): DiningResponse {
   const schedule = officialUtdDiningScheduleFallback(now);
-  const locations = withScheduledDiningLocations([], schedule, true, now).map((place) => ({ ...place, name: place.venue }));
+  const locations = withScheduledDiningLocations([], schedule, true, now).map((place) => ({ ...place, name: place.venue, hours: place.open ? `Open until ${place.hours.split(/[–-]/).at(-1)!.trim()}` : place.hours }));
   return {
     locations, schedule, openNow: locations.filter(({ open }) => open === true), scheduleSource: "live", unavailable: false, message: null,
     fetchedAt: now.toISOString(), sourceUrl: "https://dineoncampus.com/utdallasdining/hours-of-operation",

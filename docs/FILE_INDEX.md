@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 716 files in 41 sections (including this index).
+**Coverage:** 725 files in 42 sections (including this index).
 
 ## Repository root
 
@@ -229,6 +229,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/app/error.tsx` — Message, Reload and Open Events shown when a screen can’t load or crashes.
 - `apps/web/src/app/get/[look]/app.webmanifest/route.ts` — The manifest of one icon.
 - `apps/web/src/app/get/[look]/page.tsx` — The website for one icon, whose head carries it.
+- `apps/web/src/app/get/demo/page.tsx` — The page in the website’s frame: the app with nothing real behind it.
 - `apps/web/src/app/get/page.tsx` — The website with the default icon.
 - `apps/web/src/app/layout.tsx` — Root metadata, early theme/PWA mode, and canonical CSS import.
 - `apps/web/src/app/lifeos.css` — Root stylesheet entrypoint; imports ordered application style layers.
@@ -284,9 +285,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/device-link-settings.tsx` — Creates and accepts device invitations in Settings and restores the original workspace.
 - `apps/web/src/components/embedded-gym-surface.tsx` — UI module: embedded gym surface; style in app/lifeos.css.
 - `apps/web/src/components/events-view.tsx` — Events tab: the lead poster, tonight, the weekend rail, days, plans and an event's sheet.
-- `apps/web/src/components/front-door-demo.test.ts` — The website tour names the sidebar for screens a computer keeps there.
-- `apps/web/src/components/front-door-demo.tsx` — The playable phone on the website, made of the app's own parts.
-- `apps/web/src/components/front-door.tsx` — The website: icon picker, steps to add Pod, and what is inside.
+- `apps/web/src/components/front-door-demo.test.ts` — Every screen has something to try, and the hints move on.
+- `apps/web/src/components/front-door-demo.tsx` — The demo’s frame on the website, and the words that go with it.
+- `apps/web/src/components/front-door.tsx` — The website: the words, the demo’s stage, what is inside, and adding Pod.
 - `apps/web/src/components/guest-chores.tsx` — Chores for someone only looking around: no names, no list.
 - `apps/web/src/components/gym-app-polish-contract.test.ts` — Regression tests for gym app polish contract.
 - `apps/web/src/components/gym-dashboard-views.tsx` — UI module: gym dashboard views; style in app/lifeos.css.
@@ -343,6 +344,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/outlook-ics-import.tsx` — UI module: outlook ics import; style in app/lifeos.css.
 - `apps/web/src/components/personal-profile-bootstrap.test.tsx` — Regression tests for authoritative profile seeding, retries, completion markers and cross-tab locking.
 - `apps/web/src/components/personal-profile-bootstrap.tsx` — Seeds a profile's authoritative personal state on first load; renders nothing.
+- `apps/web/src/components/pod-demo.tsx` — Starts the app for a visitor and tells the website what they do.
 - `apps/web/src/components/pod-icon.tsx` — A Home Screen icon drawn live.
 - `apps/web/src/components/pod-mark.tsx` — Renders the Pod mark in the current colors.
 - `apps/web/src/components/radio-keys.ts` — Arrow, Home and End keys shared by the radio groups in Settings.
@@ -440,6 +442,16 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/dates/due-day.test.ts` — Due days saved and shown across time zones and clock changes.
 - `apps/web/src/lib/dates/due-day.ts` — The Dallas day a task is due: how it is saved and how older saved values are read.
 - `apps/web/src/lib/dates/use-local-day.ts` — Shared local-midnight subscription for Today and overdue labels with Activity resume and focus handling.
+
+## apps/web/src/lib/demo
+
+- `apps/web/src/lib/demo/demo-boot.ts` — In-memory storage for the frame, before the app runs.
+- `apps/web/src/lib/demo/demo-campus.ts` — Sample events, menu, dining places and campus hours.
+- `apps/web/src/lib/demo/demo-messages.ts` — What the website and the demo say to each other.
+- `apps/web/src/lib/demo/demo-profile.ts` — The visitor’s sample workouts, classes and tasks.
+- `apps/web/src/lib/demo/demo-server.ts` — Pod’s server for one visitor, in memory.
+- `apps/web/src/lib/demo/demo-suite.test.ts` — The sample week adds up on any day, and names nobody real.
+- `apps/web/src/lib/demo/demo-suite.ts` — Invented roommates and their chores and workouts.
 
 ## apps/web/src/lib/events
 

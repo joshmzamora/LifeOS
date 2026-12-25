@@ -1537,13 +1537,14 @@ html:has(.front-door[data-playing]), html:has(.front-door[data-playing]) body { 
 .door-mast > div { font-size: 24px; font-weight: 850; letter-spacing: -.05em; }
 .door-mast .pod-icon { width: 38px; box-shadow: 0 0 0 1px var(--line-deep); }
 .door-look { display: grid; place-items: center; min-height: var(--tap); font-weight: 600; }
-.door-add { min-height: 54px; padding-inline: clamp(16px, 5.6vw, 28px); border: 2px solid var(--brand-letter); border-radius: var(--r-full); color: var(--brand-letter); font-size: var(--fs-h3); font-weight: 750; }
+.door-add { min-height: 54px; padding-inline: clamp(16px, 5.6vw, 28px); border: 2px solid var(--brand-letter); border-radius: var(--r-full); color: var(--brand-letter); font-size: clamp(14px, 4.3vw, var(--fs-h3)); font-weight: 750; }
 :is(.door-play, .door-end > .door-add) { background: var(--brand-letter); color: var(--door); }
 
 /* The first screen: the words, and the app itself coming up from the bottom edge. */
 .front-door > .door-open { position: relative; grid-template: "mast" auto "words" auto "stage" minmax(0, 1fr) / minmax(0, 1fr); gap: 0; height: 100svh; min-height: 560px; padding: calc(env(safe-area-inset-top) + 12px) 22px 0; overflow: clip; background: var(--door); color: var(--brand-letter); transition: background-color var(--t-sheet) var(--ease); }
 .door-words { grid-area: words; display: grid; gap: 14px; padding-block: clamp(14px, 3.4svh, 34px) clamp(20px, 3.4svh, 32px); }
-.door-words > h1 { font-size: clamp(44px, min(14.6vw, 9.2svh), 76px); }
+.door-words > h1 { font-size: clamp(38px, min(13.4vw, 9.2svh), 76px); }
+.door-words > h1 > span { display: block; }
 .door-words > p { max-width: 34ch; font-size: var(--fs-h3); line-height: 1.4; }
 .door-actions { flex-wrap: wrap; margin-top: 6px; }
 :is(.door-try, .door-size) { display: none; }
@@ -2234,22 +2235,32 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .door-actions > .door-add { background: var(--brand-letter); color: var(--door); }
   .door-try { display: grid; align-content: start; max-width: 430px; }
   .door-try > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-radius: var(--r-md); }
-  .door-try > li > button { display: flex; align-items: center; gap: 14px; min-height: var(--tap); padding-inline: 12px; margin-left: -12px; border-radius: var(--r-md); font-size: 17px; font-weight: 600; text-align: left; }
+  .door-try > li > button { display: flex; align-items: center; gap: 14px; min-height: var(--tap); padding-inline: 12px; margin-left: -12px; border-radius: var(--r-md); font-size: 17px; font-weight: 600; text-align: left; white-space: nowrap; }
   .door-try > [data-here] > button { background: var(--line-deep); }
   .door-try svg { flex: none; }
   .door-vibes { display: flex; }
-  .door-vibes > button { display: grid; place-items: center; width: 34px; height: var(--tap); }
+  .door-vibes > button { display: grid; place-items: center; width: clamp(28px, 2.7vw, 34px); height: var(--tap); }
   .door-vibes i { width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--brand-ground); background: var(--brand-letter); box-shadow: 0 0 0 1.5px var(--line-deep); }
   .door-vibes > [aria-pressed="true"] > i { box-shadow: 0 0 0 2px var(--on-photo); }
   .door-stage { height: var(--door-h); }
   .door-glass { inset: 0; width: auto; height: auto; margin: 0; border: 10px solid var(--ink-dark); border-radius: var(--r-phone); box-shadow: 0 0 0 1px var(--line-deep), var(--shadow); transform: none; }
   .door-cover { display: none; }
   .door-size { display: flex; grid-area: size; justify-self: end; width: var(--door-w); margin-top: 12px; }
+  .door-size > [data-active="false"] { color: var(--brand-letter); }
   .door-open[data-size="computer"] { grid-template: "mast mast" auto "words try" auto "stage stage" auto "size size" auto / minmax(0, 1fr) auto; row-gap: 0; }
   .door-open[data-size="computer"] > .door-stage { height: min(820px, max(520px, calc(100svh - 110px))); }
   .door-open[data-size="computer"] > .door-try { align-content: center; }
   .door-open[data-size="computer"] .door-glass { border-radius: var(--r-xl); }
   .front-door > :is(.door-inside, .door-end) { padding-block: 110px; }
+  .front-door > .door-end { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr repeat(5, auto) 1fr; justify-items: start; column-gap: 96px; text-align: left; }
+  .door-end > :not(.door-icon) { grid-column: 2; }
+  .door-end > h2 { grid-row: 2; }
+  .door-end > .door-choice { grid-row: 3; }
+  .door-end > .door-choice + .door-choice { grid-row: 4; }
+  .door-end > .door-add { grid-row: 5; }
+  .door-end > small { grid-row: 6; }
+  .door-end > .door-icon { grid-row: 1 / -1; width: min(340px, 30vw); margin: 0; }
+  .door-choice { justify-content: start; margin-left: -7px; }
   .door-inside > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; margin-top: 26px; }
   .door-inside li, .door-inside li + li { border-top: 1px solid var(--line); }
 

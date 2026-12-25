@@ -95,16 +95,13 @@ interface SheetProps {
   going: SuitePersonId[];
   onToggle(): void;
   onHide?(): void;
-  /** The install-page demo keeps this decision local and cannot send invitations. */
-  demoJoined?: boolean;
   onClose(): void;
 }
 
-export function EventSheet({ event, me, going, onToggle, onHide, onClose, demoJoined }: SheetProps) {
+export function EventSheet({ event, me, going, onToggle, onHide, onClose }: SheetProps) {
   const [reading, setReading] = useState(false);
   const [adding, setAdding] = useState(false);
-  const demo = demoJoined !== undefined;
-  const joined = demoJoined ?? (me !== null && going.includes(me));
+  const joined = me !== null && going.includes(me);
   const place = event.location ?? event.venue;
   const entry = { title: titleOf(event), start: event.start, end: event.end, url: event.url, allDay: event.allDay, ...(place ? { place } : {}) };
   const facts = [priceLabel(event) ?? event.cost, hasFreeFood(event) && "Free food", milesText(event), repeatText(event)].filter(Boolean);
@@ -114,17 +111,14 @@ export function EventSheet({ event, me, going, onToggle, onHide, onClose, demoJo
       <h2>{titleOf(event)}</h2>
       <p className="event-sheet_when"><strong>{fullWhenText(event)}</strong>{placeText(event) && <span>{placeText(event)}</span>}</p>
       {facts.length > 0 && <ul className="event-facts" aria-label="About this event">{facts.map((fact) => <li key={String(fact)}>{fact}</li>)}</ul>}
-      {(demo || (me && planOf(event))) && (
+      {me && planOf(event) && (
         <button type="button" className={joined ? "lifeos-action event-join" : "lifeos-action button-primary event-join"} data-complete={joined || undefined} onClick={onToggle}>
           {joined ? "You’re in" : "I’m in"}
         </button>
       )}
       {going.length > 0 && <p className="event-sheet_going"><Going people={going} /> {joined && going.length === 1 ? "Just you so far" : `${going.filter((person) => person !== me).map(personLabel).join(" and ")} ${going.length === 1 || (joined && going.length === 2) ? "is" : "are"} in${joined ? " too" : ""}`}</p>}
       {event.description && <p className="event-sheet_text" data-open={reading || undefined} onClick={() => setReading(true)}>{descriptionText(event.description)}</p>}
-      {demo ? <>
-        <p role="status">{joined ? "Practice only. Your suite won’t see this." : "Try joining here without sharing anything."}</p>
-        {event.url && <a className="lifeos-action" href={event.url} target="_blank" rel="noreferrer">View listing</a>}
-      </> : <div className="event-sheet_links">
+      <div className="event-sheet_links">
         {adding ? <>
           <a className="lifeos-action" href={appleCalendarPath(entry)} target="_blank" rel="noreferrer">Apple Calendar</a>
           <a className="lifeos-action" href={googleCalendarUrl(entry)} target="_blank" rel="noreferrer">Google Calendar</a>
@@ -133,7 +127,7 @@ export function EventSheet({ event, me, going, onToggle, onHide, onClose, demoJo
         {place && <a className="lifeos-action" href={directionsUrl(place)} target="_blank" rel="noreferrer"><MapPin size={17} aria-hidden="true" /> Directions</a>}
         <a className="lifeos-action" href={event.url} target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden="true" /> {priceLabel(event) && priceLabel(event) !== "Free" ? "Tickets & info" : "More info"}</a>
         <button type="button" className="lifeos-action" onClick={() => void shareEvent(event)}><Share size={17} aria-hidden="true" /> Share</button>
-      </div>}
+      </div>
       {onHide && <button type="button" className="event-sheet_hide" onClick={onHide}>Not for me</button>}
     </ModalSheet>
   );

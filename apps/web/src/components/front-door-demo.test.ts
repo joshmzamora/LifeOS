@@ -16,7 +16,7 @@ it("answers what was done, then moves on to what wasn't", () => {
   did.add("chore");
   expect(nextHint("chores", did, "chore")).toEqual({ text: "Tide got a fish.", to: "tide" });
   expect(nextHint("tide", did, "chore").to).toBeUndefined();
-  expect(nextHint("chores", did, null)).toEqual({ text: "Tide: pet Tide, or drag to swim", to: "tide" });
+  expect(nextHint("chores", did, null)).toEqual({ text: "Gym: start a workout, check off a set", to: "gym" });
   for (const key of TRY) did.add(GUIDE[key].deed!);
   expect(nextHint("chores", did, null)).toEqual({ text: "That’s Pod." });
 });

@@ -20,7 +20,7 @@ import { PERSONAL_PROFILE_STORAGE_KEY } from "@/lib/personalization/personal-pro
 import { APPEARANCE_STORAGE_KEY } from "@/lib/preferences/appearance";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import { DEFAULT_PREFERENCES, PREFERENCES_STORAGE_KEY, loadPreferences, savePreferences, type TabKey } from "@/lib/preferences/preferences";
-import type { Look } from "@/lib/preferences/vibes";
+import { vibeOf, type Look } from "@/lib/preferences/vibes";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { keepTideUp } from "@/lib/suite/orca";
 
@@ -48,7 +48,12 @@ function open(): void {
   keepTideUp();
   localStorage.setItem(PERSONAL_PROFILE_STORAGE_KEY, "josh");
   const storage = profileLocalStorage();
-  const wear = (look: Look) => savePreferences(storage, { ...loadPreferences(storage), ...look });
+  const wear = (look: Look) => {
+    savePreferences(storage, { ...loadPreferences(storage), ...look });
+    // The mark in the app has the colors of the icon it was added with, which goes with the vibe.
+    const icon = vibeOf(look)?.id;
+    if (icon) document.documentElement.dataset.lifeosIcon = icon;
+  };
   wear(start.look);
   storage.setItem(APPEARANCE_STORAGE_KEY, start.appearance);
   saveAcademicWorkspace(storage, demoClasses());

@@ -19,7 +19,7 @@ export const SCREENS = [...TABS, ...TAB_KEYS.filter((key) => !TABS.includes(key)
 /** One line for every screen Pod has. A new destination doesn't compile until it has one. */
 export const INSIDE: Record<TabKey, string> = {
   calendar: "What’s on, on campus and around Dallas.",
-  gym: "Your next workout, with the weights filled in.",
+  gym: "Your next workout, weights filled in.",
   chores: "Whose turn it is, without the group chat.",
   dining: "Tonight’s menu, and whether it’s open.",
   tide: "An orca you raise together.",
@@ -42,7 +42,7 @@ export const GUIDE: Record<TabKey, { ask: string; deed?: Deed; done?: string }> 
   home: { ask: "Choose Customize, move a card" },
 };
 /** The order they are offered in. */
-export const TRY: TabKey[] = ["chores", "tide", "gym", "dining", "calendar", "settings"];
+export const TRY: TabKey[] = ["chores", "gym", "dining", "calendar", "tide", "settings"];
 
 export interface Hint { text: string; /** Where tapping it goes. */ to?: TabKey }
 /** One thing at a time: an answer to what was just done, then this screen's own, then the next. */

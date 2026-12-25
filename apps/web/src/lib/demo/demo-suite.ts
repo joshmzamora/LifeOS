@@ -1,5 +1,5 @@
 /** The demo's roommates and what they did. Invented people, the app's own chores and rules. */
-import { planId } from "@/lib/events/picks";
+import { bestFirst, planId, titleOf } from "@/lib/events/picks";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { PROFILES } from "@/lib/hooks/use-mobile-profiles-surface";
 import { parsePlan, type SuiteSnapshot, type XpEvent } from "@/lib/storage/shared-suite";
@@ -77,8 +77,8 @@ export const nextFromRoommate = (suite: SuiteSnapshot, now: Date) =>
 
 /** Something Kai is going to, taken from the calendar the visitor sees. */
 export function roommatePlan(events: UtdEventCandidate[], now: Date) {
-  const soon = events.filter((event) => !event.allDay && Date.parse(event.start) > now.getTime() + 3 * HOUR && Date.parse(event.start) < now.getTime() + 8 * DAY)
-    .sort((left, right) => Number(Boolean(right.image)) - Number(Boolean(left.image)) || left.start.localeCompare(right.start));
+  // These can be real events, so an invented roommate goes to something for everyone.
+  const soon = bestFirst(events.filter((event) => !event.allDay && !/happy hour|beer|wine|cocktail|brew|bar\b/i.test(titleOf(event)) && Date.parse(event.start) > now.getTime() + 3 * HOUR && Date.parse(event.start) < now.getTime() + 8 * DAY));
   // Not the very best one: that is the big card at the top.
   for (const event of soon.slice(2, 8)) {
     const plan = parsePlan({ ...event, id: planId(event), source: event.sourceIds[0] });
