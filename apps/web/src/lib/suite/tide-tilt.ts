@@ -25,9 +25,9 @@ export function onTideTiltChange(listener: () => void): () => void {
 
 type AskingMotionEvent = typeof DeviceMotionEvent & { requestPermission?: () => Promise<PermissionState> };
 const motionEvent = () => "DeviceMotionEvent" in window ? window.DeviceMotionEvent as AskingMotionEvent : null;
-/** Computers have the event too, but nothing to tilt. */
+/** Computers have the event too, but nothing to tilt. The website's demo runs in a frame, which phones never let feel motion. */
 export function canTilt(): boolean {
-  return motionEvent() !== null && window.matchMedia("(pointer: coarse)").matches;
+  return window.top === window && motionEvent() !== null && window.matchMedia("(pointer: coarse)").matches;
 }
 /** True when the phone lets Pod feel it move. Only a tap can bring up iPhone's question. */
 export async function askForMotion(): Promise<boolean> {

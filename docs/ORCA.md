@@ -52,7 +52,7 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 ## The ocean
 
 - **It never scrolls.** Everything fits down to 320 × 568, panels included. `tide-view.tsx` measures its controls, and Tide swims in the open water between them.
-- On a quiet daytime visit Tide greets the viewer. News takes priority. WebGL projects the head and belly to touch coordinates. The Pet button also works without WebGL. A quick repeat starts ball play. These reactions never spend or award XP.
+- On a quiet daytime visit Tide greets the viewer. News takes priority, then your own chores and workouts since the last visit: each visit plays the latest one, so a chore checked off elsewhere gets its fish here. WebGL projects the head and belly to touch coordinates. The Pet button also works without WebGL. A quick repeat starts ball play. These reactions never spend or award XP.
 - **Tide steers itself.** It picks somewhere to go, turns toward it, leans and bends into the turn, and its tail works as hard as the speed needs. Every third time or so it comes to look at you. It blinks, breathes, blows bubbles and rows with its flippers. It never swims straight at you or away, because that hides its shape.
 - **A trick starts at the front.** Tide first comes to the middle, so tricks look the same wherever it was. They live in `perform` in `tide-ocean.ts`; the small portraits have simpler versions.
 - **The hour is real.** Sunset light around dawn and dusk, dark water at night, asleep from 11 PM to 6:30 AM on the phone's clock. It doesn't follow the app's light or dark appearance.
@@ -99,4 +99,4 @@ The colors of the water by hour are in `tide-ocean.ts` (`LIGHT`). The controls, 
 
 While Tide is awake, a small school of fish passes after a few seconds. Tide follows, later floats belly-up, then splashes or leaps. The spacing between visits varies. These visitors are separate from the permanent reef and weekly fish count. Dragging, playing or new suite activity takes priority. The animation uses the existing visible frame clock. Reduced motion draws one pose. Rain is a light effect at the surface and uses no weather service.
 
-Pet, Ball and Trick stay visible. More opens Week and the other panels. Press Escape from those controls or close the panel to return focus to More. On a phone on its side, an open panel’s X takes the place of the profile button, which comes back when the panel closes. The tour on /get keeps its own sample controls.
+Pet, Ball and Trick stay visible. More opens Week and the other panels. Press Escape from those controls or close the panel to return focus to More. On a phone on its side, an open panel’s X takes the place of the profile button, which comes back when the panel closes. The demo on /get is this same screen with sample roommates, and Tide is never asleep there (`keepTideUp`).

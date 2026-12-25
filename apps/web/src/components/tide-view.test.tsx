@@ -86,6 +86,19 @@ it("greets you with what roommates did since your last visit, once", async () =>
   expect(water.play).toHaveBeenCalledOnce();
 });
 
+it("gives your own chore its fish when you come to look, once", async () => {
+  visitedAt("2026-12-09T00:00:00Z");
+  await show([event("c1", "josh", "chore", "2026-12-10T10:00:00Z")]);
+  await wait(1_400);
+  expect(line()).toContain("You fed Tide");
+  expect(water.play).toHaveBeenCalledExactlyOnceWith("fish");
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  await show([event("c1", "josh", "chore", "2026-12-10T10:00:00Z")]);
+  await wait(1_400);
+  expect(water.play).toHaveBeenCalledOnce();
+});
+
 it("reacts when a roommate does something while you watch", async () => {
   await show([]);
   await wait(1_400);
