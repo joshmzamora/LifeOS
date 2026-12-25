@@ -272,7 +272,7 @@ export function LifeOSApp() {
             </div>}
             {store.connection === "cached" && (
               <div className="connection-banner lifeos-workspace-banner" role="status">
-                <span>You’re offline. You can read your saved data; changes will resume when Pod reconnects.</span>
+                <span>You’re offline. This is what’s saved here.</span>
                 <button type="button" onClick={() => void store.refresh()}><RefreshCw aria-hidden="true" size={14} /> Try again</button>
               </div>
             )}

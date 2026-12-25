@@ -6,7 +6,6 @@ import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import {
   CHORE_FREQUENCIES as FREQUENCIES,
   CHORE_PROFILES as PROFILES,
-  assigneeLabel,
   buildChoreNotes,
   choreMeta,
   choreTaskInput as taskInput,
@@ -107,18 +106,17 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
     setPendingDelete((current) => current === task ? null : current);
   }
 
-  const currentProfileLabel = assigneeLabel(activeProfileId);
   const viewOptions: Array<{ id: ChoreView; label: string }> = [
-    { id: "mine", label: `Mine (${currentProfileLabel})` },
+    { id: "mine", label: "Mine" },
     { id: "all", label: "Everyone" },
-    ...PROFILES.map((profile) => ({ id: profile.id as ChoreView, label: profile.label })),
+    ...PROFILES.filter((profile) => profile.id !== activeProfileId || view === profile.id).map((profile) => ({ id: profile.id as ChoreView, label: profile.label })),
     { id: "unassigned", label: "Unassigned" },
   ];
 
   return (
     <div className={styles.board}>
       <div className={styles.topline}>
-        <div><h2>Private chores</h2><p>Only you can see these, even ones with a roommate’s name. To share them, use the Simple layout. Finishing one schedules the next.</p></div>
+        <div><h2>Private chores</h2><p>Only you see these, whoever’s name is on them. Share them from the Simple layout.</p></div>
       </div>
 
       {message && <p className={styles.message} role="status">{message}</p>}
@@ -131,7 +129,7 @@ export function ChoreBoard({ tasks, onCreateTask, onToggleTask, onUpdateTask, on
         <input value={draft} enterKeyHint="done" onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") void addChore(); }} placeholder="Add a chore" aria-label="Chore name" />
         <button type="button" disabled={busy.includes("add") || !draft.trim()} onClick={() => void addChore()}><Plus size={15} aria-hidden="true" /> Add</button>
         <details className={styles.composerOptions}>
-          <summary>Assignment and repeat</summary>
+          <summary>Who and how often</summary>
           <div>
             <select value={scope} onChange={(event) => {
               const nextScope = event.target.value as ChoreScope;

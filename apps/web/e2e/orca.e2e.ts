@@ -129,7 +129,7 @@ test.describe("Tide's own screen", () => {
     await page.evaluate(() => {
       const banner = document.createElement("div");
       banner.className = "connection-banner lifeos-workspace-banner";
-      banner.textContent = "You’re offline. You can read your saved data; changes will resume when Pod reconnects.";
+      banner.textContent = "You’re offline. This is what’s saved here.";
       document.querySelector(".workspace")!.prepend(banner);
     });
     const [foot, dock] = await page.evaluate(() => [document.querySelector(".tide-foot")!.getBoundingClientRect().bottom, document.querySelector(".mobile-nav-wrap")!.getBoundingClientRect().top]);
