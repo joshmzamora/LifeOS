@@ -1,9 +1,9 @@
 import type { GymSplit } from "@/lib/gym/gym-model";
 
 const plans = [
-  ["upper-lower", "Upper / Lower", "Upper / Lower · 4 workouts"],
-  ["ppl", "PPL", "Push, Pull, Legs/Abs · 3 workouts"],
-  ["all", "All", "All saved routines"],
+  ["upper-lower", "Upper / Lower", "4 workouts"],
+  ["ppl", "PPL", "3 workouts: Push, Pull, Legs/Abs"],
+  ["all", "All", "Every saved routine"],
 ] as const;
 
 export function GymSplitPicker({ value, onChange }: { value: GymSplit; onChange(split: GymSplit): void }) {

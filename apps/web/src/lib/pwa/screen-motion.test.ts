@@ -200,3 +200,26 @@ it("has nothing to swipe back to on a first tab", () => {
   setBackSource(() => null);
   expect(startSwipeBack()).toBeNull();
 });
+
+it("waits for a screen opened for the first time, so the slide never brings a copy of the old one", async () => {
+  let started = false;
+  let shown = false;
+  moveScreen("push", vi.fn(), () => shown);
+  void transitions[0].ready.then(() => { started = true; });
+  await settle();
+  expect(started).toBe(false);
+  shown = true;
+  document.body.append(document.createElement("h1"));
+  await vi.waitFor(() => expect(started).toBe(true));
+
+  // One that never shows up doesn't hold the page for long.
+  vi.useFakeTimers();
+  started = false;
+  moveScreen("push", vi.fn(), () => false);
+  void transitions[1].ready.then(() => { started = true; });
+  await settle();
+  expect(started).toBe(false);
+  vi.advanceTimersByTime(400);
+  await settle();
+  expect(started).toBe(true);
+});

@@ -50,7 +50,7 @@ export function LockEndedBanner({ ended }: { ended: LockEnded | null }) {
 export function UnlockList() {
   const [message, setMessage] = useState("This list is locked. Unlock it once to use it on this device.");
   return (
-    <div className="simple-notice" role="status">
+    <div className="simple-notice lock-notice" role="status">
       <p>{message}</p>
       <button type="button" className="lifeos-action" onClick={() => void unlockDevice().catch((error: Error) => setMessage(`${error.message} You can also use your recovery code in Settings.`))}>Unlock</button>
     </div>

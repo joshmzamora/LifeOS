@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { Activity, useEffect, useState, type ComponentProps } from "react";
+import { countUse } from "@/lib/stats/count";
 import { SimpleTodoView } from "./simple-todo-view";
 
 const TodoDocumentEditor = dynamic(() => import("./todo-document-editor").then(module => module.TodoDocumentEditor), {
@@ -18,6 +19,7 @@ export function TodoWorkspace(props: ComponentProps<typeof SimpleTodoView>) {
     window.addEventListener("lifeos:open-track", open);
     return () => window.removeEventListener("lifeos:open-track", open);
   }, []);
+  useEffect(() => { if (screen !== "tasks") countUse(screen); }, [screen]);
   const [lastRequest, setLastRequest] = useState(0);
   if (trackOpenRequest && lastRequest !== trackOpenRequest) {
     setLastRequest(trackOpenRequest);
@@ -35,8 +37,7 @@ export function TodoWorkspace(props: ComponentProps<typeof SimpleTodoView>) {
     {/* Hidden, not removed: a list's entry line can hold text that isn't added yet. */}
     <Activity mode={screen === "tasks" ? "visible" : "hidden"}>
       <div className="view doc-secondary">
-        <button type="button" className="lifeos-action" onClick={() => setScreen("document")}>Open document</button>
-        <SimpleTodoView {...props} trackOpenRequest={0} />
+        <SimpleTodoView {...props} trackOpenRequest={0} onOpenDocument={() => setScreen("document")} />
       </div>
     </Activity>
   </>;

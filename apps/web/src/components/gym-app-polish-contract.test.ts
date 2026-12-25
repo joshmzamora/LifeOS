@@ -25,7 +25,7 @@ describe("Gym app presentation", () => {
     const runtime = read("../lib/gym/use-gym-runtime.ts");
     expect(workout).toContain("restEndsAt: undefined");
     expect(workout).toContain("restoreRemoved");
-    expect(history).toContain("Export Gym backup");
+    expect(history).toContain("Export backup");
     expect(history).toContain("Import backup");
     expect(history).toContain("Completed sets need a valid");
     expect(runtime).not.toContain("notifiedRestEnd");
@@ -89,7 +89,7 @@ describe("Gym app presentation", () => {
     expect(picker).not.toContain("autoFocus");
     expect(picker).toContain("Show all groups");
     expect(picker).toContain('aria-pressed={muscleFilter === muscle}');
-    expect(routines.indexOf("My routines")).toBeLessThan(routines.indexOf("gym-program-browser"));
+    expect(routines.indexOf("New routine")).toBeLessThan(routines.indexOf("gym-program-browser"));
   });
 
   it("lets users open their workouts, drill into an editable plan, and browse Joel independently", () => {

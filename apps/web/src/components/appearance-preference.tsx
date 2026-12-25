@@ -2,6 +2,7 @@
 import { profileLocalStorage, profileStorageEventKey } from "@/lib/storage/profile-storage";
 
 import { useSyncExternalStore } from "react";
+import { countUse } from "@/lib/stats/count";
 import { onRadioKeys } from "@/components/radio-keys";
 import {
   APPEARANCE_CHANGE_EVENT,
@@ -43,6 +44,7 @@ export function AppearancePreference() {
 
   function choose(next: LifeOSAppearance) {
     saveAppearance(next);
+    countUse("look");
   }
 
   return (

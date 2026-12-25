@@ -1,8 +1,8 @@
 "use client";
 
 import type { Routine } from "@lifeos/core";
-import { ChevronLeft, ChevronRight, MonitorSmartphone, Pencil, Plus, Power, ScanFace, Trash2, Wrench } from "lucide-react";
-import { useState } from "react";
+import { ChartNoAxesColumn, ChevronLeft, ChevronRight, MonitorSmartphone, Pencil, Plus, Power, ScanFace, Trash2, Wrench } from "lucide-react";
+import { useEffect, useState } from "react";
 import { formatClockTime } from "@/lib/dates/calendar";
 import { DEFAULT_PREFERENCES, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
@@ -10,6 +10,8 @@ import { SettingsCustomize, SettingsGroup } from "./settings-customize";
 import { DeviceLinkSettings } from "./device-link-settings";
 import { ProfileLockSettings } from "./profile-lock-settings";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
+import { useCounting } from "@/lib/stats/use-counting";
+import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 
@@ -34,6 +36,18 @@ function daysLabel(daysOfWeek: number[]): string {
   return normalized.map((day) => DAY_NAMES[day] ?? "?").join(", ");
 }
 
+/** Not for guests, and not in the website's demo: neither has any. */
+function PodStatsLink() {
+  const { person } = useCounting();
+  useEffect(() => { if (person) preloadLifeOSView("stats"); }, [person]);
+  if (!person) return null;
+  return (
+    <button type="button" className="settings-group settings-link" onClick={() => window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view: "stats" } }))}>
+      <ChartNoAxesColumn size={19} aria-hidden="true" /><strong>Pod stats</strong><ChevronRight size={17} aria-hidden="true" />
+    </button>
+  );
+}
+
 export function SettingsView({
   onBack,
   routines,
@@ -53,12 +67,8 @@ export function SettingsView({
   return (
     <>
       <div className={`view settings-view ${layoutStyles.view}`}>
-        <header className="view-header">
-          <div className="lifeos-secondary-heading">
-            {onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={17} aria-hidden="true" /> More</button>}
-            <h1 className="lifeos-page-title">Settings</h1>
-          </div>
-        </header>
+        {onBack && <button className="lifeos-back-link" type="button" onClick={onBack}><ChevronLeft size={18} aria-hidden="true" /> Back</button>}
+        <header className="lifeos-page-header"><h1 className="lifeos-page-title">Settings</h1></header>
 
         <SettingsCustomize preferences={preferences} onChange={onChangePreferences}>
 
@@ -66,6 +76,7 @@ export function SettingsView({
 
         {/* A visitor's list opens only with this device's own key already. */}
         {browserActiveProfileId() !== "none" && <SettingsGroup label="Lock with Face ID" icon={ScanFace}><ProfileLockSettings /></SettingsGroup>}
+        <PodStatsLink />
 
         {/* Rarely or never needed again, and some of it can't be made again, so it is here and not gone. */}
         <SettingsGroup label="Advanced" icon={Wrench}>

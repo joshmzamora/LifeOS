@@ -16,8 +16,8 @@ function dining(days: Array<["monday" | "tuesday", string]>): DiningResponse {
   };
 }
 
-const render = (response: DiningResponse) =>
-  act(async () => root.render(<UtdHoursPanel campus={null} dining={response} loading={false} onOpenDining={() => {}} />));
+const render = (response: DiningResponse | null, loading = false) =>
+  act(async () => root.render(<UtdHoursPanel campus={null} dining={response} loading={loading} onOpenDining={() => {}} />));
 const button = (text: string) => [...host.querySelectorAll("button")].find((item) => item.textContent?.startsWith(text))!;
 
 beforeEach(() => {
@@ -34,8 +34,8 @@ afterEach(async () => {
 });
 
 it.each([
-  ["the Open now shortcut", () => button("Open now")],
-  ["today in the day list", () => button("Mon")],
+  ["the Open now filter", () => button("Open now")],
+  ["today in the day list", () => host.querySelector<HTMLButtonElement>(".hours-day-strip button")!],
 ])("keeps following today after midnight when %s was used", async (_name, control) => {
   vi.setSystemTime(new Date("2026-12-14T18:00:00Z")); // Monday noon in Dallas
   await render(dining([["monday", "Monday, Dec 14"], ["tuesday", "Tuesday, Dec 15"]]));
@@ -63,5 +63,14 @@ it.each([["Library hours", "McDermott Library"], ["Recreation hours", "Rec Cente
   expect(rows()).toEqual([]);
   await act(async () => button(shortcut).click());
   await act(async () => button("Open now").click());
-  expect(button("Closed hidden")).toBeDefined();
+  expect(button("Show closed").getAttribute("aria-pressed")).toBe("false");
+});
+
+it("never says zero when neither source has answered", async () => {
+  await render(null, true);
+  expect([...host.querySelectorAll(".hours-overview strong")].map((count) => count.textContent)).toEqual(["–", "–"]);
+  await render(null);
+  expect(host.querySelector(".hours-overview")).toBeNull();
+  expect(host.textContent).not.toContain("No matching places");
+  expect(host.textContent).not.toContain("0 dining locations");
 });

@@ -18,8 +18,8 @@ import { HOLD_MS } from "@/components/hold-menu";
 import { playHaptic } from "@/lib/haptics";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
 
-/** Tabs: home, upcoming, utd (gym/dining) and roommates. More screens: todo, settings, utd#hours. */
-export type AppView = "home" | "upcoming" | "roommates" | "utd" | "tide" | "todo" | "settings";
+/** Tabs: home, upcoming, utd (gym/dining) and roommates. More screens: todo, settings, utd#hours. `stats` is a page of Settings. */
+export type AppView = "home" | "upcoming" | "roommates" | "utd" | "tide" | "todo" | "settings" | "stats";
 export type UtdSection = "gym" | "hours" | "dining";
 /** Which accent and dock tab a screen belongs to. More screens share the profile button. */
 export type TabId = "home" | "calendar" | "gym" | "chores" | "dining" | "tide" | "more";
@@ -54,6 +54,7 @@ export const DESTINATIONS: Record<TabKey, Destination> = {
 export function tabKeyFor(view: AppView, section: UtdSection): TabKey {
   if (view === "upcoming") return "calendar";
   if (view === "roommates") return "chores";
+  if (view === "stats") return "settings";
   return view === "utd" ? section : view;
 }
 
@@ -287,7 +288,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     const item = DESTINATIONS[tab];
     playHaptic("selection");
     // Like an iOS tab bar, tapping the tab you're already on returns to the top.
-    if (tab === active) {
+    if (tab === active && activeView !== "stats") {
       scrollActiveToTop();
       return;
     }

@@ -32,6 +32,7 @@ import {
   type SuiteState,
   type XpEvent,
 } from "@/lib/storage/shared-suite";
+import { countUse } from "@/lib/stats/count";
 import { connectSharedSuite } from "@/lib/storage/shared-suite-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
 import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
@@ -232,6 +233,8 @@ export function useSharedSuite(): SharedSuite {
     redraw();
     setStatus("Saving…");
     void sync();
+    if (op.kind === "complete-instance" || op.kind === "complete-chore") countUse("chore-done");
+    if (op.kind === "join-plan") countUse("event-join");
     return op;
   }, [getStorage, redraw, sync]);
 

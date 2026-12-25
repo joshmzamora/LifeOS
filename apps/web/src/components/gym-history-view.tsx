@@ -16,7 +16,7 @@ import {
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
 import { cardioDurationLabel, cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setType } from "@/lib/gym/gym-surface-helpers";
-import { HoldMenuSheet, useHold } from "@/components/hold-menu";
+import { HoldMenuSheet, useHold, type MenuPoint } from "@/components/hold-menu";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 
@@ -46,13 +46,13 @@ const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expan
   expanded: boolean;
   onExpandedHistoryId(id: string | null): void;
   onEdit(workout: GymWorkoutLog): void;
-  onHold(workout: GymWorkoutLog): void;
+  onHold(workout: GymWorkoutLog, at?: MenuPoint): void;
   currentYear: number;
 }) {
   const hold = useHold();
   const date = formatGymDate(workout.endedAt, currentYear);
   return <div className="gym-history-card-top">
-    <button type="button" className={styles.historySummary} aria-expanded={expanded} {...hold(() => onHold(workout))} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
+    <button type="button" className={styles.historySummary} aria-expanded={expanded} {...hold((at) => onHold(workout, at))} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
       <span><small>{date}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} {completedSetCount(workout) === 1 ? "set" : "sets"} · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
       <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
     </button>
@@ -300,7 +300,9 @@ export function GymHistoryView({
   }, [editedWorkout, state.customExercises]);
 
   // Only the held workout is state here, so typing in another one never rerenders every summary.
-  const [held, setHeld] = useState<GymWorkoutLog | null>(null);
+  const [holding, setHolding] = useState<{ workout: GymWorkoutLog; at?: MenuPoint } | null>(null);
+  const holdWorkout = useCallback((workout: GymWorkoutLog, at?: MenuPoint) => setHolding({ workout, at }), []);
+  const held = holding?.workout;
   const beginEditing = useCallback((workout: GymWorkoutLog) => {
     setEditError(null);
     setNumberDrafts({});
@@ -323,10 +325,9 @@ export function GymHistoryView({
 
   return (
     <div className={styles.screen}>
-      <div className="gym-history-heading"><h2>Past workouts</h2><span>{state.history.length} {state.history.length === 1 ? "session" : "sessions"}</span></div>
       <div role="search" className="gym-history-search">
         <input className="lifeos-field" type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} aria-label="Search workout history"
-          placeholder="Search workouts and exercises" value={searchQuery}
+          placeholder={state.history.length > 1 ? `Search ${state.history.length} workouts` : "Search workouts"} value={searchQuery}
           onChange={event => setSearchQuery(event.target.value)} />
         {searchQuery && <button type="button" className="lifeos-action"
           onClick={() => setSearchQuery("")}>Clear</button>}
@@ -334,7 +335,7 @@ export function GymHistoryView({
           {matchCount} found
         </span>}
       </div>
-      {state.history.length === 0 && <div className={styles.emptyState}><History size={25} aria-hidden="true" /><strong>No workouts in this workspace yet</strong></div>}
+      {state.history.length === 0 && <div className={styles.emptyState}><History size={25} aria-hidden="true" /><strong>No workouts yet</strong></div>}
       {searchTerms.length > 0 && matchCount === 0 && !editing && <p role="status" className="lifeos-empty">No workouts match this search.</p>}
       {deletedWorkout && (
         <div className="gym-undo-finish" role="status"><span>Workout deleted</span><button type="button" onClick={onRestoreDeleted}>Undo delete</button></div>
@@ -383,7 +384,7 @@ export function GymHistoryView({
                 const expanded = expandedHistoryId === workout.id;
                 return <article role="listitem" aria-setsize={visibleHistory.length} aria-posinset={historyIndex + 1}
                   data-history-index={historyIndex} data-workout-id={workout.id} className={styles.historyCard} key={workout.id}>
-              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} onHold={setHeld} currentYear={currentYear} />
+              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} onHold={holdWorkout} currentYear={currentYear} />
               {expanded && (
                 <div className={styles.historyDetails}>
                   {editing?.id === workout.id ? (
@@ -494,9 +495,9 @@ export function GymHistoryView({
       <details className="gym-history-recovery">
         <summary>Backup and recovery</summary>
         <div className="gym-recovery-tools">
-          <div><strong>Missing a workout?</strong><p>Sessions are saved under the selected profile and workspace. On the device that has Joel&apos;s session, open Joel&apos;s Gym History and export a backup. Import it here while Joel is selected. Existing workouts are retained.</p></div>
+          <div><strong>Missing a workout?</strong><p>Workouts belong to one profile on one device or its linked ones. Export a backup where you see the workout, then import it here with the same profile open. Nothing here is replaced.</p></div>
           <div className="gym-recovery-actions">
-            <button type="button" onClick={onExportGymBackup}>Export Gym backup</button>
+            <button type="button" onClick={onExportGymBackup}>Export backup</button>
             <input ref={importRef} type="file" accept=".json,application/json" aria-label="Import a Gym backup file" hidden onChange={(event) => {
               const file = event.currentTarget.files?.[0];
               if (file) void onImportGymBackup(file);
@@ -506,7 +507,7 @@ export function GymHistoryView({
           </div>
         </div>
       </details>
-      {held && <HoldMenuSheet onClose={() => setHeld(null)} menu={{
+      {held && <HoldMenuSheet at={holding.at} onClose={() => setHolding(null)} menu={{
         title: held.name,
         detail: formatGymDate(held.endedAt, currentYear),
         actions: [

@@ -52,10 +52,12 @@ export function GymRecap({ log, history, unit, xp, warning, onDone, onUndo }: Gy
   const once = (action: () => void) => () => { if (settled.current) action(); };
   const gains = useMemo(() => workoutGains(log, history), [log, history]);
   const volume = Math.round(workoutVolume(log));
+  const sets = completedSetCount(log);
+  const minutes = Math.max(1, workoutDurationMinutes(log));
   const stats = [
-    [String(completedSetCount(log)), "sets"],
+    [String(sets), sets === 1 ? "set" : "sets"],
     ...(volume ? [[volume.toLocaleString("en-US"), `${unit} lifted`]] : []),
-    [String(Math.max(1, workoutDurationMinutes(log))), "minutes"],
+    [String(minutes), minutes === 1 ? "minute" : "minutes"],
   ];
   const shown = useCountUp(stats.length);
   const records = gains.filter(({ record }) => record).length;
@@ -73,7 +75,7 @@ export function GymRecap({ log, history, unit, xp, warning, onDone, onUndo }: Gy
       {gains.length > 0 && !warning && (
         <ul className="recap-gains" aria-label="Up since last time">
           {gains.slice(0, SHOWN).map(({ name, from, to, record }, index) => (
-            <li key={index}>{record ? <Trophy size={18} aria-label="Record" /> : <ArrowUp size={18} aria-hidden="true" />}<span><strong>{name}</strong><small>Last time · {from}</small></span><b>{to}</b></li>
+            <li key={index}>{record ? <Trophy size={18} aria-label="Record" /> : <ArrowUp size={18} aria-hidden="true" />}<span><strong>{name}</strong><small>Last time {from}</small></span><b>{to}</b></li>
           ))}
         </ul>
       )}

@@ -470,8 +470,8 @@ it("lists only places that open today when the hall is closed", async () => {
 });
 
 it.each([
-  ["Open. Closes at 9:00pm.", true, "Open · Closes at 9 PM"],
-  ["Open until 8:00 PM", true, "Open · until 8 PM"],
+  ["Open. Closes at 9:00pm.", true, "Open until 9 PM"],
+  ["Open until 8:00 PM", true, "Open until 8 PM"],
   ["Closed. Opens at 4:30pm.", false, "Closed now · Opens at 4:30 PM"],
   ["4:30 p.m. – 9:00 p.m.", true, "Open · 4:30 PM–9 PM"],
 ])("says the hall's state once for %s", async (hours, open, text) => {

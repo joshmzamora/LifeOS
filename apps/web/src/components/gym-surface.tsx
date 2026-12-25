@@ -75,6 +75,7 @@ import { useLocalDay } from "@/lib/dates/use-local-day";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { playHaptic } from "@/lib/haptics";
 import { REC_CENTER_WEST_PROGRAM } from "@/lib/gym/rec-center-west-program";
+import { countUse } from "@/lib/stats/count";
 import { postGymXp } from "@/lib/suite/post-xp";
 
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
@@ -486,6 +487,7 @@ export function GymSurface({
     refreshClock();
     if (message) setPrToast(message);
     playHaptic(message ? "celebration" : "success");
+    countUse("set-log");
     return true;
   };
 

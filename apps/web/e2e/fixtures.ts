@@ -30,6 +30,8 @@ export async function startInApp(page: Page): Promise<void> {
   await page.addInitScript(() => {
     localStorage.setItem("pod.front-door.v1", "1");
     if (localStorage.getItem("lifeos.personal-profile.v1") === null) localStorage.setItem("lifeos.personal-profile.v1", "josh");
+    // Everyone here has seen the note about Pod stats; pod-stats.e2e.ts tests it.
+    for (const id of ["josh", "joel", "arav"]) if (localStorage.getItem(`pod.stats.v1.${id}`) === null) localStorage.setItem(`pod.stats.v1.${id}`, JSON.stringify({ told: true, counting: false }));
   });
 }
 

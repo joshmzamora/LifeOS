@@ -7,6 +7,7 @@
 
 import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { playHaptic } from "@/lib/haptics";
+import { countUse } from "@/lib/stats/count";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Heart, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
@@ -145,6 +146,7 @@ export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations
     } catch { setFavoriteError(true); return; }
     setFavoriteError(false);
     window.dispatchEvent(new Event("pod-dishes"));
+    if (next.has(key)) countUse("dish-heart");
     playHaptic("selection");
   }
   const [date, setDate] = useState(() => dallasDate());
@@ -437,7 +439,7 @@ export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations
   const closed = statusIsCurrent && isClosedToday(location?.hours) && location?.open !== true;
   const status = !statusIsCurrent || loadingLocations || location?.open === undefined ? dayText
     : closed ? "Closed today"
-      : `${location.open ? location.closingSoon ? "Closing soon" : "Open" : "Closed now"}${/\d/.test(location.hours) ? ` · ${shortHours(withoutState(location.hours))}` : ""}`;
+      : `${location.open ? location.closingSoon ? "Closing soon" : "Open" : "Closed now"}${/\d/.test(location.hours) ? ` · ${shortHours(withoutState(location.hours))}` : ""}`.replace(/^Open · (?:until|closes at) /i, "Open until ");
   const elsewhere = places.filter((place) => place.open === true || (/\d/.test(place.hours) && !opensAnotherDay(place.hours)));
 
   const station = (category: UtdDiningMenuCategory) => {
@@ -458,10 +460,12 @@ export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations
         </button>
         {!collapsed && <div className="dhw-item-list">{category.items.map((item) => (
           <article key={item.id} data-station={category.id} data-dish={item.id} data-liked={favorites.has(dishKey(item.name)) || undefined}>
-            <div><strong>{item.name}</strong>{item.description && <p>{item.description}</p>}</div>
-            <div>{item.calories && <span>{item.calories} cal</span>}{typeof item.proteinGrams === "number" && <span>{item.proteinGrams} g protein</span>}{dietMarks(item).map(([, mark, name]) => <em key={mark} title={name}><span aria-hidden="true">{mark}</span><span className="lifeos-visually-hidden">{name}</span></em>)}
-              <button type="button" className="dish-heart" aria-label={`Favorite ${item.name}`} aria-pressed={favorites.has(dishKey(item.name))} onClick={() => toggleDish(item.name)}><Heart size={19} aria-hidden="true" /></button>
+            <div>
+              <strong>{item.name}</strong>
+              {item.description && <p>{item.description}</p>}
+              <div className="dish-facts">{item.calories && <span>{item.calories} cal</span>}{typeof item.proteinGrams === "number" && <span>{item.proteinGrams} g protein</span>}{dietMarks(item).map(([, mark, name]) => <em key={mark} title={name}><span aria-hidden="true">{mark}</span><span className="lifeos-visually-hidden">{name}</span></em>)}</div>
             </div>
+            <button type="button" className="dish-heart" aria-label={`Favorite ${item.name}`} aria-pressed={favorites.has(dishKey(item.name))} onClick={() => toggleDish(item.name)}><Heart size={19} aria-hidden="true" /></button>
           </article>
         ))}</div>}
       </section>

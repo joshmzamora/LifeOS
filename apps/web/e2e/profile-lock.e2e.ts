@@ -3,7 +3,7 @@
  * A passkey needs a name and not a number for an address, so these pages use localhost.
  * Arav's list, because the other specs use Josh's and Joel's.
  */
-import { chromium, type Browser, type BrowserContext, type CDPSession, type Page } from "@playwright/test";
+import { chromium, type Browser, type BrowserContext, type CDPSession, type Locator, type Page } from "@playwright/test";
 import { expect, openSettingsGroup, startInApp, test, uniqueTitle } from "./fixtures";
 
 const PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
@@ -136,12 +136,28 @@ test("a lock tells the other devices first, then keeps the list for devices that
 });
 
 test("another device can stop a lock before it starts", async () => {
-  const [phone, laptop] = [await device(), await device({ phone: false })];
+  const [phone, laptop, small] = [await device(), await device({ phone: false }), await device()];
   try {
     await phone.page.goto("/?view=todo");
     await sync(phone.page, /All saved/);
     await setUp(phone);
     await laptop.page.goto("/");
+    await expect(laptop.page.getByRole("button", { name: "Stop it" })).toBeVisible();
+    // In line with the screen under it; on a small phone its buttons go below the words and clear the profile button.
+    const edges = (selector: string) => laptop.page.locator(selector).first().evaluate((element) => { const { left, right } = element.getBoundingClientRect(); return [Math.round(left), Math.round(right)]; });
+    const [outer, inner] = [await edges(".app-main > .lifeos-workspace-banner"), await edges(".workspace .view")];
+    expect(outer[0]).toBe(inner[0]);
+    expect(outer[1] - inner[1]).toBeGreaterThanOrEqual(0);
+    expect(outer[1] - inner[1]).toBeLessThan(18); // The screen's own scrollbar.
+    await small.page.setViewportSize({ width: 320, height: 640 });
+    await small.page.goto("/");
+    const notice = small.page.locator(".app-main > .lifeos-workspace-banner");
+    await expect(notice).toBeVisible();
+    const box = async (part: Locator) => (await part.boundingBox())!;
+    const [words, stop, whole, corner] = [await box(notice.locator("span")), await box(notice.getByRole("button", { name: "Stop it" })), await box(notice), await box(small.page.locator(".profile-corner").getByRole("button"))];
+    expect(stop.y).toBeGreaterThanOrEqual(words.y + words.height);
+    expect(words.width).toBeGreaterThan(190);
+    expect(whole.x + whole.width).toBeLessThan(corner.x);
     await laptop.page.getByRole("button", { name: "Stop it" }).click();
     await expect(laptop.page.getByText(/locks with Face ID on/)).toHaveCount(0);
     // The phone that asked hears it on any screen, once. The one that stopped it knows.
@@ -156,7 +172,7 @@ test("another device can stop a lock before it starts", async () => {
     await laptop.page.goto("/?view=todo");
     await sync(laptop.page, /All saved/);
   } finally {
-    for (const { context } of [phone, laptop]) await context.close();
+    for (const { context } of [phone, laptop, small]) await context.close();
   }
 });
 

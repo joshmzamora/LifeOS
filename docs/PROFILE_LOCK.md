@@ -19,7 +19,7 @@ An option in Settings. Off by default, and with it off nothing about Pod changes
 **What proves it afterwards.** A passkey (always with Face ID, a fingerprint or a PIN), the recovery code, or a one-time device link made by a signed-in device that used Face ID in the last 5 minutes. Changing the lock itself (passkeys, code, turning off) always needs that recent check.
 
 **Decided to stay outside the lock.**
-- The suite: chores, plans, XP, Tide. It belongs to all three.
+- The suite: chores and their stickers, plans, XP, Tide and Pod stats. It belongs to all three. Pod stats are daily numbers without anything a person wrote.
 - A device's private workspace: Gym, events, the To Do document, preferences, followed events, the calendar link. It is personal, but it already needs its own long random key, which the Canvas bridge and calendar apps depend on. One person can also have several of these workspaces. Locking them is a possible later step.
 - Copies already on a device. Pod opens from saved data at once, also offline or signed out. A lock can't recall what a device saved earlier; the phone's own passcode protects that.
 
