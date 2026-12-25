@@ -50,8 +50,8 @@ interface Host {
   storage: Pick<DurableObjectStorage, "sql" | "transactionSync">;
   /** Every open live connection of this object. */
   sockets(): WebSocket[];
-  /** The owner's reset value, when it names this list. */
-  ownerReset(): string | null;
+  /** The owner's reset values that name this list. */
+  ownerResets(): string[];
   /** When the server first saved something in that device's own workspace. */
   workspaceSince(workspaceId: string): Promise<number | null>;
   /** True when that device has opened this list, recorded by the list itself. */
@@ -103,13 +103,15 @@ export class ProfileLock {
 
   /** The lock, after applying an owner reset. Each reset value counts once, also when nothing is locked. */
   private config(): Config | null {
-    const reset = this.host.ownerReset();
-    const used = reset ? this.read<string[]>("resets") ?? [] : [];
-    if (reset && !used.includes(reset)) {
+    const resets = this.host.ownerResets();
+    const used = resets.length ? this.read<string[]>("resets") ?? [] : [];
+    // Every listed value is remembered together, so removing one later leaves nothing that looks new.
+    const fresh = resets.filter((value) => !used.includes(value));
+    if (fresh.length) {
       this.host.storage.transactionSync(() => {
         const had = this.read<Config>("lock") !== null;
         this.clear();
-        this.write("resets", [...used, reset].slice(-100));
+        this.write("resets", [...used, ...fresh]);
         if (had) this.write("ended", { how: "reset", at: Date.now() } satisfies LockEnded);
       });
     }
@@ -157,8 +159,13 @@ export class ProfileLock {
   /** When this object was first used at all, for a workspace whose list asks how old it is. */
   noteWorkspace(): void {
     if (this.noted) return;
-    this.sql.exec("INSERT OR IGNORE INTO profile_lock (key, value) VALUES ('since', ?)", JSON.stringify(Date.now()));
     this.noted = true;
+    try {
+      this.sql.exec("INSERT OR IGNORE INTO profile_lock (key, value) VALUES ('since', ?)", JSON.stringify(Date.now()));
+    } catch (error) {
+      // Only a note for later: it must not cost the person the answer they asked for.
+      console.warn("Could not note when this workspace was first used.", error);
+    }
   }
   workspaceSince(): number | null { return this.read<number>("since"); }
 

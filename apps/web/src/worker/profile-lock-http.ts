@@ -10,14 +10,13 @@ import { LOCK_CONTEXT_HEADERS, SESSION_RESULT_HEADER } from "./profile-lock";
 const MAX_BODY = 50_000;
 const refuse = (error: string, status: number) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
 
-/** The last reset value that names this profile (docs/PROFILE_LOCK.md, Owner reset): "josh 2027-01-05, joel 2".
+/** The reset values that name this profile (docs/PROFILE_LOCK.md, Owner reset): "josh 2027-01-05, joel 2".
  * Typed by hand in a hurry, so quotes, new lines and "josh:2" or "josh-2" count too. */
-export function ownerResetFor(env: object, profile: string | null): string | null {
+export function ownerResetsFor(env: object, profile: string | null): string[] {
   const { POD_LOCK_RESET: value } = env as { POD_LOCK_RESET?: unknown };
-  if (!profile || typeof value !== "string") return null;
+  if (!profile || typeof value !== "string") return [];
   const entries = value.toLowerCase().replace(/["'“”‘’]/g, "").split(/[,;\r\n]+/);
-  const words = entries.map((entry) => /^\s*([a-z]+)[\s:=-]+(\S.*?)\s*$/.exec(entry)).filter((match) => match?.[1] === profile);
-  return words.at(-1)?.[2].replace(/\s+/g, " ") ?? null;
+  return entries.map((entry) => /^\s*([a-z]+)[\s:=-]+(\S.*?)\s*$/.exec(entry)).flatMap((match) => match?.[1] === profile ? [match[2].replace(/\s+/g, " ")] : []);
 }
 
 /** Anything a page on another address asked for. Nothing of Pod's lives on another address. */

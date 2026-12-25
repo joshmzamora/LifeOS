@@ -16,7 +16,7 @@ import worker from "../../custom-worker";
 import { LifeOSUserWithSharedSuite } from "./lifeos-user-with-shared-suite";
 import { LifeOSDeviceLink } from "./lifeos-device-link";
 import { LifeOSCalendarFeed } from "./lifeos-calendar-feed";
-import { ownerResetFor } from "./profile-lock-http";
+import { ownerResetsFor } from "./profile-lock-http";
 import type { LockStatus } from "../lib/profile-lock/protocol";
 import type { TodoSnapshot } from "../lib/storage/shared-todos";
 import * as sharedTodosRoute from "@/app/api/shared-todos/route";
@@ -237,6 +237,15 @@ describe("without a lock", () => {
     expect(await other.status()).toEqual({ state: "off", signedIn: false });
     // A script says no origin and still works, as the Canvas bridge does.
     expect((await phone.request("/api/shared-todos", { body: { id: "c", taskId: "c", kind: "create", patch: { title: "c" } }, headers: { origin: "" } })).status).toBe(200);
+  });
+
+  it("answers a private request even when its first use can't be noted", async () => {
+    const phone = new Device(PHONE);
+    store(PHONE).db.exec("CREATE TRIGGER full BEFORE INSERT ON profile_lock BEGIN SELECT RAISE(FAIL, 'disk full'); END;");
+    const warned = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect((await phone.request("/api/data")).status).toBe(200);
+    expect(warned).toHaveBeenCalledOnce();
+    warned.mockRestore();
   });
 
   it("has nothing to unlock, change or cancel", async () => {
@@ -739,15 +748,16 @@ describe("the owner's reset", () => {
   });
 
   it("reads only values that name a profile", () => {
-    expect(ownerResetFor({ POD_LOCK_RESET: "josh" }, "josh")).toBeNull();
-    expect(ownerResetFor({ POD_LOCK_RESET: "joshua 1" }, "josh")).toBeNull();
-    expect(ownerResetFor({ POD_LOCK_RESET: "josh 1" }, null)).toBeNull();
-    expect(ownerResetFor({}, "josh")).toBeNull();
+    expect(ownerResetsFor({ POD_LOCK_RESET: "josh" }, "josh")).toEqual([]);
+    expect(ownerResetsFor({ POD_LOCK_RESET: "joshua 1" }, "josh")).toEqual([]);
+    expect(ownerResetsFor({ POD_LOCK_RESET: "josh 1" }, null)).toEqual([]);
+    expect(ownerResetsFor({}, "josh")).toEqual([]);
   });
 
-  it("uses the last value for a profile, however it was typed", () => {
-    for (const value of ["josh 1, josh 2", "joel 1\njosh 2", "\"josh 2\"", "josh:2", "josh-2", "JOSH = 2"]) expect(ownerResetFor({ POD_LOCK_RESET: value }, "josh"), value).toBe("2");
-    expect(ownerResetFor({ POD_LOCK_RESET: "joel 1\njosh 2" }, "joel")).toBe("1");
+  it("reads every value for a profile, however it was typed", () => {
+    for (const value of ["joel 1\njosh 2", "\"josh 2\"", "josh:2", "josh-2", "JOSH = 2"]) expect(ownerResetsFor({ POD_LOCK_RESET: value }, "josh"), value).toEqual(["2"]);
+    expect(ownerResetsFor({ POD_LOCK_RESET: "josh 1, josh 2" }, "josh")).toEqual(["1", "2"]);
+    expect(ownerResetsFor({ POD_LOCK_RESET: "joel 1\njosh 2" }, "joel")).toEqual(["1"]);
   });
 
   it("works again when a new value is added, and never with a used one", async () => {
@@ -759,6 +769,8 @@ describe("the owner's reset", () => {
       return status;
     };
     expect([await again("josh a"), await again("josh a, josh b"), await again("josh a"), await again("josh b")]).toEqual([200, 200, 401, 401]);
+    // Two new ones at once are one reset, and taking either away isn't another.
+    expect([await again("josh c, josh d"), await again("josh c"), await again("josh d")]).toEqual([200, 401, 401]);
   });
 
   it("ignores shorter test periods on the real address", async () => {

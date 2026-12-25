@@ -11,7 +11,7 @@ import { prepareEntitySave } from "../server/entity-mutation-invalidation";
 import { cancelWorkSessionEntity } from "../lib/work-sessions/work-session-operations";
 import { LEGACY_TODO_IMPORT_HEADER, SHARED_TODO_WORKSPACE_IDS, TODO_SOURCE_WORKSPACE_HEADER, JOSH_SHARED_TODO_WORKSPACE, profileOfSharedTodos } from "../lib/storage/profile-todos-routing";
 import { ProfileLock } from "./profile-lock";
-import { ownerResetFor } from "./profile-lock-http";
+import { ownerResetsFor } from "./profile-lock-http";
 
 const SHARED_TODOS_PATH = "/shared-todos";
 const SHARED_TODOS_LIVE_PATH = "/shared-todos/live";
@@ -80,7 +80,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     this.lock = new ProfileLock({
       storage: state.storage,
       sockets: () => state.getWebSockets(),
-      ownerReset: () => ownerResetFor(env, this.profile()),
+      ownerResets: () => ownerResetsFor(env, this.profile()),
       hasOpened: (workspaceId) => this.hasTodoMigration(DEVICE_MARKER + workspaceId),
       workspaceSince: (workspaceId) => this.readWorkspaceSince(workspaceId),
       periods: () => {

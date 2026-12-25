@@ -56,10 +56,10 @@ Passkeys and cookies belong to one web address, so neither works at a new one. T
 For someone locked out, or a lock that isn't theirs. It turns the lock off; the list and all its tasks stay.
 
 1. Cloudflare dashboard → Workers → `lifeos` → Settings → Variables and Secrets.
-2. Add a **Secret** called `POD_LOCK_RESET` with the profile and any new word, such as `josh 2027-01-05`. If the secret is already there, replace its value. For several profiles, separate them with commas or new lines; for one profile, the last counts.
+2. Add a **Secret** called `POD_LOCK_RESET` with the profile and any new word, such as `josh 2027-01-05`. If the secret is already there, replace its value. For several profiles, separate them with commas or new lines.
 3. Open that profile's To Do once. The lock is off.
 
-A value without a word after the name does nothing. Each value works once for a profile, so it can stay there. Use a new word next time. Nobody can do this from Pod itself.
+A value without a word after the name does nothing. Each value works once for a profile, so it can stay there, and removing it does nothing. Use a new word next time. Nobody can do this from Pod itself.
 
 ## Testing
 
