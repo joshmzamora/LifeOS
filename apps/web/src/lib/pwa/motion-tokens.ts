@@ -1,5 +1,5 @@
 /** Scripted motion uses the curves and speeds from lifeos.css, so the whole app moves as one. */
-type Speed = "--t-state" | "--t-sheet" | "--t-spring" | "--t-open";
+type Speed = "--t-state" | "--t-sheet" | "--t-spring" | "--t-launch";
 type Curve = "--ease" | "--spring" | "--glide";
 
 /** Safari before 17.2 has no linear(), and animate() throws on a curve it can't read. */

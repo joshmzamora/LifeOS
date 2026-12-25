@@ -105,6 +105,7 @@
   --t-give-up: 12s;
   --t-record: 2.3s;
   --t-open: 1250ms;
+  --t-launch: 920ms; /* The whole opening of the installed app. */
   --ease: cubic-bezier(.32, .72, 0, 1);
   --t-wiggle: 165ms;
   --t-press: 120ms;
@@ -249,12 +250,11 @@ html[data-lifeos-lettering="poster"], [data-lettering="poster"] { --font-voice: 
 html[data-lifeos-corners="round"], [data-corners="round"] { --r-sm: 14px; --r-md: 20px; --r-lg: 26px; --r-xl: 40px; }
 html[data-lifeos-corners="sharp"], [data-corners="sharp"] { --r-sm: 3px; --r-md: 4px; --r-lg: 6px; --r-xl: 12px; --r-full: 8px; }
 [data-corners="soft"] { --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 32px; }
-html[data-lifeos-motion="calm"] { --spring: var(--glide); --t-press: 180ms; --t-state: 340ms; --t-sheet: 560ms; --t-spring: 900ms; --t-open: 1700ms; }
-html[data-lifeos-motion="snappy"] { --spring: var(--ease); --glide: var(--ease); --t-press: 70ms; --t-state: 130ms; --t-sheet: 230ms; --t-spring: 280ms; --t-open: 850ms; }
+html[data-lifeos-motion="calm"] { --spring: var(--glide); --t-press: 180ms; --t-state: 340ms; --t-sheet: 560ms; --t-spring: 900ms; --t-open: 1700ms; --t-launch: 1250ms; }
+html[data-lifeos-motion="snappy"] { --spring: var(--ease); --glide: var(--ease); --t-press: 70ms; --t-state: 130ms; --t-sheet: 230ms; --t-spring: 280ms; --t-open: 850ms; --t-launch: 640ms; }
 html[data-lifeos-text="small"] { --fs-title: 30px; --fs-h2: 20px; --fs-h3: 16px; --fs-sub: 14px; --fs-note: 12px; }
 html[data-lifeos-text="large"] { --fs-title: 38px; --fs-h2: 25px; --fs-h3: 20px; --fs-body: 19px; --fs-sub: 17px; --fs-note: 15px; --fs-micro: 12px; }
 
-@property --hole { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --glow-hue { syntax: "<number>"; inherits: true; initial-value: 252; }
 @property --glow-x { syntax: "<percentage>"; inherits: true; initial-value: 12%; }
 
@@ -332,19 +332,26 @@ summary::-webkit-details-marker { display: none; }
 @keyframes lifeos-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes nav-pop { from { transform: var(--pop); } }
 @keyframes nav-draw { from { stroke-dasharray: 80; stroke-dashoffset: 80; } to { stroke-dasharray: 80; stroke-dashoffset: 0; } }
-@keyframes nav-arrive { from { transform: translateY(140px); } }
-/* The opening, on one clock. --hole starts as the inside of the middle ring. */
 /* If the app's own code never arrives, nothing else would take the opening away. */
 @keyframes launch-give-up { to { visibility: hidden; } }
-@keyframes launch-idle { from { transform: translateY(1.6px); } to { transform: translateY(-1.6px); } }
+/* The opening, on one clock. Turning, growing and dissolving overlap, so the word never comes to rest
+   again after it has turned. Transform and opacity only: those keep moving while the app is busy starting. */
 @keyframes launch-turn {
   0% { transform: none; animation-timing-function: var(--ease); }
-  14% { transform: rotate(-16deg) scale(.9); animation-timing-function: var(--sway); }
-  44% { transform: rotate(192deg) scale(1.08); animation-timing-function: var(--sway); }
-  56% { transform: rotate(177deg) scale(.98); }
-  62%, 100% { transform: rotate(180deg); }
+  19% { transform: rotate(-16deg); animation-timing-function: var(--sway); }
+  60% { transform: rotate(192deg); animation-timing-function: var(--sway); }
+  100% { transform: rotate(180deg); }
 }
-@keyframes launch-open { 0%, 61% { --hole: -2px; pointer-events: auto; } 62% { --hole: 18.5px; pointer-events: none; animation-timing-function: var(--fall); } 100% { --hole: max(600px, 75vmax); pointer-events: none; } }
+@keyframes launch-grow {
+  0% { transform: none; animation-timing-function: var(--ease); }
+  19% { transform: scale(.9); animation-timing-function: var(--sway); }
+  50% { transform: scale(1.06); animation-timing-function: var(--fall); }
+  80%, 100% { transform: scale(3.2); }
+}
+/* The word is nearly gone before the app shows, so no part of it is seen over a screen. */
+@keyframes launch-fade { 0%, 54% { opacity: 1; } 76%, 100% { opacity: 0; } }
+@keyframes launch-dissolve { 0%, 66% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes launch-let-through { 0%, 71% { pointer-events: auto; } 72%, 100% { pointer-events: none; } }
 @keyframes wave-lap { from { transform: translateX(-480px); } }
 @keyframes orca-bob {
   0%, 100% { transform: translate(-4px, 2px) rotate(-2deg); }
@@ -1008,26 +1015,23 @@ html[data-lifeos-scrolled="true"] .profile-corner > button { opacity: 0; visibil
 .lifeos-skip-link { position: fixed; top: 8px; left: 8px; z-index: 300; padding: 12px 18px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); transform: translateY(-200%); }
 .lifeos-skip-link:focus { transform: none; }
 
-/* The opening: the app icon, come to life (mobile-pwa-launch-screen.tsx). The word crouches, turns over
-   and lands as itself, then its middle ring opens into the app. It stands on the bottom edge, because a
-   phone may start the page below its status bar but always ends it there. Its first frame is also the
-   launch image: run scripts/generate-brand-images.mjs after changing it. */
+/* The opening: the app icon, come to life (mobile-pwa-launch-screen.tsx). The word crouches and turns over,
+   and still turning it grows past you while it dissolves into the app, which is already in place. It stands
+   on the bottom edge, because a phone may start the page below its status bar but always ends it there.
+   While it waits it is the launch image, to the pixel: run scripts/generate-brand-images.mjs after changing it. */
 .lifeos-launch-screen { --mark: 232px; --mark-y: calc(100% - 436px); display: none; }
 html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: block; overflow: clip; background: var(--brand-ground); color: var(--brand-letter); transition: opacity var(--t-state) var(--ease); animation: launch-give-up var(--t-press) var(--t-give-up) forwards; }
+html[data-lifeos-standalone="true"] .lifeos-launch-screen[data-opening] { animation: launch-dissolve var(--t-launch) var(--sway) both, launch-let-through var(--t-launch) both; }
 .lifeos-launch-screen[data-leaving] { opacity: 0; pointer-events: none; }
-html[data-lifeos-standalone="true"] .lifeos-launch-screen[data-opening] { mask: radial-gradient(circle at 50% var(--mark-y), transparent var(--hole), #000 calc(var(--hole) + 1px)); animation: launch-open var(--t-open) var(--ease) both; }
-.launch-mark { position: absolute; top: calc(var(--mark-y) - var(--mark) / 2); left: calc(50% - var(--mark) / 2); width: var(--mark); }
-.launch-mark > svg { overflow: visible; }
-.launch-mark > svg > * { transform-box: fill-box; transform-origin: 50% 50%; animation: launch-idle var(--t-spring) var(--sway) alternate infinite; }
-.launch-mark > svg > :nth-child(1) { animation-delay: calc(var(--t-state) * -1); }
-.launch-mark > svg > :nth-child(2) { animation-delay: var(--t-state); }
-[data-opening] > .launch-mark { animation: launch-turn var(--t-open) var(--ease) both; }
-[data-opening] > .launch-mark > svg > * { animation: none; }
-/* The middle ring again, drawn around the hole so both always grow together. */
-.launch-ring { position: absolute; inset: 0; background: radial-gradient(circle at 50% var(--mark-y), transparent var(--hole), var(--brand-ring) var(--hole) calc(var(--hole) * 2.126), transparent calc(var(--hole) * 2.126 + 1px)); visibility: hidden; }
-[data-opening] > .launch-ring { visibility: visible; }
-/* The tab bar comes up as the circle opens. */
-html[data-lifeos-standalone="true"] .app-shell:has(> .lifeos-launch-screen[data-opening]) .mobile-nav-wrap { animation: nav-arrive var(--t-spring) var(--glide) calc(var(--t-open) * .5) backwards; }
+.launch-mark { position: absolute; top: calc(var(--mark-y) - var(--mark) / 2); left: round(50% - var(--mark) / 2, 1px); width: var(--mark); }
+[data-opening] > .launch-mark { animation: launch-turn var(--t-launch) both; }
+[data-opening] > .launch-mark > svg { animation: launch-grow var(--t-launch) both, launch-fade var(--t-launch) var(--sway) both; }
+/* A reload is not a launch: the page's own ground covers it, and the word doesn't come back. */
+html[data-lifeos-launch="again"] .lifeos-launch-screen { background: var(--bg); }
+html[data-lifeos-launch="again"] .launch-mark { visibility: hidden; }
+/* What a phone shows above a page that starts below the status bar. */
+html[data-lifeos-launch="first"] { background: var(--brand-ground); }
+html[data-lifeos-launch="opening"] { transition: background-color var(--t-state) calc(var(--t-launch) * .66) var(--ease); }
 
 /* ========== 5 Screens ========== */
 
@@ -1627,7 +1631,8 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 /* A photo, over the kind of thing it is when there is none. */
 .event-art { position: relative; display: grid; place-items: center; overflow: clip; background: linear-gradient(150deg, var(--deep-1), var(--deep-3)); color: var(--pop); }
 .event-art > svg { width: 38%; height: 38%; max-width: 84px; stroke-width: 1.75; }
-.event-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.event-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--t-state) var(--ease); }
+.event-art > img[data-loading] { opacity: 0; }
 
 .event-poster { --press: scale(.98); position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip; width: 100%; aspect-ratio: 4 / 3.3; border-radius: var(--r-lg); box-shadow: var(--shadow); color: var(--on-photo); text-align: left; isolation: isolate; }
 .event-poster[data-lead] { aspect-ratio: 1 / .94; }
@@ -2372,20 +2377,18 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 }
 
 /* Motion: Off in Settings does what the phone's Reduce Motion does (motion-tokens.ts reads both). */
-html[data-lifeos-motion="off"] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-show: 1ms; }
+html[data-lifeos-motion="off"] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-launch: 1ms; --t-show: 1ms; }
 html[data-lifeos-motion="off"] * { --press: none; }
 html[data-lifeos-motion="off"] [data-editing] > .nav-slot:not([data-held]) > .nav-item { animation: none; }
 html[data-lifeos-motion="off"] :is(.utd-campus-loading, .suite-skeleton) > span::after { animation: none; }
-html[data-lifeos-motion="off"] .launch-mark > svg > * { animation: none; }
 html[data-lifeos-motion="off"] .orca-scene :is(.orca-body, .orca-flipper, .tide-current, .tide-shoal, .tide-glints, .tide-bubbles) { animation: none; }
 html[data-lifeos-motion="off"] .orca-scene[data-act="pet"] .tide-love { animation: none; }
 html[data-lifeos-motion="off"] .orca-scene[data-act="ball"] .tide-ball { animation: none; transform: translate(112px, -37px); }
 @media (prefers-reduced-motion: reduce) {
-  :root, html[data-lifeos-motion] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-show: 1ms; }
+  :root, html[data-lifeos-motion] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-launch: 1ms; --t-show: 1ms; }
   :root, :root * { --press: none; }
   [data-editing] > .nav-slot:not([data-held]) > .nav-item { animation: none; }
   :is(.utd-campus-loading, .suite-skeleton) > span::after { animation: none; }
-  .launch-mark > svg > * { animation: none; }
   .orca-scene :is(.orca-body, .orca-flipper, .tide-current, .tide-shoal, .tide-glints, .tide-bubbles) { animation: none; }
   .orca-scene[data-act="pet"] .tide-love { animation: none; }
   .orca-scene[data-act="ball"] .tide-ball { animation: none; transform: translate(112px, -37px); }

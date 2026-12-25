@@ -12,6 +12,8 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers();
   sessionStorage.clear();
+  document.documentElement.style.setProperty("--t-state", "220ms");
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
   host = document.createElement("div");
   document.body.append(host);
   root = createRoot(host);
@@ -20,6 +22,9 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  document.querySelector(".workspace")?.remove();
+  delete document.documentElement.dataset.lifeosLaunch;
+  document.documentElement.removeAttribute("style");
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -27,7 +32,7 @@ afterEach(async () => {
 describe("Mobile PWA launch screen", () => {
   it("does not wait for the remote workspace before revealing navigation", () => {
     const app = readSource(import.meta.url, "./lifeos-app.tsx");
-    expect(app).toMatch(/<MobilePwaLaunchScreen ready=\{navigationReady && preferencesReady\} \/>/);
+    expect(app).toMatch(/<MobilePwaLaunchScreen ready=\{navigationReady && preferencesReady\} onOpened=\{askWho\} \/>/);
   });
 
   it("renders a branded startup status while the workspace is still loading", async () => {
@@ -44,48 +49,62 @@ describe("Mobile PWA launch screen", () => {
     expect(splash?.hasAttribute("data-leaving")).toBe(true);
     expect(splash?.getAttribute("aria-hidden")).toBe("true");
     expect(host.querySelector('[role="status"]')).toBeNull();
-    await act(async () => { vi.advanceTimersByTime(260); });
+    await act(async () => { vi.advanceTimersByTime(220); });
     expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });
 
-  it("turns the word over once per launch of the installed app, shows the app inside it, and lets a tap skip the rest", async () => {
-    document.documentElement.dataset.lifeosStandalone = "true";
-    document.documentElement.style.setProperty("--t-open", "1200ms");
-    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  it("plays once per launch of the installed app, lets a tap skip it, and tells the app when it is over", async () => {
+    const root_ = document.documentElement;
+    root_.style.setProperty("--t-launch", "900ms");
     vi.stubGlobal("innerWidth", 393);
-    const open = async () => {
-      await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: true })));
+    const onOpened = vi.fn();
+    const open = async (launch: "first" | "again") => {
+      await act(async () => root.render(null));
+      root_.dataset.lifeosLaunch = launch;
+      await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: true, onOpened })));
       await act(async () => { vi.advanceTimersByTime(0); });
       return host.querySelector<HTMLElement>(".lifeos-launch-screen")!;
     };
+    let splash = await open("first");
+    expect(splash.hasAttribute("data-opening")).toBe(true);
+    // app/layout.tsx reads this before the next page is painted.
+    expect(sessionStorage.getItem("lifeos.opened.v1")).toBe("1");
+    expect(onOpened).not.toHaveBeenCalled();
+    await act(async () => { vi.advanceTimersByTime(900); });
+    expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
+    expect(onOpened).toHaveBeenCalledTimes(1);
+    expect(root_.dataset.lifeosLaunch).toBeUndefined();
+
+    splash = await open("again");
+    expect(splash.hasAttribute("data-leaving"), "a reload only fades").toBe(true);
+
+    splash = await open("first");
+    await act(async () => { splash.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+    expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
+  });
+
+  it("stays until the first screen's own code has arrived, and not for a banner", async () => {
+    const workspace = Object.assign(document.createElement("main"), { className: "workspace" });
+    document.body.append(workspace);
+    HTMLElement.prototype.getClientRects = () => [{}] as unknown as DOMRectList;
+    const add = (className: string) => act(async () => { workspace.append(Object.assign(document.createElement("div"), { className, textContent: "Gym" })); });
     try {
-      let splash = await open();
-      expect(splash.hasAttribute("data-opening")).toBe(true);
-      await act(async () => { vi.advanceTimersByTime(1_200); });
-      expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
-
-      await act(async () => root.render(null));
-      splash = await open();
-      expect(splash.hasAttribute("data-leaving"), "a reload only fades").toBe(true);
-
-      sessionStorage.clear();
-      await act(async () => root.render(null));
-      splash = await open();
-      await act(async () => { splash.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
-      expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
-    } finally {
-      delete document.documentElement.dataset.lifeosStandalone;
-      document.documentElement.removeAttribute("style");
-      sessionStorage.clear();
-    }
+      await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: true })));
+      await add("lifeos-workspace-banner");
+      await act(async () => { vi.advanceTimersByTime(500); });
+      expect(host.querySelector('[role="status"]')).toBeTruthy();
+      await add("view");
+      await act(async () => { vi.advanceTimersByTime(0); });
+      expect(host.querySelector('[role="status"]')).toBeNull();
+    } finally { Reflect.deleteProperty(HTMLElement.prototype, "getClientRects"); }
   });
 
   it("fails open instead of trapping the app behind a stalled loading state", async () => {
     await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: false })));
     await act(async () => { vi.advanceTimersByTime(7_000); });
     expect(host.querySelector('[role="status"]')).toBeNull();
-    await act(async () => { vi.advanceTimersByTime(260); });
+    await act(async () => { vi.advanceTimersByTime(220); });
     expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
   });
 });

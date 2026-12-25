@@ -27,17 +27,21 @@ const KIND_ICONS: Record<EventKind, LucideIcon> = {
 };
 const SHOWN = 8;
 
-/** The event's photo, or the kind of thing it is when it has none (or it doesn't load). */
-export function EventArt({ event }: { event: UtdEventCandidate }) {
+/** The event's photo, or the kind of thing it is when it has none (or it doesn't load). A photo on its way
+ * shows plain ground, not the icon, which would flash up and be replaced each time the app opens. */
+export function EventArt({ event, eager }: { event: UtdEventCandidate; eager?: boolean }) {
   const [broken, setBroken] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const photo = event.image && broken !== event.image ? event.image : null;
   const Icon = event.sourceIds.includes("urec-events") ? Dumbbell : KIND_ICONS[kindOf(event)];
   return (
     <span className="event-art" aria-hidden="true">
-      <Icon />
-      {event.image && broken !== event.image && (
+      {!photo && <Icon />}
+      {photo && (
         // The organizers' own servers send these; the app has no image service to pass them through.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={event.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBroken(event.image!)} />
+        <img src={photo} alt="" loading={eager ? "eager" : "lazy"} decoding="async" referrerPolicy="no-referrer"
+          data-loading={loaded === photo ? undefined : ""} onLoad={() => setLoaded(photo)} onError={() => setBroken(photo)} />
       )}
     </span>
   );
@@ -65,7 +69,7 @@ interface CardProps {
 export function EventPoster({ event, now, going, hold, onOpen, lead }: CardProps) {
   return (
     <button type="button" className="event-poster" data-lead={lead || undefined} {...hold} onClick={onOpen}>
-      <EventArt event={event} />
+      <EventArt event={event} eager={lead} />
       <span className="event-poster_copy">
         <small>{whenText(event, now)}</small>
         <strong>{titleOf(event)}</strong>
