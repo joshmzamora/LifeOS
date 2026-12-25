@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 728 files in 41 sections (including this index).
+**Coverage:** 729 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -45,6 +45,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
 - `apps/web/e2e/home.e2e.ts` — Desktop browser tests: Home cards, customizing, number keys and Ctrl+K.
 - `apps/web/e2e/lab.e2e.ts` — The iPhone test page loads, remembers answers and never calls Pod’s API.
+- `apps/web/e2e/launch.e2e.ts` — The installed app's opening, frame by frame: launch image match, no returning word, no jumps, reloads, late screens, photos.
 - `apps/web/e2e/moments.e2e.ts` — iPhone e2e: finished tasks leave without gaps, and a segmented highlight ends on the last choice.
 - `apps/web/e2e/offline-changes.e2e.ts` — iPhone e2e: a rejected offline change shows the bar; Retry saves it and Discard drops it.
 - `apps/web/e2e/offline-releases.e2e.ts` — Browser tests of the real app and service worker across releases: open pages, interrupted updates, rollback and full storage.
