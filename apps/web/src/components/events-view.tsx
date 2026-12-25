@@ -113,7 +113,7 @@ export function EventSheet({ event, me, going, onToggle, onHide, onClose }: Shee
     <ModalSheet label={titleOf(event)} onClose={onClose} className="event-sheet">
       <div className="event-sheet_art" data-photo={Boolean(event.image) || undefined}><EventArt event={event} /><button type="button" aria-label="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button></div>
       <h2>{titleOf(event)}</h2>
-      <p className="event-sheet_when"><strong>{fullWhenText(event)}</strong>{placeText(event) && <span>{placeText(event)}</span>}</p>
+      <p className="event-sheet_when"><strong>{fullWhenText(event).replace(/ (?=[AP]M\b)/g, "\u00a0")}</strong>{placeText(event) && <span>{placeText(event)}</span>}</p>
       {facts.length > 0 && <ul className="event-facts" aria-label="About this event">{facts.map((fact) => <li key={String(fact)}>{fact}</li>)}</ul>}
       {me && planOf(event) && (
         <button type="button" className={joined ? "lifeos-action event-join" : "lifeos-action button-primary event-join"} data-complete={joined || undefined} onClick={onToggle}>

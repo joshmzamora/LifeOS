@@ -147,7 +147,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
                 {SPLIT_META[routine.id]?.day ?? `Day ${index + 1}`}
                 {isNext && !activeWorkout && <strong>Up next</strong>}
               </span>
-              <p className="rcw-plan-meta">{[`${routine.exerciseIds.length} exercises`, sets > 0 && exercises.every(exercise => routine.targets?.[exercise.id]) && `${sets} sets`, minutes ? `Last time ${formatWorkoutDuration(minutes)}` : `About ${estimate} min`].filter(Boolean).join(" · ")}</p>
+              <p className="rcw-plan-meta">{[`${routine.exerciseIds.length} exercises`, sets > 0 && exercises.every(exercise => routine.targets?.[exercise.id]) && `${sets} sets`, minutes ? `Last\u00a0time\u00a0${formatWorkoutDuration(minutes)}` : `About ${estimate} min`].filter(Boolean).join(" · ")}</p>
               <h3>{routine.name}</h3>
               <p>{focus}</p>
               {exercises.length > 0 && (

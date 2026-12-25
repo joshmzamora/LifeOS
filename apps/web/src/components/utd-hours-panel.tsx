@@ -92,9 +92,9 @@ export function UtdHoursPanel({
 
   return (
     <div className="utd-hours-panel">
-      {(activeDay || facilities.length > 0) && <section className="hours-overview" aria-label="UTD hours summary">
-        {activeDay && <div><span>Dining</span><strong>{openDiningCount}</strong><small>{viewingToday ? "open now" : `open ${activeDay.label}`}</small></div>}
-        {facilities.length > 0 && <div><span>Facilities</span><strong>{openFacilityCount}</strong><small>open now</small></div>}
+      {(loading || activeDay || facilities.length > 0) && <section className="hours-overview" aria-label="UTD hours summary">
+        {(loading || activeDay) && <div><span>Dining</span><strong>{activeDay ? openDiningCount : "–"}</strong><small>{viewingToday || !activeDay ? "open now" : `open ${activeDay.label}`}</small></div>}
+        {(loading || facilities.length > 0) && <div><span>Facilities</span><strong>{facilities.length ? openFacilityCount : "–"}</strong><small>open now</small></div>}
       </section>}
       {/* Someone asking for one place's hours needs them most when it is closed. */}
       <nav className={discovery.shortcuts} aria-label="UTD quick access">

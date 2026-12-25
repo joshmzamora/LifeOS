@@ -119,7 +119,7 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
             </div>
           )}
           <div className="hold-menu_actions">
-            {before && <button type="button" onClick={() => { change({ weight: before.weight, reps: before.reps, cardio: before.cardio ? { ...before.cardio } : undefined }); onClose(); }}><History size={19} aria-hidden="true" />{cardio ? "Same as last time" : `Same as last time: ${previousSetDisplayLabel(before)}`}</button>}
+            {before && <button type="button" onClick={() => { change({ weight: before.weight, reps: before.reps, cardio: before.cardio ? { ...before.cardio } : undefined }); onClose(); }}><History size={19} aria-hidden="true" />{cardio ? "Same as last time" : `Same as last time: ${previousSetDisplayLabel(before).replaceAll(" ", "\u00a0")}`}</button>}
             {!cardio && <button type="button" onClick={() => { onClose(); edits.onOpenPlate(exercise.id, set.id); }}><Calculator size={19} aria-hidden="true" />Plate calculator</button>}
             {exercise.sets.length > 1 && <button type="button" data-destructive onClick={() => { onClose(); edits.onRemoveSet(exercise.id, set.id); }}><Trash2 size={19} aria-hidden="true" />Remove this set</button>}
           </div>

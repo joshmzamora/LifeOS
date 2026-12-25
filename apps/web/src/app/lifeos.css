@@ -877,7 +877,7 @@ progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--ac
 }
 :where(.mobile-profiles-surface_header, .gym-surface_picker > header, .gym-surface_actionTitle) { align-items: center; }
 :where(.lifeos-modal-sheet, .mobile-profiles-surface_header, .roommates-view_editor, .confirm-action-sheet_copy, .add-sheet, .simple-todo-view_taskActions, .tracker-dialog) h2,
-:where(.gym-surface_picker > header, .gym-surface_actionTitle) strong { font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+:where(.gym-surface_picker > header, .gym-surface_actionTitle) strong { font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
 :where( .roommates-view_editor > header) > div > span:first-child { color: var(--text-2); font-size: var(--fs-note); }
 
 /* ========== 4 Shell ========== */
@@ -1919,7 +1919,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .focus-story > i { flex-basis: 0; overflow: clip; border-radius: var(--r-full); background: var(--line-deep); }
 .focus-story > [data-current] { box-shadow: 0 0 0 1px var(--line-deep); }
 .focus-story b { display: block; height: 100%; border-radius: inherit; background: var(--pop); transform-origin: 0 50%; transition: transform var(--t-spring) var(--glide); }
-.focus-stage { display: grid; grid-row: 3; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); padding-top: clamp(4px, 2.6vh, 34px); overflow: clip; gap: clamp(3px, 1.6vh, 18px); min-height: 0; touch-action: pan-y; }
+.focus-stage { container: focus-stage / size; display: grid; grid-row: 3; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); padding-top: clamp(4px, 2.6vh, 34px); overflow: clip; gap: clamp(3px, 1.6vh, 18px); min-height: 0; touch-action: pan-y; }
 .focus-title { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; text-align: center; }
 .focus-title h2 { display: -webkit-box; overflow: hidden; padding-bottom: .08em; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: clamp(22px, min(8vw, 4.6vh), 38px); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; overflow-wrap: anywhere; text-wrap: balance; }
 /* A long name gets smaller instead of losing its end. */
@@ -2002,6 +2002,13 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .workout-options .simple-choices > button { flex: 1 1 40%; justify-content: center; }
 .workout-options_fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .workout-options_fields > label { display: grid; gap: 6px; }
+
+/* A phone on its side: the two numbers stand beside each other. */
+@container focus-stage (max-height: 260px) {
+  .focus-dials { grid-template-columns: 1fr 1fr; align-content: center; gap: 28px; }
+  .focus-coach { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; }
+  .focus-coach > p { padding-block: 3px; }
+}
 
 /* A record: the mark's three rings open over the screen for a moment. */
 .focus-record { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; overflow: clip; pointer-events: none; animation: focus-record var(--t-record) var(--ease) both; }
@@ -2243,6 +2250,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .chore-board_completed > summary { --press: none; display: flex; align-items: center; gap: 8px; min-height: var(--tap); color: var(--text-2); font-size: var(--fs-sub); }
 
 /* --- Dining --- */
+/* It has the line under the title to itself, also below the day stepper. */
+.dhw-status { width: max-content; max-width: calc(100vw - 2 * var(--gutter)); margin-right: -50vw; }
 .dhw-status[data-open]::before { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--good); content: ""; }
 .dhw-meals { display: flex; align-items: center; gap: 8px; }
 .dhw-meals > .dhw-period-tabs { flex: 1; min-width: 0; }
