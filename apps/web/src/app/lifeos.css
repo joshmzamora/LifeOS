@@ -1996,13 +1996,13 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .focus-sets > [data-done] { background: var(--pop); color: var(--deep-3); }
 .focus-sets > [data-landing] { animation: focus-land var(--t-spring) var(--spring); }
 @keyframes focus-land { from { transform: translateY(-46px) scale(1.5); } }
-.focus-foot { position: relative; display: grid; grid-row: 4; justify-items: center; }
+.focus-foot { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-row: 4; justify-items: center; }
 .focus-log { --press: scale(.965); display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: clamp(54px, 8.2vh, 66px); border-radius: var(--r-full); background: var(--pop); color: var(--deep-3); font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
 .focus-log[data-landing] { background: var(--on-deep); }
 .focus-log[data-landing] > svg { animation: focus-land var(--t-spring) var(--spring); }
 .focus-log[data-done] { background: var(--line-deep); color: var(--on-deep); }
 .focus-finish { min-height: var(--tap); padding-inline: 18px; color: var(--on-deep-2); font-size: var(--fs-sub); font-weight: 600; }
-.focus-more { display: flex; justify-content: center; gap: 4px; width: 100%; white-space: nowrap; }
+.focus-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: 100%; white-space: nowrap; }
 .focus-more:has(> :nth-child(3)) > button { padding-inline: 5px; justify-content: center; flex: 1; }
 .focus-more > button { display: inline-flex; align-items: center; gap: 6px; }
 .focus-place { display: inline-flex; align-items: center; justify-content: center; gap: 3px; min-height: 44px; margin-block: -7px; padding-inline: 14px; color: var(--on-deep-2); font-size: var(--fs-note); }
@@ -2299,6 +2299,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .utd-campus-live-dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--text-2); }
 .utd-campus-live-dot[data-open="true"] { background: var(--good); }
 .dhw-mobile-options-toggle { display: grid; flex: none; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--fill-2); color: var(--text-2); }
+/* On a small phone with Large text the day goes under the title, clear of the profile button. */
+.dhw-panel > .lifeos-page-header { flex-wrap: wrap; }
 .dhw-panel[data-filtered="true"] .dhw-mobile-options-toggle { color: var(--accent); }
 .dhw-search-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; animation: lifeos-reveal var(--t-state) var(--ease); }
 .dhw-panel[data-options-open="false"] .dhw-search-filters { display: none; }
