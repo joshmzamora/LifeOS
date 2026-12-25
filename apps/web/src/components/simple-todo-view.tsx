@@ -4,6 +4,7 @@
  * Owns document-like To Do UI; each class/list has a direct inline checklist entry, without a global quick-add.
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
+import { countUse } from "@/lib/stats/count";
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, FileText, Plus } from "lucide-react";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -243,7 +244,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
               <summary aria-label="Task options"><Ellipsis size={18} aria-hidden="true" /></summary>
               <div className={styles.actionMenu}>
                 <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); onAddDetailed(); }}>Task details</button>
-                {sections.track && <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); changeTab("daily"); }}>Track</button>}
+                {sections.track && <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); countUse("track"); changeTab("daily"); }}>Track</button>}
                 {activeListRemovable && <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); removeList(selectedList, activeLabel); }} aria-label={`Remove ${activeLabel}`}>Remove list</button>}
               </div>
             </details>

@@ -57,6 +57,7 @@ import {
 } from "@/lib/storage/indexed-db-snapshot-cache";
 import { getWorkspaceId } from "@/lib/storage/workspace";
 import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
+import { countUse } from "@/lib/stats/count";
 import { choreDoneIntent } from "@/lib/todos/finish-chore";
 import { WorkerLifeOSRepository } from "@/lib/storage/worker-repository";
 
@@ -668,6 +669,7 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
   const setChoreDone = useCallback((id: string, done: boolean) => {
     const task = dataRef.current.tasks.find((item) => item.id === id);
     if (!task) return Promise.reject(new Error("That chore no longer exists. Pod refreshed your list."));
+    if (done) countUse("chore-done");
     return executeRoutineMutation(choreDoneIntent(task, done), done ? `Check off “${task.title}”.` : `Reopen “${task.title}”.`);
   }, [executeRoutineMutation]);
 

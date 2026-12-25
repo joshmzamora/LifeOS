@@ -66,6 +66,12 @@ Tide (`lib/suite/orca.ts`, `docs/ORCA.md`) stores only its name: an optional `pe
 
 `GET /t/<id>` only reads. The page is one HTML response without the app, a stylesheet or images. A tap posts JSON with an operation id (saved as `sticker:<id>`) that stays the same through retries, and how long ago the tap was, so a late retry counts for the period of the tap whatever the phone's clock says. The name is remembered in the cookie `pod_who` (path `/t/`), set by the server because Safari deletes what scripts save after a week without a visit. The service worker leaves `/t/` alone. Codes are drawn on the device (`lib/suite/qr-code.ts`, `lib/suite/sticker-paper.ts`).
 
+### Pod stats
+
+`lib/stats/count.ts` is the only counter. The shell tells it which screen is open (`PodStatsNotice` in `lifeos-app.tsx`), and features call `countUse`. Counts wait in the browser key `pod.stats.v1.<person>`. They are sent when Pod goes to the background, six seconds after launch, every 15 minutes, and when the page opens. Waiting days are first set aside as a batch with an id, saved, and sent unchanged until answered, so a retry or a lost reply can't lose or double anything. Failures are silent; only a batch refused with 400 or 413 is dropped.
+
+`/api/pod-stats` (`app/api/pod-stats/route.ts`) goes to `worker/pod-stats.ts` in the shared suite's Durable Object. GET returns everyone's last 35 days and every name used in six months. POST takes `told`, `on`, `off`, `delete` or `count`. The Worker checks the profile, day, number and size, keeps only names it knows, limits batches per day, and deletes days older than 182. `round` rises when someone turns counting off or deletes their counts, and batches from an earlier round are ignored. A chore finished from its sticker is counted in the Worker. Like the suite, there is no sign-in: a count is only as trustworthy as the chosen profile. If profiles can be locked, POST is the place to check; the app keeps its counts after a 401.
+
 ### Gym suite XP
 
 Finishing a workout posts one deduped XP event (`xp:gym:<workoutId>`) via `lib/suite/post-xp.ts`: the op (`post-xp:<eventId>`) is persisted to the shared suite queue first, then flushed; the suite hook's reconcile drains anything left. XP math lives in `lib/suite/gamification.ts` (`gymXpForWorkout` against prior history, so undo/delete reversals recompute the same award; restore posts `xp:gym-restore:<id>`). Queue and server both dedupe, so retries and concurrent flushers cannot double-pay.

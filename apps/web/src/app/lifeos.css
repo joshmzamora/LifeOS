@@ -454,7 +454,7 @@ summary::-webkit-details-marker { display: none; }
 ):active { background: var(--fill-2); opacity: 1; }
 
 /* A row that goes somewhere or does something: icon, name, and a chevron when a screen follows. */
-:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary, .hold-menu_actions > button) {
+:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary, .settings-link, .hold-menu_actions > button) {
   --press: none;
   display: flex;
   align-items: center;
@@ -465,10 +465,10 @@ summary::-webkit-details-marker { display: none; }
   font-size: var(--fs-body);
   font-weight: 500;
 }
-:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary) > :is(span, strong) { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
-:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary, .hold-menu_actions > button) > svg:first-child { color: var(--accent); }
-:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary) > svg:last-child { color: var(--text-2); }
-:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary, .hold-menu_actions > button):active { background: var(--fill-2); opacity: 1; }
+:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary, .settings-link) > :is(span, strong) { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary, .settings-link, .hold-menu_actions > button) > svg:first-child { color: var(--accent); }
+:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary, .settings-link) > svg:last-child { color: var(--text-2); }
+:where(.simple-links > button, .lifeos-profile-links > button, .settings-group > summary, .settings-link, .hold-menu_actions > button):active { background: var(--fill-2); opacity: 1; }
 
 /* Two-line copy: title over detail. */
 :where(
@@ -1048,6 +1048,7 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 .navigation-simple_glyph { display: grid; place-items: center; height: 22px; }
 /* Your profile, beside the title. The bar keeps its room for tabs. */
 .profile-corner + .lifeos-workspace-banner, .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 54px; }
+.app-shell[data-active-view="utd"] .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: calc(54px + var(--gutter)); }
 .profile-corner { position: relative; z-index: 20; flex: none; height: 0; }
 .profile-corner > button { --press: scale(.88); position: absolute; top: calc(var(--page-t) + 8px); right: calc(max(var(--gutter), env(safe-area-inset-right)) - 4px); display: grid; place-items: center; width: 44px; height: 44px; transition: opacity var(--t-state) var(--ease), transform var(--t-press) var(--ease), visibility var(--t-state); }
 .profile-corner span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-body); font-weight: 750; }
@@ -1303,6 +1304,7 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .settings-group[open] > summary > svg:last-child { transform: rotate(90deg); }
 .settings-group > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 16px 18px; animation: lifeos-reveal var(--t-state) var(--ease); }
 .settings-group .lifeos-action { justify-self: start; max-width: 100%; white-space: normal; }
+.settings-link { width: 100%; text-align: left; }
 .settings-look { display: grid; gap: 20px; margin-bottom: 4px; }
 .settings-routines { display: grid; gap: 12px; margin-top: 6px; }
 .settings-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; } /* Nothing is under it yet, and the page glow shows. */
@@ -1584,6 +1586,33 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .hours-area-group > div { overflow: hidden; }
 .hours-venue-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 14px 16px; }
 .hours-venue-row + .hours-venue-row { border-top: 1px solid var(--line); }
+/* Pod stats, a page of Settings */
+.stats-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.stats-view h2 { font-size: var(--fs-h3); font-weight: 700; }
+.stats-people { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.stats-view > .lifeos-panel, .stats-person { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 16px 18px 18px; }
+.stats-note { color: var(--text-2); font-size: var(--fs-note); }
+.stats-person > h2 + .stats-note, .stats-unopened > h2 + .stats-note { margin-top: -8px; }
+.stats-bars { display: grid; gap: 10px; }
+:is(.stats-bars, .stats-uses) > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 12px; font-size: var(--fs-sub); }
+:is(.stats-bars, .stats-uses) strong { font-family: var(--font-voice); font-weight: 650; font-variant-numeric: tabular-nums; }
+.stats-bars i { grid-column: 1 / -1; height: 8px; overflow: hidden; border-radius: var(--r-full); background: var(--fill-2); }
+.stats-bars i > b { display: block; min-width: 8px; height: 100%; border-radius: inherit; background: var(--accent); }
+.stats-uses { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); }
+.stats-uses span { color: var(--text-2); }
+.stats-days { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--fs-sub); }
+.stats-days > div { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; gap: 6px; }
+.stats-days b { color: var(--text-2); font-size: var(--fs-micro); font-weight: 600; }
+.stats-days i { width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 50%; background: var(--fill-2); }
+.stats-days [data-used] { border-color: transparent; background: var(--accent); }
+.stats-days [data-out] { visibility: hidden; }
+.stats-unopened dl { display: grid; gap: 14px; }
+.stats-unopened dt { margin-bottom: 8px; color: var(--text-2); font-size: var(--fs-note); font-weight: 600; }
+.stats-unopened dd { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.stats-unopened dd > span { padding: 6px 12px; border-radius: var(--r-full); background: var(--fill-2); font-size: var(--fs-sub); }
+.stats-about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 8px; }
+.stats-about > p { color: var(--text-2); font-size: var(--fs-sub); }
+.stats-delete { width: 100%; color: var(--bad); text-align: left; }
 .hours-venue-row > .hours-status { grid-row: 1; grid-column: 2; }
 .hours-window-list { display: flex; flex-wrap: wrap; grid-column: 1 / -1; gap: 6px; }
 .hours-window-list > span > svg { color: var(--accent); }
@@ -2376,7 +2405,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   :is(.lifeos-page-header, .roommates-view_header) > :not(:first-child), .simple-todo-view_syncStatus { margin-top: 0; }
   .gym-surface_topBar { font-size: var(--fs-title); line-height: var(--tap); }
   /* A card clips what leaves it, so its rows draw the focus ring inside. */
-  :is(.simple-check, .simple-links > button, .simple-person > summary, .settings-group > summary, .event-row, .dhw-category-heading, .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button,
+  :is(.simple-check, .simple-links > button, .simple-person > summary, .settings-group > summary, .settings-link, .event-row, .dhw-category-heading, .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button,
     .chore-board_completed > summary, .rcw-exercises > summary):focus-visible { border-radius: var(--r-md); outline-offset: -3px; }
   .home-chores .simple-check:focus-visible { outline-offset: 0; }
   :is(.home-more, .home-row-main, .home-card_title, .simple-add, .event-more, .utd-discovery_days > summary, .hours-links a, .home-tide):focus-visible { border-radius: var(--r-sm); }
@@ -2457,9 +2486,12 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .lifeos-profile-links { display: none; }
   .profile-corner { display: none; }
   .profile-corner + .lifeos-workspace-banner, .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 0; }
+  .app-shell[data-active-view="utd"] .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: var(--gutter); }
   .app-main :is(.lifeos-page-header, .roommates-view_header, .tide-name) { padding-right: 0; }
   .sidebar .lifeos-profile-avatar-item { order: 2; }
   .simple-hint_touch { display: none; }
+  .stats-people { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stats-about { max-width: 640px; }
   /* Side by side where both fit, else one under the other. */
   .simple-screen { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 26px 32px; }
   .simple-main { flex: 1.5 1 320px; }
@@ -2594,7 +2626,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .hold-more { display: grid; }
   .hold-more:hover { color: var(--text); }
   /* Rows and quiet buttons tint. */
-  :where(.hold-more, .simple-check, .simple-links > button, .simple-person > summary, .hold-menu_actions > button, .settings-group > summary, .event-row, .sidebar .navigation-simple_item:not([data-active="true"]), .sidebar-theme-toggle,
+  :where(.hold-more, .simple-check, .simple-links > button, .simple-person > summary, .hold-menu_actions > button, .settings-group > summary, .settings-link, .event-row, .sidebar .navigation-simple_item:not([data-active="true"]), .sidebar-theme-toggle,
     .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .gym-surface_historySummary, .dhw-category-heading, .lifeos-profile-links > button,
     .doc-menu > summary, .doc-menu-popover > button, .simple-todo-view_actionMenu > button, .simple-todo-view_moreActions > summary, .simple-todo-view_rowOptions, .dish-heart, .gym-home-edit-routine, .gym-history-quick-edit, .chore-board_delete, .workout-list_more, .workout-list li > button:first-child):hover { background-color: var(--fill-2); }
   .home-chores .simple-check:hover { background: none; }

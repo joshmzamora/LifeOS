@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { parseTodoOperation, projectTodo, sameTodoTaskList, shareTodoTaskReferences, type TodoOperation, type TodoSnapshot } from "@/lib/storage/shared-todos";
 import { connectSharedTodos } from "@/lib/storage/shared-todos-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { countUse } from "@/lib/stats/count";
 import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { TODO_PROFILE_HEADER, activeTodoWorkspaceId, sharedTodoWorkspaceForProfile } from "@/lib/storage/profile-todos-routing";
@@ -140,6 +141,7 @@ export function useSharedTodos(legacyTasks: Task[]) {
     if (!op) throw new Error("Enter a task title under 500 characters.");
     // Persist before acknowledging the edit. Storage failures keep the user's draft intact.
     queueTodoOperation(storage, op);
+    if (kind === "create") countUse("task-add");
     redraw();
     setStatus("Saving…");
     void sync();
