@@ -191,11 +191,11 @@ Sync uses WebSocket updates plus a bounded 60-second HTTP reconciliation while t
 
 ### One list per person
 
-Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<profile>-todos-v1`). Opening the site and picking a profile shows that person's list on any device, with no link or login.
+Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<profile>-todos-v1`). Opening the site and picking a profile shows that person's list on any device, with no link or login, unless that person locked it.
 
 - The Worker restores tasks from a profile's older per-device workspaces once per source without deleting the originals.
 - The three lists never mix.
-- **Accepted security tradeoff:** chosen by Josh on 2026-12-16. Anyone who can open LifeOS can pick a profile and read or change its list. Never extend this exception to Calendar or Gym details. The separate shared-suite exception (Roommates) covers suite chores and XP summaries only; it does not share Calendar, Gym details, or tasks.
+- **Accepted security tradeoff:** chosen by Josh on 2026-12-16. Anyone who can open LifeOS can pick a profile and read or change its list, unless its owner turned on the lock below. Never extend this exception to Calendar or Gym details. The separate shared-suite exception (Roommates) covers suite chores and XP summaries only; it does not share Calendar, Gym details, or tasks.
 
 ## UTD: Dining, Hours and Gym
 
@@ -302,6 +302,16 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
 
 On phones, Gym uses the training green as its accent (lime on dark, evergreen on light) with readable on-accent text, so primary actions never look disabled. Text colors, History metadata and the post-finish Undo use theme tokens and stay readable in dark mode. On desktop, Gym's scroll container owns the top inset, so the fixed Gym tabs never cover Routines or History headings.
 
+### Lock with Face ID
+
+An option in Settings for Josh, Joel and Arav (`profile-lock-settings.tsx`; rules and limits in [PROFILE_LOCK.md](PROFILE_LOCK.md)). Nobody has to sign in, and with it off nothing changes.
+
+- **Turning it on:** Face ID, then a recovery code shown once, whose last four characters are typed back. It starts three days later. Until then every device using that profile shows a banner with **That’s me** and **Stop it**. Only a device that has had the profile for two weeks can begin; using only To Do is enough. If a lock is stopped, the other devices say so once, and a device that set one up says when the waiting lock isn’t its own.
+- **Locked:** a device that hasn't unlocked opens as always from what it saved. Its sync label says **Unlock to sync**, and tapping it asks for Face ID. Changes wait and are sent after unlocking. A device with nothing saved says the list is locked, never that it is empty.
+- **More devices:** the same passkey, a QR code from the browser, the link from **Use Pod on another device** (which then asks for Face ID when it is made), or the recovery code.
+- **In Settings:** the signed-in devices and passkeys, **Add a passkey**, **New recovery code**, **Sign out here** (takes every saved copy of the list off this device; changes not sent yet stay) and **Turn off**.
+- The suite, Pod stats and each device's private workspace aren't part of the lock.
+
 ## Chores and Tide
 
 Chores supports **Simple** (default) and **Detailed** layouts via Settings → Gym and Chores:
@@ -333,12 +343,13 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
 - **Tide:** opens Tide's screen, for a bar without its tab.
 - **Campus hours** (`utd-hours-panel.tsx` inside `utd-hub.tsx`): see [Hours](#hours).
 - **Settings** (`settings-view.tsx` + `settings-customize.tsx`):
-  - One short screen: vibes, Appearance, then five rows that open in place, one at a time. Things that are set once sit inside a row.
+  - One short screen: vibes, Appearance, then six rows (five for a visitor) that open in place, one at a time. Things that are set once sit inside a row.
   - **Vibe** (Pod, Sunday, Bubblegum, Varsity, Arcade, Quiet) sets color, lettering, corners and motion together. **Appearance:** Auto (Dallas sunrise and sunset, without location permission), System, Light or Dark.
   - **Customize the look:** color (Pod, `By tab`, Blue, Green, Purple, Orange, Pink, Teal or Ink), lettering (Round, Clean, Bookish, Typed or Poster, all already on the phone), corners (Soft, Extra round or Sharp), motion (Bouncy, Calm, Snappy or Off), text size, touch feedback, Ocean motion and Tide’s sounds (these three for this device only). Looks belong to a profile and sync with it.
   - **Tabs:** reorder, remove or add up to five tabs, the screen Pod opens on, and **Tide above Events and Dining** while Tide isn't a tab.
   - **Gym and Chores:** Simple or Detailed layouts, Workout split (`Upper / Lower`, `Push / Pull / Legs`, `All my workouts`) and Weights in (`Pounds`/`Kilograms`).
   - **Use Pod on another device:** a second device joins the same profile's private workspace with a single-use code. **Unlink** restores that device's separate data. **Link** and **Unlink** first send everything still waiting on the device, for up to 8 seconds. If something may be left they ask, with **Stay linked** or **Unlink anyway** (**Not now** or **Link anyway** when linking). What is left stays on the device and is sent when it uses that workspace again. A pairing link opens this row and says whose it is. **Link** then joins as that profile, also on a device that has never opened Pod. Opening the link alone chooses nobody.
+  - **Lock with Face ID:** see [Lock with Face ID](#lock-with-face-id). A visitor doesn’t have it.
   - **Advanced:** what is rarely or never needed again: Planning day, Time format, Outlook import, the calendar subscription feed, the private workspace key for the optional local Canvas bridge, Routines, and **Reset look, tabs and layouts**, which never touches workouts, chores or calendar.
     - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times.
 - **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do. iPhones have no vibration for web apps, so there only finishing something clicks: a chore, a To Do task or a logged set (`touch-click.tsx`; any part of a chore row that checks it off). The button stays the only control, and scrolls, swipes, holds and VoiceOver work as without it. Devices that can do neither hide the setting.

@@ -145,7 +145,7 @@ export function PodStatsView() {
       <section className="stats-about" aria-label="What is counted">
         <h2>What is counted</h2>
         <p>A screen you open, or one of a few features you use, adds one to that day. That is all Pod saves: never what you write, log or search, what time it was, how long you stayed or where you were. It stays in Pod, and the three of us see the same page.</p>
-        <p>Pod has no sign-in, so a count goes to whoever is chosen in Profiles. Days older than six months are deleted.</p>
+        <p>A count goes to whoever is chosen in Profiles. Lock with Face ID doesn’t cover it. Days older than six months are deleted.</p>
         <div className={preferencesStyles.preferenceList}>
           <label className={preferencesStyles.preferenceRow}>
             <span>Count my screens</span>

@@ -17,7 +17,7 @@ const retry = vi.fn(async () => undefined);
 const openTask = vi.fn();
 
 async function render(tasks: Task[] = [], trackOpenRequest = 0, onTrackRequestHandled?: (request: number) => void) {
-  await act(async () => { root.render(createElement(SimpleTodoView, { shared: { tasks, status: "All changes saved", mutate, retry, flush: retry }, workSessions: [], onAddDetailed: () => undefined, onOpenTask: openTask, trackOpenRequest, onTrackRequestHandled })); });
+  await act(async () => { root.render(createElement(SimpleTodoView, { shared: { tasks, status: "All changes saved", mutate, retry, flush: retry, locked: false, lockNotice: null, lockEnded: null }, workSessions: [], onAddDetailed: () => undefined, onOpenTask: openTask, trackOpenRequest, onTrackRequestHandled })); });
 }
 
 async function click(text: string) {

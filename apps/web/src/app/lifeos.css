@@ -927,6 +927,7 @@ html[data-lifeos-standalone="true"] .app-shell::after {
 .lifeos-workspace-banner { flex: none; margin-bottom: 12px; }
 .app-main > .lifeos-workspace-banner { margin: var(--page-t) var(--gutter) 0; }
 .lifeos-workspace-banner > span { flex-basis: 120px; } /* The button stays beside the words. */
+.lifeos-workspace-banner:has(> button + button) > span { flex-basis: min(100%, 300px); } /* Two buttons would squeeze them on a phone, so they go below. */
 /* Under a banner the header is clear of the profile button. */
 .workspace > .lifeos-workspace-banner ~ * :is(.lifeos-page-header, .roommates-view_header) { padding-right: 0; }
 .app-main > .lifeos-workspace-banner + .workspace { --page-t: 14px; }
@@ -1047,7 +1048,8 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 .nav-editor_reset { justify-self: start; min-height: var(--tap); color: var(--text-2); font-size: var(--fs-note); font-weight: 600; }
 .navigation-simple_glyph { display: grid; place-items: center; height: 22px; }
 /* Your profile, beside the title. The bar keeps its room for tabs. */
-.profile-corner + .lifeos-workspace-banner, .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 54px; }
+.workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 54px; }
+.app-shell .app-main > .profile-corner + .lifeos-workspace-banner { margin-right: calc(54px + var(--gutter)); }
 .app-shell[data-active-view="utd"] .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: calc(54px + var(--gutter)); }
 .profile-corner { position: relative; z-index: 20; flex: none; height: 0; }
 .profile-corner > button { --press: scale(.88); position: absolute; top: calc(var(--page-t) + 8px); right: calc(max(var(--gutter), env(safe-area-inset-right)) - 4px); display: grid; place-items: center; width: 44px; height: 44px; transition: opacity var(--t-state) var(--ease), transform var(--t-press) var(--ease), visibility var(--t-state); }
@@ -1336,6 +1338,8 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .preferences_preferenceList { overflow: hidden; box-shadow: none; }
 .preferences_preferenceRow { padding: 4px 16px; }
 .preferences_preferenceRow + .preferences_preferenceRow { border-top: 1px solid var(--line); }
+.preferences_preferenceRow > span > small { display: block; color: var(--text-2); font-size: var(--fs-note); }
+.lock-code { padding: 12px; color: var(--text); border-radius: var(--r-md); background: var(--fill-2); font-weight: 600; letter-spacing: .04em; text-align: center; overflow-wrap: anywhere; user-select: text; }
 .preferences_preferenceNote, .calendar-feed-settings_help { font-size: var(--fs-note); }
 .preferences_preferenceRow > select { min-height: var(--tap); max-width: 100%; margin-left: auto; padding: 0 19px 0 10px; border: 0; background-color: transparent; background-position: right center; color: var(--accent); font-weight: 500; text-align: right; }
 /* A choice too long to stand beside its label goes below it. */
@@ -2184,6 +2188,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .simple-hint { display: grid; gap: 4px; font-size: var(--fs-note); text-align: center; }
 .simple-notice { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
 .simple-notice > p { flex: 1; font-size: var(--fs-sub); }
+.lock-notice { flex-wrap: wrap; }
+.lock-notice > p { flex-basis: 220px; }
 .simple-notice > p > strong { color: var(--text); }
 /* The one thing to do next, in the deep end of the accent. */
 .simple-card { position: relative; display: grid; gap: 4px; overflow: clip; padding: 20px; border: 0; background: linear-gradient(160deg, var(--deep-1), var(--deep-2) 60%, var(--deep-3)); box-shadow: var(--shadow); color: var(--on-deep); isolation: isolate; }
@@ -2485,7 +2491,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .sidebar .nav-remove { top: 7px; right: 8px; left: auto; }
   .lifeos-profile-links { display: none; }
   .profile-corner { display: none; }
-  .profile-corner + .lifeos-workspace-banner, .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 0; }
+  .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 0; }
+  .app-shell .app-main > .lifeos-workspace-banner.lifeos-workspace-banner { margin-inline: max(var(--gutter), calc((100% - var(--page-w)) / 2)); } /* As wide as the screen under it. */
   .app-shell[data-active-view="utd"] .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: var(--gutter); }
   .app-main :is(.lifeos-page-header, .roommates-view_header, .tide-name) { padding-right: 0; }
   .sidebar .lifeos-profile-avatar-item { order: 2; }

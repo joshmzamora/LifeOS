@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import { PROFILES, switchProfile } from "@/lib/hooks/use-mobile-profiles-surface";
+import { LOCK_CHANGED_EVENT, unlockDevice } from "@/lib/profile-lock/profile-lock-client";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { deviceLinkFromHash, deviceLinkProfileFromHash, normalizeDeviceLinkCode } from "@/lib/storage/device-link-code";
 import { deviceLinkKey, mountedDeviceLink, profileLocalStorage } from "@/lib/storage/profile-storage";
@@ -84,14 +85,23 @@ export function DeviceLinkSettings() {
       const current = getWorkspaceId();
       // Before the code is used, because it works once. Another profile's data isn't affected, and offline the code can't be used.
       if (action === "redeem" && profile === activeProfile() && navigator.onLine !== false && !await readyToLeave(action)) return;
-      const response = await fetch("/api/device-link", {
-        method: "POST", cache: "no-store",
-        headers: { "content-type": "application/json", [WORKSPACE_HEADER]: current },
-        body: JSON.stringify({ action, profile, code: action === "redeem" ? code : undefined }),
-      });
-      const result = await response.json().catch(() => null) as {
-        code?: unknown; workspaceId?: unknown; error?: unknown;
-      } | null;
+      const ask = async () => {
+        const response = await fetch("/api/device-link", {
+          method: "POST", cache: "no-store",
+          headers: { "content-type": "application/json", [WORKSPACE_HEADER]: current },
+          body: JSON.stringify({ action, profile, code: action === "redeem" ? code : undefined }),
+        });
+        const result = await response.json().catch(() => null) as {
+          code?: unknown; workspaceId?: unknown; error?: unknown; unlock?: unknown;
+        } | null;
+        return { response, result };
+      };
+      let { response, result } = await ask();
+      // A link from a device that unlocked this list also unlocks the other one, so it takes Face ID.
+      if (result?.unlock === true) {
+        await unlockDevice();
+        ({ response, result } = await ask());
+      }
       if (!response.ok) throw new Error(typeof result?.error === "string" ? result.error : "Pairing failed. Try a new code.");
       if (action === "create") {
         const issuedCode = normalizeDeviceLinkCode(result?.code);
@@ -100,10 +110,14 @@ export function DeviceLinkSettings() {
         setLink(new URL(`/?view=settings#pair=${issuedCode}&profile=${profile}`, location.origin).href);
       } else if (result?.workspaceId === current) {
         history.replaceState(history.state, "", location.pathname + location.search);
+        window.dispatchEvent(new Event(LOCK_CHANGED_EVENT));
         setMessage("This device already uses that workspace.");
       } else {
         const target = result?.workspaceId;
         if (typeof target !== "string" || !WORKSPACE_ID_PATTERN.test(target)) throw new Error("Invalid workspace.");
+        // A locked list couldn't take this device's changes before. The link may just have unlocked it, and
+        // after linking they would be out of sight. A sync that began before the link says no once more.
+        if (profile === activeProfile() && !await sendWaitingChanges()) await sendWaitingChanges();
         if (profile !== activeProfile()) await switchProfile(PROFILES.find(({ id }) => id === profile)?.id ?? null);
         if (target === window.localStorage.getItem(`lifeos.profile-workspace.${profile}.v1`)) {
           window.localStorage.removeItem(deviceLinkKey(profile));

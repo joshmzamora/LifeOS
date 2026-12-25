@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import { DEVICE_LINK_ALPHABET, normalizeDeviceLinkCode } from "../lib/storage/device-link-code";
 import { WORKSPACE_HEADER, isDeviceWorkspaceId } from "../lib/storage/workspace-identity";
+import { inviteWithLink, joinWithLink } from "./profile-lock-http";
 
 const LIFETIME = 30 * 60 * 1000;
 const respond = (data: unknown, status = 200) => Response.json(data, {
@@ -46,6 +47,9 @@ export async function deviceLinkResponse(request: Request, env: CloudflareEnv) {
     const workspace = request.headers.get(WORKSPACE_HEADER);
     if (!isDeviceWorkspaceId(workspace)) return respond({ error: "Open your workspace first." }, 400);
     const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => DEVICE_LINK_ALPHABET[byte % DEVICE_LINK_ALPHABET.length]).join("");
+    // From a device signed in to a locked list, the link signs the other device in too (docs/PROFILE_LOCK.md).
+    const refusal = await inviteWithLink(request, env, profile, code);
+    if (refusal) return refusal;
     const issued = await links.get(links.idFromName(code)).issue(profile, workspace);
     return issued ? respond({ code }) : respond({ error: "Generate another code." }, 409);
   }
@@ -54,5 +58,9 @@ export async function deviceLinkResponse(request: Request, env: CloudflareEnv) {
     return respond({ error: "Enter the 16-character pairing code." }, 400);
   }
   const workspaceId = await links.get(links.idFromName(code)).redeem(profile);
-  return workspaceId ? respond({ workspaceId }) : respond({ error: "Code expired, already used, or for a different profile." }, 404);
+  if (!workspaceId) return respond({ error: "Code expired, already used, or for a different profile." }, 404);
+  const answer = respond({ workspaceId });
+  const cookie = await joinWithLink(request, env, profile, code);
+  if (cookie) answer.headers.append("set-cookie", cookie);
+  return answer;
 }

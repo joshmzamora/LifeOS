@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 772 files in 43 sections (including this index).
+**Coverage:** 784 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -54,6 +54,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/phone-layout.e2e.ts` — Measures every phone screen: shared left edge and title line, nothing cut off or wider than the screen.
 - `apps/web/e2e/pod-stats.e2e.ts` — iPhone e2e for Pod stats: the one-time note, visits, the page, turning off, deleting, and no typed text sent.
 - `apps/web/e2e/private-chores.e2e.ts` — Private repeating chores keep exactly one next round through closes, lost replies, offline checks and two devices.
+- `apps/web/e2e/profile-lock.e2e.ts` — Chromium with a virtual authenticator: starting, stopping, unlocking, linking and offline use of a locked list.
 - `apps/web/e2e/screen-load-error.e2e.ts` — iPhone e2e: a screen whose file is missing shows the message; Reload opens it and Open Events leaves it.
 - `apps/web/e2e/screens.e2e.ts` — iPhone e2e: a full screen slides over its tab, and swiping back returns through the tabs.
 - `apps/web/e2e/sheets.e2e.ts` — iPhone e2e: sheets slide away when closed, follow a finger, and keep a form with typed text.
@@ -365,6 +366,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/pod-mark.tsx` — Renders the Pod mark in the current colors.
 - `apps/web/src/components/pod-stats-notice.tsx` — The one-time note that Pod counts opened screens; starts the counter.
 - `apps/web/src/components/pod-stats.tsx` — The Pod stats page: screens, days and features per person, what nobody opened, the switch and deleting.
+- `apps/web/src/components/profile-lock-notice.test.tsx` — The lock banners show once and to the right devices, and signing out removes every saved copy of the list.
+- `apps/web/src/components/profile-lock-notice.tsx` — The banner before a lock starts, and what To Do shows instead of a list this device can’t open.
+- `apps/web/src/components/profile-lock-settings.tsx` — Settings → Lock with Face ID: setup, recovery code, devices, passkeys, sign out and turning it off.
 - `apps/web/src/components/radio-keys.ts` — Arrow, Home and End keys shared by the radio groups in Settings.
 - `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
 - `apps/web/src/components/rolling-number.tsx` — A number whose digits roll to their next value; read out as one number.
@@ -634,6 +638,11 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/preferences/use-optional-sections.ts` — Reusable preferences module: use optional sections.
 - `apps/web/src/lib/preferences/vibes.ts` — Ready-made looks, and which one matches a profile's choices.
 
+## apps/web/src/lib/profile-lock
+
+- `apps/web/src/lib/profile-lock/profile-lock-client.ts` — The app’s requests for "Lock with Face ID" and the browser’s passkey prompts.
+- `apps/web/src/lib/profile-lock/protocol.ts` — Names, status shape and recovery-code format shared by the app and the Worker for "Lock with Face ID".
+
 ## apps/web/src/lib/pwa
 
 - `apps/web/src/lib/pwa/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/pwa.
@@ -796,6 +805,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/server/life-change-proposals.ts` — Command proposal lifecycle and server-side decision validation.
 - `apps/web/src/server/planning.test.ts` — Regression tests for planning.
 - `apps/web/src/server/planning.ts` — Server-side module: planning.
+- `apps/web/src/server/profile-lock-session.ts` — The sign-in cookie, its hash for the list, and the check of which page sent a request.
 - `apps/web/src/server/routine-planning.test.ts` — Regression tests for routine planning.
 - `apps/web/src/server/transition-reservations.test.ts` — Regression tests for transition reservations.
 - `apps/web/src/server/transition-reservations.ts` — Server-side module: transition reservations.
@@ -829,9 +839,13 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/lifeos-user-with-shared-suite.ts` — Authoritative shared-suite Durable Object: rotation instances, shared chores, idempotent ops, XP ledger and fan-out.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.
+- `apps/web/src/worker/open-next-stub.ts` — Test stand-in for the generated OpenNext worker, so custom-worker.ts runs without a build.
 - `apps/web/src/worker/pod-stats.test.ts` — Pod stats on real SQLite: retries, bad input, turning off, deleting, limits and stickers.
 - `apps/web/src/worker/pod-stats.ts` — Saved daily counts per person, inside the shared-suite Durable Object.
 - `apps/web/src/worker/private-chores.test.ts` — Private chore completion and one-time next-round recovery on real SQLite.
+- `apps/web/src/worker/profile-lock-http.ts` — The Worker side of the lock: origin checks, device label, cookies, device links and the owner reset value.
+- `apps/web/src/worker/profile-lock.test.ts` — Drives the real Worker entry, routes and objects with a software passkey through every route to a locked list.
+- `apps/web/src/worker/profile-lock.ts` — The lock inside a list’s Durable Object: who may enter, passkeys, sessions, recovery code and waiting period.
 - `apps/web/src/worker/shared-suite.test.ts` — The suite Durable Object: change times, wrong clocks and repairing saved snapshots.
 - `apps/web/src/worker/shared-todos-convergence.test.ts` — Seeded random devices edit, drag and replay offline changes; checks the Worker saves only what each person changed.
 - `apps/web/src/worker/shared-todos.test.ts` — Regression tests for shared todos.
@@ -850,6 +864,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/FILE_INDEX.md` — This inventory of every tracked file.
 - `docs/NEXT_STEPS.md` — Ordered list of what to do next: steps, owning files and a finish line for each.
 - `docs/ORCA.md` — Tide, the shared suite orca: files, design rules, moment counting, styling and how to extend it.
+- `docs/PROFILE_LOCK.md` — Lock with Face ID: threat model, how it works, moving addresses and the owner reset.
 - `docs/RUNTIME_DATA_FLOW.md` — How data moves between screens, device storage, the Worker and outside feeds.
 - `docs/STATE_COMPATIBILITY.md` — Workspace/profile identity, optimistic queues, migration and Durable Object safety invariants.
 - `docs/UI_ARCHITECTURE.md` — Where each part of the screen lives: shell tree, navigation events, feature owners, tests.
