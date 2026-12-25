@@ -25,6 +25,8 @@ The page a chore sticker opens (`worker/chore-sticker-page.ts`) is the one scree
 5. **Blur is for floating chrome** (dock, toast): `--chrome`, `--blur`, the lit edge `--chrome-edge`, and `--chrome-text` for quiet labels, because anything can pass below. Check labels at 4.5:1 over real content before making it clearer. Reduced transparency and increased contrast make it solid. Scrolling cards use `--fill`. Write unprefixed `backdrop-filter`; the build adds `-webkit-`.
 6. **44px targets on phones** (`--tap`). If a control looks smaller, extend it with a pseudo-element. `e2e/touch-targets.e2e.ts` hit-tests them.
 
+7. **Computers.** Section 6 sets `--page-w` (the widest a screen gets), `--row` (a list row for a mouse) and one line for every title. Chips and segmented controls are as wide as their words. A new control joins a hover list in section 7: rows tint, filled buttons get a veil, text buttons underline. A row inside a card that clips joins the inset focus ring in section 6.
+
 ## Color
 
 There is one accent at a time, `--accent`, with `--on-accent`, `--pop` (the second color: the middle ring, buttons on deep ground, sprays) and `--deep-1` to `--deep-3` (deep ground). `lifeos-app.tsx` puts the profile's choices on `<html>` (`data-lifeos-accent`, `-lettering`, `-corners`, `-motion`, `-text`), so sheets and toasts match too. `pod` and `ink` name their colors; every other choice only sets `--hue`, and `tab` lets the open tab set it (Calendar 252, Gym 155, Chores 295, Dining 75; `navigation.tsx` sets `data-lifeos-tab`). `--brand-*` is the mark itself: it follows the Home Screen icon (`data-icon`, `data-lifeos-icon`), not the settings. Use `--accent` for the primary action, the selected state and links.

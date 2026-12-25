@@ -39,7 +39,9 @@ test.describe("LifeOS on a computer", () => {
     await expect(menu).toHaveCount(0);
     await hold(page, row.locator(".simple-check"));
     await expect(menu).toBeVisible();
-    await menu.getByRole("button", { name: "Cancel" }).click();
+    // Like any menu on a computer, a click beside it closes it.
+    await page.mouse.click(1200, 540);
+    await expect(menu).toHaveCount(0);
     // Nothing above checked the chore.
     await expect(row.locator(".simple-check")).toHaveAttribute("aria-pressed", "false");
 
@@ -47,6 +49,43 @@ test.describe("LifeOS on a computer", () => {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("region", { name: "Edit tabs" })).toHaveCount(0);
   });
+  test("a menu opens at the pointer and stays inside the window", async ({ page }) => {
+    await page.goto("/?view=roommates", { waitUntil: "networkidle" });
+    const row = page.getByRole("region", { name: "Your chores" }).locator(".simple-row").first();
+    const menu = page.getByRole("dialog", { name: await row.locator("strong").innerText() });
+    const box = (await row.boundingBox())!;
+    const settled = async () => { await menu.evaluate((sheet) => Promise.all(sheet.getAnimations().map((motion) => motion.finished))); return (await menu.boundingBox())!; };
+    await page.mouse.click(box.x + 90, box.y + 20, { button: "right" });
+    const near = await settled();
+    expect(Math.abs(near.x - box.x - 90) + Math.abs(near.y - box.y - 20)).toBeLessThan(3);
+    await page.keyboard.press("Escape");
+    await expect(menu).toHaveCount(0);
+    // Where the window ends, it opens on the pointer's other side.
+    await page.setViewportSize({ width: 800, height: 560 });
+    await row.locator(".hold-more").click();
+    const edge = await settled();
+    expect(edge.x + edge.width).toBeLessThanOrEqual(800);
+    expect(edge.y + edge.height).toBeLessThanOrEqual(560);
+  });
+
+  test("every screen starts with its title in the same place and fits its width", async ({ page }) => {
+    test.slow(); // Eight screens at three sizes.
+    const titles = page.locator("h1").filter({ visible: true });
+    for (const width of [768, 1280, 1920]) {
+      await page.setViewportSize({ width, height: 900 });
+      const places: Record<string, string> = {};
+      for (const view of ["home", "upcoming", "utd#gym", "roommates", "utd#dining", "utd#hours", "todo", "settings"]) {
+        await page.goto("about:blank");
+        await page.goto(`/?view=${view}`, { waitUntil: "networkidle" });
+        await expect(titles).toHaveCount(1);
+        const box = (await titles.boundingBox())!;
+        places[view] = `${Math.round(box.x)},${Math.round(box.y)}`;
+        expect(await page.evaluate(() => [...document.querySelectorAll(".workspace, .utd-hub_content")].filter((page) => page.scrollWidth > page.clientWidth + 1).length), `${view} at ${width}`).toBe(0);
+      }
+      expect(new Set(Object.values(places)).size, `${width}: ${JSON.stringify(places)}`).toBe(1);
+    }
+  });
+
   test("the workout and its finish screen keep their places, so a click on reps never logs a set", async ({ page }) => {
     await page.goto("/?view=home", { waitUntil: "networkidle" });
     await page.getByRole("region", { name: "Next workout" }).getByRole("button", { name: /^Start / }).click();

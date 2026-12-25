@@ -68,7 +68,7 @@ Phone and desktop share one design, owned by `app/lifeos.css` and described in [
 - **Dock hiding:** the dock hides only for an open software keyboard, an editor, Profiles, full-screen Gym or another takeover. A hidden retained Gym never hides the dock on other screens.
 - **Retained screens:** `lifeos-workspace-views.tsx` mounts visited screens with React Activity and keeps their state. Events loads eagerly; others lazy-load on first visit, and editors load when opened. Chores and Dining bundles warm after five quiet seconds (`lib/navigation/view-preload.ts`); a navigation touch starts its import immediately. Opening Profiles no longer preloads every secondary screen. The install page renders its sample calendar once the browser knows the local date.
 - **Touch, not page:** on touch screens a long-press on controls, rows and headings doesn't select text or open the callout, and taps have no grey flash. Inputs, editors and event descriptions stay selectable. `:hover` styles apply only on devices that really hover.
-- **Consistent press-and-hold menus (`hold-menu.tsx`):** press and hold (450ms) or right-click opens a shared `ModalSheet` action menu across events (I'm in, Share, Official page), the Tide bar (Open, Hide this bar), Simple Gym workouts (Start now, Edit workout, All my workouts), Simple Chores rows (Mark done/not done, Edit, Give to roommate / I'll do it, Remove for everyone, or Share/Remove on private chores), active workout exercise headers (exercise actions), and Gym history rows (Do it again, Edit, Delete). On hover-capable pointers, Simple Gym and Simple Chores rows also reveal a `More` (`⋯`) button for the same menu.
+- **Consistent press-and-hold menus (`hold-menu.tsx`):** press and hold (450ms) or right-click opens a shared `ModalSheet` action menu across events (I'm in, Share, Official page), the Tide bar (Open, Hide this bar), Simple Gym workouts (Start now, Edit workout, All my workouts), Simple Chores rows (Mark done/not done, Edit, Give to roommate / I'll do it, Remove for everyone, or Share/Remove on private chores), active workout exercise headers (exercise actions), and Gym history rows (Do it again, Edit, Delete). On a wide screen a mouse opens the menu at the pointer, or under its `⋯` button; Escape or a click beside it closes it. On hover-capable pointers, Simple Gym and Simple Chores rows also reveal a `More` (`⋯`) button for the same menu.
 - **One `<main className="workspace">` landmark.** A skip link jumps straight to it.
 - **First-use loading never drops a request:** Gym start/resume taps are kept until the lazily loaded screen mounts, then run once.
 
@@ -92,7 +92,9 @@ The install sheet selects iPhone/iPad, Android or desktop instructions, with man
 - Settings → Tabs has **Pod opens on** for the kind of device in hand: Events on a phone and Home on a computer by default, saved separately.
 - **Sidebar:** Home first, then the chosen tabs, a divider, then every remaining screen, so a computer shows no Back link. Only the chosen tabs can be moved or removed.
 - **Keyboard:** 1–9 open the sidebar screens in order. Ctrl+K (⌘K) opens the command palette: go to a screen, start a workout (or continue the open one), switch profile or theme, or add the typed text as a task. Neither works while typing, in a sheet or in a full-screen workout; in the To Do document Ctrl+K still inserts a link.
-- To Do lists and Dining stations flow into columns on a wide screen.
+- To Do lists, Dining stations and Campus hours flow into columns on a wide screen, and Home’s cards pack without holes.
+- Every screen starts with its title in the same place and is at most 1240px wide. Settings is narrower, so a choice stays beside its name. A workout keeps its numbers and buttons together in the middle.
+- A mouse resting on a button that is only an icon shows its name.
 
 ## Events
 
