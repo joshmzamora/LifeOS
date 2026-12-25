@@ -191,6 +191,22 @@ it("returns only the unseen characters, in reading order, across writing session
   expect(pod.lines.at(-1)).toBe(" hello wide ");
 });
 
+it("puts words from a removed list item after the list", () => {
+  const pod = new Pod();
+  const [phone] = devices(pod, 1);
+  const item = (text: string) => ({ type: "listItem", content: [{ type: "paragraph", content: [{ type: "text", text }] }] });
+  phone.editor.commands.insertContentAt(0, { type: "bulletList", content: ["Milk", "Eggs", "Rice"].map(item) });
+  phone.sync();
+  const laptop = new Device(pod);
+  phone.type(" and bread", "Eggs");
+  phone.sync();
+  const start = laptop.find("Eggs") - 2;
+  laptop.editor.commands.deleteRange({ from: start, to: start + "Eggs".length + 4 });
+  laptop.sync();
+  settle([phone, laptop]);
+  for (const lines of [pod.lines, phone.lines, laptop.lines]) expect(lines).toEqual(["Milk", "Rice", " and bread", "Intro", "Plan", "Outro"]);
+});
+
 it("doesn't bring back text that was deleted on purpose", () => {
   const pod = new Pod();
   const [phone, laptop, tablet] = devices(pod, 3);

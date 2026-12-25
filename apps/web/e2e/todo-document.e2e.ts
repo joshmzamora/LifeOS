@@ -116,7 +116,7 @@ test("keeps words typed in a line that a linked device restyled, whichever syncs
       await expect(text.getByRole("checkbox")).toHaveCount(1, { timeout: 15000 });
       await expect(text.getByText("on Monday")).toHaveCount(1, { timeout: 15000 });
       await expect(text.getByText("for Friday")).toHaveCount(1);
-      await expect(text.getByText("Essay")).toHaveCount(1);
+      await expect(text.getByRole("paragraph").filter({ hasText: "Essay" })).toHaveCount(1);
     }
     await expect(saved).toBeVisible();
     await expect(otherSaved).toBeVisible();

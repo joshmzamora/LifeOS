@@ -222,8 +222,9 @@ function positions(body: Y.XmlFragment, removed: Map<Y.Item, Line[]>, late: Line
   const lines: Placed[] = [];
   let index = 0;
   for (let item = body._start; item; item = item.right) {
-    for (const line of removed.get(item)?.filter(written) ?? []) lines.push({ index, line });
+    // First, so words from a list that is still there go after it.
     if (!item.deleted && item.countable) index += item.length;
+    for (const line of removed.get(item)?.filter(written) ?? []) lines.push({ index, line });
   }
   for (const line of late.filter(written)) lines.push({ index, line });
   return lines;
