@@ -12,6 +12,7 @@ import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { MoreButton, useHoldMenu, type HoldAction, type HoldMenu } from "@/components/hold-menu";
 import { ChoreStickers, StickersLink } from "@/components/chore-stickers";
 import { ModalSheet } from "@/components/modal-sheet";
+import { TouchClick } from "@/components/touch-click";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import { playHaptic } from "@/lib/haptics";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
@@ -282,6 +283,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
             <button type="button" className="simple-check" aria-pressed={row.done} onClick={() => { playHaptic("confirm"); row.toggle(); }} {...bind(row.menu)}>
               <span className="suite-instance-check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
               <span className="simple-copy"><strong>{row.title}</strong>{row.note && <small>{row.note}</small>}</span>
+              <TouchClick />
             </button>
             <MoreButton label={row.title} onClick={() => open(row.menu())} />
           </li>

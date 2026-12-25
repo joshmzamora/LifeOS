@@ -29,6 +29,11 @@ test.describe("Tide's own screen", () => {
         expect(spill, `${panel} at ${size.width}`).toEqual([0, 0, 0]);
         await tab.click();
       }
+      await page.getByRole("button", { name: "Extras", exact: true }).click();
+      const extras = page.getByRole("region", { name: "Extras" });
+      await expect(extras).toBeVisible();
+      expect(await extras.evaluate((panel) => [panel.scrollHeight - panel.clientHeight, panel.scrollWidth - panel.clientWidth, document.querySelector(".tide-foot")!.getBoundingClientRect().bottom > document.querySelector(".mobile-nav-wrap")!.getBoundingClientRect().top ? 1 : 0]), `Extras at ${size.width}`).toEqual([0, 0, 0]);
+      await extras.getByRole("button", { name: "Close Extras" }).click();
     }
   });
 
@@ -140,6 +145,7 @@ test.describe("Tide's own screen", () => {
   test("a new name reaches another profile", async ({ browser, page }) => {
     const name = `Orca ${Date.now().toString(36).slice(-4)}`;
     const rename = async (to: string) => {
+      await page.getByRole("button", { name: "Extras", exact: true }).click();
       await page.getByRole("button", { name: /^Rename / }).click();
       await page.getByLabel("Orca name").fill(to);
       await page.getByRole("button", { name: "Save" }).click();
