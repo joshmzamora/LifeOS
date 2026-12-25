@@ -7,7 +7,7 @@ Tide is one shared pet for Josh, Joel and Arav, in its own tab: one screen of wa
 | Piece | File | Notes |
 | --- | --- | --- |
 | Model (pure) | `lib/suite/orca.ts` | Name, growth, weekly fish and hoops, mood, tricks, the world (`TIDE_WORLD`), the hour (`tideHour`), news since the last visit. All derived from a `SuiteSnapshot`. |
-| Screen | `components/tide-view.tsx` | Name, the two weekly goals, one line of news, three toys and More, which opens five panels of one height (Week, Tricks, World, Badges, Crew). The round **Extras** button holds what changes the ocean itself (sounds) and renaming. `?view=tide`. |
+| Screen | `components/tide-view.tsx` | Name, the two weekly goals, one line of news, three toys and More, which opens five panels of one height (Week, Tricks, World, Badges, Crew). The round **Extras** button holds what changes the ocean itself (sounds, tilt) and renaming. `?view=tide`. |
 | Water | `components/tide-water.tsx` | Stacks the water, the world and Tide, and keeps the drawn Tide until the real one is ready. Also in the website's demo. |
 | Ocean | `components/tide-ocean.ts` | WebGL 2: the water, and Tide steering itself, following a finger and doing tricks. |
 | Body | `components/orca-model.ts` | The model, how it bends and how light falls on it. Shared with the portraits. |
@@ -15,6 +15,7 @@ Tide is one shared pet for Josh, Joel and Arav, in its own tab: one screen of wa
 | World | `components/tide-world.tsx` | One drawing for each thing the suite has earned. |
 | Strip | `components/orca-bar.tsx` | Only for a tab bar without Tide: above Events and Dining (and Detailed Gym/Chores) when `tideBar` is on. Always mounted, because it also plays the toast for a new moment. |
 | Voice | `lib/suite/tide-sounds.ts`, `tide-voice.ts` | The sounds, made in code, and when they may be heard. |
+| Tilt | `lib/suite/tide-tilt.ts` | Which way is down, a shake, and asking iPhone for motion. |
 | Memory | `lib/suite/orca-memory.ts` | What this device has celebrated, and the last visit. |
 | Postcard | `lib/suite/tide-postcard.ts` | A picture of Tide and the week, made on the phone and handed to its share sheet. |
 | Shared state | `lib/hooks/use-shared-suite.ts`, `lib/suite/use-tide.ts` | The suite client, and everything the strip and the screen say about it. |
@@ -56,6 +57,13 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 - **The hour is real.** Sunset light around dawn and dusk, dark water at night, asleep from 11 PM to 6:30 AM on the phone's clock. It doesn't follow the app's light or dark appearance.
 - **Two canvases.** The water is soft, so it is drawn at half size; Tide is drawn sharp on a clear canvas above the world. A phone below 26 frames a second gets fewer pixels; Low Power Mode's 30 is fine. Controls are plain glass without blur, because blur over water that moves is redone in every frame. A canvas that loses its graphics memory, as in a phone's background, is replaced. Nothing is drawn while the tab is hidden.
 - **Standing still.** Reduce Motion, Motion: Off and Settings → Ocean motion show one quiet picture. A trick is then one picture from its best moment, for as long as it would have taken.
+
+## Tilting the water
+
+- **Tilt the water** in Extras is off until someone turns it on (`lifeos.tide-tilt.v1`, this device). That tap is when iPhone asks for motion. A no turns the switch off again and says so, and nothing else changes. After a new launch the first tap on Tide's screen picks the saved choice up again; iPhone remembers its answer.
+- The water turns against the phone, so its surface stays level: one to one for small tips, held back softly after that. Lying flat or upside down it goes back to normal. It sloshes a little, and Tide leans after it. Bubbles rise toward the surface, wherever it is, and a shake sends up more.
+- iPhones report where gravity pulls, the opposite sign of the specification. `tide-tilt.ts` explains the axes, and its tests hold Apple's documented values and both landscapes.
+- It listens only while Tide's screen is in front with ocean motion on. The website's demo and the strip never tilt.
 
 ## Tide's voice
 

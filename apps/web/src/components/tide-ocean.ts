@@ -27,6 +27,10 @@ export interface Ocean {
   /** Follow a finger, in CSS pixels from the top left. Null lets go. */
   touchAt(x: number, y: number): "head" | "belly" | null;
   follow(point: { x: number; y: number } | null): void;
+  /** How far the water turns on the screen to stay level: radians, counterclockwise. Null when nobody holds it. */
+  tilt(level: number | null): void;
+  /** Bubbles from everywhere. */
+  shake(): void;
   /** Draws both pictures onto a canvas for the postcard. */
   paint(context: CanvasRenderingContext2D, width: number, height: number): void;
   release(): void;
@@ -48,12 +52,17 @@ precision highp float;
 uniform vec4 view; // width, height, time, rays
 uniform vec3 top, middle, deep, sun;
 uniform float stars;
+uniform float level; // the water stays level while the phone tips
 out vec4 color;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(41.3,289.1)))*43758.5453); }
 void main() {
   vec2 uv = gl_FragCoord.xy/view.xy;
   float aspect = view.x/view.y, t = view.z;
   vec2 p = vec2((uv.x-.5)*aspect, uv.y);
+  // Turned around the middle of the surface, so what one side loses the other gains.
+  float c0 = cos(level), s0 = sin(level);
+  p = mat2(c0,-s0,s0,c0)*(p-vec2(0.,1.))+vec2(0.,1.);
+  uv.y = p.y;
   float wave = .012*sin(p.x*9.+t*.8)+.008*sin(p.x*17.-t*1.1);
   // A brief shower. Keep the expanding rings in the surface strip.
   float season = mod(t, 84.);
@@ -93,6 +102,12 @@ void main() {
     float speck = (1.-smoothstep(.0,.055,length(o)))*step(.62,h);
     c += mix(sun,vec3(.45,1.,.9),stars)*speck*(.10+.22*stars*(.5+.5*sin(t*1.4+h*40.)))*smoothstep(.0,.25,uv.y+.1);
   }
+  // A tipped phone sees over the surface on one side: calm air, and the bright edge of the water.
+  float tipped = smoothstep(.02,.14,abs(s0));
+  float over = p.y - 1. - .006*sin(p.x*26.+t*1.7) - .004*sin(p.x*43.-t*2.3);
+  float blur = 1.5/view.y;
+  c = mix(c, mix(middle,top,.62)+sun*.05, smoothstep(-blur,blur,over)*tipped);
+  c += sun*(.42*exp(-pow(over*view.y/3.,2.))+.10*exp(-max(-over,0.)*42.)*step(over,0.))*tipped*(.45+.55*view.w);
   c += (hash(gl_FragCoord.xy)-.5)/200.; // no bands in the gradient
   color = vec4(c, 1.);
 }`;
@@ -192,7 +207,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     gl.deleteProgram(spriteProgram);
     return null;
   }
-  const seaAt = Object.fromEntries(["view", "top", "middle", "deep", "sun", "stars"].map((name) => [name, water.getUniformLocation(seaProgram, name)]));
+  const seaAt = Object.fromEntries(["view", "top", "middle", "deep", "sun", "stars", "level"].map((name) => [name, water.getUniformLocation(seaProgram, name)]));
   const spriteAt = Object.fromEntries(["place", "look", "more", "tint"].map((name) => [name, gl.getUniformLocation(spriteProgram, name)]));
   const empty = gl.createVertexArray();
 
@@ -211,6 +226,8 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
   /** What the current trick added in the last frame. */
   let last = { yaw: 0, pitch: 0, bank: 0, x: 0, y: 0, jaw: 0, blink: 0 };
   const ball = { x: 0, y: 0, vy: 0, spin: 0 };
+  /** Where level is, and the water and Tide on their way there. The water sloshes a little; Tide takes its time. */
+  const tip = { to: 0, water: 0, speed: 0, tide: 0 };
 
   function measure() {
     const box = tideCanvas.getBoundingClientRect();
@@ -255,9 +272,14 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
   function bubble(x: number, y: number, z: number, size: number, vx = 0, vy = random(.35, .6)) {
     if (drifts.length < 90) drifts.push({ kind: BUBBLE, x, y, z, vx, vy, size, age: 0, life: random(1.6, 3), tint: [.85, 1, 1] });
   }
+  /** How Tide is turned, leaning against a tipped phone. Seen from the side that is its pitch, from the front its bank. */
+  function posture(extra: ReturnType<typeof perform>) {
+    const yaw = tide.yaw + extra.yaw;
+    return { yaw, pitch: tide.pitch + extra.pitch + tip.tide * Math.cos(yaw), bank: tide.bank + extra.bank + tip.tide * Math.sin(yaw) };
+  }
   /** A point on Tide, in the same units as its position. */
   function on(x: number, y: number, side = 0) {
-    const pitch = tide.pitch + last.pitch, yaw = tide.yaw + last.yaw;
+    const { pitch, yaw } = posture(last);
     const px = x * Math.cos(pitch) - y * Math.sin(pitch), py = x * Math.sin(pitch) + y * Math.cos(pitch);
     return { x: tide.x + last.x + px * Math.cos(yaw) - side * Math.sin(yaw), y: tide.y + last.y + py, z: tide.z + px * Math.sin(yaw) + side * Math.cos(yaw) };
   }
@@ -394,6 +416,9 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
   function step(dt: number) {
     clock += dt;
     const now = clock;
+    tip.speed += ((tip.to - tip.water) * 46 - tip.speed * 6.5) * dt;
+    tip.water += tip.speed * dt;
+    tip.tide = ease(tip.tide, tip.water * .85, 3.2, dt);
     if (!finger && !show && !options.asleep && now >= nextVisit) {
       direction = tide.x > 0 ? -1 : 1;
       visit = now;
@@ -445,7 +470,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     const effort = clamp(tide.speed / 1.4, 0, 1);
     tide.phase += dt * (options.asleep ? 1.1 : 2.1 + effort * 6.5);
     tide.reach = ease(tide.reach, options.asleep ? .13 : .2 + effort * .17, 3, dt);
-    tide.flippers = ease(tide.flippers, .14 * Math.sin(now * 1.3) + (arrived ? .22 * Math.sin(now * 2.1) : 0) + tide.bend * .5, 5, dt);
+    tide.flippers = ease(tide.flippers, .14 * Math.sin(now * 1.3) + clamp((tip.water - tip.tide) * 1.6, -.4, .4) + (arrived ? .22 * Math.sin(now * 2.1) : 0) + tide.bend * .5, 5, dt);
     tide.asleep = ease(tide.asleep, options.asleep && !show && !finger ? 1 : 0, 2.5, dt);
     if (now > nextBlink) { blinking = now; nextBlink = now + (Math.random() < .22 ? .35 : random(2.2, 6)); }
     const lid = clamp(1 - Math.abs((now - blinking) / .11 - 1), 0, 1);
@@ -459,8 +484,11 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     for (let i = drifts.length; i--;) {
       const d = drifts[i];
       d.age += dt;
-      d.x += (d.vx + (d.kind === BUBBLE ? Math.sin(d.age * 5 + d.size * 400) * .05 : 0)) * dt;
-      d.y += d.vy * dt;
+      const sideways = d.vx + (d.kind === BUBBLE ? Math.sin(d.age * 5 + d.size * 400) * .05 : 0);
+      // Air rises to the surface, wherever that is now.
+      const [along, up] = d.kind === BUBBLE ? [Math.cos(tip.water), Math.sin(tip.water)] : [1, 0];
+      d.x += (sideways * along - d.vy * up) * dt;
+      d.y += (d.vy * along + sideways * up) * dt;
       d.size += (d.grow ?? 0) * dt;
       if (d.age > d.life) drifts.splice(i, 1);
     }
@@ -476,6 +504,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     water!.uniform3f(seaAt.deep, ...light.deep);
     water!.uniform3f(seaAt.sun, ...light.sun);
     water!.uniform1f(seaAt.stars, light.stars);
+    water!.uniform1f(seaAt.level, tip.water);
     water!.drawArrays(water!.TRIANGLES, 0, 3);
 
     gl!.viewport(0, 0, tideCanvas.width, tideCanvas.height);
@@ -486,7 +515,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     const k = unit * near2(tide.z) * 2;
     const bob = .035 * Math.sin(clock * 1.25);
     orca!.draw({
-      time: clock, yaw: tide.yaw + extra.yaw, pitch: tide.pitch + extra.pitch, bank: tide.bank + extra.bank,
+      time: clock, ...posture(extra),
       scale: [k / width, k / height], center: clip(tide.x + extra.x, tide.y + extra.y + bob, tide.z),
       blink: tide.blink, jaw: tide.jaw, flippers: tide.flippers, bend: tide.bend, phase: tide.phase, reach: tide.reach,
       breath: Math.sin(clock * (options.asleep ? .8 : 1.5)), depth: depth(tide.z),
@@ -541,6 +570,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
   /** Where Tide rests when nothing may move. */
   function pose() {
     Object.assign(tide, { x: 0, y: 0, z: 0, yaw: .42, pitch: .07, bank: .1, bend: .08, phase: 1.2, reach: .24, flippers: .1, jaw: 0, blink: options.asleep ? 1 : 0, asleep: options.asleep ? 1 : 0 });
+    Object.assign(tip, { to: 0, water: 0, speed: 0, tide: 0 });
     last = { yaw: 0, pitch: 0, bank: 0, x: 0, y: 0, jaw: 0, blink: 0 };
     drifts.length = 0;
     show = null;
@@ -619,15 +649,23 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
       if (!point && finger) goal.until = clock + .9;
       finger = point;
     },
+    tilt(level) { tip.to = options.still ? 0 : level ?? 0; },
+    shake() {
+      if (options.still) return;
+      onSound("bubbles");
+      for (let i = 0; i < 34; i++) bubble(random(-1.15, 1.15) * (reachX + .4), random(-1.1, .4) * (reachY + .3), random(-.9, .5), random(.012, .06), random(-.35, .35), random(.35, 1.1));
+    },
     paint(context, w, h) {
-      // In the middle and in full, wherever it was swimming.
-      const [before, extra] = [{ ...tide }, last];
+      // In the middle and in full, wherever it was swimming and however the phone is held.
+      const [before, extra, held] = [{ ...tide }, last, { ...tip }];
+      Object.assign(tip, { water: 0, tide: 0 });
       Object.assign(tide, { x: 0, y: .1, z: 0, yaw: .5, pitch: .1, bank: .08, bend: .1, blink: 0, jaw: 0 });
       render({ yaw: 0, pitch: 0, bank: 0, x: 0, y: 0, jaw: 0, blink: 0 });
       // Filled edge to edge, like the screen, whatever the shape.
       const zoom = Math.max(w / width, h / height);
       for (const canvas of [waterCanvas, tideCanvas]) context.drawImage(canvas, (w - width * zoom) / 2, (h - height * zoom) / 2, width * zoom, height * zoom);
       Object.assign(tide, before);
+      Object.assign(tip, held);
       render(extra);
     },
     release,

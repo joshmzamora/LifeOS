@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 722 files in 41 sections (including this index).
+**Coverage:** 725 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -55,6 +55,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/sheets.e2e.ts` — iPhone e2e: sheets slide away when closed, follow a finger, and keep a form with typed text.
 - `apps/web/e2e/simple.e2e.ts` — iPhone e2e: Simple Gym and Chores defaults, shared chore sync, tab bar editing, and Settings customization.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
+- `apps/web/e2e/tide-tilt.e2e.ts` — Tilting water with a simulated iPhone sensor: permission, listening and direction.
 - `apps/web/e2e/tide-voice.e2e.ts` — Tide's sounds: off by default, only on its screen, and back after the background.
 - `apps/web/e2e/todo-document.e2e.ts` — iPhone editing, persistence, offline merge, and workspace isolation checks.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
@@ -689,6 +690,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/suite/suite-model.ts` — Suite chore templates and the deterministic three-person rotation over weekly/monthly periods.
 - `apps/web/src/lib/suite/tide-postcard.ts` — Draws the weekly postcard and hands it to the share sheet.
 - `apps/web/src/lib/suite/tide-sounds.ts` — Tide's clicks, whistles, splashes and sea, made in code on any audio context.
+- `apps/web/src/lib/suite/tide-tilt.test.ts` — Axis signs, landscapes, lying flat and shakes.
+- `apps/web/src/lib/suite/tide-tilt.ts` — Which way is down on the screen, shake detection and motion permission for Tide's water.
 - `apps/web/src/lib/suite/tide-voice.ts` — When Tide may be heard: the device setting, its screen, the background and starting on a touch.
 - `apps/web/src/lib/suite/use-tide.ts` — What the strip and the screen say about Tide for the person holding the phone.
 

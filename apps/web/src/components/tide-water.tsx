@@ -13,6 +13,8 @@ export interface TideWaterHandle {
   play(act: Exclude<OrcaAct, "swim" | null>): void;
   touchAt(x: number, y: number): "head" | "belly" | null;
   follow(point: { x: number; y: number } | null): void;
+  tilt(level: number | null): void;
+  shake(): void;
   paint(context: CanvasRenderingContext2D, width: number, height: number): boolean;
 }
 
@@ -86,6 +88,8 @@ export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, wo
     play(next) { if (ocean.current) ocean.current.play(next); else wanted.current = next; },
     touchAt(x, y) { return ocean.current?.touchAt(x, y) ?? null; },
     follow(point) { ocean.current?.follow(point); },
+    tilt(level) { ocean.current?.tilt(level); },
+    shake() { ocean.current?.shake(); },
     paint(context, width, height) { ocean.current?.paint(context, width, height); return ocean.current !== null; },
   }), []);
 

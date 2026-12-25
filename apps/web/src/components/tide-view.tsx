@@ -4,7 +4,7 @@
  * Tide's place: one screen of water that never scrolls. Tide lives in it, the controls float on it, and
  * what the suite did this week shows in what is there. See docs/ORCA.md.
  */
-import { Award, Check, ChevronLeft, CircleDot, Dumbbell, Ellipsis, Fish, Heart, LockKeyhole, Pencil, Share, SlidersHorizontal, Sparkles, Trophy, Volume2, X, type LucideIcon } from "lucide-react";
+import { Award, Check, ChevronLeft, CircleDot, Dumbbell, Ellipsis, Fish, Heart, LockKeyhole, Pencil, Share, SlidersHorizontal, Sparkles, Trophy, Volume2, Waves, X, type LucideIcon } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import type { OrcaAct } from "@/components/orca-scene";
 import { WorldThingIcon } from "@/components/tide-world";
@@ -16,6 +16,7 @@ import { FISH_GOAL, HOOP_GOAL, TIDE_WORLD, momentLine, newsLine, orcaState, rece
 import { readVisit, rememberCelebrated, rememberVisit } from "@/lib/suite/orca-memory";
 import { mondayKeyOf, personLabel } from "@/lib/suite/suite-model";
 import { makePostcard, sharePostcard } from "@/lib/suite/tide-postcard";
+import { askForMotion, canTilt, followTilt, onTideTiltChange, setTideTilt, tideTiltOn } from "@/lib/suite/tide-tilt";
 import { onTideSoundChange, openTideVoice, playTide, setTideSound, tideSoundOn } from "@/lib/suite/tide-voice";
 import { useTide } from "@/lib/suite/use-tide";
 
@@ -79,6 +80,16 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   const sound = useSyncExternalStore(onTideSoundChange, tideSoundOn, () => false);
   // Leaving the tab runs the cleanup too, so nothing is heard anywhere else.
   useEffect(openTideVoice, []);
+  const tilting = useSyncExternalStore(onTideTiltChange, tideTiltOn, () => false);
+  const tiltable = useSyncExternalStore(onTideTiltChange, canTilt, () => false) && !still;
+  const [refused, setRefused] = useState(false);
+  useEffect(() => tilting && tiltable ? followTilt((level) => water.current?.tilt(level), () => water.current?.shake()) : undefined, [tilting, tiltable]);
+  async function tilt(on: boolean) {
+    playHaptic("selection");
+    const allowed = !on || await askForMotion();
+    setRefused(!allowed);
+    setTideTilt(on && allowed);
+  }
   const wasRenaming = useRef(false);
   useLayoutEffect(() => {
     if (!renaming && wasRenaming.current) extras.current?.focus({ preventScroll: true });
@@ -320,6 +331,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
               <h2>Extras</h2>
               <ul className="tide-extras">
                 <li><label><ExtraRow icon={Volume2} label="Sounds" note="Soft clicks and a quiet sea"><input type="checkbox" role="switch" checked={sound} onChange={(event) => { playHaptic("selection"); setTideSound(event.target.checked); if (event.target.checked) playTide("clicks"); }} /></ExtraRow></label></li>
+                {tiltable && <li><label><ExtraRow icon={Waves} label="Tilt the water" note={refused ? "Your phone didn’t allow motion" : "Tip your phone, or shake it"}><input type="checkbox" role="switch" checked={tilting} onChange={(event) => void tilt(event.target.checked)} /></ExtraRow></label></li>}
                 <li><button type="button" onClick={() => { setPanel(null); setDraft(state.name); setRenaming(true); }}><ExtraRow icon={Pencil} label={`Rename ${state.name}`} /></button></li>
               </ul>
             </>}
