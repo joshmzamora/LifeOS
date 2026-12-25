@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 765 files in 43 sections (including this index).
+**Coverage:** 766 files in 43 sections (including this index).
 
 ## Repository root
 
@@ -361,6 +361,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/pod-demo.tsx` — Starts the app for a visitor and tells the website what they do.
 - `apps/web/src/components/pod-icon.tsx` — A Home Screen icon drawn live.
 - `apps/web/src/components/pod-mark.tsx` — Renders the Pod mark in the current colors.
+- `apps/web/src/components/profile-lock-notice.test.tsx` — The lock banners show once and to the right devices, and signing out removes every saved copy of the list.
 - `apps/web/src/components/profile-lock-notice.tsx` — The banner before a lock starts, and what To Do shows instead of a list this device can’t open.
 - `apps/web/src/components/profile-lock-settings.tsx` — Settings → Lock with Face ID: setup, recovery code, devices, passkeys, sign out and turning it off.
 - `apps/web/src/components/radio-keys.ts` — Arrow, Home and End keys shared by the radio groups in Settings.

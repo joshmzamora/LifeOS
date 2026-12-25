@@ -144,8 +144,14 @@ test("another device can stop a lock before it starts", async () => {
     await laptop.page.goto("/");
     await laptop.page.getByRole("button", { name: "Stop it" }).click();
     await expect(laptop.page.getByText(/locks with Face ID on/)).toHaveCount(0);
+    // The phone that asked hears it on any screen, once. The one that stopped it knows.
+    await expect(laptop.page.getByText(/Someone stopped the lock/)).toHaveCount(0);
+    await phone.page.goto("/");
+    await expect(phone.page.getByText(/Someone stopped the lock on Arav’s To Do, from: Mac\./)).toBeVisible();
+    await phone.page.getByRole("button", { name: "OK", exact: true }).click();
     await openLock(phone.page);
     await expect(phone.page.getByText(/A lock was stopped on/)).toBeVisible();
+    await expect(phone.page.getByText(/Someone stopped the lock/)).toHaveCount(0);
     await laptop.page.waitForTimeout(15_000);
     await laptop.page.goto("/?view=todo");
     await sync(laptop.page, /All saved/);
@@ -154,29 +160,47 @@ test("another device can stop a lock before it starts", async () => {
   }
 });
 
-test("a device link from an unlocked device unlocks the other one, also at another address", async ({ baseURL }) => {
+test("a device link unlocks another device, sends what waited there, and signing out leaves no copy, also at another address", async ({ baseURL }) => {
   test.setTimeout(120_000);
   const [phone, laptop] = [await device(), await device({ phone: false })];
   try {
-    const title = uniqueTitle("Linked");
+    const [title, waiting, later] = [uniqueTitle("Linked"), uniqueTitle("Waiting"), uniqueTitle("Later")];
     await phone.page.goto("/?view=todo");
     await sync(phone.page, /All saved/);
     await add(phone.page, title);
     await sync(phone.page, /All saved/);
+    await laptop.page.goto(`${baseURL}/?view=todo`);
+    await expect(laptop.page.getByText(title)).toBeVisible();
     await setUp(phone);
     await phone.page.waitForTimeout(15_500);
+    await laptop.page.reload();
+    await sync(laptop.page, /Unlock to sync/);
+    await add(laptop.page, waiting);
     await phone.page.goto("/?view=settings");
     await openSettingsGroup(phone.page, "Use Pod on another device");
     await phone.page.getByRole("button", { name: "Create a code" }).click();
     const link = await phone.page.getByRole("textbox", { name: "Private pairing link" }).inputValue();
     await laptop.page.goto(link.replace(address, baseURL!));
     await laptop.page.getByRole("button", { name: "Link", exact: true }).click();
+    // It can't send the change before it is unlocked, so it asks first.
+    await laptop.page.getByRole("button", { name: "Link anyway" }).click();
     await expect(laptop.page).not.toHaveURL(/view=settings/);
     await laptop.page.goto(`${baseURL}/?view=todo`);
     await expect(laptop.page.getByText(title)).toBeVisible();
+    await expect(laptop.page.getByText(waiting)).toBeVisible();
+    await add(laptop.page, later);
     await sync(laptop.page, /All saved/);
     // The cookie is out of reach of scripts.
     expect(await laptop.page.evaluate(() => document.cookie)).not.toContain("unlock");
+    await phone.page.goto("/?view=todo");
+    await expect(phone.page.getByText(waiting)).toBeVisible();
+    await expect(phone.page.getByText(later)).toBeVisible();
+    await laptop.page.goto(`${baseURL}/?view=settings`);
+    await openSettingsGroup(laptop.page, "Lock with Face ID");
+    await laptop.page.getByRole("button", { name: "Sign out here" }).click();
+    await laptop.page.getByRole("alertdialog").getByRole("button", { name: "Sign out" }).click();
+    await expect(laptop.page.getByText("This To Do is locked.")).toBeAttached();
+    expect(await laptop.page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain(title);
     await turnOff(phone);
   } finally {
     for (const { context } of [phone, laptop]) await context.close();

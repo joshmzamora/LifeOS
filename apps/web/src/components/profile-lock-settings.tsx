@@ -5,11 +5,10 @@ import { useCallback, useEffect, useState } from "react";
 import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import { calendarFeedSettingsStyles as styles, preferencesStyles as rows } from "@/components/lifeos-style-classes";
 import { lockDay } from "@/components/profile-lock-notice";
-import { LOCK_CHANGED_EVENT, addPasskey, changeLock, newCode, readLockStatus, startLock, unlockDevice } from "@/lib/profile-lock/profile-lock-client";
+import { LOCK_CHANGED_EVENT, addPasskey, changeLock, confirmStart, newCode, readLockStatus, startLock, stopLock, unlockDevice } from "@/lib/profile-lock/profile-lock-client";
 import { displayRecoveryCode, normalizeRecoveryCode, type LockStatus } from "@/lib/profile-lock/protocol";
-import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { sendWaitingChanges } from "@/lib/storage/unsent-changes";
-import { forgetTodoSnapshot } from "@/lib/todos/todo-local-store";
+import { forgetTodoSnapshots } from "@/lib/todos/todo-local-store";
 
 const day = (time: number) => new Date(time).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 /** Two phones look the same here, so today's say when. */
@@ -80,7 +79,7 @@ export function ProfileLockSettings() {
   const signOutHere = async () => {
     await sendWaitingChanges();
     await changeLock("sign-out");
-    forgetTodoSnapshot(profileLocalStorage());
+    forgetTodoSnapshots();
     window.location.reload();
   };
   const ended = status?.ended && (status.ended.how === "cancelled" ? `A lock was stopped on ${day(status.ended.at)} from: ${status.ended.on}.` : `Pod’s owner turned the lock off on ${day(status.ended.at)}.`);
@@ -90,7 +89,7 @@ export function ProfileLockSettings() {
       {!status && <div className={styles.actions}>{message ? <button type="button" onClick={() => { setMessage(""); void read(); }}>Try again</button> : <p className={styles.help}>Loading…</p>}</div>}
 
       {status && made && <RecoveryCode code={made.code} busy={busy} onSaved={() => void run(async () => {
-        await changeLock(made.draft ? "start-confirm" : "code-confirm", made);
+        await (made.draft ? confirmStart(made) : changeLock("code-confirm", made));
         setMade(null);
       }, made.draft ? "" : "Your new code works now. The old one doesn’t.")} />}
 
@@ -142,7 +141,7 @@ export function ProfileLockSettings() {
           })}>Turn off</button>}
         </div>
       </>}
-      {status?.state === "waiting" && !made && <div className={styles.actions}><button type="button" className={styles.danger} disabled={busy} onClick={() => void run(() => changeLock("cancel"))}>Stop it</button></div>}
+      {status?.state === "waiting" && !made && <div className={styles.actions}><button type="button" className={styles.danger} disabled={busy} onClick={() => void run(stopLock)}>Stop it</button></div>}
 
       {message && <p className={styles.help} role="status">{message}</p>}
       <ConfirmActionSheet open={question !== null} title={question?.title ?? ""} message={question?.message ?? ""} confirmLabel={question?.label ?? ""} destructive

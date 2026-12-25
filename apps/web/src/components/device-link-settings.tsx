@@ -115,6 +115,9 @@ export function DeviceLinkSettings() {
       } else {
         const target = result?.workspaceId;
         if (typeof target !== "string" || !WORKSPACE_ID_PATTERN.test(target)) throw new Error("Invalid workspace.");
+        // A locked list couldn't take this device's changes before. The link may just have unlocked it, and
+        // after linking they would be out of sight. A sync that began before the link says no once more.
+        if (profile === activeProfile() && !await sendWaitingChanges()) await sendWaitingChanges();
         if (profile !== activeProfile()) await switchProfile(PROFILES.find(({ id }) => id === profile)?.id ?? null);
         if (target === window.localStorage.getItem(`lifeos.profile-workspace.${profile}.v1`)) {
           window.localStorage.removeItem(deviceLinkKey(profile));

@@ -277,6 +277,24 @@ describe("starting a lock", () => {
     expect((await device.lock("start-options")).status).toBe(403);
   });
 
+  it("works for someone who only ever used To Do", async () => {
+    const phone = new Device(PHONE);
+    await phone.list();
+    await phone.request("/api/data");
+    wait(13 * DAY);
+    expect((await phone.lock("start-options")).status).toBe(403);
+    wait(DAY + 1000);
+    expect((await phone.lock("start-options")).status).toBe(200);
+    // Saved settings from before the first use was kept also show the age.
+    const old = laptop();
+    await old.list();
+    await old.request("/api/personal-state/gym", { method: "PUT", body: { baseRevision: 0, payload: {} } });
+    store(JOSH).db.exec("DELETE FROM profile_lock_devices");
+    store(LAPTOP).db.exec("DELETE FROM profile_lock WHERE key = 'since'");
+    store(LAPTOP).db.prepare("UPDATE personal_state SET updated_at = ?").run(new Date(Date.now() - 20 * DAY).toISOString());
+    expect((await old.lock("start-options")).status).toBe(200);
+  });
+
   it("changes nothing until the recovery code is typed back", async () => {
     const [phone, passkey] = [new Device(PHONE), new Passkey()];
     await used(phone, 30);
@@ -326,6 +344,8 @@ describe("starting a lock", () => {
     wait(DAY);
     expect((await other.list()).status).toBe(200);
     expect(await phone.status()).toEqual({ state: "off", signedIn: false, ended: { how: "cancelled", on: "Mac", at: expect.any(Number) } });
+    // Every device hears it with the list, not only whoever opens Settings.
+    expect((await phone.list()).headers.get("x-pod-lock-ended")).toMatch(/^\d{13} cancelled Mac$/);
     // What was made for the cancelled lock opens nothing later.
     expect((await unlock(phone, passkey)).status).toBe(409);
     expect((await (await other.list()).json() as TodoSnapshot).tasks).toHaveLength(1);
@@ -475,6 +495,25 @@ describe("signing in", () => {
     expect((await unlock(stranger(), passkey)).status).toBe(401);
   });
 
+  it("still works for the person while others send many requests", async () => {
+    const { phone, passkey } = await locked();
+    const [other, neighbor] = [laptop(), new Device(STRANGER, "Mac", "203.0.113.7")];
+    for (let address = 0; address < 11; address++) {
+      const visitor = new Device(STRANGER, "Mac", `198.51.100.${address}`);
+      for (let index = 0; index < 60; index++) await visitor.lock("unlock-options");
+    }
+    for (let index = 0; index < 100; index++) await neighbor.lock("unlock-options");
+    for (let index = 0; index < 100; index++) await neighbor.lock("turn-off");
+    expect((await unlock(other, passkey)).status).toBe(200);
+    expect((await unlock(phone, passkey)).status).toBe(200);
+    // With no room left at all, the oldest question makes way for a new one.
+    const add = store(JOSH).db.prepare("INSERT INTO profile_lock_once (kind, hash, payload, expires) VALUES ('unlock', ?, '{}', ?)");
+    for (let index = 0; index < 5000; index++) add.run(`x${index}`, Date.now() + 60_000);
+    expect((await unlock(other, passkey)).status).toBe(200);
+    expect((await phone.lock("add-options")).status).toBe(200);
+    expect((await phone.request("/api/device-link", { body: { action: "create", profile: "josh" } })).status).toBe(200);
+  });
+
   it("doesn't tell a stranger which passkeys or devices there are", async () => {
     await locked();
     const options = await json(stranger().lock("unlock-options"));
@@ -490,6 +529,8 @@ describe("signing in", () => {
     const answers = [];
     for (let index = 0; index < 11; index++) answers.push((await guesser.lock("recover", { code: "2".repeat(20) })).status);
     expect(answers).toEqual([...Array(10).fill(401), 429]);
+    // Nor at the same address: the right code still works there.
+    expect((await new Device(LAPTOP, "Mac", guesser.address).lock("recover", { code })).status).toBe(200);
     // Someone else's wrong tries don't stop the person at another address.
     expect((await new Device(LAPTOP, "Mac", "203.0.113.50").lock("recover", { code })).status).toBe(200);
   });
@@ -612,6 +653,26 @@ describe("device links", () => {
     expect((await other.lock("add-options")).status).toBe(200);
   });
 
+  it("stop signing in once the device that made them is signed out", async () => {
+    const { phone, passkey } = await locked();
+    const maker = laptop();
+    await unlock(maker, passkey);
+    const kept = await json<{ code: string }>(create(maker));
+    // Face ID again on the same device doesn't end its link.
+    await unlock(maker, passkey);
+    const next = new Device("33333333-3333-4333-8333-333333333333");
+    await redeem(next, kept.code);
+    expect((await next.list()).status).toBe(200);
+
+    const { code } = await json<{ code: string }>(create(maker));
+    const line = (await phone.status()).devices!.find((device) => device.label === "Mac")!;
+    await phone.lock("sign-out", { id: line.id });
+    const late = stranger();
+    expect(await json(redeem(late, code))).toEqual({ workspaceId: LAPTOP });
+    expect(late.cookies.size).toBe(0);
+    expect((await late.list()).status).toBe(401);
+  });
+
   it("share only the workspace, as before, from a device that isn't signed in", async () => {
     const { phone } = await locked();
     const other = laptop();
@@ -625,7 +686,7 @@ describe("device links", () => {
 });
 
 describe("where a request comes from", () => {
-  it("refuses changes and live connections from another page, with or without a lock", async () => {
+  it("refuses anything another page asks for, with or without a lock", async () => {
     const phone = new Device(PHONE);
     const changes: [string, Record<string, unknown>][] = [["/api/shared-todos", { body: {} }], ["/api/shared-suite", { body: {} }], ["/api/personal-state/gym", { method: "PUT", body: {} }], ["/api/calendar-feed", { method: "DELETE" }], ["/api/commands/proposals", { body: {} }], ["/api/device-link", { body: {} }], ["/api/profile-lock", { body: {} }]];
     for (const origin of ["https://pod.example", "null", "http://pod.test", "https://pod.test.example"]) {
@@ -638,7 +699,7 @@ describe("where a request comes from", () => {
 
   it("doesn't let another page use the sign-in, and needs an origin for the lock itself", async () => {
     const { phone } = await locked();
-    expect((await phone.request("/api/shared-todos", { headers: { origin: "https://pod.example" } })).status).toBe(401);
+    expect((await phone.request("/api/shared-todos", { headers: { origin: "https://pod.example" } })).status).toBe(403);
     expect((await phone.request("/api/profile-lock", { body: { action: "sign-out" }, headers: { origin: "" } })).status).toBe(403);
     expect((await phone.request("/api/profile-lock", { body: { action: "sign-out" }, headers: { "content-type": "text/plain" } })).status).toBe(403);
     expect((await phone.status()).signedIn).toBe(true);
@@ -682,6 +743,22 @@ describe("the owner's reset", () => {
     expect(ownerResetFor({ POD_LOCK_RESET: "joshua 1" }, "josh")).toBeNull();
     expect(ownerResetFor({ POD_LOCK_RESET: "josh 1" }, null)).toBeNull();
     expect(ownerResetFor({}, "josh")).toBeNull();
+  });
+
+  it("uses the last value for a profile, however it was typed", () => {
+    for (const value of ["josh 1, josh 2", "joel 1\njosh 2", "\"josh 2\"", "josh:2", "josh-2", "JOSH = 2"]) expect(ownerResetFor({ POD_LOCK_RESET: value }, "josh"), value).toBe("2");
+    expect(ownerResetFor({ POD_LOCK_RESET: "joel 1\njosh 2" }, "joel")).toBe("1");
+  });
+
+  it("works again when a new value is added, and never with a used one", async () => {
+    const { phone, passkey } = await locked();
+    const again = async (value: string) => {
+      Object.assign(env, { POD_LOCK_RESET: value });
+      const { status } = await stranger().list();
+      if (status === 200) { await start(phone, passkey); wait(3 * DAY + 1000); }
+      return status;
+    };
+    expect([await again("josh a"), await again("josh a, josh b"), await again("josh a"), await again("josh b")]).toEqual([200, 200, 401, 401]);
   });
 
   it("ignores shorter test periods on the real address", async () => {

@@ -13,6 +13,7 @@ let root: Root;
 let online: boolean;
 let locked: boolean;
 let notice: string | null;
+let endedNotice: string | null;
 let sent: string[];
 let server: { revision: number; tasks: Task[] };
 const NONE: Task[] = [];
@@ -42,6 +43,7 @@ beforeEach(() => {
   online = false;
   locked = false;
   notice = null;
+  endedNotice = null;
   vi.stubGlobal("fetch", vi.fn(async (_: string, init: RequestInit) => {
     if (!online) throw new TypeError("offline");
     if (locked) return Response.json({ error: "Unlock to sync.", lock: "on" }, { status: 401 });
@@ -50,7 +52,7 @@ beforeEach(() => {
       sent.push(op.kind);
       server = { revision: server.revision + 1, tasks: projectTodo(server.tasks, op, new Date().toISOString()) };
     }
-    return Response.json(server, { headers: notice ? { "x-pod-lock": notice } : {} });
+    return Response.json(server, { headers: { ...(notice ? { "x-pod-lock": notice } : {}), ...(endedNotice ? { "x-pod-lock-ended": endedNotice } : {}) } });
   }));
 });
 afterEach(async () => {
@@ -111,4 +113,11 @@ it("passes on that a lock is about to start, until it has", async () => {
   locked = true;
   await act(async () => { await todos.retry(); });
   expect(todos).toMatchObject({ locked: true, lockNotice: null });
+});
+
+it("passes on that a lock was stopped", async () => {
+  online = true;
+  endedNotice = "1798567200000 cancelled Windows computer";
+  await launch();
+  expect(todos.lockEnded).toEqual({ at: 1798567200000, how: "cancelled", on: "Windows computer" });
 });

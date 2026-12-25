@@ -24,27 +24,28 @@ An option in Settings. Off by default, and with it off nothing about Pod changes
 - Copies already on a device. Pod opens from saved data at once, also offline or signed out. A lock can't recall what a device saved earlier; the phone's own passcode protects that.
 
 **Known limits.**
-- Someone who already used the profile for two weeks, such as a roommate, could start a lock. The notice, the 3 days and the owner reset are the answer to that, not a proof.
-- Anyone can cancel during the 3 days. That only leaves the list as open as it was. Someone persistent could keep doing it.
+- Anyone who opened the profile and came back two weeks later could start a lock: a roommate, or a patient visitor. Two weeks shows time, not who someone is. The notice, the 3 days and the owner reset are the answer to that, not a proof.
+- Anyone can cancel during the 3 days. That only leaves the list as open as it was. Someone persistent could keep doing it. Every device then shows once that a lock was stopped, and a device that set one up says when the waiting lock is a different one.
 - The notice appears in Pod. A person who doesn't open Pod for 3 days doesn't see it.
 - Whoever controls the Cloudflare account or can deploy Pod controls the lock. Rolling back to a version without the lock opens every list again.
 - A signed-in device stays signed in for up to 180 days without use. Whoever holds it unlocked can read the list. Sign it out from another device.
-- Request limits are per address and kept in memory. They slow guessing; the 100-bit code and the passkey are what stop it.
+- Request limits are per address, counted for each action apart, and kept in memory. They slow floods; the 100-bit code and the passkey are what stop guessing. A signed-in device isn't limited, and the right recovery code always works. Thousands of unlock requests within seconds could still make someone's Face ID prompt expire; devices already signed in aren't affected.
 
 ## How it works
 
 - **Where it is enforced:** inside the Durable Object that holds the list (`worker/profile-lock.ts`, called first in `LifeOSUserWithSharedTodos.fetch`). Every path to that object passes it, whichever route it came from, and only `/profile-lock` itself is exempt. Live connections remember their session and are checked again on every message and update.
+- **How old a device's workspace is:** the first time the workspace was used, kept since this feature, or an older first change or saved setting. All are the server's own times. Using only To Do counts.
 - **States:** off → `waiting` (3 days, list still open) → `on`. The change to `on` is a comparison with the clock, not a job that could fail.
 - **Session:** a random 256-bit cookie per profile and device: `__Host-`, `HttpOnly`, `Secure`, `SameSite=Strict`, 180 days, renewed while used. The Worker passes on only its SHA-256 hash, and only the hash is stored. It holds nothing about the person.
-- **Origin:** a change from a page that isn't Pod's is refused on every `/api` route and on both live connections. For the lock's own changes the origin must be present. A request without one can't come from a web page, so scripts such as the Canvas bridge keep working.
-- **Passkeys:** checked with `@simplewebauthn/server` (exact version, loaded only when needed): challenge, origin, address, signature, user verification and counter. Challenges are random, stored in the object, valid for 5 minutes and deleted when first used.
+- **Origin:** a request from a page that isn't Pod's is refused on every `/api` route and on both live connections, once, in `custom-worker.ts`. For the lock's own changes the origin must be present. A request without one can't come from a web page, so scripts such as the Canvas bridge keep working.
+- **Passkeys:** checked with `@simplewebauthn/server` (exact version, loaded only when needed): challenge, origin, address, signature, user verification and counter. Challenges are random, stored in the object, valid for 5 minutes and deleted when first used. Each kind has its own room.
 - **Recovery code:** 20 characters (100 random bits), shown once. The lock doesn't start until the person has typed its last four characters. It works until it is replaced; only a hash is stored.
 - **Signed out:** the server answers 401 with `lock: "on"`. The app keeps the saved list and every queued change, says "Unlock to sync", and sends them after unlocking. Versions from before the lock treat it as being offline and also keep their queue.
 - **Logs:** no code logs a token, code, credential or address. Request limits use a hash of the network address, in memory only.
 
 ## Another device
 
-Any of these: Face ID with the same passkey (iCloud Keychain, Google and Windows sync them), scanning the QR code the browser offers, a link from Settings → Use Pod on another device, or the recovery code. Then add a passkey of its own if it doesn't share one.
+Any of these: Face ID with the same passkey (iCloud Keychain, Google and Windows sync them), scanning the QR code the browser offers, a link from Settings → Use Pod on another device (it stops signing in if the device that made it is signed out), or the recovery code. Then add a passkey of its own if it doesn't share one.
 
 ## Moving Pod to another web address
 
@@ -55,10 +56,10 @@ Passkeys and cookies belong to one web address, so neither works at a new one. T
 For someone locked out, or a lock that isn't theirs. It turns the lock off; the list and all its tasks stay.
 
 1. Cloudflare dashboard → Workers → `lifeos` → Settings → Variables and Secrets.
-2. Add a **Secret** called `POD_LOCK_RESET` with the profile and any new word, such as `josh 2027-01-05`. Several can be separated by commas.
+2. Add a **Secret** called `POD_LOCK_RESET` with the profile and any new word, such as `josh 2027-01-05`. If the secret is already there, replace its value. For several profiles, separate them with commas or new lines; for one profile, the last counts.
 3. Open that profile's To Do once. The lock is off.
 
-Each value works once, so it can stay there. Use a new word next time. Nobody can do this from Pod itself.
+A value without a word after the name does nothing. Each value works once for a profile, so it can stay there. Use a new word next time. Nobody can do this from Pod itself.
 
 ## Testing
 

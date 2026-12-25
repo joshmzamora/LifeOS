@@ -10,19 +10,19 @@ import { LOCK_CONTEXT_HEADERS, SESSION_RESULT_HEADER } from "./profile-lock";
 const MAX_BODY = 50_000;
 const refuse = (error: string, status: number) => Response.json({ error }, { status, headers: { "cache-control": "no-store" } });
 
-/** The reset value that names this profile (docs/PROFILE_LOCK.md, Owner reset): "josh 2027-01-05, joel 2". */
+/** The last reset value that names this profile (docs/PROFILE_LOCK.md, Owner reset): "josh 2027-01-05, joel 2".
+ * Typed by hand in a hurry, so quotes, new lines and "josh:2" or "josh-2" count too. */
 export function ownerResetFor(env: object, profile: string | null): string | null {
   const { POD_LOCK_RESET: value } = env as { POD_LOCK_RESET?: unknown };
   if (!profile || typeof value !== "string") return null;
-  return value.split(",").map((entry) => entry.trim().replace(/\s+/g, " ").toLowerCase()).find((entry) => entry.startsWith(`${profile} `)) ?? null;
+  const entries = value.toLowerCase().replace(/["'“”‘’]/g, "").split(/[,;\r\n]+/);
+  const words = entries.map((entry) => /^\s*([a-z]+)[\s:=-]+(\S.*?)\s*$/.exec(entry)).filter((match) => match?.[1] === profile);
+  return words.at(-1)?.[2].replace(/\s+/g, " ") ?? null;
 }
 
-/** A change, or a live connection, that a page on another address started. Reads can't be read there anyway. */
+/** Anything a page on another address asked for. Nothing of Pod's lives on another address. */
 export function refuseForeignPage(request: Request): Response | null {
-  const { pathname } = new URL(request.url);
-  if (!pathname.startsWith("/api/")) return null;
-  const changes = !["GET", "HEAD", "OPTIONS"].includes(request.method) || request.headers.get("upgrade")?.toLowerCase() === "websocket";
-  return changes && isForeignRequest(request) ? refuse("Open Pod to do this.", 403) : null;
+  return new URL(request.url).pathname.startsWith("/api/") && isForeignRequest(request) ? refuse("Open Pod to do this.", 403) : null;
 }
 
 /** The kind of device, for the person's own list of devices. Nothing more exact is kept. */

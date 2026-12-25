@@ -304,10 +304,10 @@ On phones, Gym uses the training green as its accent (lime on dark, evergreen on
 
 An option in Settings for Josh, Joel and Arav (`profile-lock-settings.tsx`; rules and limits in [PROFILE_LOCK.md](PROFILE_LOCK.md)). Nobody has to sign in, and with it off nothing changes.
 
-- **Turning it on:** Face ID, then a recovery code shown once, whose last four characters are typed back. It starts three days later. Until then every device using that profile shows a banner with **That’s me** and **Stop it**. Only a device that has had the profile for two weeks can begin.
+- **Turning it on:** Face ID, then a recovery code shown once, whose last four characters are typed back. It starts three days later. Until then every device using that profile shows a banner with **That’s me** and **Stop it**. Only a device that has had the profile for two weeks can begin; using only To Do is enough. If a lock is stopped, the other devices say so once, and a device that set one up says when the waiting lock isn’t its own.
 - **Locked:** a device that hasn't unlocked opens as always from what it saved. Its sync label says **Unlock to sync**, and tapping it asks for Face ID. Changes wait and are sent after unlocking. A device with nothing saved says the list is locked, never that it is empty.
 - **More devices:** the same passkey, a QR code from the browser, the link from **Use Pod on another device** (which then asks for Face ID when it is made), or the recovery code.
-- **In Settings:** the signed-in devices and passkeys, **Add a passkey**, **New recovery code**, **Sign out here** (takes the saved list off this device) and **Turn off**.
+- **In Settings:** the signed-in devices and passkeys, **Add a passkey**, **New recovery code**, **Sign out here** (takes every saved copy of the list off this device; changes not sent yet stay) and **Turn off**.
 - The suite and each device's private workspace aren't part of the lock.
 
 ## Chores and Tide

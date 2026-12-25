@@ -18,6 +18,20 @@ export function readLockNotice(value: string | null): LockNotice | null {
   return match ? { startsAt: Number(match[1]), askedOn: match[2] } : null;
 }
 
+/** On the same answers, for a while after a lock was stopped or reset: when, how, and the kind of device. */
+export const LOCK_ENDED_HEADER = "x-pod-lock-ended";
+
+export interface LockEnded { how: "cancelled" | "reset"; on?: string; at: number }
+
+export function writeLockEnded({ how, on, at }: LockEnded): string {
+  return [at, how, on].filter(Boolean).join(" ");
+}
+
+export function readLockEnded(value: string | null): LockEnded | null {
+  const match = /^(\d{12,14}) (cancelled|reset)(?: ([\w ]{1,40}))?$/.exec(value ?? "");
+  return match ? { at: Number(match[1]), how: match[2] as LockEnded["how"], ...(match[3] ? { on: match[3] } : {}) } : null;
+}
+
 export interface LockDevice { id: string; label: string; lastUsed: number; current: boolean }
 export interface LockPasskey { id: string; label: string; addedAt: number; here: boolean }
 
@@ -26,8 +40,8 @@ export interface LockStatus {
   signedIn: boolean;
   startsAt?: number;
   askedOn?: string;
-  /** Why it is off, when a lock ended in the last week without its owner turning it off. */
-  ended?: { how: "cancelled" | "reset"; on?: string; at: number };
+  /** Why it is off, when a lock ended without its owner turning it off. */
+  ended?: LockEnded;
   /** Only for a signed-in device. */
   devices?: LockDevice[];
   passkeys?: LockPasskey[];

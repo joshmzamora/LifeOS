@@ -7,7 +7,7 @@ import {
   type TodoOperation,
   type TodoSnapshot,
 } from "@/lib/storage/shared-todos";
-import { listStorageKeys } from "@/lib/storage/profile-storage";
+import { listStorageKeys, removeEverywhere } from "@/lib/storage/profile-storage";
 
 // These physical key names are intentionally stable for backward compatibility.
 // Profile isolation is provided by profileLocalStorage(), not by changing these keys.
@@ -62,9 +62,9 @@ export function writeTodoSnapshotCache(storage: Storage, snapshot: TodoSnapshot)
   storage.setItem(TODO_CACHE_STORAGE_KEY, JSON.stringify(snapshot));
 }
 
-/** Signing out takes the saved list off this device. Changes that aren't sent yet stay in the queue. */
-export function forgetTodoSnapshot(storage: Storage): void {
-  storage.removeItem(TODO_CACHE_STORAGE_KEY);
+/** Signing out takes every saved copy of the list off this device. Changes that aren't sent yet stay in their queues. */
+export function forgetTodoSnapshots(): void {
+  removeEverywhere(TODO_CACHE_STORAGE_KEY);
 }
 
 function todoImportMarkerKey(taskId: string): string {

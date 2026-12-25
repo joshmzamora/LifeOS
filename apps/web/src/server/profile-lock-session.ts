@@ -42,9 +42,10 @@ export function isForeignRequest(request: Request): boolean {
   return origin !== null && origin !== new URL(request.url).origin;
 }
 
-/** Only the hash travels on, so the object never sees or logs what the cookie holds. */
+/** Only the hash travels on, so the object never sees or logs what the cookie holds. Which page asked is
+ * decided once, at the Worker's entry (refuseForeignPage): later, Next.js may have rewritten the address. */
 export async function sessionHeaders(request: Request, profile: string | null): Promise<Record<string, string>> {
-  const token = profile && !isForeignRequest(request) ? sessionToken(request, profile) : null;
+  const token = profile ? sessionToken(request, profile) : null;
   return token ? { [SESSION_HASH_HEADER]: await sha256(token) } : {};
 }
 

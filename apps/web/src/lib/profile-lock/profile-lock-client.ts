@@ -101,6 +101,31 @@ export async function startLock(): Promise<{ code: string; draft: string }> {
   const options = await ask<CreateOptions>({ action: "start-options" });
   return ask({ action: "start", credential: await makePasskey(options) });
 }
+/** On this device: the start of the lock it set up, and the end of one the person has heard about. */
+const MINE_KEY = "lifeos.profile-lock.mine.v1";
+const SEEN_ENDED_KEY = "lifeos.profile-lock.ended-seen.v1";
+function remembered(key: string): number | null {
+  try { return Number(profileLocalStorage().getItem(key)) || null; } catch { return null; }
+}
+function remember(key: string, time: number): void {
+  try { profileLocalStorage().setItem(key, String(time)); } catch { /* The notice shows again next time. */ }
+}
+/** This device set up a lock, and the one that waits now is another. */
+export const isAnotherLock = (startsAt: number) => { const mine = remembered(MINE_KEY); return mine !== null && mine !== startsAt; };
+export const hasSeenEnded = (at: number) => remembered(SEEN_ENDED_KEY) === at;
+export const seeEnded = (at: number) => remember(SEEN_ENDED_KEY, at);
+
+export async function confirmStart(made: { code: string; draft?: string }): Promise<void> {
+  const { startsAt } = await ask<{ startsAt: number }>({ action: "start-confirm", ...made });
+  remember(MINE_KEY, startsAt);
+  announce();
+}
+/** The person who stops it knows, so only the other devices are told. */
+export async function stopLock(): Promise<void> {
+  const { endedAt } = await ask<{ endedAt: number }>({ action: "cancel" });
+  seeEnded(endedAt);
+  announce();
+}
 export async function addPasskey(): Promise<void> {
   const options = await withFaceId(() => ask<CreateOptions>({ action: "add-options" }));
   await ask({ action: "add", credential: await makePasskey(options) });
@@ -108,7 +133,7 @@ export async function addPasskey(): Promise<void> {
 export const newCode = () => withFaceId(() => ask<{ code: string }>({ action: "code" }));
 
 /** The rest: one request, then everything on this page reads the lock again. */
-export async function changeLock(action: "start-confirm" | "cancel" | "recover" | "remove-passkey" | "code-confirm" | "sign-out" | "turn-off", body: Record<string, unknown> = {}): Promise<void> {
+export async function changeLock(action: "recover" | "remove-passkey" | "code-confirm" | "sign-out" | "turn-off", body: Record<string, unknown> = {}): Promise<void> {
   const send = () => ask({ action, ...body });
   await (action === "remove-passkey" || action === "turn-off" || action === "code-confirm" ? withFaceId(send) : send());
   announce();

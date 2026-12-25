@@ -99,9 +99,12 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
 
   /** Server times only: what a device says about its own past is not evidence. */
   private workspaceSince(): number | null {
-    const rows = [...this.todoStorage.sql.exec<{ at: string | null }>("SELECT MIN(applied_at) AS at FROM change_sets")];
-    const since = Date.parse(rows[0]?.at ?? "");
-    return Number.isFinite(since) ? since : null;
+    const first = this.lock.workspaceSince();
+    // From before that was kept, a workspace has its first change and the last time each setting was saved.
+    const rows = [...this.todoStorage.sql.exec<{ at: string | null }>(`SELECT MIN(at) AS at FROM (SELECT applied_at AS at FROM change_sets
+      UNION ALL SELECT updated_at FROM personal_state UNION ALL SELECT updated_at FROM personal_state_v2 UNION ALL SELECT updated_at FROM simple_todo_state)`)];
+    const times = [first, Date.parse(rows[0]?.at ?? "")].filter((time): time is number => time !== null && Number.isFinite(time));
+    return times.length ? Math.min(...times) : null;
   }
 
   private async readWorkspaceSince(workspaceId: string): Promise<number | null> {
@@ -343,6 +346,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     // Before anything else, for every path: nothing below is reachable without passing the lock.
     const refusal = this.lock.refusal(request);
     if (refusal) return refusal;
+    this.lock.noteWorkspace();
     if (path === "/todo-document") return serveTodoDocument(request, this.todoStorage);
     if (path === WORKSPACE_SINCE_PATH) return Response.json({ since: this.workspaceSince() });
     this.migrateTaskStorage();

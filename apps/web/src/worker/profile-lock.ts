@@ -5,7 +5,7 @@
  */
 import type { RegistrationResponseJSON, AuthenticationResponseJSON } from "@simplewebauthn/server";
 import { RENEW_COOKIE_HEADER, SESSION_HASH_HEADER, SESSION_LIFETIME_MS, newSecret, sha256 } from "../server/profile-lock-session";
-import { LOCK_NOTICE_HEADER, newRecoveryCode, normalizeRecoveryCode, writeLockNotice, type LockStatus } from "../lib/profile-lock/protocol";
+import { LOCK_ENDED_HEADER, LOCK_NOTICE_HEADER, newRecoveryCode, normalizeRecoveryCode, writeLockEnded, writeLockNotice, type LockEnded, type LockStatus } from "../lib/profile-lock/protocol";
 
 /** What `custom-worker.ts` adds to a lock request. The object is reachable only through it. */
 export const LOCK_CONTEXT_HEADERS = {
@@ -25,18 +25,26 @@ const FRESH_MS = 5 * MINUTE;
 const RENEW_MS = 7 * DAY;
 const MAX_PASSKEYS = 10;
 const MAX_SESSIONS = 30;
-const MAX_ONCE = 500;
+const ENDED_MS = 90 * DAY;
+/** Room for what each kind keeps until it expires. Only `unlock` can be filled without signing in, so it has
+ * the most, and makes room by dropping its oldest. Nobody can use up another kind's room. */
+const MAX_ONCE: Record<OnceKind, number> = { unlock: 5000, start: 200, add: 200, draft: 200, invite: 200 };
+/** Requests from one address in five minutes, counted for each action apart. */
+const MOST_REQUESTS: Record<string, number> = { read: 240, unlock: 600, "unlock-options": 600 };
+const LIMITED = new Set(["start-options", "start", "start-confirm", "cancel", "unlock-options", "unlock"]);
 /** ES256, EdDSA and RS256: what phones, computers and security keys make. */
 const ALGORITHMS = [-7, -8, -257];
 
 interface Config { startsAt: number; askedOn: string; codeHash: string; nextCodeHash?: string }
-interface Ended { how: "cancelled" | "reset"; on?: string; at: number }
 interface PasskeyRow extends Record<string, SqlStorageValue> { id: string; public_key: string; counter: number; transports: string; host: string; label: string; added_at: number }
 interface SessionRow extends Record<string, SqlStorageValue> { hash: string; id: string; label: string; passkey: string; last_used: number; renewed_at: number; verified_at: number }
 interface NewPasskey { id: string; public_key: string; counter: number; transports: string; host: string }
-interface Challenge { purpose: "start" | "add" | "unlock"; host: string; session?: string }
+type Purpose = "start" | "add" | "unlock";
+interface Challenge { host: string; session?: string }
+/** By the maker's line in the list of devices, which stays the same when it uses Face ID again. */
+interface Invite { device: string }
 interface Draft { passkey: NewPasskey; codeHash: string }
-type OnceKind = "challenge" | "draft" | "invite";
+type OnceKind = Purpose | "draft" | "invite";
 
 interface Host {
   storage: Pick<DurableObjectStorage, "sql" | "transactionSync">;
@@ -71,6 +79,7 @@ function challengeOf(credential: unknown): string {
 
 export class ProfileLock {
   private readonly sql: SqlStorage;
+  private noted = false;
   private readonly requests = new Map<string, { count: number; until: number }>();
 
   constructor(private readonly host: Host) {
@@ -95,12 +104,13 @@ export class ProfileLock {
   /** The lock, after applying an owner reset. Each reset value counts once, also when nothing is locked. */
   private config(): Config | null {
     const reset = this.host.ownerReset();
-    if (reset && this.read<string>("reset") !== reset) {
+    const used = reset ? this.read<string[]>("resets") ?? [] : [];
+    if (reset && !used.includes(reset)) {
       this.host.storage.transactionSync(() => {
         const had = this.read<Config>("lock") !== null;
         this.clear();
-        this.write("reset", reset);
-        if (had) this.write("ended", { how: "reset", at: Date.now() } satisfies Ended);
+        this.write("resets", [...used, reset].slice(-100));
+        if (had) this.write("ended", { how: "reset", at: Date.now() } satisfies LockEnded);
       });
     }
     return this.read<Config>("lock");
@@ -125,8 +135,8 @@ export class ProfileLock {
   private putOnce(kind: OnceKind, hash: string, payload: unknown, lifetime: number): void {
     const now = Date.now();
     this.sql.exec("DELETE FROM profile_lock_once WHERE expires <= ?", now);
-    const [{ count }] = [...this.sql.exec<{ count: number }>("SELECT COUNT(*) AS count FROM profile_lock_once")];
-    if (count >= MAX_ONCE) throw new Refused("Too many tries. Wait a few minutes.", 429);
+    const [{ count }] = [...this.sql.exec<{ count: number }>("SELECT COUNT(*) AS count FROM profile_lock_once WHERE kind = ?", kind)];
+    if (count >= MAX_ONCE[kind]) this.sql.exec("DELETE FROM profile_lock_once WHERE rowid IN (SELECT rowid FROM profile_lock_once WHERE kind = ? ORDER BY expires LIMIT ?)", kind, count - MAX_ONCE[kind] + 1);
     this.sql.exec("INSERT OR REPLACE INTO profile_lock_once (kind, hash, payload, expires) VALUES (?, ?, ?, ?)", kind, hash, JSON.stringify(payload), now + lifetime);
   }
   /** Reads and deletes in one step, so nothing can be used twice, whether or not it is then accepted. */
@@ -144,12 +154,25 @@ export class ProfileLock {
     this.sql.exec("INSERT OR IGNORE INTO profile_lock_devices (workspace, first_seen) VALUES (?, ?)", workspaceId, Date.now());
   }
 
+  /** When this object was first used at all, for a workspace whose list asks how old it is. */
+  noteWorkspace(): void {
+    if (this.noted) return;
+    this.sql.exec("INSERT OR IGNORE INTO profile_lock (key, value) VALUES ('since', ?)", JSON.stringify(Date.now()));
+    this.noted = true;
+  }
+  workspaceSince(): number | null { return this.read<number>("since"); }
+
   // Who may enter ----------------------------------------------------------------------------
 
   private sessionByHash(hash: string | null): SessionRow | null {
     if (!hash) return null;
     const row = [...this.sql.exec<SessionRow>("SELECT * FROM profile_lock_sessions WHERE hash = ?", hash)][0];
     return row && row.last_used > Date.now() - SESSION_LIFETIME_MS ? row : null;
+  }
+
+  private sessionById(id: string): SessionRow | null {
+    const row = [...this.sql.exec<{ hash: string }>("SELECT hash FROM profile_lock_sessions WHERE id = ?", id)][0];
+    return this.sessionByHash(row?.hash ?? null);
   }
 
   /** Null when the request may go on to the list; otherwise the answer to give. */
@@ -163,7 +186,11 @@ export class ProfileLock {
   /** What an answer with the list also says about the lock. Nothing while there is none. */
   answerHeaders(request: Request): Record<string, string> {
     const config = this.config();
-    if (!config) return {};
+    if (!config) {
+      // Everyone hears that a lock ended without its owner turning it off, or they would go on trusting it.
+      const ended = this.ended();
+      return ended ? { [LOCK_ENDED_HEADER]: writeLockEnded(ended) } : {};
+    }
     const session = this.sessionByHash(request.headers.get(SESSION_HASH_HEADER));
     if (!session) return config.startsAt > Date.now() ? { [LOCK_NOTICE_HEADER]: writeLockNotice(config) } : {};
     const now = Date.now();
@@ -191,10 +218,12 @@ export class ProfileLock {
 
   // The lock's own requests ------------------------------------------------------------------
 
-  /** Slows guessing and floods. In memory: a restart forgets it, and the secrets are long enough without it. */
-  private limit(request: Request, name: string, most: number, period: number): void {
+  /** Slows floods. In memory: a restart forgets it, and the secrets are long enough without it. A signed-in
+   * device isn't counted, and actions are counted apart, so one person's tries rarely stop another's. */
+  private limit(request: Request, name: string, most = MOST_REQUESTS[name] ?? 60, period = 5 * MINUTE): void {
     const now = Date.now();
     if (this.requests.size > 2000) for (const [key, { until }] of this.requests) if (until <= now) this.requests.delete(key);
+    if (this.requests.size > 20_000) this.requests.clear();
     const key = `${name}:${request.headers.get(LOCK_CONTEXT_HEADERS.address) ?? ""}`;
     const seen = this.requests.get(key);
     const entry = seen && seen.until > now ? seen : { count: 0, until: now + period };
@@ -240,11 +269,16 @@ export class ProfileLock {
     return { [SESSION_RESULT_HEADER]: "started" };
   }
 
+  private ended(): LockEnded | null {
+    const ended = this.read<LockEnded>("ended");
+    return ended && Date.now() - ended.at < ENDED_MS ? ended : null;
+  }
+
   private status(request: Request): LockStatus {
     const config = this.config();
     if (!config) {
-      const ended = this.read<Ended>("ended");
-      return { state: "off", signedIn: false, ...(ended && Date.now() - ended.at < 7 * DAY ? { ended } : {}) };
+      const ended = this.ended();
+      return { state: "off", signedIn: false, ...(ended ? { ended } : {}) };
     }
     const session = this.sessionByHash(request.headers.get(SESSION_HASH_HEADER));
     const waiting = config.startsAt > Date.now();
@@ -283,14 +317,14 @@ export class ProfileLock {
       authenticatorSelection: { residentKey: "required", userVerification: "required" },
       excludeCredentials: purpose === "add" ? this.passkeys().filter((row) => row.host === host).map((row) => ({ id: row.id })) : [],
     });
-    this.putOnce("challenge", await sha256(options.challenge), { purpose, host, session } satisfies Challenge, CHALLENGE_MS);
+    this.putOnce(purpose, await sha256(options.challenge), { host, session } satisfies Challenge, CHALLENGE_MS);
     return options;
   }
 
-  private async takeChallenge(credential: unknown, purpose: Challenge["purpose"], request: Request, session?: string): Promise<string> {
+  private async takeChallenge(credential: unknown, purpose: Purpose, request: Request, session?: string): Promise<string> {
     const challenge = challengeOf(credential);
-    const saved = this.takeOnce<Challenge>("challenge", await sha256(challenge));
-    if (!saved || saved.purpose !== purpose || saved.host !== this.context(request).host || saved.session !== session) {
+    const saved = this.takeOnce<Challenge>(purpose, await sha256(challenge));
+    if (!saved || saved.host !== this.context(request).host || saved.session !== session) {
       throw new Refused("That took too long. Try again.", 400);
     }
     return challenge;
@@ -348,19 +382,21 @@ export class ProfileLock {
           const draft = this.takeOnce<Draft>("draft", draftHash);
           if (!draft || draft.codeHash !== codeHash) throw new Refused("That took too long. Start again.", 400);
           this.clear();
-          this.write("lock", { startsAt: Date.now() + (local ? this.host.periods().waitMs ?? WAIT_MS : WAIT_MS), askedOn: device, codeHash } satisfies Config);
+          const startsAt = Date.now() + (local ? this.host.periods().waitMs ?? WAIT_MS : WAIT_MS);
+          this.write("lock", { startsAt, askedOn: device, codeHash } satisfies Config);
           this.savePasskey(draft.passkey, device);
-          return ok({}, this.startSession(request, draft.passkey.id));
+          return ok({ startsAt }, this.startSession(request, draft.passkey.id));
         });
       }
       // Any device using the profile may say no. That only leaves the list as open as it was.
       case "cancel": {
         if (mustExist().startsAt <= Date.now()) throw new Refused("The lock has started. Unlock this device to change it.", 409);
+        const ended: LockEnded = { how: "cancelled", on: device, at: Date.now() };
         this.host.storage.transactionSync(() => {
           this.clear();
-          this.write("ended", { how: "cancelled", on: device, at: Date.now() } satisfies Ended);
+          this.write("ended", ended);
         });
-        return ok({}, { [SESSION_RESULT_HEADER]: "ended" });
+        return ok({ endedAt: ended.at }, { [SESSION_RESULT_HEADER]: "ended" });
       }
 
       // Signing a device in, and showing again that it is still the same person.
@@ -369,7 +405,7 @@ export class ProfileLock {
         const { generateAuthenticationOptions } = await import("@simplewebauthn/server");
         // No list of passkeys: that would tell a stranger which ones exist.
         const options = await generateAuthenticationOptions({ rpID: host, userVerification: "required", timeout: CHALLENGE_MS });
-        this.putOnce("challenge", await sha256(options.challenge), { purpose: "unlock", host } satisfies Challenge, CHALLENGE_MS);
+        this.putOnce("unlock", await sha256(options.challenge), { host } satisfies Challenge, CHALLENGE_MS);
         return ok(options);
       }
       case "unlock": {
@@ -391,8 +427,9 @@ export class ProfileLock {
         return ok({}, this.startSession(request, known.id));
       }
       case "recover": {
-        this.limit(request, "recover", 10, 60 * MINUTE);
         const given = await sha256(normalizeRecoveryCode(body.code) ?? "");
+        // The right code always works: someone else's wrong ones at the same address must not lock the person out.
+        if (mustExist().codeHash !== given) this.limit(request, "wrong-code", 10, 60 * MINUTE);
         if (mustExist().codeHash !== given) throw new Refused("That code isn’t right. Check each letter.", 401);
         return ok({}, this.startSession(request, "code"));
       }
@@ -460,22 +497,27 @@ export class ProfileLock {
     const path = new URL(request.url).pathname;
     try {
       const reading = request.method === "GET";
-      this.limit(request, reading ? "read" : "change", reading ? 240 : 60, 5 * MINUTE);
+      const known = this.config() !== null && this.sessionByHash(request.headers.get(SESSION_HASH_HEADER)) !== null;
+      if (reading && !known) this.limit(request, "read");
       if (path === "/profile-lock" && reading) return reply(this.status(request));
       if (request.method !== "POST") return new Response(null, { status: 405 });
       const body = await request.json().catch(() => null) as Record<string, unknown> | null;
       if (!body || typeof body !== "object") throw new Refused("Unknown request.", 400);
-      if (path === "/profile-lock") return await this.act(request, body);
+      if (path === "/profile-lock") {
+        if (!known && body.action !== "recover") this.limit(request, LIMITED.has(String(body.action)) ? String(body.action) : "other");
+        return await this.act(request, body);
+      }
       const link = await sha256(`link:${String(body.link)}`);
       if (path === "/profile-lock/invite") {
         // Without a lock, or from a device that isn't signed in, a link shares a workspace as it always did.
         if (!this.config() || !this.sessionByHash(request.headers.get(SESSION_HASH_HEADER))) return reply({ invited: false });
-        this.fresh(request);
-        this.putOnce("invite", link, true, DRAFT_MS);
+        this.putOnce("invite", link, { device: this.fresh(request).id } satisfies Invite, DRAFT_MS);
         return reply({ invited: true });
       }
       if (path === "/profile-lock/join") {
-        if (!this.config() || !this.takeOnce("invite", link)) return reply({ joined: false });
+        // Signing out the device that made a link also ends the link.
+        const invite = this.config() && this.takeOnce<Invite>("invite", link);
+        if (!invite || !this.sessionById(invite.device)) return reply({ joined: false });
         return reply({ joined: true }, 200, this.startSession(request, "link"));
       }
       return new Response(null, { status: 404 });
