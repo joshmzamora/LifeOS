@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 762 files in 42 sections (including this index).
+**Coverage:** 760 files in 42 sections (including this index).
 
 ## Repository root
 
@@ -828,8 +828,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/AGENT_COORDINATION.md` — Cross-chat agent coordination rules, live GitHub evidence hierarchy, PR handoffs and truthful completion status.
 - `docs/AI_DEBUGGING_RUNBOOK.md` — Symptom-to-owner diagnosis and safe regression troubleshooting playbooks.
 - `docs/AI_HANDOFF.md` — First read for a new AI session: guardrails and where each feature lives.
-- `docs/CURRENT_PRODUCT_CONTRACT.md` — How every screen behaves now.
-- `docs/CURRENT_PRODUCT_CONTRACT.md` — How every screen behaves now.
 - `docs/CURRENT_PRODUCT_CONTRACT.md` — How every screen behaves now.
 - `docs/DECISIONS.md` — Dated product decision log (why LifeOS works as it does); current behavior stays in CURRENT_PRODUCT_CONTRACT.md.
 - `docs/DESIGN_SYSTEM.md` — Rules, tokens, parts and verification steps for the one stylesheet, `lifeos.css`.
