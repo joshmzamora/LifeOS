@@ -6,17 +6,16 @@
  */
 import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 
-export type From = "left" | "right" | "below" | "open";
+export type From = "left" | "right" | "below";
 
 const START: Record<From, string> = {
   left: "translateX(-44px)",
   right: "translateX(44px)",
   below: "translateY(22px)",
-  open: "translateY(64px) scale(.96)",
 };
 /** What the first frame shows. A new tab is never blank, not even for a moment. */
-const FIRST_SEEN: Record<From, number> = { left: .4, right: .4, below: 0, open: 0 };
-const STEP_MS: Record<From, number> = { left: 22, right: 22, below: 30, open: 58 };
+const FIRST_SEEN: Record<From, number> = { left: .4, right: .4, below: 0 };
+const STEP_MS: Record<From, number> = { left: 22, right: 22, below: 30 };
 const MOST_BLOCKS = 12;
 /** Content that loads this soon after a screen opens arrives too, instead of popping in. */
 const LATE_MS = 5_000;
@@ -102,7 +101,7 @@ export function enterScreen(from: From, isShown: () => boolean = () => true): vo
   if (!root || still()) return;
   const enter = () => {
     play(blocksIn(root), from);
-    watchLate(root, from === "open" ? "below" : from);
+    watchLate(root, from);
   };
   if (isShown()) { enter(); return; }
   // Observers run before the next paint, so the new screen is never seen standing still first.
@@ -111,6 +110,12 @@ export function enterScreen(from: From, isShown: () => boolean = () => true): vo
   const stop = () => { observer.disconnect(); window.clearTimeout(timer); };
   const timer = window.setTimeout(stop, LATE_MS);
   late = { stop };
+}
+
+/** The screen under the opening stands still. Only what loads after it is seen arrives. */
+export function welcomeLate(): void {
+  const root = document.querySelector(".workspace");
+  if (root && !still()) watchLate(root, "below");
 }
 
 /** Moves only what a control switches: everything after it on the screen. */

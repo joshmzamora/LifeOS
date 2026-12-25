@@ -1,6 +1,6 @@
 import { ICON_IDS } from "../src/lib/brand/mark";
 import { TAB_KEYS } from "../src/lib/preferences/preferences";
-import { expect, test as base, type Page } from "@playwright/test";
+import { expect, test as base, type FrameLocator, type Page } from "@playwright/test";
 
 // Not the shared fixture: that one skips the website.
 const test = base.extend<{ quiet: void }>({
@@ -9,17 +9,32 @@ const test = base.extend<{ quiet: void }>({
     await use();
   }, { auto: true }],
 });
+/** The app in the website's frame, once it is up. */
+async function demoIn(page: Page): Promise<FrameLocator> {
+  await expect(page.locator('[data-demo="ready"]')).toBeVisible({ timeout: 30_000 });
+  return page.frameLocator('iframe[title="Pod demo"]');
+}
+const tab = (demo: FrameLocator, name: string) => demo.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true });
+/** On a phone the demo opens to the whole screen. */
+async function play(page: Page): Promise<FrameLocator> {
+  const demo = await demoIn(page);
+  await page.getByRole("button", { name: "Try it" }).click();
+  await expect(page.getByRole("button", { name: "Close the demo" })).toBeVisible();
+  return demo;
+}
+// Playwright's own way of blocking service workers trips over a frame that can't have one.
+const isOurs = (message: string) => !message.startsWith("Service Worker is disabled");
 const icon = (page: Page) => page.locator('head link[rel="apple-touch-icon"]').getAttribute("href");
 
 test("a phone's browser opens the website, where the chosen icon is the one iPhone would add", async ({ page, request }) => {
   const errors: string[] = [];
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", error => { if (isOurs(error.message)) errors.push(error.message); });
   await page.goto("/");
   await expect(page).toHaveURL(/\/get$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect(await icon(page)).toBe("/icons/pod-word-180.png");
 
-  await expect(page.locator(".demo-screen .event-poster")).toBeVisible();
+  await demoIn(page);
   expect(errors).toEqual([]);
   await page.getByRole("radio", { name: "Varsity" }).click();
   await page.getByRole("radio", { name: "One ring" }).click();
@@ -34,34 +49,123 @@ test("a phone's browser opens the website, where the chosen icon is the one iPho
   await expect(page.locator('head link[rel="manifest"]')).toHaveCount(1);
 });
 
-test("the demo plays: tabs, a checked chore, a started workout and Tide", async ({ page }) => {
+test("the demo is the app: what a visitor does there works, is answered, and reaches nobody", async ({ page }) => {
+  test.setTimeout(120_000);
+  const asked: string[] = [];
+  page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/")) asked.push(`${request.method()} ${new URL(request.url()).pathname}`); });
+  page.on("websocket", (socket) => asked.push(socket.url()));
   await page.goto("/get");
-  const phone = page.getByRole("group", { name: "Demo" });
-  await expect(phone.locator(".event-poster")).toBeVisible();
-  const writes: string[] = [];
-  page.on("request", request => {
-    if (request.method() !== "GET" && request.url().includes("/api/")) writes.push(request.url());
+  const demo = await play(page);
+  const hint = page.locator(".door-hint");
+
+  // A chore gives Tide its fish. The names are invented: the website never says who lives in the suite.
+  await tab(demo, "Chores").click();
+  await expect(hint).toHaveText("Check off a chore");
+  await expect(demo.getByText("Kai", { exact: true })).toBeVisible();
+  await expect(demo.getByText(/Josh|Joel|Arav/)).toHaveCount(0);
+  await demo.locator(".simple-check").first().click();
+  await expect(hint).toContainText("Tide got a fish.");
+  await hint.click();
+  await expect(demo.locator(".tide-line")).toContainText(/You fed Tide|Kai fed Tide/);
+
+  await tab(demo, "Gym").click();
+  await demo.getByRole("button", { name: "Start Upper A" }).click();
+  await demo.getByRole("button", { name: "Log set 1" }).click();
+  await expect(hint).toContainText("Logged.");
+  // The next idea leaves the workout and opens its screen.
+  await expect(hint).toContainText("Dining", { timeout: 10_000 });
+  await hint.click();
+  await demo.getByRole("button", { name: /^Oven/ }).click();
+  await demo.getByRole("button", { name: /Margherita pizza/ }).first().click();
+  await expect(hint).toHaveText("You’ll see when it’s back.");
+
+  await tab(demo, "Events").click();
+  await demo.locator(".event-poster").first().click();
+  await demo.getByRole("button", { name: "I’m in" }).click();
+  await expect(demo.getByRole("button", { name: "You’re in" })).toBeVisible();
+  await expect(hint).toHaveText("Your suite can see you’re in.");
+  await demo.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).click();
+
+  // Only the page itself asked for anything, and only for the public calendar.
+  expect(asked).toEqual(["GET /api/events/dallas"]);
+  expect(await page.evaluate(() => [Object.keys(localStorage), Object.keys(sessionStorage)])).toEqual([[], []]);
+  // The phone's Back closes the demo and stays on the page.
+  await page.goBack();
+  await expect(page.getByRole("button", { name: "Try it" })).toBeVisible();
+  await expect(page).toHaveURL(/\/get$/);
+});
+
+test("the browser keeps the demo away from real storage, the network and the page", async ({ page }) => {
+  await page.addInitScript(() => { if (window === window.top) localStorage.setItem("lifeos.workspace", "real_workspace_123456"); });
+  await page.goto("/get");
+  await demoIn(page);
+  const frame = page.frames().find((candidate) => candidate.url().includes("/get/demo"))!;
+  expect(await frame.evaluate(async () => {
+    const refused = (attempt: () => unknown) => { try { attempt(); return false; } catch { return true; } };
+    return {
+      origin: self.origin,
+      workspace: localStorage.getItem("lifeos.workspace") === "real_workspace_123456",
+      database: refused(() => indexedDB.open("anything")),
+      page: refused(() => window.parent.document),
+      network: await new Promise((resolve) => {
+        const request = new XMLHttpRequest();
+        request.onload = () => resolve("answered");
+        request.onerror = () => resolve("blocked");
+        request.open("GET", "/api/shared-suite");
+        request.send();
+      }),
+    };
+  })).toEqual({ origin: "null", workspace: false, database: true, page: true, network: "blocked" });
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual(["lifeos.workspace"]);
+  // Opened by itself, it leads to the website.
+  await page.goto("/get/demo");
+  await expect(page).toHaveURL(/\/get$/);
+});
+
+test("a vibe picked in the demo is worn by the page and by the icon", async ({ page }) => {
+  await page.goto("/get");
+  const demo = await demoIn(page);
+  await page.locator(".door-inside").getByRole("button", { name: /^Settings/ }).click();
+  await demo.getByRole("radio", { name: /Arcade/ }).or(demo.getByRole("button", { name: /Arcade/ })).first().click();
+  await expect(page.locator(".door-hint")).toHaveText("All yours.");
+  await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "purple");
+  // Back to the page, then the steps, on the page that carries this icon.
+  await page.getByRole("button", { name: "Get Pod" }).click();
+  await expect(page.getByRole("dialog", { name: "Add to Home Screen" })).toBeVisible();
+  await expect(page).toHaveURL(/\/get\/arcade-word$/);
+  expect(await icon(page)).toBe("/icons/arcade-word-180.png");
+});
+
+test("a computer has the demo beside the words, as a phone or as a computer", async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ baseURL, viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false, userAgent: undefined, serviceWorkers: "block" });
+  const page = await context.newPage();
+  await page.goto("/get");
+  const demo = await demoIn(page);
+  const ideas = page.getByRole("list", { name: "Things to try" });
+  await ideas.getByRole("button", { name: "Check off a chore" }).click();
+  await demo.locator(".simple-check").first().click();
+  await expect(ideas.getByRole("listitem").first()).toContainText("Tide got a fish.");
+  await page.getByRole("button", { name: "Computer", exact: true }).click();
+  await expect(demo.getByRole("heading", { name: /, Sam$/ })).toBeVisible();
+  await expect(demo.locator(".sidebar")).toBeVisible();
+  await page.getByRole("button", { name: "Phone", exact: true }).click();
+  await expect(demo.locator(".sidebar")).toBeHidden();
+  await expect(demo.locator(".tide-view")).toBeVisible();
+  await page.getByRole("group", { name: "Vibe" }).getByRole("button", { name: "Varsity" }).click();
+  await expect(demo.locator("html")).toHaveAttribute("data-lifeos-accent", "blue");
+  await context.close();
+});
+
+test("without the demo the page still leads to Pod", async ({ page }) => {
+  // The page waits 25 seconds before it says so.
+  await page.addInitScript(() => {
+    const later = window.setTimeout.bind(window);
+    window.setTimeout = ((run: TimerHandler, ms?: number, ...rest: unknown[]) => later(run, ms === 25_000 ? 300 : ms, ...rest)) as typeof window.setTimeout;
   });
-  await phone.locator(".event-poster").click();
-  const preview = page.getByRole("dialog");
-  await preview.getByRole("button", { name: "I’m in" }).click();
-  await expect(preview.getByRole("button", { name: "You’re in" })).toBeVisible();
-  await expect(preview.getByRole("status")).toContainText("Practice only");
-  await preview.getByRole("button", { name: "Close", exact: true }).click();
-  expect(writes).toEqual([]);
-  await phone.getByRole("button", { name: "Chores", exact: true }).click();
-  await expect(page.locator(".door-caption")).toContainText("Whose turn it is");
-  const chore = phone.getByRole("button", { name: /Take out the trash/ });
-  await chore.click();
-  await expect(chore).toHaveAttribute("aria-pressed", "true");
-  await page.locator(".door-inside").getByRole("button", { name: /^Gym/ }).click();
-  await expect(phone.getByRole("button", { name: "Gym", exact: true })).toHaveAttribute("data-active", "true");
-  await phone.getByRole("button", { name: "Start" }).click();
-  await expect(phone.getByRole("button", { name: /Bench press/ })).toBeVisible();
-  await page.locator(".door-inside").getByRole("button", { name: /^Tide/ }).click();
-  await phone.getByRole("button", { name: "Backflip" }).click();
-  await phone.getByRole("button", { name: "Events", exact: true }).click();
-  await expect(phone.locator(".event-poster")).toBeVisible();
+  await page.route("**/get/demo", (route) => route.fulfill({ contentType: "text/html", body: "" }));
+  await page.goto("/get");
+  await expect(page.getByText("The demo didn’t load.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Just look around" })).toBeVisible();
 });
 
 test("looking around opens the app with a profile of its own, and the website stays away after that", async ({ page }) => {
@@ -70,17 +174,14 @@ test("looking around opens the app with a profile of its own, and the website st
     return { externalId: `real-${index}`, title: `Real Concert ${index}`, start: new Date(start).toISOString(), end: new Date(start + 3_600_000).toISOString(), allDay: false, venue: `Hall ${index}`, url: "https://example.com/e", sourceIds: ["visit-plano"] };
   });
   await page.route("**/api/events/dallas", (route) => route.fulfill({ json: { events } }));
-  const asked: string[] = [];
-  page.on("request", (request) => { if (request.url().includes("/_next/static/chunks/")) asked.push(request.url()); });
   await page.goto("/get");
-  const phone = page.getByRole("group", { name: "Demo" });
-  await expect(phone.locator(".event-poster")).toContainText("Real Concert");
-  await page.waitForLoadState("load");
-  const before = asked.length;
-  for (const tab of ["Gym", "Chores", "Dining"]) await phone.getByRole("button", { name: tab, exact: true }).click();
-  // The page saves nothing and doesn't fetch the app before someone wants it.
+  const demo = await play(page);
+  await tab(demo, "Events").click();
+  // The real calendar, which the page hands to the demo.
+  await expect(demo.locator(".event-poster").first()).toContainText("Real Concert");
+  await page.getByRole("button", { name: "Close the demo" }).click();
+  // The page saves nothing.
   expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
-  expect(asked.length).toBe(before);
   await page.getByRole("link", { name: "Just look around" }).click();
   await expect(page.locator(".app-shell")).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem("lifeos.personal-profile.v1"))).toBe("none");
@@ -197,36 +298,31 @@ test("a phone with data from before profiles were saved stays Josh's, with its w
   expect([...workspaces].filter((id) => id !== "old_workspace_123456" && !id.startsWith("lifeos-shared-"))).toEqual([]);
 });
 
-test("the guided tour matches every destination and lets visitors go back or start over", async ({ page }) => {
+test("every screen Pod has is listed, and opens in the demo", async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto("/get");
-  await page.getByRole("button", { name: "Take the tour" }).click();
-  const tour = page.locator(".door-demo");
+  await demoIn(page);
   const entries = page.locator(".door-inside li button");
-  const labels = await entries.locator("strong").allTextContents();
-  expect(labels).toHaveLength(TAB_KEYS.length);
-  expect(new Set(labels).size).toBe(TAB_KEYS.length);
-  await expect(tour.getByRole("button", { name: "Back", exact: true })).toBeDisabled();
-  for (const [index, label] of labels.entries()) {
-    await expect(tour.locator("h2#door-demo-title")).toHaveText(label);
-    await expect(tour.locator("progress")).toHaveAttribute("value", String(index + 1));
-    await expect(tour.locator(".door-caption span")).not.toBeEmpty();
-    if (index + 1 < labels.length) await tour.getByRole("button", { name: "Next", exact: true }).click();
-  }
-  await tour.getByRole("button", { name: "Start over" }).click();
-  await expect(tour.locator("#door-demo-title")).toHaveText(labels[0]);
-  await entries.last().click();
-  await tour.getByRole("button", { name: "Back", exact: true }).click();
-  await expect(tour.locator("#door-demo-title")).toHaveText(labels.at(-2)!);
+  await expect(entries).toHaveCount(TAB_KEYS.length);
+  expect(new Set(await entries.locator("strong").allTextContents()).size).toBe(TAB_KEYS.length);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const frame = page.frames().find((candidate) => candidate.url().includes("/get/demo"))!;
+  for (const [label, where] of [["Events", "view=upcoming"], ["Gym", "#gym"], ["Chores", "view=roommates"], ["Dining", "#dining"], ["Tide", "view=tide"], ["Home", "view=home"], ["Hours", "#hours"], ["To Do", "view=todo"], ["Settings", "view=settings"]]) {
+    await entries.filter({ has: page.getByText(label, { exact: true }) }).click();
+    await expect(page.locator(".door-hint")).not.toBeEmpty();
+    await expect.poll(() => frame.evaluate(() => location.search + location.hash), { message: label }).toContain(where);
+    await page.getByRole("button", { name: "Close the demo" }).click();
+    await expect(page.getByRole("button", { name: "Close the demo" })).toHaveCount(0);
+  }
 });
 
 test("Add Pod explains each platform and recovers from an expired install prompt", async ({ page }) => {
   await page.goto("/get");
-  await expect(page.locator(".demo-screen .event-poster")).toBeVisible();
+  await demoIn(page);
   await page.evaluate(() => {
     window.dispatchEvent(Object.assign(new Event("beforeinstallprompt"), { prompt: () => Promise.reject(new Error("expired")) }));
   });
-  await page.locator(".door-add").first().click();
+  await page.getByRole("button", { name: "Add to Home Screen" }).first().click();
   const sheet = page.getByRole("dialog");
   await expect(sheet).toContainText("Edit Actions");
   await expect(sheet).toContainText("Open as Web App");
@@ -236,15 +332,6 @@ test("Add Pod explains each platform and recovers from an expired install prompt
   await expect(sheet).toContainText("Add to Dock");
   await expect(sheet).toContainText("Install this site as an app");
   await expect(sheet).toContainText("Install page as app");
-});
-
-test("a practice favorite never changes Pod", async ({ page }) => {
-  await page.goto("/get");
-  await page.locator(".door-jump").getByRole("button", { name: "Dining" }).click();
-  const heart = page.getByRole("button", { name: "Favorite Smash burger" });
-  await heart.click();
-  await expect(heart).toHaveAttribute("aria-pressed", "true");
-  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
 });
 
 test("every install page serves its chosen Apple icon, manifest and launch URL", async ({ request }) => {

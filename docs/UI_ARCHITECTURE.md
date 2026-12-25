@@ -36,7 +36,7 @@ The current profile is a round button at the top right of every phone screen (`P
 | The tab bar's highlight | `lib/pwa/dock-lens.ts`, driven by `navigation.tsx` |
 | Vibes, color, lettering, corners, motion | `lib/preferences/vibes.ts`, `settings-customize.tsx`, tokens in `lifeos.css` section 1 |
 | The mark, icons and launch images | `lib/brand/mark.ts` (drawings and colors), `lib/brand/manifest.ts` (what a page installs), `pod-mark.tsx`, `pod-icon.tsx`, `scripts/generate-brand-images.mjs` |
-| The website and its demo | `app/get/`, `front-door.tsx`, `front-door-demo.tsx`; the first-visit rule is in `app/layout.tsx`, the first launch in `lib/brand/first-launch.ts` |
+| The website and its demo | `app/get/`, `front-door.tsx` (the page), `front-door-demo.tsx` (the frame and its words); in the frame `app/get/demo/`, `pod-demo.tsx` and `lib/demo/`; the first-visit rule is in `app/layout.tsx`, the first launch in `lib/brand/first-launch.ts` |
 | Screens sliding over a tab, swiping back | `lib/pwa/screen-motion.ts`; `lifeos-app.tsx` decides where Back goes |
 
 `AppView` is `home | upcoming | roommates | utd | tide | todo | settings`; `UtdSection` is `gym | hours | dining`. A tab is a view plus, for UTD, a section.

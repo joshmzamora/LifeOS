@@ -13,8 +13,9 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
 
-/lab/*.usdz
+/tide-room-*
   Content-Type: model/vnd.usdz+zip
+  Cache-Control: public,max-age=31536000,immutable
 
 /lab/*
   X-Robots-Tag: noindex

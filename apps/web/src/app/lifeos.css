@@ -107,6 +107,7 @@
   --t-give-up: 12s;
   --t-record: 2.3s;
   --t-open: 1250ms;
+  --t-launch: 920ms; /* The whole opening of the installed app. */
   --ease: cubic-bezier(.32, .72, 0, 1);
   --t-wiggle: 165ms;
   --t-press: 120ms;
@@ -251,12 +252,11 @@ html[data-lifeos-lettering="poster"], [data-lettering="poster"] { --font-voice: 
 html[data-lifeos-corners="round"], [data-corners="round"] { --r-sm: 14px; --r-md: 20px; --r-lg: 26px; --r-xl: 40px; }
 html[data-lifeos-corners="sharp"], [data-corners="sharp"] { --r-sm: 3px; --r-md: 4px; --r-lg: 6px; --r-xl: 12px; --r-full: 8px; --r-sheet: 12px; }
 [data-corners="soft"] { --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 32px; }
-html[data-lifeos-motion="calm"] { --spring: var(--glide); --t-press: 180ms; --t-state: 340ms; --t-sheet: 560ms; --t-spring: 900ms; --t-open: 1700ms; }
-html[data-lifeos-motion="snappy"] { --spring: var(--ease); --glide: var(--ease); --t-press: 70ms; --t-state: 130ms; --t-sheet: 230ms; --t-spring: 280ms; --t-open: 850ms; }
+html[data-lifeos-motion="calm"] { --spring: var(--glide); --t-press: 180ms; --t-state: 340ms; --t-sheet: 560ms; --t-spring: 900ms; --t-open: 1700ms; --t-launch: 1250ms; }
+html[data-lifeos-motion="snappy"] { --spring: var(--ease); --glide: var(--ease); --t-press: 70ms; --t-state: 130ms; --t-sheet: 230ms; --t-spring: 280ms; --t-open: 850ms; --t-launch: 640ms; }
 html[data-lifeos-text="small"] { --fs-title: 30px; --fs-h2: 20px; --fs-h3: 16px; --fs-sub: 14px; --fs-note: 12px; }
 html[data-lifeos-text="large"] { --fs-title: 38px; --fs-h2: 25px; --fs-h3: 20px; --fs-body: 19px; --fs-sub: 17px; --fs-note: 15px; --fs-micro: 12px; }
 
-@property --hole { syntax: "<length>"; inherits: true; initial-value: 0px; }
 @property --glow-hue { syntax: "<number>"; inherits: true; initial-value: 252; }
 @property --glow-x { syntax: "<percentage>"; inherits: true; initial-value: 12%; }
 
@@ -334,19 +334,26 @@ summary::-webkit-details-marker { display: none; }
 @keyframes lifeos-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes nav-pop { from { transform: var(--pop); } }
 @keyframes nav-draw { from { stroke-dasharray: 80; stroke-dashoffset: 80; } to { stroke-dasharray: 80; stroke-dashoffset: 0; } }
-@keyframes nav-arrive { from { transform: translateY(140px); } }
-/* The opening, on one clock. --hole starts as the inside of the middle ring. */
 /* If the app's own code never arrives, nothing else would take the opening away. */
 @keyframes launch-give-up { to { visibility: hidden; } }
-@keyframes launch-idle { from { transform: translateY(1.6px); } to { transform: translateY(-1.6px); } }
+/* The opening, on one clock. Turning, growing and dissolving overlap, so the word never comes to rest
+   again after it has turned. Transform and opacity only: those keep moving while the app is busy starting. */
 @keyframes launch-turn {
   0% { transform: none; animation-timing-function: var(--ease); }
-  14% { transform: rotate(-16deg) scale(.9); animation-timing-function: var(--sway); }
-  44% { transform: rotate(192deg) scale(1.08); animation-timing-function: var(--sway); }
-  56% { transform: rotate(177deg) scale(.98); }
-  62%, 100% { transform: rotate(180deg); }
+  19% { transform: rotate(-16deg); animation-timing-function: var(--sway); }
+  60% { transform: rotate(192deg); animation-timing-function: var(--sway); }
+  100% { transform: rotate(180deg); }
 }
-@keyframes launch-open { 0%, 61% { --hole: -2px; pointer-events: auto; } 62% { --hole: 18.5px; pointer-events: none; animation-timing-function: var(--fall); } 100% { --hole: max(600px, 75vmax); pointer-events: none; } }
+@keyframes launch-grow {
+  0% { transform: none; animation-timing-function: var(--ease); }
+  19% { transform: scale(.9); animation-timing-function: var(--sway); }
+  50% { transform: scale(1.06); animation-timing-function: var(--fall); }
+  80%, 100% { transform: scale(3.2); }
+}
+/* The word is nearly gone before the app shows, so no part of it is seen over a screen. */
+@keyframes launch-fade { 0%, 54% { opacity: 1; } 76%, 100% { opacity: 0; } }
+@keyframes launch-dissolve { 0%, 66% { opacity: 1; } 96%, 100% { opacity: 0; } }
+@keyframes launch-let-through { 0%, 71% { pointer-events: auto; } 72%, 100% { pointer-events: none; } }
 @keyframes wave-lap { from { transform: translateX(-480px); } }
 @keyframes orca-bob {
   0%, 100% { transform: translate(-4px, 2px) rotate(-2deg); }
@@ -742,6 +749,10 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 :is(.suite-instance-check, .chore-board_check, .simple-todo-view_check)::before { position: absolute; inset: -2px; border-radius: 50%; background: var(--check); content: ""; transform: scale(var(--check-fill)); transition: transform var(--t-spring) var(--spring); }
 :is(.suite-instance-check, .chore-board_check, .simple-todo-view_check) > svg { position: relative; color: var(--on-accent); stroke-dasharray: 24; stroke-dashoffset: var(--check-draw); transition: stroke-dashoffset var(--t-state) var(--ease) var(--t-press); }
 :is([data-done="true"], [data-completing="true"], .simple-check[aria-pressed="true"]) > :is(.suite-instance-check, .chore-board_check, .simple-todo-view_check), .suite-instance-check[aria-pressed="true"] { --check-fill: 1; --check-draw: 0; border-color: var(--check); }
+/* What makes iPhone click (touch-click.tsx): over the whole button and, on a small check, its touch row. */
+.touch-click { position: absolute; inset: min(0px, (100% - var(--tap)) / 2); width: max(100%, var(--tap)); height: max(100%, var(--tap)); opacity: 0; cursor: inherit; -webkit-user-select: none; user-select: none; }
+:is(.simple-check, .focus-log):has(> .touch-click) { position: relative; }
+:has(> .touch-click)::after { pointer-events: none; }
 
 /* Notices and empty states */
 :where(.simple-todo-view_message, .calendar-feed-settings_message, .utd-campus-alert, .gym-session-warning, .gym-undo-finish, .gym-program-notice, .chore-board_message, .roommates-view_message, .connection-banner, .error-banner) {
@@ -1050,26 +1061,23 @@ html[data-lifeos-scrolled="true"] .profile-corner > button { opacity: 0; visibil
 .lifeos-skip-link { position: fixed; top: 8px; left: 8px; z-index: 300; padding: 12px 18px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); transform: translateY(-200%); }
 .lifeos-skip-link:focus { transform: none; }
 
-/* The opening: the app icon, come to life (mobile-pwa-launch-screen.tsx). The word crouches, turns over
-   and lands as itself, then its middle ring opens into the app. It stands on the bottom edge, because a
-   phone may start the page below its status bar but always ends it there. Its first frame is also the
-   launch image: run scripts/generate-brand-images.mjs after changing it. */
+/* The opening: the app icon, come to life (mobile-pwa-launch-screen.tsx). The word crouches and turns over,
+   and still turning it grows past you while it dissolves into the app, which is already in place. It stands
+   on the bottom edge, because a phone may start the page below its status bar but always ends it there.
+   While it waits it is the launch image, to the pixel: run scripts/generate-brand-images.mjs after changing it. */
 .lifeos-launch-screen { --mark: 232px; --mark-y: calc(100% - 436px); display: none; }
 html[data-lifeos-standalone="true"] .lifeos-launch-screen { position: fixed; inset: 0; z-index: 1000; display: block; overflow: clip; background: var(--brand-ground); color: var(--brand-letter); transition: opacity var(--t-state) var(--ease); animation: launch-give-up var(--t-press) var(--t-give-up) forwards; }
+html[data-lifeos-standalone="true"] .lifeos-launch-screen[data-opening] { animation: launch-dissolve var(--t-launch) var(--sway) both, launch-let-through var(--t-launch) both; }
 .lifeos-launch-screen[data-leaving] { opacity: 0; pointer-events: none; }
-html[data-lifeos-standalone="true"] .lifeos-launch-screen[data-opening] { mask: radial-gradient(circle at 50% var(--mark-y), transparent var(--hole), #000 calc(var(--hole) + 1px)); animation: launch-open var(--t-open) var(--ease) both; }
-.launch-mark { position: absolute; top: calc(var(--mark-y) - var(--mark) / 2); left: calc(50% - var(--mark) / 2); width: var(--mark); }
-.launch-mark > svg { overflow: visible; }
-.launch-mark > svg > * { transform-box: fill-box; transform-origin: 50% 50%; animation: launch-idle var(--t-spring) var(--sway) alternate infinite; }
-.launch-mark > svg > :nth-child(1) { animation-delay: calc(var(--t-state) * -1); }
-.launch-mark > svg > :nth-child(2) { animation-delay: var(--t-state); }
-[data-opening] > .launch-mark { animation: launch-turn var(--t-open) var(--ease) both; }
-[data-opening] > .launch-mark > svg > * { animation: none; }
-/* The middle ring again, drawn around the hole so both always grow together. */
-.launch-ring { position: absolute; inset: 0; background: radial-gradient(circle at 50% var(--mark-y), transparent var(--hole), var(--brand-ring) var(--hole) calc(var(--hole) * 2.126), transparent calc(var(--hole) * 2.126 + 1px)); visibility: hidden; }
-[data-opening] > .launch-ring { visibility: visible; }
-/* The tab bar comes up as the circle opens. */
-html[data-lifeos-standalone="true"] .app-shell:has(> .lifeos-launch-screen[data-opening]) .mobile-nav-wrap { animation: nav-arrive var(--t-spring) var(--glide) calc(var(--t-open) * .5) backwards; }
+.launch-mark { position: absolute; top: calc(var(--mark-y) - var(--mark) / 2); left: round(50% - var(--mark) / 2, 1px); width: var(--mark); }
+[data-opening] > .launch-mark { animation: launch-turn var(--t-launch) both; }
+[data-opening] > .launch-mark > svg { animation: launch-grow var(--t-launch) both, launch-fade var(--t-launch) var(--sway) both; }
+/* A reload is not a launch: the page's own ground covers it, and the word doesn't come back. */
+html[data-lifeos-launch="again"] .lifeos-launch-screen { background: var(--bg); }
+html[data-lifeos-launch="again"] .launch-mark { visibility: hidden; }
+/* What a phone shows above a page that starts below the status bar. */
+html[data-lifeos-launch="first"] { background: var(--brand-ground); }
+html[data-lifeos-launch="opening"] { transition: background-color var(--t-state) calc(var(--t-launch) * .66) var(--ease); }
 
 /* ========== 5 Screens ========== */
 
@@ -1143,10 +1151,8 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .tide-head { display: grid; gap: 10px; }
 .tide-name { display: flex; align-items: center; gap: 10px; min-height: 50px; }
 .tide-name > div { flex: 1; min-width: 0; }
-.tide-name h1 > span { min-width: 0; overflow-wrap: anywhere; }
 .tide-name h1[data-long] { font-size: var(--fs-h3); }
-.tide-name h1 { display: flex; align-items: center; font-size: var(--fs-title); font-weight: 800; line-height: 1.05; }
-.tide-name h1 > button { display: grid; flex: none; place-items: center; width: 44px; height: 44px; margin-block: -8px; opacity: .8; }
+.tide-name h1 { overflow-wrap: anywhere; font-size: var(--fs-title); font-weight: 800; line-height: 1.05; }
 .tide-name p { color: inherit; font-size: var(--fs-sub); font-weight: 600; }
 .tide-name form { display: flex; flex: 1; gap: 6px; }
 .tide-name input { flex: 1; min-width: 0; background: var(--sheet); color: var(--text); }
@@ -1195,6 +1201,19 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .tide-panel li b { font-variant-numeric: tabular-nums; text-align: right; }
 .tide-panel li > .tide-claim { padding-inline: 13px; }
 .tide-quests > [data-done] { opacity: .7; }
+.tide-panel:has(> .tide-extras) { container-type: inline-size; height: auto; }
+.tide-extras { --accent: var(--pop); --fill-3: var(--line-deep); }
+.tide-extras > li > * { display: flex; flex: 1; align-items: center; gap: 12px; min-height: 46px; padding-block: 4px; }
+.tide-extras :is(svg, img) { flex: none; opacity: .85; }
+[data-sideways] .tide-extras { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+[data-sideways] .tide-extras small { display: none; }
+[data-sideways] .tide-extras > li:nth-child(2) { border-top: 0; }
+@container (width < 300px) {
+  [data-sideways] .tide-extras { grid-template-columns: minmax(min-content, 1fr) minmax(0, 1fr); column-gap: 10px; }
+  [data-sideways] .tide-extras > li > * { gap: 6px; }
+  [data-sideways] .tide-extras :is(svg, img) { position: absolute; opacity: 0; }
+}
+.tide-extras span { flex: 1; min-width: 0; }
 .tide-crew i { display: grid; flex: none; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--line-deep); font-style: normal; font-weight: 700; }
 .tide-crew > [data-you] > i { background: var(--pop); color: var(--deep-3); }
 .tide-crew li span > small { display: flex; align-items: center; gap: 4px; }
@@ -1575,78 +1594,66 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 .pod-icon > svg { display: block; width: 90%; margin: 5%; stroke: currentColor; }
 .pod-icon [data-part="ring"] { stroke: var(--brand-ring); }
 
-.front-door { --door: color-mix(in oklab, var(--brand-ground) 78%, var(--ink-dark)); overflow-x: clip; }
-.front-door > section { display: grid; justify-items: center; gap: 14px; max-width: 1080px; margin-inline: auto; padding: 64px 22px; }
-:is(.door-words, .door-inside, .door-end) > :is(h1, h2) { max-width: 15ch; font-weight: 800; line-height: 1.02; letter-spacing: -.035em; text-align: center; text-wrap: balance; }
-:is(.door-words, .door-inside, .door-end) > h2 { font-size: clamp(31px, 8vw, 48px); }
-/* Color runs edge to edge while the words stay in the column. */
-.front-door > .door-end { position: relative; color: var(--brand-letter); isolation: isolate; }
-.front-door > .door-end::before { position: absolute; inset: 0 -50vw; z-index: -1; background: var(--door); transition: background-color var(--t-sheet) var(--ease); content: ""; }
-.door-end > p { max-width: 34ch; color: var(--brand-letter); font-size: var(--fs-h3); text-align: center; text-wrap: balance; }
-.door-mast, .door-mast > div, .door-actions, .door-jump { display: flex; align-items: center; gap: 10px; }
-.door-mast { max-width: 1080px; margin: auto; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 16px) 22px 0; }
-.door-mast > div { font-size: 26px; font-weight: 850; letter-spacing: -.05em; }
-.door-mast .pod-icon { width: 40px; }
-.door-mast .door-look { padding: 0; color: var(--accent); }
-.front-door > .door-demo { position: relative; isolation: isolate; padding: 30px 16px 44px; gap: 20px; grid-template-columns: minmax(0, 1fr); }
-.door-demo::before { pointer-events: none; content: ""; position: absolute; inset: -120px -50vw 0; z-index: -1; background: radial-gradient(ellipse 32% 58% at 61% 56%, color-mix(in oklab, var(--brand-ground) 24%, transparent), transparent); }
-.door-intro { display: grid; justify-items: center; text-align: center; gap: 12px; }
-.door-intro h1 { font-size: clamp(46px, 13vw, 76px); line-height: .98; font-weight: 850; letter-spacing: -.055em; }
-.door-intro p { color: var(--text-2); font-size: var(--fs-h3); max-width: 37ch; text-wrap: balance; }
-.door-actions { justify-content: center; flex-wrap: wrap; gap: 2px 16px; }
-.door-actions .door-add { margin: 0; background: var(--door); color: var(--brand-letter); padding-inline: clamp(10px, 5vw, 20px); font-size: clamp(14px, 4vw, var(--fs-body)); }
-.door-actions .door-tour-link { font-size: clamp(14px, 4vw, var(--fs-body)); gap: 4px; }
-.door-custom { display: grid; place-items: center; min-height: var(--tap); color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; }
-.door-jump { gap: 4px; width: 100%; justify-content: center; }
-.door-jump button { flex: 1; min-width: 0; display: grid; justify-items: center; gap: 4px; padding-block: 9px; border-radius: var(--r-md); font-weight: 600; font-size: clamp(11px, 3.4vw, 14px); }
-.door-jump [aria-pressed=true] { color: var(--brand-letter); background: var(--door); }
-.door-demo .door-words { width: 100%; max-width: 460px; scroll-margin-top: 10px; grid-template-columns: 1fr auto; align-items: center; gap: 8px; }
-.door-words > :is(.door-jump, .door-caption, small:last-child) { grid-column: 1 / -1; }
-.door-words > :is(h2,small) { justify-self: start; text-align: left; }
-.door-words .door-caption { justify-self: start; text-align: left; font-size: var(--fs-body); max-width: 100%; }
-.door-words .door-caption span { margin-top: 4px; }
-.door-words .door-controls { grid-column: 2; grid-row: 3; justify-self: end; }
-.door-words .door-controls button { min-width: 64px; padding-inline: 12px; }
-.door-words #door-demo-title { font-size: clamp(23px, 6vw, 30px); overflow-wrap: anywhere; }
-.door-demo .demo-phone { height: clamp(434px, 60svh, 600px); }
+html:has(.front-door) { --door: color-mix(in oklab, var(--brand-ground) 78%, var(--ink-dark)); background: var(--door); }
+html:has(.front-door[data-playing]), html:has(.front-door[data-playing]) body { overflow: hidden; }
+.front-door { --door-bar: calc(env(safe-area-inset-top) + 60px); overflow-x: clip; }
+.front-door > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 72px max(22px, calc(50vw - 540px)); }
+:is(.door-words > h1, .door-inside > h2, .door-end > h2) { font-weight: 850; line-height: .98; letter-spacing: -.05em; text-wrap: balance; }
+:is(.door-inside, .door-end) > h2 { font-size: clamp(38px, 10vw, 60px); }
+.door-mast, .door-mast > div, .door-actions { display: flex; align-items: center; gap: 10px; }
+.door-mast { grid-area: mast; justify-content: space-between; }
+.door-mast > div { font-size: 24px; font-weight: 850; letter-spacing: -.05em; }
+.door-mast .pod-icon { width: 38px; box-shadow: 0 0 0 1px var(--line-deep); }
+.door-look { display: grid; place-items: center; min-height: var(--tap); font-weight: 600; }
+.door-add { min-height: 54px; padding-inline: clamp(16px, 5.6vw, 28px); border: 2px solid var(--brand-letter); border-radius: var(--r-full); color: var(--brand-letter); font-size: clamp(14px, 4.3vw, var(--fs-h3)); font-weight: 750; }
+:is(.door-play, .door-end > .door-add) { background: var(--brand-letter); color: var(--door); }
+
+/* The first screen: the words, and the app itself coming up from the bottom edge. */
+.front-door > .door-open { position: relative; grid-template: "mast" auto "words" auto "stage" minmax(0, 1fr) / minmax(0, 1fr); gap: 0; height: 100svh; min-height: 560px; padding: calc(env(safe-area-inset-top) + 12px) 22px 0; overflow: clip; background: var(--door); color: var(--brand-letter); transition: background-color var(--t-sheet) var(--ease); }
+.door-words { grid-area: words; display: grid; gap: 14px; padding-block: clamp(14px, 3.4svh, 34px) clamp(20px, 3.4svh, 32px); }
+.door-words > h1 { font-size: clamp(38px, min(13.4vw, 9.2svh), 76px); }
+.door-words > h1 > span { display: block; }
+.door-words > p { max-width: 34ch; font-size: var(--fs-h3); line-height: 1.4; }
+.door-actions { flex-wrap: wrap; margin-top: 6px; }
+:is(.door-try, .door-size) { display: none; }
+.door-stage { position: relative; grid-area: stage; min-width: 0; }
+/* As large as it will be when it is opened, so opening it only moves it. */
+.door-glass { position: absolute; top: 0; left: 50%; width: 100vw; height: calc(100svh - var(--door-bar)); margin-left: -50vw; overflow: clip; border-radius: var(--r-xl); background: linear-gradient(var(--tide-shallows), var(--tide-sea)); box-shadow: var(--shadow); transform: scale(.9); transform-origin: 50% 0; }
+.door-glass > iframe { position: relative; display: block; width: 100%; height: 100%; border: 0; opacity: 0; transition: opacity var(--t-sheet) var(--ease); }
+.door-glass[data-demo="ready"] > iframe { opacity: 1; }
+.door-waiting { --ring: var(--on-photo); position: absolute; inset: 0; display: grid; place-items: center; align-content: start; padding: 22% 20px 0; color: var(--on-photo); text-align: center; }
+.door-waiting > .pod-mark { width: 120px; animation: launch-idle calc(var(--t-sea) * 1.4) var(--sway) infinite alternate; }
+.door-glass[data-demo="ready"] > .door-waiting { visibility: hidden; }
+.door-cover { position: absolute; inset: 0 -22px; }
+[data-playing] .door-stage { position: fixed; inset: 0; z-index: 30; background: var(--door); }
+[data-playing] .door-glass { top: var(--door-bar); height: calc(100dvh - var(--door-bar)); border-radius: 0; box-shadow: none; transform: none; }
+.door-bar { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px; height: var(--door-bar); padding: 0 12px 8px; }
+.door-bar > :is(button, p) { min-height: var(--tap); }
+.door-close { display: grid; place-items: center; width: var(--tap); border-radius: 50%; background: var(--line-deep); }
+.door-hint { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: var(--fs-sub); font-weight: 650; line-height: 1.15; text-align: center; text-wrap: balance; animation: lifeos-fade var(--t-sheet) var(--ease); }
+.door-hint > b { flex: none; padding: 5px 10px; border-radius: var(--r-full); background: var(--line-deep); font-size: var(--fs-note); }
+.door-get { padding-inline: 14px; border-radius: var(--r-full); background: var(--brand-letter); color: var(--door); font-size: var(--fs-sub); font-weight: 750; }
+
+.door-inside { background: var(--bg); color: var(--text); }
+.door-inside > ul { display: grid; margin-top: 10px; }
+.door-inside li + li { border-top: 1px solid var(--line); }
+.door-inside li > button { display: flex; align-items: center; gap: 18px; width: 100%; min-height: 76px; padding-block: 12px; text-align: left; }
+.door-inside li svg { flex: none; color: var(--accent); }
+.door-inside li strong { display: block; font-size: 22px; font-weight: 750; letter-spacing: -.025em; }
+.door-inside li small { display: block; font-family: var(--font); color: var(--text-2); font-size: var(--fs-body); }
+
+.front-door > .door-end { justify-items: center; padding-bottom: calc(env(safe-area-inset-bottom) + 48px); background: var(--door); color: var(--brand-letter); text-align: center; transition: background-color var(--t-sheet) var(--ease); }
+.door-end > small { max-width: 46ch; font-size: var(--fs-sub); line-height: 1.45; text-wrap: balance; }
+.door-end > p { font-size: var(--fs-h3); }
+.door-end > .door-add { margin-block: 10px; }
 .door-end a { text-decoration: underline; text-underline-offset: 3px; }
-.door-icon { width: 124px; margin-bottom: 8px; }
+.door-icon { width: 148px; margin-bottom: 10px; }
 .door-icon > .pod-icon { box-shadow: 0 0 0 1px var(--line-deep), var(--shadow); transition: background-color var(--t-sheet) var(--ease), color var(--t-sheet) var(--ease); }
 .door-choice { display: flex; justify-content: center; gap: 2px; width: 100%; }
-.door-choice > button { flex: 0 1 54px; min-width: 0; padding: 5px; border: 2px solid transparent; border-radius: var(--r-md); }
+.door-choice > button { flex: 0 1 56px; min-width: 0; padding: 5px; border: 2px solid transparent; border-radius: var(--r-md); }
 .door-choice > [aria-checked="true"] { border-color: var(--brand-ring); }
 .door-choice .pod-icon { box-shadow: 0 0 0 1px var(--line-deep); }
 .door-choice + .door-choice > button { flex-basis: 74px; border-radius: var(--r-lg); }
-.door-add { min-height: 56px; margin-top: 8px; padding-inline: 32px; border-radius: var(--r-full); background: var(--brand-letter); color: var(--door); font-size: 18px; font-weight: 800; }
-.door-look { display: grid; place-items: center; min-height: var(--tap); padding-inline: 18px; font-weight: 600; }
-.door-tour-link { display: flex; gap: 8px; align-items: center; min-height: var(--tap); color: inherit; font-weight: 600; }
-.door-controls { display: flex; flex-wrap: wrap; gap: 10px; }
-.door-controls button { min-width: 92px; }
-.door-words progress { width: min(34vw, 145px); height: 8px; accent-color: var(--accent); }
-.door-caption > span { display: block; margin-top: 12px; color: var(--text); font-weight: 600; }
-.door-tip { display: grid; align-content: center; gap: 16px; width: min(100%, 360px); padding: 28px; background: var(--fill); border-radius: var(--r-lg); }
-.door-tip > svg { color: var(--accent); }
-.door-tip h3 { font-size: var(--fs-h2); }
-
-.door-words { display: grid; justify-items: center; gap: 10px; }
-.door-caption { min-height: 4.2em; max-width: 36ch; color: var(--text-2); font-size: var(--fs-h3); text-align: center; text-wrap: balance; animation: lifeos-fade var(--t-sheet) var(--ease); }
-.door-caption > strong { color: var(--accent); }
-.door-words > small { color: var(--text-2); }
-/* The transform makes the app's own fixed tab bar belong to this phone and not to the page. */
-.demo-phone { position: relative; width: min(100%, 342px); height: 672px; overflow: clip; border: 9px solid var(--ink-dark); border-radius: var(--r-phone); background: var(--bg); box-shadow: var(--shadow); transform: translateZ(0); }
-.demo-phone > .mobile-nav-wrap { display: block; right: 9px; bottom: 9px; left: 9px; }
-.demo-screen { height: 100%; padding: 30px 14px 96px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; background: radial-gradient(120% 34% at 50% 0, color-mix(in oklab, var(--accent) 17%, transparent), transparent); }
-.demo-screen::-webkit-scrollbar { display: none; }
-.demo-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-top: 14px; }
-.demo-tide { position: absolute; inset: 0; z-index: 3; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; padding: 26px 20px 98px; color: var(--on-photo); text-align: center; isolation: isolate; }
-.demo-tide > h3 { font-size: var(--fs-title); font-weight: 800; }
-.demo-tide > p { align-self: end; color: inherit; font-weight: 600; text-wrap: balance; }
-
-.door-inside > ul { display: grid; width: 100%; gap: 4px; }
-.door-inside li > * { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 6px; border-radius: var(--r-lg); text-align: left; }
-.door-inside li strong { display: block; font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
-.door-inside li small { display: block; font-family: var(--font); color: var(--text-2); font-size: var(--fs-body); }
-.door-glyph { display: grid; flex: none; place-items: center; width: 50px; height: 50px; border-radius: var(--r-md); background: linear-gradient(150deg, var(--deep-1), var(--deep-3)); color: var(--pop); }
 
 .door-steps > header { display: flex; align-items: center; gap: 12px; }
 .door-steps > header > .pod-icon { width: 46px; }
@@ -1659,6 +1666,9 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 .door-steps li { display: flex; align-items: center; gap: clamp(0px, 30vw - 96px, 14px); }
 .door-steps li > i { display: grid; overflow: clip; flex: none; place-items: center; width: clamp(0px, 100vw - 320px, 46px); aspect-ratio: 1; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
 .door-steps li strong { display: block; font-size: var(--fs-h3); }
+.door-steps > ol[data-choices] { gap: 0; }
+.door-steps > ol[data-choices] > li { padding-block: 10px; }
+.door-steps > ol[data-choices] > li + li { border-top: 1px solid var(--line); }
 .door-steps li small { color: var(--text-2); font-size: var(--fs-sub); }
 
 /* --- Events --- */
@@ -1678,7 +1688,8 @@ html:has(.front-door), html:has(.front-door) body { height: auto; overflow: visi
 /* A photo, over the kind of thing it is when there is none. */
 .event-art { position: relative; display: grid; place-items: center; overflow: clip; background: linear-gradient(150deg, var(--deep-1), var(--deep-3)); color: var(--pop); }
 .event-art > svg { width: 38%; height: 38%; max-width: 84px; stroke-width: 1.75; }
-.event-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.event-art > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity var(--t-state) var(--ease); }
+.event-art > img[data-loading] { opacity: 0; }
 
 .event-poster { --press: scale(.98); position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; overflow: clip; width: 100%; aspect-ratio: 4 / 3.3; border-radius: var(--r-lg); box-shadow: var(--shadow); color: var(--on-photo); text-align: left; isolation: isolate; }
 .event-poster[data-lead] { aspect-ratio: 1 / .94; }
@@ -2297,15 +2308,43 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   html[data-lifeos-text="small"] { --fs-title: 27px; --fs-h2: 17px; --fs-h3: 15px; --fs-body: 14px; --fs-sub: 13px; --fs-note: 12px; }
   html[data-lifeos-text="large"] { --fs-title: 34px; --fs-h2: 22px; --fs-h3: 18px; --fs-body: 17px; --fs-sub: 16px; --fs-note: 14px; }
 
-  .front-door > .door-demo { grid-template-columns: minmax(0, 1fr) auto; align-items: center; justify-items: start; column-gap: 56px; padding: 40px 44px 60px 22px; }
-  .door-intro h1 { font-size: clamp(44px, 7vw, 84px); }
-  .door-intro { justify-items: start; text-align: left; }
-  .door-actions { justify-content: start; }
-  .door-demo > :is(.demo-phone, .door-tip) { grid-column: 2; grid-row: 1 / 3; }
-  .door-demo .demo-phone { height: 672px; }
-  .door-words > h2, .door-caption { text-align: left; }
-  .door-demo > :is(.demo-phone, .door-tip) { width: min(360px, 42vw); }
-  .door-inside > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+  .front-door { --door-w: min(410px, 42vw); --door-h: min(844px, max(560px, calc(100svh - 128px))); }
+  .front-door > .door-open { grid-template: "mast mast" auto "words stage" auto "try stage" minmax(0, 1fr) "size size" auto / minmax(0, 1fr) var(--door-w); column-gap: clamp(28px, 7vw, 110px); height: auto; min-height: 100svh; padding: 18px max(28px, calc(50vw - 590px)) 22px; }
+  .door-words { gap: 18px; padding-block: clamp(20px, 6svh, 72px) 26px; }
+  .door-words > h1 { font-size: clamp(48px, min(6.6vw, 12svh), 100px); }
+  .door-words > p { font-size: 19px; }
+  .door-play { display: none; }
+  .door-actions > .door-add { background: var(--brand-letter); color: var(--door); }
+  .door-try { display: grid; align-content: start; max-width: 430px; }
+  .door-try > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-radius: var(--r-md); }
+  .door-try > li > button { display: flex; align-items: center; gap: 14px; min-height: var(--tap); padding-inline: 12px; margin-left: -12px; border-radius: var(--r-md); font-size: 17px; font-weight: 600; text-align: left; white-space: nowrap; }
+  .door-try > [data-here] > button { background: var(--line-deep); }
+  .door-try svg { flex: none; }
+  .door-vibes { display: flex; }
+  .door-vibes > button { display: grid; place-items: center; width: clamp(28px, 2.7vw, 34px); height: var(--tap); }
+  .door-vibes i { width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--brand-ground); background: var(--brand-letter); box-shadow: 0 0 0 1.5px var(--line-deep); }
+  .door-vibes > [aria-pressed="true"] > i { box-shadow: 0 0 0 2px var(--on-photo); }
+  .door-stage { height: var(--door-h); }
+  .door-glass { inset: 0; width: auto; height: auto; margin: 0; border: 10px solid var(--ink-dark); border-radius: var(--r-phone); box-shadow: 0 0 0 1px var(--line-deep), var(--shadow); transform: none; }
+  .door-cover { display: none; }
+  .door-size { display: flex; grid-area: size; justify-self: end; width: var(--door-w); margin-top: 12px; }
+  .door-size > [data-active="false"] { color: var(--brand-letter); }
+  .door-open[data-size="computer"] { grid-template: "mast mast" auto "words try" auto "stage stage" auto "size size" auto / minmax(0, 1fr) auto; row-gap: 0; }
+  .door-open[data-size="computer"] > .door-stage { height: min(820px, max(520px, calc(100svh - 110px))); }
+  .door-open[data-size="computer"] > .door-try { align-content: center; }
+  .door-open[data-size="computer"] .door-glass { border-radius: var(--r-xl); }
+  .front-door > :is(.door-inside, .door-end) { padding-block: 110px; }
+  .front-door > .door-end { grid-template-columns: auto minmax(0, 1fr); grid-template-rows: 1fr repeat(5, auto) 1fr; justify-items: start; column-gap: 96px; text-align: left; }
+  .door-end > :not(.door-icon) { grid-column: 2; }
+  .door-end > h2 { grid-row: 2; }
+  .door-end > .door-choice { grid-row: 3; }
+  .door-end > .door-choice + .door-choice { grid-row: 4; }
+  .door-end > .door-add { grid-row: 5; }
+  .door-end > small { grid-row: 6; }
+  .door-end > .door-icon { grid-row: 1 / -1; width: min(340px, 30vw); margin: 0; }
+  .door-choice { justify-content: start; margin-left: -7px; }
+  .door-inside > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; margin-top: 26px; }
+  .door-inside li, .door-inside li + li { border-top: 1px solid var(--line); }
 
   .events-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 24px; align-items: start; }
   .events-body > :is(.simple-notice, .suite-skeleton, .lifeos-empty, .events-all) { grid-column: 1 / -1; }
@@ -2434,20 +2473,18 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 }
 
 /* Motion: Off in Settings does what the phone's Reduce Motion does (motion-tokens.ts reads both). */
-html[data-lifeos-motion="off"] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-show: 1ms; }
+html[data-lifeos-motion="off"] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-launch: 1ms; --t-show: 1ms; }
 html[data-lifeos-motion="off"] * { --press: none; }
 html[data-lifeos-motion="off"] [data-editing] > .nav-slot:not([data-held]) > .nav-item { animation: none; }
 html[data-lifeos-motion="off"] :is(.utd-campus-loading, .suite-skeleton) > span::after { animation: none; }
-html[data-lifeos-motion="off"] .launch-mark > svg > * { animation: none; }
 html[data-lifeos-motion="off"] .orca-scene :is(.orca-body, .orca-flipper, .tide-current, .tide-shoal, .tide-glints, .tide-bubbles) { animation: none; }
 html[data-lifeos-motion="off"] .orca-scene[data-act="pet"] .tide-love { animation: none; }
 html[data-lifeos-motion="off"] .orca-scene[data-act="ball"] .tide-ball { animation: none; transform: translate(112px, -37px); }
 @media (prefers-reduced-motion: reduce) {
-  :root, html[data-lifeos-motion] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-show: 1ms; }
+  :root, html[data-lifeos-motion] { --t-press: 1ms; --t-state: 1ms; --t-sheet: 1ms; --t-spring: 1ms; --t-open: 1ms; --t-launch: 1ms; --t-show: 1ms; }
   :root, :root * { --press: none; }
   [data-editing] > .nav-slot:not([data-held]) > .nav-item { animation: none; }
   :is(.utd-campus-loading, .suite-skeleton) > span::after { animation: none; }
-  .launch-mark > svg > * { animation: none; }
   .orca-scene :is(.orca-body, .orca-flipper, .tide-current, .tide-shoal, .tide-glints, .tide-bubbles) { animation: none; }
   .orca-scene[data-act="pet"] .tide-love { animation: none; }
   .orca-scene[data-act="ball"] .tide-ball { animation: none; transform: translate(112px, -37px); }

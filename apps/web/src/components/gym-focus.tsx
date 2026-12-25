@@ -10,6 +10,7 @@ import { useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEve
 import { GymExerciseOptions, GymWorkoutList, type WorkoutEdits } from "@/components/gym-workout-sheets";
 import { useHold } from "@/components/hold-menu";
 import { RollingNumber } from "@/components/rolling-number";
+import { TouchClick } from "@/components/touch-click";
 import { afterExercise, coachPlan, planFor, workingIndex, type Stop } from "@/lib/gym/gym-coach";
 import { formatWorkoutDuration, isCardioWorkoutExercise, workoutDurationMinutes, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymState } from "@/lib/gym/gym-model";
 import { cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setBadge, setsToCarryTo, setType } from "@/lib/gym/gym-surface-helpers";
@@ -328,6 +329,7 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
           <button type="button" className="focus-log" data-landing={landing ? "" : undefined} data-done={set.completed && !everything && !landing ? "" : undefined} onClick={press}
           onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }}>
           {landing ? <><Check size={24} strokeWidth={3} aria-hidden="true" />Logged</> : everything ? "Finish workout" : set.completed ? "Undo this set" : `Log set ${setIndex + 1}`}
+          {!landing && !everything && <TouchClick />}
         </button>
         <div className="focus-more">
           <button type="button" className="focus-finish" onClick={() => setSheet({ kind: "list", suggested: null })}><ArrowLeftRight size={15} aria-hidden="true" />{exercises.length > 1 ? "Do another" : "Add another"}</button>
