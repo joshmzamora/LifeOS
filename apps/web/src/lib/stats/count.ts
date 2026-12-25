@@ -41,6 +41,9 @@ const CHANGED = "pod-stats:changed";
 export function countedPerson(): SuitePersonId | null {
   try {
     if (window.location.pathname !== "/" || window.top !== window) return null;
+    // An unknown older choice opens Josh's data, but it isn't known to be Josh.
+    const choice = window.localStorage.getItem(PERSONAL_PROFILE_STORAGE_KEY);
+    if (choice !== null && !isSuitePersonId(choice.trim().toLowerCase())) return null;
     // Fixed until a reload, like everything else saved for a profile.
     const id = profileLocalStorage().getItem(PERSONAL_PROFILE_STORAGE_KEY);
     return isSuitePersonId(id) ? id : null;

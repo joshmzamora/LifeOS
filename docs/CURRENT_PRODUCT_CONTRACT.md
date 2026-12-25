@@ -341,6 +341,18 @@ Chores supports **Simple** (default) and **Detailed** layouts via Settings → G
     - The Canvas bridge displays explicitly unsubmitted dated Canvas assignments, quizzes and discussions as one-minute free calendar markers at their due times.
 - **Touch feedback** is one opt-out, device-local setting. Stationary taps get short pulses. Swipes, scrolling, long presses and disabled controls never do. iPhones have no vibration for web apps, so there only finishing something clicks: a chore, a To Do task or a logged set (`touch-click.tsx`; any part of a chore row that checks it off). The button stays the only control, and scrolls, swipes, holds and VoiceOver work as without it. Devices that can do neither hide the setting.
 
+### Pod stats
+
+A page of Settings (`pod-stats.tsx`, view `stats`) for Josh, Joel and Arav alike. Josh uses it to decide what to polish and what to cut.
+
+- It shows, for this week or the last four weeks: each person's most opened screens as bars with numbers, the days they used Pod, a few features they used, and what nobody has opened. That last list waits until counting is two weeks old, says since when, and names anyone who isn't counted.
+- People stay in one fixed order, and bars are measured against that person's own top screen. No rankings, streaks, scores, or words about what someone didn't do.
+- **What is counted:** a name from the fixed list in `lib/stats/pod-stats.ts`, a day and a number. Never anything typed, a time of day, how long, where, or which device, and nothing goes to another company.
+- **Opening a screen** is defined once, in `lib/stats/visits.ts`: going to it and staying a second, or coming back to Pod after 30 minutes. Reloads, preloads, tabs passed on the way and abandoned swipes don't count. Petting Tide, Extras and changing the look count once per visit.
+- **Open about it:** each person sees a note once, at the top of the next screen they open (never on Tide, never a popup). Nothing is counted for them until they tap it or open the page. It is remembered across their devices.
+- **Count my screens** turns it off for that person on every device. **Delete my counts** deletes theirs for good, and late counts from their other phones are dropped.
+- Guests, unknown profiles, the website, its demo and `/lab` are never counted.
+
 ## Motion
 
 - The rules are under [Design language](#design-language); the parts are in [`DESIGN_SYSTEM.md`](./DESIGN_SYSTEM.md). Motion never delays a tap.

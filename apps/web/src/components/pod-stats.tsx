@@ -10,7 +10,7 @@ import { ConfirmActionSheet } from "@/components/confirm-action-sheet";
 import { preferencesStyles } from "@/components/lifeos-style-classes";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import { deleteCounts, loadStats, noteSeen, setCounting } from "@/lib/stats/count";
-import { FAIR_DAYS, STAT_SCREENS, STAT_USES, addDays, foldDays, periodStart, unopened, type Period, type PodStats } from "@/lib/stats/pod-stats";
+import { FAIR_DAYS, STAT_SCREENS, STAT_USES, addDays, foldDays, mondayOf, periodStart, unopened, type Period, type PodStats } from "@/lib/stats/pod-stats";
 import { useCounting } from "@/lib/stats/use-counting";
 import { SUITE_PEOPLE, SUITE_PERSON_LABELS, type SuitePersonId } from "@/lib/suite/suite-model";
 
@@ -23,8 +23,9 @@ const list = new Intl.ListFormat("en-US");
 
 /** A dot for each day of the period, by weekday. Screen readers get the days in words. */
 function Days({ used, from, today, since }: { used: string[]; from: string; today: string; since: string }) {
-  // Whole weeks from Monday, up to the end of this one.
-  const days = Array.from({ length: from <= addDays(today, -7) ? 28 : 7 }, (_, index) => addDays(from, index));
+  // Whole weeks from Monday, up to the end of this one, without those before counting began.
+  const first = [from, mondayOf(used[0] < since ? used[0] : since)].sort()[1];
+  const days = Array.from({ length: 28 }, (_, index) => addDays(first, index)).filter((day) => day < addDays(mondayOf(today), 7));
   return (
     <div className="stats-days">
       <p>Used on {used.length} {used.length === 1 ? "day" : "days"}<span className="lifeos-visually-hidden">: {list.format(used.map(longDay))}</span></p>

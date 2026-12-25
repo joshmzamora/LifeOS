@@ -39,7 +39,7 @@ The current profile is a round button at the top right of every phone screen (`P
 | The website and its demo | `app/get/`, `front-door.tsx` (the page), `front-door-demo.tsx` (the frame and its words); in the frame `app/get/demo/`, `pod-demo.tsx` and `lib/demo/`; the first-visit rule is in `app/layout.tsx`, the first launch in `lib/brand/first-launch.ts` |
 | Screens sliding over a tab, swiping back | `lib/pwa/screen-motion.ts`; `lifeos-app.tsx` decides where Back goes |
 
-`AppView` is `home | upcoming | roommates | utd | tide | todo | settings`; `UtdSection` is `gym | hours | dining`. A tab is a view plus, for UTD, a section.
+`AppView` is `home | upcoming | roommates | utd | tide | todo | settings | stats`; `UtdSection` is `gym | hours | dining`. A tab is a view plus, for UTD, a section.
 
 ## Feature owners
 
@@ -54,6 +54,7 @@ The current profile is a round button at the top right of every phone screen (`P
 | To Do | `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `todo-task-actions.tsx` | `lib/todos/`, `lib/hooks/use-shared-todos.ts` |
 | Track | `tracker-dashboard-*.tsx` | `lib/trackers/` |
 | Settings | `settings-view.tsx`, `settings-customize.tsx`, `appearance-preference.tsx`, `calendar-feed-settings.tsx`, `device-link-settings.tsx` | `lib/preferences/`, `lib/personalization/` |
+| Pod stats (view `stats`, a page of Settings) | `pod-stats.tsx`, `pod-stats-notice.tsx` | `lib/stats/`, `worker/pod-stats.ts` |
 | Editors & hold menus | `hold-menu.tsx`, `add-item-sheet.tsx`, `routine-sheet.tsx`, `todo-task-actions.tsx`, `modal-sheet.tsx`, `confirm-action-sheet.tsx` | `lib/commands/`, `lib/items/`, `server/` |
 | PWA | `mobile-pwa-launch-screen.tsx`, `service-worker-registrar.tsx`, `app/error.tsx` (a screen that can't load) | `public/sw.js`, `lib/pwa/` |
 

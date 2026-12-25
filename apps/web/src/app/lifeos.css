@@ -1006,6 +1006,7 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 .navigation-simple_glyph { display: grid; place-items: center; height: 22px; }
 /* Your profile, beside the title. The bar keeps its room for tabs. */
 .profile-corner + .lifeos-workspace-banner, .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 54px; }
+.app-shell[data-active-view="utd"] .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: calc(54px + var(--gutter)); }
 .profile-corner { position: relative; z-index: 20; flex: none; height: 0; }
 .profile-corner > button { --press: scale(.88); position: absolute; top: calc(var(--page-t) + 7px); right: calc(max(var(--gutter), env(safe-area-inset-right)) - 4px); display: grid; place-items: center; width: 44px; height: 44px; transition: opacity var(--t-state) var(--ease), transform var(--t-press) var(--ease), visibility var(--t-state); }
 .profile-corner span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: var(--fs-body); font-weight: 750; }
@@ -1546,12 +1547,12 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .stats-days { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--fs-sub); }
 .stats-days > div { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center; gap: 6px; }
 .stats-days b { color: var(--text-2); font-size: var(--fs-micro); font-weight: 600; }
-.stats-days i { width: 14px; height: 14px; border-radius: 50%; background: var(--fill-3); }
-.stats-days [data-used] { background: var(--accent); }
-.stats-days [data-out] { background: none; }
+.stats-days i { width: 14px; height: 14px; border: 1px solid var(--line); border-radius: 50%; background: var(--fill-2); }
+.stats-days [data-used] { border-color: transparent; background: var(--accent); }
+.stats-days [data-out] { visibility: hidden; }
 .stats-unopened dl { display: grid; gap: 14px; }
 .stats-unopened dt { margin-bottom: 8px; color: var(--text-2); font-size: var(--fs-note); font-weight: 600; }
-.stats-unopened dd { display: flex; flex-wrap: wrap; gap: 8px; }
+.stats-unopened dd { margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .stats-unopened dd > span { padding: 6px 12px; border-radius: var(--r-full); background: var(--fill-2); font-size: var(--fs-sub); }
 .stats-about { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 8px; }
 .stats-about > p { color: var(--text-2); font-size: var(--fs-sub); }
@@ -2363,6 +2364,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .lifeos-profile-links { display: none; }
   .profile-corner { display: none; }
   .profile-corner + .lifeos-workspace-banner, .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 0; }
+  .app-shell[data-active-view="utd"] .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: var(--gutter); }
   .app-main :is(.lifeos-page-header, .roommates-view_header, .tide-name) { padding-right: 0; }
   .sidebar .lifeos-profile-avatar-item { order: 2; }
   .simple-hint_touch { display: none; }
