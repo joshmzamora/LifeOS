@@ -19,11 +19,12 @@ The page a chore sticker opens (`worker/chore-sticker-page.ts`) is the one scree
 ## Rules
 
 1. **Use a token.** A screen never writes a color, radius, duration or easing. If something looks wrong everywhere, change the token.
-2. **Join a part.** To make a new card, row or button, add its class to that part's selector list in section 3. Section 5 then only positions it. For new markup prefer the shared classes: `lifeos-page-header`, `lifeos-page-title`, `lifeos-stepper`, `lifeos-segmented`, `lifeos-filters`, `lifeos-action`, `lifeos-field`, `lifeos-panel`, `lifeos-toast`, `lifeos-empty`.
+2. **Join a part.** To make a new card, row or button, add its class to that part's selector list in section 3. Section 5 then only positions it. A row that opens something, the label over a field, and the quiet last button of a sheet are parts too. For new markup prefer the shared classes: `lifeos-page-header`, `lifeos-page-title`, `lifeos-stepper`, `lifeos-segmented`, `lifeos-filters`, `lifeos-action`, `lifeos-field`, `lifeos-panel`, `lifeos-toast`, `lifeos-empty`.
 3. **No `!important`.** Parts use `:where()`, so a plain class in section 5 already wins. If a rule doesn't apply, fix the order or the selector.
-4. **One stylesheet, one layout breakpoint.** Write for the phone first. Section 6 is the only place that rearranges for desktop.
-5. **Blur is for floating chrome** (dock, toast): `--chrome`, `--blur`, the lit edge `--chrome-edge`, and `--chrome-text` for quiet labels, because anything can pass below. Check labels at 4.5:1 over real content before making it clearer. Reduced transparency and increased contrast make it solid. Scrolling cards use `--fill`. Write unprefixed `backdrop-filter`; the build adds `-webkit-`.
-6. **44px targets on phones** (`--tap`). If a control looks smaller, extend it with a pseudo-element. `e2e/touch-targets.e2e.ts` hit-tests them.
+4. **One left edge.** Titles, section headings, cards and full-width controls all start at `--gutter`; only what is inside a card is inset. A title stands in the first 60px of its header (`--row`), and a line below it hangs under that, so switching tabs never moves it.
+5. **One stylesheet, one layout breakpoint.** Write for the phone first. Section 6 is the only place that rearranges for desktop.
+6. **Blur is for floating chrome** (dock, toast): `--chrome`, `--blur`, the lit edge `--chrome-edge`, and `--chrome-text` for quiet labels, because anything can pass below. Check labels at 4.5:1 over real content before making it clearer. Reduced transparency and increased contrast make it solid. Scrolling cards use `--fill`. Write unprefixed `backdrop-filter`; the build adds `-webkit-`.
+7. **44px targets on phones** (`--tap`). If a control looks smaller, extend it with a pseudo-element. `e2e/touch-targets.e2e.ts` hit-tests them.
 
 ## Color
 
@@ -43,9 +44,11 @@ These move by themselves, so a screen only changes its state: a tab's content (`
 
 `lib/pwa/sheet-motion.ts` gives every sheet its pull-down and its way out, so a screen only removes the sheet and needs no closing state. A new kind of sheet joins the lists at the top of that file as well as the part in section 3.
 
-Every overlay is the same sheet. Use `ModalSheet`, `ConfirmActionSheet` or a `sheet-backdrop` wrapper. Never use `window.confirm` or `window.alert` in a live screen.
+Every overlay is the same sheet. Its lower corners (`--r-sheet`) follow the phone's own corners around it. Use `ModalSheet`, `ConfirmActionSheet` or a `sheet-backdrop` wrapper. Never use `window.confirm` or `window.alert` in a live screen.
 
 ## Verifying a change
+
+`e2e/phone-layout.e2e.ts` measures every phone screen at five sizes: nothing wider than the phone, no words cut or wrapped inside a button, nothing under the profile button, one left edge, and tab titles at one height. Add a new screen to its list.
 
 Run `css-contract.test.ts` and `npm run test:e2e`, then look at 320, 390 and 430px, short landscape and desktop in both themes. WebKit emulation doesn't show real safe areas or the keyboard, so confirm those on an installed iPhone. After changing the mark or the opening, run `node scripts/generate-brand-images.mjs` from `apps/web`.
 

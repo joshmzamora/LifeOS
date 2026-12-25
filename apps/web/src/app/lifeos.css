@@ -1149,7 +1149,10 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .tide-head, .tide-foot { z-index: 1; width: 100%; max-width: 520px; margin-inline: auto; pointer-events: none; }
 :is(.tide-head, .tide-foot) :is(button, input, .tide-panel) { pointer-events: auto; }
 .tide-head { display: grid; gap: 10px; }
-.tide-name { display: flex; align-items: center; gap: 10px; min-height: 50px; }
+/* On the same line as the title and the profile button of every other tab. */
+.tide-name { --row: 60px; display: flex; align-items: flex-start; gap: 10px; min-height: var(--row); }
+.tide-name > :is(form, .tide-round) { margin-top: calc((var(--row) - 44px) / 2); }
+.tide-name > div { padding-top: calc((var(--row) - var(--fs-title) * 1.05) / 2); }
 .tide-name > div { flex: 1; min-width: 0; }
 .tide-name h1[data-long] { font-size: var(--fs-h3); }
 .tide-name h1 { overflow-wrap: anywhere; font-size: var(--fs-title); font-weight: 800; line-height: 1.05; }
@@ -1837,6 +1840,8 @@ html:has(.front-door[data-playing]), html:has(.front-door[data-playing]) body { 
 .gym-program-exercises > li { justify-content: space-between; min-height: 44px; border-top: 1px solid var(--line); font-size: var(--fs-sub); }
 .gym-program-exercises strong { color: var(--text-2); font-weight: 500; }
 .gym-routine-detail-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gym-routine-detail-toolbar > :first-child { margin-left: -6px; }
+.gym-routine-detail-toolbar > :last-child { justify-content: flex-end; }
 .gym-routine-detail-toolbar > span { color: var(--text-2); font-size: var(--fs-note); }
 .gym-routine-detail-heading, .gym-routine-detail-heading > label { display: grid; gap: 8px; }
 .gym-routine-detail-heading label > span { display: none; }

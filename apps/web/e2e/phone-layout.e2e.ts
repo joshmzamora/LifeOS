@@ -98,10 +98,10 @@ for (const [width, height, textSize] of SIZES) {
     const look = async (screen: string) => { await page.waitForTimeout(250); found.push(...(await problems(page)).map((problem) => `${screen}: ${problem}`)); };
     const titles: Record<string, number> = {};
 
-    for (const [view, ready] of [["upcoming", "Holiday Movie Trivia Night"], ["utd#gym", "Up next"], ["roommates", "Add a chore"], ["utd#dining", "Global Kitchen"], ["utd#hours", "Starbucks"], ["todo", "Personal"], ["settings", "Advanced"]]) {
+    for (const [view, ready] of [["upcoming", "Holiday Movie Trivia Night"], ["utd#gym", "Up next"], ["roommates", "Add a chore"], ["utd#dining", "Global Kitchen"], ["utd#hours", "Starbucks"], ["todo", "Personal"], ["settings", "Advanced"], ["tide", "XP"]]) {
       await page.goto(`/?view=${view}`);
       await expect(page.getByText(ready).filter({ visible: true }).first()).toBeVisible();
-      await look(view);
+      if (view !== "tide") await look(view); // Its controls float on the water, with rules of their own.
       titles[view] = await page.getByRole("heading", { level: 1 }).filter({ visible: true }).first().evaluate((title) => {
         const range = document.createRange();
         range.selectNodeContents(title);
@@ -109,7 +109,7 @@ for (const [width, height, textSize] of SIZES) {
       });
     }
     // Going from tab to tab, only the word changes.
-    expect(new Set(["upcoming", "utd#gym", "roommates", "utd#dining"].map((view) => titles[view])).size, JSON.stringify(titles)).toBe(1);
+    expect(new Set(["upcoming", "utd#gym", "roommates", "utd#dining", "tide"].map((view) => titles[view])).size, JSON.stringify(titles)).toBe(1);
     expect(new Set(["utd#hours", "todo", "settings"].map((view) => titles[view])).size, JSON.stringify(titles)).toBe(1);
 
     await page.goto("/?view=roommates");
