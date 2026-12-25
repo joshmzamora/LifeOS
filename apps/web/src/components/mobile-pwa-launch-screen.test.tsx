@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MobilePwaLaunchScreen } from "./mobile-pwa-launch-screen";
 import { readSource } from "@/test/read-source";
 
+/** jsdom has no AnimationEvent, so React listens for the older name there. */
+const ENDED = "webkitAnimationEnd";
 let host: HTMLDivElement;
 let root: Root;
 
@@ -71,13 +73,19 @@ describe("Mobile PWA launch screen", () => {
     // app/layout.tsx reads this before the next page is painted.
     expect(sessionStorage.getItem("lifeos.opened.v1")).toBe("1");
     expect(onOpened).not.toHaveBeenCalled();
-    await act(async () => { vi.advanceTimersByTime(900); });
+    await act(async () => { splash.querySelector("svg")!.dispatchEvent(new Event(ENDED, { bubbles: true })); });
+    expect(onOpened, "the word ends before the whole does").not.toHaveBeenCalled();
+    await act(async () => { splash.dispatchEvent(new Event(ENDED, { bubbles: true })); });
     expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
     expect(onOpened).toHaveBeenCalledTimes(1);
     expect(root_.dataset.lifeosLaunch).toBeUndefined();
 
     splash = await open("again");
     expect(splash.hasAttribute("data-leaving"), "a reload only fades").toBe(true);
+
+    await open("first");
+    await act(async () => { vi.advanceTimersByTime(1_900); });
+    expect(host.querySelector(".lifeos-launch-screen"), "also when the animation never plays").toBeNull();
 
     splash = await open("first");
     await act(async () => { splash.dispatchEvent(new MouseEvent("click", { bubbles: true })); });

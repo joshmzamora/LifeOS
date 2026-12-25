@@ -21,6 +21,8 @@ import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 const STARTUP_TIMEOUT_MS = 7_000;
 /** How far through the opening the app starts to show (lifeos.css, launch-dissolve). */
 const SEEN_AT = .66;
+/** A busy app paints the first frame late, so the opening ends when it has played, not by the clock. This is only for one that never plays. */
+const NEVER_PLAYED_MS = 1_000;
 
 /** True once per launch of the installed app, and not on a reload. */
 function firstOpening(): boolean {
@@ -88,7 +90,7 @@ export function MobilePwaLaunchScreen({ ready, onOpened }: { ready: boolean; onO
     }
     if (phase === "opening") root.dataset.lifeosLaunch = "opening";
     const length = motionToken(phase === "opening" ? "--t-launch" : "--t-state").duration;
-    const done = window.setTimeout(() => setPhase("gone"), length);
+    const done = window.setTimeout(() => setPhase("gone"), phase === "opening" ? length + NEVER_PLAYED_MS : length);
     const seen = window.setTimeout(welcomeLate, phase === "opening" ? length * SEEN_AT : 0);
     return () => { window.clearTimeout(done); window.clearTimeout(seen); };
   }, [phase]);
@@ -99,6 +101,7 @@ export function MobilePwaLaunchScreen({ ready, onOpened }: { ready: boolean; onO
   return (
     <div className="lifeos-launch-screen" data-leaving={phase === "fading" ? "" : undefined} data-opening={phase === "opening" ? "" : undefined}
       role={waiting ? "status" : undefined} aria-label={waiting ? "Opening Pod" : undefined} aria-hidden={waiting ? undefined : true}
+      onAnimationEnd={(event) => { if (phase === "opening" && event.target === event.currentTarget) setPhase("gone"); }}
       // On the click, not the touch before it, or the same tap would press what is underneath.
       onClick={() => { if (phase === "opening") setPhase("gone"); }}>
       <span className="lifeos-visually-hidden">Opening workspace</span>

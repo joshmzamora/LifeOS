@@ -63,7 +63,7 @@ for (const theme of ["light", "dark"]) {
           if (target.closest(".lifeos-launch-screen")) { animation.pause(); animation.currentTime = time; }
         }
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      }, share * LENGTH);
+      }, Math.min(share, .9999) * LENGTH); // At the very end it would be over and gone.
       return page.screenshot({ scale: "css" });
     };
     const steps = Array.from({ length: 41 }, (_, step) => step / 40);
