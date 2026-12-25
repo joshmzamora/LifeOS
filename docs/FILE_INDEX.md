@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 717 files in 41 sections (including this index).
+**Coverage:** 724 files in 42 sections (including this index).
 
 ## Repository root
 
@@ -603,6 +603,11 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/preferences/use-optional-sections.ts` — Reusable preferences module: use optional sections.
 - `apps/web/src/lib/preferences/vibes.ts` — Ready-made looks, and which one matches a profile's choices.
 
+## apps/web/src/lib/profile-lock
+
+- `apps/web/src/lib/profile-lock/profile-lock-client.ts` — New file: document its purpose and owner before merging.
+- `apps/web/src/lib/profile-lock/protocol.ts` — Names, status shape and recovery-code format shared by the app and the Worker for "Lock with Face ID".
+
 ## apps/web/src/lib/pwa
 
 - `apps/web/src/lib/pwa/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/lib/pwa.
@@ -739,6 +744,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/server/life-change-proposals.ts` — Command proposal lifecycle and server-side decision validation.
 - `apps/web/src/server/planning.test.ts` — Regression tests for planning.
 - `apps/web/src/server/planning.ts` — Server-side module: planning.
+- `apps/web/src/server/profile-lock-session.ts` — The sign-in cookie, its hash for the list, and the check of which page sent a request.
 - `apps/web/src/server/routine-planning.test.ts` — Regression tests for routine planning.
 - `apps/web/src/server/transition-reservations.test.ts` — Regression tests for transition reservations.
 - `apps/web/src/server/transition-reservations.ts` — Server-side module: transition reservations.
@@ -769,7 +775,11 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/lifeos-user-with-shared-suite.ts` — Authoritative shared-suite Durable Object: rotation instances, shared chores, idempotent ops, XP ledger and fan-out.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — Authoritative shared To Do, tombstones, migrations and fan-out.
 - `apps/web/src/worker/lifeos-user.ts` — Main SQLite Durable Object implementation and authoritative state.
+- `apps/web/src/worker/open-next-stub.ts` — Test stand-in for the generated OpenNext worker, so custom-worker.ts runs without a build.
 - `apps/web/src/worker/private-chores.test.ts` — Private chore completion and one-time next-round recovery on real SQLite.
+- `apps/web/src/worker/profile-lock-http.ts` — The Worker side of the lock: origin checks, device label, cookies, device links and the owner reset value.
+- `apps/web/src/worker/profile-lock.test.ts` — Drives the real Worker entry, routes and objects with a software passkey through every route to a locked list.
+- `apps/web/src/worker/profile-lock.ts` — The lock inside a list’s Durable Object: who may enter, passkeys, sessions, recovery code and waiting period.
 - `apps/web/src/worker/shared-suite.test.ts` — The suite Durable Object: change times, wrong clocks and repairing saved snapshots.
 - `apps/web/src/worker/shared-todos-convergence.test.ts` — Seeded random devices edit, drag and replay offline changes; checks the Worker saves only what each person changed.
 - `apps/web/src/worker/shared-todos.test.ts` — Regression tests for shared todos.

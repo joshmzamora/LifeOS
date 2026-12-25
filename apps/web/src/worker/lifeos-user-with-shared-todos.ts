@@ -9,11 +9,16 @@ import { TODO_LEGACY_ID_PREFIX } from "../lib/todos/simple-todo-model";
 import { parseTodoOperation, projectTodo, type TodoOperation, type TodoSnapshot } from "../lib/storage/shared-todos";
 import { prepareEntitySave } from "../server/entity-mutation-invalidation";
 import { cancelWorkSessionEntity } from "../lib/work-sessions/work-session-operations";
-import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, JOSH_SHARED_TODO_WORKSPACE } from "../lib/storage/profile-todos-routing";
+import { LEGACY_TODO_IMPORT_HEADER, SHARED_TODO_WORKSPACE_IDS, TODO_SOURCE_WORKSPACE_HEADER, JOSH_SHARED_TODO_WORKSPACE, profileOfSharedTodos } from "../lib/storage/profile-todos-routing";
+import { ProfileLock } from "./profile-lock";
+import { ownerResetFor } from "./profile-lock-http";
 
 const SHARED_TODOS_PATH = "/shared-todos";
 const SHARED_TODOS_LIVE_PATH = "/shared-todos/live";
 const SHARED_TODOS_MIGRATION_PATH = "/shared-todos/migration";
+/** When this workspace's own history began. Only another object asks (docs/PROFILE_LOCK.md). */
+const WORKSPACE_SINCE_PATH = "/workspace-since";
+const DEVICE_MARKER = "original-josh-list-v1:";
 const LEGACY_JOSH_MIGRATION_ID = "josh-v1";
 const LEGACY_JOSH_TODO_WORKSPACE = JOSH_SHARED_TODO_WORKSPACE;
 
@@ -60,6 +65,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
   private readonly todoStorage: DurableObjectStorage;
   private readonly todoState: DurableObjectState;
   private readonly todoEnv: CloudflareEnv;
+  private readonly lock: ProfileLock;
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
     this.todoStorage = state.storage;
@@ -71,6 +77,38 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       CREATE TABLE IF NOT EXISTS shared_todo_migrations (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS shared_todo_pending_recovery (source TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, payload TEXT NOT NULL);
       CREATE INDEX IF NOT EXISTS shared_todo_pending_recovery_key ON shared_todo_pending_recovery (kind, source, id);`);
+    this.lock = new ProfileLock({
+      storage: state.storage,
+      sockets: () => state.getWebSockets(),
+      ownerReset: () => ownerResetFor(env, this.profile()),
+      hasOpened: (workspaceId) => this.hasTodoMigration(DEVICE_MARKER + workspaceId),
+      workspaceSince: (workspaceId) => this.readWorkspaceSince(workspaceId),
+      periods: () => {
+        const { POD_LOCK_WAIT_MS: wait, POD_LOCK_HISTORY_MS: history } = env as { POD_LOCK_WAIT_MS?: string; POD_LOCK_HISTORY_MS?: string };
+        return { ...(wait ? { waitMs: Number(wait) } : {}), ...(history ? { historyMs: Number(history) } : {}) };
+      },
+    });
+  }
+
+  /** Whose shared list this object holds. An object knows its ID, not the name that ID was made from. */
+  private profile(): string | null {
+    const id = this.todoState.id?.toString();
+    const workspaceId = id && SHARED_TODO_WORKSPACE_IDS.find((name) => this.todoEnv.LIFEOS_USERS.idFromName(name).toString() === id);
+    return workspaceId ? profileOfSharedTodos(workspaceId) : null;
+  }
+
+  /** Server times only: what a device says about its own past is not evidence. */
+  private workspaceSince(): number | null {
+    const rows = [...this.todoStorage.sql.exec<{ at: string | null }>("SELECT MIN(applied_at) AS at FROM change_sets")];
+    const since = Date.parse(rows[0]?.at ?? "");
+    return Number.isFinite(since) ? since : null;
+  }
+
+  private async readWorkspaceSince(workspaceId: string): Promise<number | null> {
+    const response = await this.todoEnv.LIFEOS_USERS.get(this.todoEnv.LIFEOS_USERS.idFromName(workspaceId)).fetch(`https://lifeos.internal${WORKSPACE_SINCE_PATH}`);
+    if (!response.ok) return null;
+    const { since } = await response.json() as { since?: unknown };
+    return typeof since === "number" ? since : null;
   }
   private migrateTaskStorage(): void {
     if (this.hasTodoMigration("workspace-tasks-v1")) return;
@@ -128,7 +166,10 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
   private broadcastTodos(snapshot = this.readTodos()): void {
     const message = JSON.stringify(snapshot);
     for (const socket of this.todoState.getWebSockets()) {
-      try { socket.send(message); } catch { /* Disconnected readers cannot fail a committed edit. */ }
+      try {
+        if (this.lock.socketAllowed(socket)) socket.send(message);
+        else socket.close(4401, "Unlock to sync");
+      } catch { /* Disconnected readers cannot fail a committed edit. */ }
     }
   }
 
@@ -225,7 +266,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
    * request retries; the pending rows keep edits made in between from being lost or undone.
    */
   private async restoreDeviceTodos(sourceWorkspaceId: string): Promise<void> {
-    const marker = `original-josh-list-v1:${sourceWorkspaceId}`;
+    const marker = DEVICE_MARKER + sourceWorkspaceId;
     if (this.hasTodoMigration(marker)) return;
     if (!this.pendingRows(sourceWorkspaceId, "started", "").length) {
       this.todoStorage.transactionSync(() => {
@@ -290,15 +331,21 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
         this.setWorkspaceRevision(this.getWorkspaceRevision() + 1);
       }
       this.todoStorage.sql.exec("INSERT OR IGNORE INTO shared_todo_migrations (id) VALUES (?)", marker);
+      this.lock.noteDevice(sourceWorkspaceId);
       this.todoStorage.sql.exec("DELETE FROM shared_todo_pending_recovery WHERE source = ?", sourceWorkspaceId);
     });
     if (imported) this.broadcastTodos();
   }
 
   async fetch(request: Request): Promise<Response> {
-    if (new URL(request.url).pathname === "/todo-document") return serveTodoDocument(request, this.todoStorage);
-    this.migrateTaskStorage();
     const path = new URL(request.url).pathname;
+    if (path === "/profile-lock" || path.startsWith("/profile-lock/")) return this.lock.serve(request);
+    // Before anything else, for every path: nothing below is reachable without passing the lock.
+    const refusal = this.lock.refusal(request);
+    if (refusal) return refusal;
+    if (path === "/todo-document") return serveTodoDocument(request, this.todoStorage);
+    if (path === WORKSPACE_SINCE_PATH) return Response.json({ since: this.workspaceSince() });
+    this.migrateTaskStorage();
     const restoreFrom = request.headers.get(TODO_SOURCE_WORKSPACE_HEADER);
     if (restoreFrom && (path === SHARED_TODOS_PATH || path === SHARED_TODOS_LIVE_PATH)) {
       try {
@@ -323,10 +370,14 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
         // the next request will retry recovery automatically.
       }
     }
+    // Recovery waits on another object, and the lock may have started meanwhile.
+    const nowRefused = this.lock.refusal(request);
+    if (nowRefused) return nowRefused;
     if (path === SHARED_TODOS_LIVE_PATH) {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, { status: 426 });
       const pair = new WebSocketPair();
       this.todoState.acceptWebSocket(pair[1]);
+      this.lock.bindSocket(pair[1], request);
       pair[1].send(JSON.stringify(this.readTodos()));
       return new Response(null, { status: 101, webSocket: pair[0] });
     }
@@ -335,7 +386,7 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
       if (response.ok && request.method === "POST" && /\/(apply|undo)$/.test(path)) this.broadcastTodos();
       return response;
     }
-    const headers = { "cache-control": "no-store" };
+    const headers = { "cache-control": "no-store", ...this.lock.answerHeaders(request) };
     if (request.method === "GET") {
       return Response.json(this.readTodos(), { headers });
     }
@@ -345,6 +396,9 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     let operation;
     try { operation = parseTodoOperation(JSON.parse(text)); } catch { /* Invalid JSON. */ }
     if (!operation) return Response.json({ error: "Invalid task change." }, { status: 400 });
+    // So may reading the change.
+    const lateRefusal = this.lock.refusal(request);
+    if (lateRefusal) return lateRefusal;
     const op = operation;
     const result = this.todoStorage.transactionSync(() => {
       const txn = this.todoStorage;
@@ -401,7 +455,8 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
   }
 
   webSocketMessage(socket: WebSocket, message: string | ArrayBuffer) {
-    if (message === "ping") socket.send("pong");
+    if (!this.lock.socketAllowed(socket)) socket.close(4401, "Unlock to sync");
+    else if (message === "ping") socket.send("pong");
     else socket.close(1003, "Read-only task updates");
   }
 
