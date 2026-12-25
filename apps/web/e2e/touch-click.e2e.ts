@@ -28,6 +28,12 @@ async function tap(page: Page, button: Locator) {
   await heard(page);
   await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
 }
+/** Other specs share this suite, so a chore starts however they left it. Taps it twice, back to where it was. */
+async function flips(page: Page, chore: Locator) {
+  await expect(chore).toBeVisible();
+  const [first, second] = await chore.getAttribute("aria-pressed") === "true" ? ["false", "true"] : ["true", "false"];
+  for (const pressed of [first, second]) { await tap(page, chore); await expect(chore).toHaveAttribute("aria-pressed", pressed); }
+}
 const CLICKED = [
   { type: "touchstart", onSwitch: false, onClicker: true, trusted: true },
   { type: "touchend", onSwitch: false, onClicker: true, trusted: true },
@@ -40,7 +46,9 @@ test("a chore clicks once per tap and stays one button for a hold, the keyboard 
   await page.goto("/?view=roommates", { waitUntil: "networkidle" });
   const list = page.getByRole("list", { name: "Your chores", exact: true });
   const chore = list.locator(".simple-check").first();
-  for (const done of ["true", "false", "true"]) {
+  await expect(chore).toBeVisible();
+  const before = await chore.getAttribute("aria-pressed") === "true";
+  for (const done of [!before, before, !before].map(String)) {
     await tap(page, chore);
     await expect(chore).toHaveAttribute("aria-pressed", done);
     expect(await heard(page)).toEqual(CLICKED);
@@ -49,20 +57,17 @@ test("a chore clicks once per tap and stays one button for a hold, the keyboard 
   await expect(page.getByRole("checkbox")).toHaveCount(0);
   expect(await page.evaluate(() => document.activeElement?.matches(".touch-click"))).toBe(false);
   await hold(page, chore);
-  await expect(page.getByRole("button", { name: "Mark not done" })).toBeVisible();
+  await expect(page.getByRole("button", { name: before ? "Mark done" : "Mark not done", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).click();
-  await expect(chore).toHaveAttribute("aria-pressed", "true");
+  await expect(chore).toHaveAttribute("aria-pressed", String(!before));
   await chore.press("Space");
-  await expect(chore).toHaveAttribute("aria-pressed", "false");
+  await expect(chore).toHaveAttribute("aria-pressed", String(before));
   // The Detailed board and the private list below it.
   await page.evaluate((detailed) => localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.preferences", JSON.stringify(detailed)), DETAILED);
   await page.reload({ waitUntil: "networkidle" });
   const check = page.locator(".suite-personal .suite-instance-check").first();
-  await tap(page, check);
-  await expect(check).toHaveAttribute("aria-pressed", "true");
+  await flips(page, check);
   expect(await heard(page)).toEqual(CLICKED);
-  await tap(page, check);
-  await expect(check).toHaveAttribute("aria-pressed", "false");
   const title = uniqueTitle("Sweep");
   await page.getByLabel("Chore name").fill(title);
   await page.locator(".chore-board_composer").getByRole("button", { name: "Add", exact: true }).click();
@@ -94,10 +99,7 @@ test("a task clicks, and the Touch feedback setting is there to turn it off", as
   const chore = page.getByRole("list", { name: "Your chores", exact: true }).locator(".simple-check").first();
   await expect(chore).toBeVisible();
   await expect(page.locator(".touch-click")).toHaveCount(0);
-  await tap(page, chore);
-  await expect(chore).toHaveAttribute("aria-pressed", "true");
-  await tap(page, chore);
-  await expect(chore).toHaveAttribute("aria-pressed", "false");
+  await flips(page, chore);
 });
 
 test("logging a set clicks once, saves what is being typed and ignores a double tap", async ({ page }) => {
@@ -127,10 +129,8 @@ test("Home's checks click too", async ({ page }) => {
   await expect(check).toHaveCount(0);
   expect(await heard(page)).toEqual(CLICKED);
   const chore = page.locator(".home-chores .simple-check").first();
-  await tap(page, chore);
-  await expect(chore).toHaveAttribute("aria-pressed", "true");
+  await flips(page, chore);
   expect(await heard(page)).toEqual(CLICKED);
-  await tap(page, chore);
 });
 
 test("without iPhone's switches nothing is added", async ({ browser, page }) => {
