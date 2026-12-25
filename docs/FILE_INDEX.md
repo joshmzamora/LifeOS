@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 718 files in 41 sections (including this index).
+**Coverage:** 722 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -55,6 +55,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/sheets.e2e.ts` — iPhone e2e: sheets slide away when closed, follow a finger, and keep a form with typed text.
 - `apps/web/e2e/simple.e2e.ts` — iPhone e2e: Simple Gym and Chores defaults, shared chore sync, tab bar editing, and Settings customization.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
+- `apps/web/e2e/tide-voice.e2e.ts` — Tide's sounds: off by default, only on its screen, and back after the background.
 - `apps/web/e2e/todo-document.e2e.ts` — iPhone editing, persistence, offline merge, and workspace isolation checks.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
 - `apps/web/e2e/touch-click.e2e.ts` — iPhone's own click on chores, tasks and sets: once per tap, one accessible button, and the setting that turns it off.
@@ -68,6 +69,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/playwright.perf.config.ts` — Playwright config for the opt-in `e2e/*.perf.ts` profiling specs; reuses the e2e Worker setup.
 - `apps/web/scripts/generate-brand-images.mjs` — Writes the app icons and iOS launch images from the mark and the running opening.
 - `apps/web/scripts/offline-assets.mjs` — Builds the list of versioned scripts and styles for offline updates.
+- `apps/web/scripts/render-tide-sounds.mjs` — Renders Tide's sounds to WAV files and prints loudness and spectrum.
 - `apps/web/tsconfig.json` — tsconfig configuration or tooling metadata.
 - `apps/web/vitest.config.mts` — vitest config mts project file.
 - `apps/web/wrangler.jsonc` — Cloudflare Worker assets, Durable Object bindings, exports, and observability.
@@ -686,6 +688,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/suite/suite-model.test.ts` — Regression tests for suite templates, deterministic rotation fairness and period windows.
 - `apps/web/src/lib/suite/suite-model.ts` — Suite chore templates and the deterministic three-person rotation over weekly/monthly periods.
 - `apps/web/src/lib/suite/tide-postcard.ts` — Draws the weekly postcard and hands it to the share sheet.
+- `apps/web/src/lib/suite/tide-sounds.ts` — Tide's clicks, whistles, splashes and sea, made in code on any audio context.
+- `apps/web/src/lib/suite/tide-voice.ts` — When Tide may be heard: the device setting, its screen, the background and starting on a touch.
 - `apps/web/src/lib/suite/use-tide.ts` — What the strip and the screen say about Tide for the person holding the phone.
 
 ## apps/web/src/lib/todos

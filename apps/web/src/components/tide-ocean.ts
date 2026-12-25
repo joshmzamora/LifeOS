@@ -5,6 +5,7 @@
  */
 import { buildProgram, createOrca, orcaModel } from "@/components/orca-model";
 import type { OrcaAct } from "@/components/orca-scene";
+import type { TideSound } from "@/lib/suite/tide-sounds";
 
 export type Daytime = "day" | "dusk" | "night";
 
@@ -168,7 +169,12 @@ const random = (low: number, high: number) => low + Math.random() * (high - low)
 /** Seconds, after the moment it takes to come to the front. */
 const ACTS = { pet: 2.1, fish: 2.2, ball: 3.2, hoop: 2.2, spin: 1.7, splash: 1.9, flip: 2, roll: 1.8, ring: 2.6, leap: 2.8 };
 
-export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTMLCanvasElement, first: OceanOptions, signal: AbortSignal, onLost: () => void): Promise<Ocean | null> {
+/** What a trick sounds like. Petting answers at once, so the screen plays that itself. */
+export const ACT_SOUNDS: Partial<Record<keyof typeof ACTS, TideSound>> = { fish: "splash", ball: "plip", hoop: "whistle", spin: "whistle", flip: "whistle", roll: "whistle", splash: "splash", leap: "splash", ring: "bubbles" };
+/** How far into a trick it is heard: the fish in its mouth, the flukes on the water, the landing. */
+const HEARD_AT: Partial<Record<keyof typeof ACTS, number>> = { fish: .52, splash: .32, leap: .64, ring: .27 };
+
+export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTMLCanvasElement, first: OceanOptions, signal: AbortSignal, onLost: () => void, onSound: (sound: TideSound) => void = () => undefined): Promise<Ocean | null> {
   const water = waterCanvas.getContext("webgl2", { alpha: false, antialias: false, powerPreference: "low-power" });
   const gl = tideCanvas.getContext("webgl2", { alpha: true, antialias: true, powerPreference: "low-power" });
   if (!water || !gl) return null;
@@ -200,7 +206,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
   let goal = { x: 0, y: 0, z: 0, until: 0, look: false };
   let finger: { x: number; y: number } | null = null;
   let nextBlink = 1.5, blinking = 0, nextBreath = 3;
-  let show: { act: keyof typeof ACTS; at: number; ready: number } | null = null;
+  let show: { act: keyof typeof ACTS; at: number; ready: number; heard?: boolean } | null = null;
   const drifts: Drift[] = [];
   /** What the current trick added in the last frame. */
   let last = { yaw: 0, pitch: 0, bank: 0, x: 0, y: 0, jaw: 0, blink: 0 };
@@ -306,6 +312,8 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     const length = ACTS[show.act];
     const t = (now - show.ready) / length;
     if (t >= 1) { show = null; goal.until = now + .8; return extra; }
+    const sound = ACT_SOUNDS[show.act];
+    if (sound && dt && !show.heard && show.act !== "ball" && t >= (HEARD_AT[show.act] ?? 0)) { show.heard = true; onSound(sound); }
     const s = smooth(0, 1, t);
     const arc = Math.sin(Math.PI * t);
     goal = { x: 0, y: 0, z: .1, until: now + 1, look: false };
@@ -338,7 +346,7 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
         ball.y += ball.vy * dt;
         ball.spin += dt * (before > 0 ? 5 : 2);
         const rest = nose.y + .17;
-        if (ball.y < rest && ball.vy < 0) { ball.y = rest; ball.vy = t > .62 ? 3.4 : 1.65; bumped = now; for (let i = 0; i < 5; i++) bubble(nose.x, nose.y + .1, tide.z + .2, random(.012, .035), random(-.4, .4)); }
+        if (ball.y < rest && ball.vy < 0) { ball.y = rest; ball.vy = t > .62 ? 3.4 : 1.65; bumped = now; onSound("plip"); for (let i = 0; i < 5; i++) bubble(nose.x, nose.y + .1, tide.z + .2, random(.012, .035), random(-.4, .4)); }
         ball.x = t > .62 && ball.vy > 0 ? ball.x + dt * .7 : nose.x;
         extra.pitch = .12 + .5 * Math.exp(-Math.pow((now - bumped - .06) * 9, 2)) + .1 * Math.sin(now * 3);
         extra.y = .1 * Math.exp(-Math.pow((now - bumped - .06) * 9, 2));
@@ -587,6 +595,8 @@ export async function mountOcean(waterCanvas: HTMLCanvasElement, tideCanvas: HTM
     },
     play(act) {
       if (!options.still) { start(act); return; }
+      const sound = ACT_SOUNDS[act];
+      if (sound) onSound(sound);
       held = act;
       window.clearTimeout(letGo);
       letGo = window.setTimeout(() => { held = null; wake(); }, 1_700);

@@ -7,6 +7,7 @@ import { TideWorld } from "@/components/tide-world";
 import type { Ocean, OceanOptions } from "@/components/tide-ocean";
 import { onStillChange, prefersStill } from "@/lib/pwa/motion-tokens";
 import type { WorldThingId } from "@/lib/suite/orca";
+import type { TideSound } from "@/lib/suite/tide-sounds";
 
 export interface TideWaterHandle {
   play(act: Exclude<OrcaAct, "swim" | null>): void;
@@ -21,6 +22,8 @@ interface TideWaterProps extends Pick<OceanOptions, "daytime" | "asleep" | "scal
   replay: number;
   world: readonly WorldThingId[];
   fresh?: WorldThingId | null;
+  /** Something in the water made a sound. */
+  onSound?(sound: TideSound): void;
   ref?: Ref<TideWaterHandle>;
 }
 
@@ -33,7 +36,7 @@ export function useStillOcean(): boolean {
 /** Longer than a good connection needs, so the drawn Tide is not seen first every time. */
 const DRAWN_AFTER_MS = 2_500;
 
-export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, world, fresh, ref }: TideWaterProps) {
+export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, world, fresh, onSound, ref }: TideWaterProps) {
   const water = useRef<HTMLCanvasElement>(null);
   const tide = useRef<HTMLCanvasElement>(null);
   const ocean = useRef<Ocean | null>(null);
@@ -42,6 +45,8 @@ export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, wo
   /** A canvas that lost its graphics memory is replaced by a new one. */
   const [life, setLife] = useState(0);
   const [drawn, setDrawn] = useState(false);
+  const hear = useRef(onSound);
+  useEffect(() => { hear.current = onSound; }, [onSound]);
   const options = useRef<OceanOptions>({ daytime, asleep, scale, still, top, bottom });
 
   useEffect(() => {
@@ -62,7 +67,7 @@ export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, wo
       document.addEventListener("visibilitychange", renew, { signal });
     };
     void import("@/components/tide-ocean")
-      .then(({ mountOcean }) => signal.aborted ? null : mountOcean(water.current!, tide.current!, options.current, signal, revive))
+      .then(({ mountOcean }) => signal.aborted ? null : mountOcean(water.current!, tide.current!, options.current, signal, revive, (sound) => hear.current?.(sound)))
       .then((mounted) => {
         if (signal.aborted) return;
         window.clearTimeout(drawnAfter);
