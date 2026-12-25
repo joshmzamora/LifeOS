@@ -16,8 +16,8 @@ function dining(days: Array<["monday" | "tuesday", string]>): DiningResponse {
   };
 }
 
-const render = (response: DiningResponse | null) =>
-  act(async () => root.render(<UtdHoursPanel campus={null} dining={response} loading={false} onOpenDining={() => {}} />));
+const render = (response: DiningResponse | null, loading = false) =>
+  act(async () => root.render(<UtdHoursPanel campus={null} dining={response} loading={loading} onOpenDining={() => {}} />));
 const button = (text: string) => [...host.querySelectorAll("button")].find((item) => item.textContent?.startsWith(text))!;
 
 beforeEach(() => {
@@ -66,9 +66,11 @@ it.each([["Library hours", "McDermott Library"], ["Recreation hours", "Rec Cente
   expect(button("Show closed").getAttribute("aria-pressed")).toBe("false");
 });
 
-it("shows a dash, not zero, when neither source has answered", async () => {
-  await render(null);
+it("never says zero when neither source has answered", async () => {
+  await render(null, true);
   expect([...host.querySelectorAll(".hours-overview strong")].map((count) => count.textContent)).toEqual(["–", "–"]);
+  await render(null);
+  expect(host.querySelector(".hours-overview")).toBeNull();
   expect(host.textContent).not.toContain("No matching places");
   expect(host.textContent).not.toContain("0 dining locations");
 });

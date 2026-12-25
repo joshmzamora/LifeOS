@@ -2371,6 +2371,9 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   :is(.lifeos-page-header, .roommates-view_header, .view-header, .simple-todo-view_header) { align-items: flex-start; min-height: 0; margin-bottom: 4px; }
   .lifeos-page-title { line-height: var(--tap); }
   .lifeos-page-title + p { margin-top: 0; }
+  /* The title's own line sets the height here, so the phone's centering would push it down. */
+  :is(.lifeos-page-header, .roommates-view_header) > *, .todo-title-block > h1 { padding-top: 0; }
+  :is(.lifeos-page-header, .roommates-view_header) > :not(:first-child), .simple-todo-view_syncStatus { margin-top: 0; }
   .gym-surface_topBar { font-size: var(--fs-title); line-height: var(--tap); }
   /* A card clips what leaves it, so its rows draw the focus ring inside. */
   :is(.simple-check, .simple-links > button, .simple-person > summary, .settings-group > summary, .event-row, .dhw-category-heading, .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button,
@@ -2379,7 +2382,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   :is(.home-more, .home-row-main, .home-card_title, .simple-add, .event-more, .utd-discovery_days > summary, .hours-links a, .home-tide):focus-visible { border-radius: var(--r-sm); }
   /* Section titles stand on the same edge as the cards under them. */
   :is(.events-body h2, .chore-stickers > :is(h2, p), .chore-form :is(legend, p), .simple-group > header, .simple-group > h3, .dhw-elsewhere > h2, .dhw-results-note, .suite-sync, .gym-split small, .hours-area-group > header, .hours-links, .simple-todo-view_groupHeading,
-    .gym-surface_sectionTitle, .gym-programs-title, .gym-history-heading, .gym-routine-detail-section-title, .suite-section-title, .chore-board_topline, .chore-board_sectionHeading) { padding-inline: 0; }
+    .gym-surface_sectionTitle, .gym-routine-detail-section-title, .suite-section-title, .chore-board_topline, .chore-board_sectionHeading) { padding-inline: 0; }
   .lifeos-more-screen, .orca-bar_open, .utd-hub_content > .lifeos-back-link { max-width: var(--page-w); }
   .settings-view { max-width: 760px; margin-inline: 0; }
   input[role="switch"] { width: 42px; height: 26px; }
