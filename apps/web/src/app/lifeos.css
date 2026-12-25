@@ -2309,11 +2309,17 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   /* Section titles stand on the same edge as the cards under them. */
   :is(.events-body h2, .chore-stickers > :is(h2, p), .chore-form :is(legend, p), .simple-group > header, .simple-group > h3, .dhw-elsewhere > h2, .dhw-results-note, .suite-sync, .gym-split small, .hours-area-group > header, .hours-links, .simple-todo-view_groupHeading,
     .gym-surface_sectionTitle, .gym-programs-title, .gym-history-heading, .gym-routine-detail-section-title, .suite-section-title, .chore-board_topline, .chore-board_sectionHeading) { padding-inline: 0; }
-  .events-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 24px; align-items: start; }
+
+  .events-filters { display: flex; }
+  .events-filters > button { padding-inline: 16px; }
+  .events-view > [role="search"], .events-view > .lifeos-field { max-width: 420px; }
+  .event-sheet_links { grid-template-columns: 1fr 1fr; }
+  .events-body { grid-template-columns: repeat(auto-fit, minmax(min(100%, max(320px, 34%)), 1fr)); gap: 30px 24px; align-items: start; }
   .events-body > :is(.simple-notice, .suite-skeleton, .lifeos-empty, .events-all) { grid-column: 1 / -1; }
   .events-body > section:has(> .event-rail):not(.event-poster + section) { grid-column: 1 / -1; }
   .events-view .event-poster[data-lead] { aspect-ratio: 1.32; }
   .event-rail { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); margin-inline: 0; padding-inline: 0; overflow: visible; }
+  .event-rail:has(> :nth-child(6)) { grid-template-columns: repeat(auto-fit, minmax(max(180px, 22%), 1fr)); }
   .event-rail > .event-poster { aspect-ratio: auto; min-height: 180px; }
 
   /* Shell: sidebar instead of dock, same items and states */
@@ -2475,6 +2481,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .lifeos-segmented > button:not([aria-pressed="true"], [data-active="true"]):hover, .home-card_title:hover, .home-row-main:hover > strong { color: var(--accent); }
   :is(.home-check, .simple-todo-view_check, .suite-instance-check, .chore-board_check):hover, .simple-check:hover > .suite-instance-check { border-color: var(--accent); }
   :is(.home-more, .event-more, .simple-add, .lifeos-back-link, .hours-menu-link, .hours-links a, .event-sheet_hide, .sticker-turn-off):hover { text-decoration: underline; text-underline-offset: 3px; }
+  .event-poster:hover { filter: brightness(1.08); }
   :where(.sidebar .navigation-simple_item, .sidebar-theme-toggle):hover { background: var(--fill-2); color: var(--text); }
   :where( .gym-home-routine, .gym-home-program-link, .gym-home-recent, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button, .dhw-category-heading, .lifeos-profile-links > button):hover { background: var(--fill-2); }
 }
