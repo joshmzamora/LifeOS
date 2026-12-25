@@ -220,7 +220,9 @@ self.addEventListener("fetch", (event) => {
   if (
     event.request.method !== "GET" ||
     url.origin !== self.location.origin ||
-    url.pathname.startsWith("/api/") || url.pathname.startsWith("/calendar/")
+    url.pathname.startsWith("/api/") || url.pathname.startsWith("/calendar/") ||
+    // A sticker's page says what is done right now, so a saved copy would be wrong.
+    url.pathname.startsWith("/t/")
   ) return;
 
   let noted;
