@@ -34,7 +34,8 @@ import { moveScreen, setBackSource, settleScreenMotion } from "@/lib/pwa/screen-
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
 import { PreferencesProvider, useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
-import { browserActiveProfileId, isGuest } from "@/lib/personalization/profile-access";
+import { isSuitePersonId, personLabel } from "@/lib/suite/suite-model";
+import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 
 function subscribeActiveProfile(onStoreChange: () => void): () => void {
   window.addEventListener("storage", onStoreChange);
@@ -57,8 +58,8 @@ const TodoTaskActions = dynamic(() => import("@/components/todo-task-actions").t
 const RoutineSheet = dynamic(() => import("@/components/routine-sheet").then(module => module.RoutineSheet));
 
 export function LifeOSApp() {
-  const profileId = useSyncExternalStore(subscribeActiveProfile, () => isGuest() ? "you" : browserActiveProfileId(), () => "josh");
-  const profileName = profileId.charAt(0).toUpperCase() + profileId.slice(1);
+  const profileId = useSyncExternalStore(subscribeActiveProfile, () => browserActiveProfileId(), () => "josh");
+  const profileName = isSuitePersonId(profileId) ? personLabel(profileId) : "You";
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
   const [visited, setVisited] = useState<Set<AppView>>(() => new Set());
   const activeViewRef = useRef(activeView);

@@ -1,21 +1,23 @@
 "use client";
 
 /**
- * The website at /get: what Pod is, a demo to play with, and a choice of Home Screen icons. The installed
- * app never shows it. The demo is made of the app's own parts (front-door-demo.tsx), so it can't fall behind.
+ * The website at /get: what Pod is, the app to play with, and a choice of Home Screen icons. The installed
+ * app never shows it. On a phone the demo opens to the whole screen; on a computer it stands beside the words
+ * and can be a computer too.
  */
-import { ArrowDown, Check, Plus, Share, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { FrontDoorDemo, GUIDE, INSIDE, TOUR, isInDemo } from "@/components/front-door-demo";
+import { Check, Plus, Share, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { DemoFrame, GUIDE, INSIDE, SCREENS, TRY, nextHint, type DemoHandle } from "@/components/front-door-demo";
 import { ModalSheet } from "@/components/modal-sheet";
 import { DESTINATIONS } from "@/components/navigation";
 import { PodIcon } from "@/components/pod-icon";
 import { FRONT_DOOR_KEY } from "@/lib/brand/front-door-keys";
-import { ICON_COLOR_IDS, ICON_STYLES, ICON_STYLE_IDS, iconId, type IconLook } from "@/lib/brand/mark";
+import { ICON_COLOR_IDS, ICON_STYLES, ICON_STYLE_IDS, iconId, type IconColor, type IconLook } from "@/lib/brand/mark";
+import type { Deed } from "@/lib/demo/demo-messages";
 import { playHaptic } from "@/lib/haptics";
 import { PERSONAL_PROFILE_STORAGE_KEY } from "@/lib/personalization/personal-profile";
 import type { TabKey } from "@/lib/preferences/preferences";
-import { VIBES } from "@/lib/preferences/vibes";
+import { VIBES, vibeOf, type Look } from "@/lib/preferences/vibes";
 import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 
 interface InstallPrompt extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: string }> }
@@ -53,24 +55,45 @@ function currentDevice(): Device {
   return /Android/.test(navigator.userAgent) ? "Android" : "Computer";
 }
 
+/** The stylesheet's one breakpoint: beside the words, instead of over the whole screen. */
+const WIDE = "(min-width: 721px) and (min-height: 501px), (min-width: 1025px)";
+const onWide = (update: () => void) => {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", update);
+  return () => query.removeEventListener("change", update);
+};
+const vibeLook = (color: IconColor) => VIBES.find(({ id }) => id === color)!.look;
+/** How long an answer to something done in the demo stays. */
+const ANSWER_MS = 4_500;
+
 export function FrontDoor({ served }: { served: IconLook }) {
   const [look, setLook] = useState(served);
-  const [tab, setTab] = useState<TabKey>(TOUR[0]);
+  /** What the page and the demo wear: the icon's vibe, or whatever someone made of it inside the demo. */
+  const [worn, setWorn] = useState<Look>(() => vibeLook(served.color));
+  const [tab, setTab] = useState<TabKey>("tide");
+  const [did, setDid] = useState<ReadonlySet<Deed>>(new Set());
+  const [latest, setLatest] = useState<Deed | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [asked, setAsked] = useState(false);
+  const [size, setSize] = useState<"phone" | "computer">("phone");
   const [device, setDevice] = useState<Device>("iPhone / iPad");
   const [steps, setSteps] = useState(false);
   const [install, setInstall] = useState<InstallPrompt | null>(null);
+  const wide = useSyncExternalStore(onWide, () => window.matchMedia(WIDE).matches, () => false);
   const icon = useRef<HTMLDivElement>(null);
-  const demo = useRef<HTMLElement>(null);
-  const vibe = VIBES.find(({ id }) => id === look.color)!;
+  const demo = useRef<DemoHandle>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const answer = useRef(0);
 
   useEffect(() => {
-    // The whole page wears the vibe, exactly as the app will.
+    // The whole page wears the look, exactly as the app does.
     const { dataset } = document.documentElement;
-    dataset.lifeosAccent = vibe.look.accent;
-    dataset.lifeosLettering = vibe.look.lettering;
-    dataset.lifeosCorners = vibe.look.corners;
-    dataset.lifeosMotion = vibe.look.motion;
-  }, [vibe]);
+    dataset.lifeosIcon = look.color;
+    dataset.lifeosAccent = worn.accent;
+    dataset.lifeosLettering = worn.lettering;
+    dataset.lifeosCorners = worn.corners;
+    dataset.lifeosMotion = worn.motion;
+  }, [look.color, worn]);
 
   useEffect(() => {
     // Arriving with ?add: the page was loaded again so that its head carries the chosen icon.
@@ -84,18 +107,95 @@ export function FrontDoor({ served }: { served: IconLook }) {
     // Chrome and Edge can install by themselves.
     const offer = (event: Event) => { event.preventDefault(); setInstall(event as InstallPrompt); };
     window.addEventListener("beforeinstallprompt", offer);
-    return () => { window.clearTimeout(timer); window.removeEventListener("beforeinstallprompt", offer); };
+    return () => { window.clearTimeout(timer); window.clearTimeout(answer.current); window.removeEventListener("beforeinstallprompt", offer); };
+  }, []);
+
+  const wearIcon = useCallback((next: IconLook) => {
+    setLook(next);
+    window.history.replaceState(window.history.state, "", `/get/${iconId(next)}`);
   }, []);
 
   function choose(next: IconLook) {
-    if (iconId(next) === iconId(look)) return;
+    if (iconId(next) === iconId(look) && vibeOf(worn)?.id === next.color) return;
     playHaptic("selection");
-    setLook(next);
-    window.history.replaceState(null, "", `/get/${iconId(next)}`);
+    wearIcon(next);
+    setWorn(vibeLook(next.color));
+    demo.current?.wear(vibeLook(next.color));
     if (prefersStill() || !icon.current?.animate) return;
     icon.current.animate(next.style === look.style
       ? [{ transform: "scale(.86)" }, { transform: "none" }]
       : [{ transform: "rotate(-180deg) scale(.7)" }, { transform: "none" }], motionToken("--t-spring", "--spring"));
+  }
+
+  const onDeed = useCallback((deed: Deed) => {
+    setDid((old) => old.has(deed) ? old : new Set(old).add(deed));
+    setLatest(deed);
+    window.clearTimeout(answer.current);
+    answer.current = window.setTimeout(() => setLatest(null), ANSWER_MS);
+  }, []);
+  // A vibe picked in the demo's own Settings is worn by the page too, and by the icon.
+  const onWears = useCallback((next: Look) => {
+    setWorn(next);
+    const color = vibeOf(next)?.id as IconColor | undefined;
+    if (color) wearIcon({ ...look, color });
+    onDeed("vibe");
+  }, [look, onDeed, wearIcon]);
+
+  /** The phone's demo grows from where it was looked at, and goes back there. */
+  const smallBox = useRef<DOMRect | null>(null);
+  const grow = (from: "small" | "full") => {
+    const [glass, small] = [stage.current?.querySelector<HTMLElement>(".door-glass"), smallBox.current];
+    if (!glass?.animate || !small || prefersStill()) return null;
+    const full = glass.getBoundingClientRect();
+    const away = { transform: `translate(${small.left - full.left}px, ${small.top - full.top}px) scale(${small.width / full.width})`, clipPath: "inset(0 round var(--r-xl))" };
+    const here = { transform: "none", clipPath: "inset(0 round 0px)" };
+    return glass.animate(from === "small" ? [away, here] : [here, away], { ...motionToken("--t-sheet", "--glide"), fill: "both" });
+  };
+  function play(next?: TabKey) {
+    setAsked(true);
+    if (next) demo.current?.open(next);
+    if (wide || playing) return;
+    smallBox.current = stage.current!.querySelector(".door-glass")!.getBoundingClientRect();
+    // The phone's Back closes the demo instead of leaving the page.
+    window.history.pushState({ demo: true }, "");
+    setPlaying(true);
+  }
+  /** What to do once the demo is closed. */
+  const then = useRef<(() => void) | null>(null);
+  const stop = (next: (() => void) | null = null) => { then.current = next; window.history.back(); };
+  const live = useRef<{ stopped(): void }>(null);
+  useEffect(() => {
+    live.current = { stopped() {
+      const shrink = grow("full");
+      // Back returned to the address from before the demo; a vibe picked in it has another one.
+      if (iconId(look) !== iconId(served)) wearIcon(look);
+      const done = () => { setPlaying(false); shrink?.cancel(); then.current?.(); then.current = null; };
+      if (shrink) shrink.onfinish = done; else done();
+    } };
+  });
+  useEffect(() => {
+    if (!playing) return;
+    const growing = grow("small");
+    if (growing) growing.onfinish = () => growing.cancel();
+    demo.current?.focus();
+    const onPop = () => live.current?.stopped();
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [playing]);
+  // Turned or widened into a computer's layout, it is no longer over the page.
+  useEffect(() => { if (wide && playing) window.history.back(); }, [wide, playing]);
+
+  /** Opens one screen of the demo, wherever that is on this device. */
+  function show(next: TabKey) {
+    if (next === "home" && wide) setSize("computer");
+    play(next);
+    if (wide) stage.current?.scrollIntoView({ block: "center", behavior: prefersStill() ? "auto" : "smooth" });
+  }
+  function resize(next: typeof size) {
+    if (next === size) return;
+    setSize(next);
+    if (next === "computer") demo.current?.open("home");
+    else if (tab === "home") demo.current?.open("tide");
   }
 
   async function add() {
@@ -114,80 +214,77 @@ export function FrontDoor({ served }: { served: IconLook }) {
   }
 
   const action = device === "Computer" ? "Install Pod" : "Add to Home Screen";
-  const step = TOUR.indexOf(tab);
-  const { label, icon: StepIcon } = DESTINATIONS[tab];
-
-  function show(next: TabKey) {
-    setTab(next);
-    demo.current?.focus({ preventScroll: true });
-    const target = window.matchMedia("(min-width: 721px) and (min-height: 501px), (min-width: 1025px)").matches
-      ? demo.current?.parentElement : demo.current;
-    target?.scrollIntoView({ block: "start", behavior: prefersStill() ? "auto" : "smooth" });
-  }
+  const hint = nextHint(tab, did, latest);
+  const vibes = (
+    <div className="door-vibes" role="group" aria-label="Vibe">
+      {ICON_COLOR_IDS.map((color) => <button key={color} type="button" data-icon={color} aria-pressed={vibeOf(worn)?.id === color}
+        aria-label={VIBES.find(({ id }) => id === color)!.label} onClick={() => { choose({ ...look, color }); onDeed("vibe"); }}><i /></button>)}
+    </div>
+  );
 
   return (
-    <main className="front-door" data-icon={look.color}>
-      <header className="door-mast">
-        <div><PodIcon {...look} />Pod</div>
-        {/* A plain link: the app loads fresh, with the profile chosen just before. */}
-        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-        <a className="door-look" href="/" onClick={lookAround}>Just look around</a>
-      </header>
-      <section className="door-demo" aria-labelledby="door-title">
-        <div className="door-intro">
-          <h1 id="door-title">One suite.<br />One Pod.</h1>
-          <p>What’s for dinner at UT Dallas? Whose turn is it to clean? What’s everyone doing tonight?</p>
+    <main className="front-door" data-icon={look.color} data-playing={playing || undefined}>
+      <section className="door-open" data-size={size} aria-labelledby="door-title">
+        <header className="door-mast" inert={playing}>
+          <div><PodIcon {...look} />Pod</div>
+          {/* A plain link: the app loads fresh, with the profile chosen just before. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="door-look" href="/" onClick={lookAround}>Just look around</a>
+        </header>
+        <div className="door-words" inert={playing}>
+          <h1 id="door-title">Do the dishes. Feed the orca.</h1>
+          <p>One app for your suite at UT Dallas: chores, gym, dining and what’s on tonight.</p>
           <div className="door-actions">
+            <button type="button" className="door-add door-play" onClick={() => play()}>Try it</button>
             <button type="button" className="door-add" onClick={() => void add()}>{action}</button>
-            <button type="button" className="door-tour-link" onClick={() => show(TOUR[0])}>Take the tour <ArrowDown size={17} aria-hidden="true" /></button>
           </div>
-          <a className="door-custom" href="#choose-icon" onClick={(event) => {
-            event.preventDefault();
-            document.getElementById("choose-icon")?.scrollIntoView({ behavior: prefersStill() ? "auto" : "smooth" });
-          }}>Customize my icon</a>
         </div>
-        <section className="door-words" ref={demo} tabIndex={-1} aria-labelledby="door-demo-title">
-          <div className="door-jump" aria-label="Try a screen" role="group">
-            {TOUR.filter(isInDemo).map(key => {
-              const { icon: Icon, label } = DESTINATIONS[key];
-              return <button key={key} type="button" aria-pressed={key === tab} onClick={() => setTab(key)}><Icon size={18} aria-hidden="true" />{label}</button>;
-            })}
-          </div>
-          <small>Pod tour · {step + 1} of {TOUR.length}</small>
-          <progress aria-label="Tour progress" max={TOUR.length} value={step + 1} />
-          <h2 id="door-demo-title">{label}</h2>
-          <p className="door-caption" aria-live="polite" aria-atomic="true"><strong className="lifeos-visually-hidden">{label}.</strong> {INSIDE[tab]} <span>{GUIDE[tab]}</span></p>
-          <div className="door-controls">
-            <button type="button" className="lifeos-action" disabled={!step} onClick={() => setTab(TOUR[step - 1])}>Back</button>
-            <button type="button" className="lifeos-action button-primary" onClick={() => setTab(TOUR[(step + 1) % TOUR.length])}>{step + 1 === TOUR.length ? "Start over" : "Next"}</button>
-          </div>
-          <small>{isInDemo(tab) ? "Practice only · Nothing is saved." : "Try this step inside Pod."}</small>
-        </section>
-        {isInDemo(tab) ? <FrontDoorDemo tab={tab} onTab={setTab} /> : (
-          <div className="door-tip">
-            <StepIcon size={40} aria-hidden="true" />
-            <h3>Find {label}</h3>
-            <p>{tab === "home" ? "On a computer, choose Home in the sidebar." : "Choose the tab if it’s on your bar. Otherwise, tap your initial at the top of the screen."}</p>
-            <p>On a computer, press Ctrl + K and type {label}.</p>
-          </div>
-        )}
+        {/* Beside the demo on a computer. A phone shows one at a time, in the bar over the demo. */}
+        <ul className="door-try" aria-label="Things to try">
+          {TRY.map((key) => {
+            const { icon: Icon } = DESTINATIONS[key];
+            const { ask, deed, done } = GUIDE[key];
+            const finished = did.has(deed!);
+            return (
+              <li key={key} data-done={finished || undefined} data-here={tab === key || undefined}>
+                <button type="button" onClick={() => show(key)}><Icon size={20} aria-hidden="true" /><span>{finished ? done : ask}</span>{finished && <Check size={18} strokeWidth={3} aria-label="Done" />}</button>
+                {key === "settings" && vibes}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="door-stage" ref={stage}>
+          {playing && (
+            <div className="door-bar">
+              <button type="button" className="door-close" aria-label="Close the demo" onClick={() => stop()}><X size={20} aria-hidden="true" /></button>
+              {hint.to ? <button type="button" className="door-hint" key={hint.text} onClick={() => play(hint.to)}>{hint.text}<b>{latest ? "See" : "Go"}</b></button>
+                : <p className="door-hint" key={hint.text}>{hint.text}</p>}
+              <button type="button" className="door-get" onClick={() => stop(() => void add())}>Get Pod</button>
+              <span className="lifeos-visually-hidden" role="status">{hint.text}</span>
+            </div>
+          )}
+          <DemoFrame ref={demo} look={worn} wanted={asked} covered={!wide && !playing} onTab={setTab} onDeed={onDeed} onWears={onWears} />
+          {!playing && <button type="button" className="door-cover" aria-label="Open the demo" onClick={() => play()} />}
+        </div>
+        <div className="door-size lifeos-segmented" role="group" aria-label="Show the demo on">
+          {(["phone", "computer"] as const).map((name) => <button key={name} type="button" data-active={size === name} aria-pressed={size === name} onClick={() => resize(name)}>{name === "phone" ? "Phone" : "Computer"}</button>)}
+        </div>
       </section>
 
-      <section className="door-inside" aria-labelledby="door-inside-title">
+      <section className="door-inside" aria-labelledby="door-inside-title" inert={playing}>
         <h2 id="door-inside-title">What’s inside</h2>
         <ul>
-          {TOUR.map((key) => {
+          {SCREENS.map((key) => {
             const { icon: Icon, label } = DESTINATIONS[key];
-            const words = <><span className="door-glyph" aria-hidden="true"><Icon size={21} /></span><span><strong>{label}</strong><small>{INSIDE[key]}</small></span></>;
-            return <li key={key}><button type="button" onClick={() => show(key)}>{words}</button></li>;
+            return <li key={key}><button type="button" onClick={() => show(key)}><Icon size={24} aria-hidden="true" /><span><strong>{label}</strong><small>{INSIDE[key]}</small></span></button></li>;
           })}
         </ul>
       </section>
 
-      <section className="door-end" id="choose-icon">
-        <h2>Make Pod yours.</h2>
-        <p>Pick a color and a mark for your Home Screen.</p>
+      <section className="door-end" id="choose-icon" aria-labelledby="door-end-title" inert={playing}>
         <div ref={icon} className="door-icon"><PodIcon {...look} /></div>
+        <h2 id="door-end-title">Pick your icon.</h2>
+        <p>The app opens in its colors.</p>
         <div className="door-choice" role="radiogroup" aria-label="Color">
           {ICON_COLOR_IDS.map((color) => (
             <button key={color} type="button" role="radio" aria-checked={look.color === color} aria-label={VIBES.find(({ id }) => id === color)!.label} onClick={() => choose({ ...look, color })}><PodIcon color={color} style={look.style} /></button>
@@ -199,7 +296,7 @@ export function FrontDoor({ served }: { served: IconLook }) {
           ))}
         </div>
         <button type="button" className="door-add" onClick={() => void add()}>{action}</button>
-        <p>Free, no sign-up. <a href={REPOSITORY} target="_blank" rel="noreferrer">Built in the open on GitHub</a>.</p>
+        <small>Free, no sign-up. Roommates made it for their own suite, so shared chores and Tide are theirs for now. The rest is yours. <a href={REPOSITORY} target="_blank" rel="noreferrer">See the code</a></small>
       </section>
 
       {steps && (
@@ -209,13 +306,14 @@ export function FrontDoor({ served }: { served: IconLook }) {
           <div className="lifeos-segmented" role="group" aria-label="Installation instructions">
             {(Object.keys(directions) as Device[]).map(name => <button key={name} type="button" data-active={device === name} aria-pressed={device === name} onClick={() => setDevice(name)}>{name}</button>)}
           </div>
-          <ol>
+          {/* A phone's three steps come in order. A computer's are three browsers, and one of them is yours. */}
+          <ol data-choices={device === "Computer" || undefined}>
             {directions[device].map(([title, detail], index) => {
               const Icon = [Share, Plus, Check][index];
-              return <li key={title}><i aria-hidden="true"><Icon size={19} /></i><span><strong>{title}</strong><small>{detail}</small></span></li>;
+              return <li key={title}>{device !== "Computer" && <i aria-hidden="true"><Icon size={19} /></i>}<span><strong>{title}</strong><small>{detail}</small></span></li>;
             })}
           </ol>
-          <p>You can change colors inside Pod anytime. To pick another Home Screen icon, add Pod again.</p>
+          <p>Another icon later? Add Pod again from here.</p>
         </ModalSheet>
       )}
     </main>

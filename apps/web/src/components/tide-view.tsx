@@ -150,9 +150,12 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     const fresh = visit ? unseenMoments(state.moments, visit.at, visit.moments) : [];
     const added = addedSince(visit);
     const news = newsLine(state, viewer, fresh);
+    const yours = fresh.find(({ actor, kind }) => actor === viewer && kind !== "quest");
     remember();
     if (added) showOff(added);
     else if (news) tell(fresh.filter(({ actor }) => actor !== viewer), news);
+    // Only you were here: what you did still gets its fish or its trick.
+    else if (yours && !asleep) tell([yours], momentLine(yours, state, viewer));
     else if (viewer && !asleep && !count.current) say(`${state.name} spotted you, ${personLabel(viewer)}!`);
   }
   /** While it is open, what arrives plays at once. By id, not time: a phone that was offline sends older ones. */

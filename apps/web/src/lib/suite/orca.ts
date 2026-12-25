@@ -194,11 +194,16 @@ function weeksWith(events: XpEvent[], goal: number): number {
   return [...weeks.values()].filter((count) => count >= goal).length;
 }
 
+let visiting = false;
+/** The website's demo opens at any hour. Tide stays up for a visitor, in evening light instead of the dark. */
+export const keepTideUp = (): void => { visiting = true; };
+
 /** Tide keeps the suite's hours: asleep late at night, and gold light around sunset. */
 export function tideHour(now: Date): { daytime: "day" | "dusk" | "night"; asleep: boolean } {
   const hour = now.getHours() + now.getMinutes() / 60;
   const winter = [10, 11, 0, 1].includes(now.getMonth());
   const sunset = winter ? 17.5 : 19.75;
+  if (visiting) return { daytime: hour < 7.5 || hour >= sunset - 1 ? "dusk" : "day", asleep: false };
   return {
     daytime: hour < 6 || hour >= sunset + 1 ? "night" : hour < 7.5 || hour >= sunset - 1 ? "dusk" : "day",
     asleep: hour < 6.5 || hour >= 23,
