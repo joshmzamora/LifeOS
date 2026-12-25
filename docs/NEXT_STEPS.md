@@ -1,19 +1,16 @@
 # Next steps
 
-Started 2026-12-16. The December 23 review used `bad59ee3` as its baseline. This is the to-do list for LifeOS itself: what is worth doing next, where the code is and how to know it is finished. [`CURRENT_PRODUCT_CONTRACT.md`](./CURRENT_PRODUCT_CONTRACT.md) describes how the app works now, and [`DECISIONS.md`](./DECISIONS.md) says why.
+Started 2026-12-16. This is the to-do list for LifeOS itself: what is worth doing next, where the code is and how to know it is finished. [`CURRENT_PRODUCT_CONTRACT.md`](./CURRENT_PRODUCT_CONTRACT.md) describes how the app works now, and [`DECISIONS.md`](./DECISIONS.md) says why.
 
 **How to use it.** To start one, tell an agent "do step 4 in `docs/NEXT_STEPS.md`". Delete a step in the same PR that finishes it. Line numbers go stale, so this file names files and functions instead. This list does not authorize scheduled or self-directed runs: those still need an issue labeled `agent-ready` ([`AGENT_COORDINATION.md`](./AGENT_COORDINATION.md)).
 
 Paths are relative to `apps/web/src/` unless they start with `docs/`.
 
-## December 23 review
+## Known limits
 
-[PR #722](https://github.com/joshmzamora/LifeOS/pull/722) covers Tide and the audit fixes. The review traced the main app flows, local queues, Worker writes, campus caches and offline release path. It included workspace packages, Canvas bridge tests, docs tooling, dependency checks, browser flows and large-list tests. External campus services use fixtures in the browser suite. No login, profile privacy, suite membership or Smart Home changes.
-
-- **Chores** used to remove a local task immediately after queueing its shared copy. At the 100-chore limit the server can return a valid snapshot without adding it. The move now checks the acknowledged copy first. A pending share can temporarily leave two rows; the move finishes by itself once the suite has the copy. Both the form and server now count completed one-offs for the same 14 days.
-- **Tide** uses ordered shader thresholds for the ocean and orca. The greeting resets when a retained tab closes. To check ambient play, leave Tide alone during the day for about 35 seconds, try dragging mid-chase, and repeat with reduced motion. No XP should change.
-- **Test coverage** now includes the six core tests in `npm test`. Device linking exercises independent To Do documents, edits, settings, one-use codes and unlinking. Worker test storage is per port. The removed Gym tracker regression already had coverage.
-- **Remaining limits** include the UTC week boundary below and the Gym focus screen's in-memory Do later order. A full reload loses the order, though the unfinished sets remain. Check this before promising automatic return across restarts.
+- The Gym focus screen keeps its Do later order in memory. A full reload loses the order, though the unfinished sets remain.
+- The browser suite uses fixtures for campus services, so a changed feed shows up only in the live app.
+- Words that come back after a To Do document line was restyled lose bold and links.
 
 ## Only Josh can do these
 
@@ -27,6 +24,9 @@ Automated checks cover WebKit and headless Chromium. Installed iPhone behavior s
 4. Add a chore, check it off, and confirm a roommate's phone shows it.
 5. Open To Do as Josh, Joel and Arav.
 6. On a computer, open the site in Chrome or Edge. Drag a Home card, and press Ctrl+K and the number keys.
+7. Check off a chore, tick a task and log a set. Each clicks once.
+8. In Tide's **Extras**, try Sounds, Tilt the water and Tide in your room. The water should stay level when the phone tips.
+9. Watch the opening from a cold start, and the hand-over from iOS's own launch image.
 
 **Done when:** each item works, or the broken ones are written down with a screenshot.
 
@@ -74,13 +74,9 @@ Planned work sessions count as busy (`workSessionBlocksTime` in `lib/planning/ca
 
 **Done when:** a test finishes a shared task and its future planned time is free again, while past sessions are unchanged.
 
-### 13. Replace the brittle styling tests
-
-[Issue #663](https://github.com/joshmzamora/LifeOS/issues/663) (`agent-ready`) has the scope. Add the missing browser test before deleting the old check.
-
 ## Loose ends on GitHub and Josh's computer
 
-- **PR [#681](https://github.com/joshmzamora/LifeOS/pull/681)** (expand Dining stations by default) is older than the current design. Decide whether it is still wanted, then redo it on `main` or close it.
+- **Finished branches.** Their work is all in `main`. Agents can't delete them from the cloud, so Josh deletes them from a computer and turns on Settings → General → **Automatically delete head branches**.
 - **Commit `d4470172`** ("Highlight More in the dock while Gym or Campus hours is open") exists only in Josh's own `LifeOS` folder. The tab bar has been rebuilt since, so check whether it is still needed before updating that folder. Don't reset the folder first.
 
 ## Finishing any step

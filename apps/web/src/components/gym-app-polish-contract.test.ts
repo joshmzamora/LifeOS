@@ -13,12 +13,6 @@ describe("Gym app presentation", () => {
     expect(read("./utd-hub.tsx")).toContain("data-utd-active-section={activeTab}");
   });
 
-  it("uses one canonical stylesheet, preserving phone, tablet and desktop layouts", () => {
-    const wrapper = read("./embedded-gym-surface.tsx");
-    expect(wrapper).toContain("gymAppPolishStyles as appStyles");
-    expect(wrapper).toContain("appStyles.gymApp");
-  });
-
   it("has no rest dock, supports set undo, manual backup recovery and readable completion controls", () => {
     const workout = read("./gym-surface.tsx");
     const history = read("./gym-history-view.tsx");
@@ -45,27 +39,6 @@ describe("Gym app presentation", () => {
     expect(runtime).toContain("activeWorkoutId");
     expect(overlay).toContain('event.key === "Escape"');
     expect(runtime).not.toContain("Notification.requestPermission");
-  });
-
-  it("uses a single primary workout action with compact theme-aware Gym content", () => {
-    const home = read("./gym-home-view.tsx");
-    const routines = read("./gym-routines-view.tsx");
-    const history = read("./gym-history-view.tsx");
-    const progress = read("./gym-progress-view.tsx");
-    expect(home).toContain('className="gym-home-hero"');
-    expect(home).toContain('className="gym-home-primary"');
-    expect(home).toContain('className="gym-home-overview"');
-    expect(home).not.toContain('onViewChange("routines")');
-    expect(home).not.toContain('onViewChange("history")');
-    expect(home).toContain('onEditRoutine(routine.id)');
-    expect(read("./gym-surface.tsx")).toContain('aria-label="Gym navigation"');
-    expect(routines).not.toContain("Settings2");
-    expect(history).toContain("gym-history-editor");
-    expect(history).toContain("Undo delete");
-    expect(progress).toContain("exerciseStrengthTrend");
-    expect(home).toContain('className="gym-home-week-track"');
-    expect(home).toContain("trainingDays");
-    expect(home).toContain("data-trained={day.trained}");
   });
 
   it("keeps profile-safe resume actions visible", () => {

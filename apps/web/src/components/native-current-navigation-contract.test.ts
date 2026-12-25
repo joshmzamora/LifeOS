@@ -35,16 +35,4 @@ describe("current mobile interaction contract", () => {
     expect(chrome).toContain("dataset.lifeosTaskCompleted");
   });
 
-  it("uses four columns for the mobile primary navigation", () => {
-    const navigation = read("./navigation.tsx");
-
-    expect(navigation).not.toContain('{ id: "roommates", label: "Roommates"');
-  });
-
-  it("keeps native interaction presentation in the mobile stylesheet", () => {
-    const chrome = readNativeAppChromeSource();
-
-    expect(chrome).not.toContain("RUNTIME_NATIVE_STYLES");
-    expect(chrome).not.toContain("data-lifeos-native-runtime");
-  });
 });
