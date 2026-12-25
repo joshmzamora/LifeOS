@@ -12,6 +12,8 @@ import { sendWaitingChanges } from "@/lib/storage/unsent-changes";
 import { forgetTodoSnapshot } from "@/lib/todos/todo-local-store";
 
 const day = (time: number) => new Date(time).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+/** Two phones look the same here, so today's say when. */
+const lastUsed = (time: number) => day(time) === day(Date.now()) ? `today, ${new Date(time).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}` : day(time);
 
 type Question = { title: string; message: string; label: string; run(): Promise<void> };
 
@@ -117,8 +119,8 @@ export function ProfileLockSettings() {
       {status?.signedIn && !made && <>
         <ul className={rows.preferenceList} aria-label="Signed-in devices">
           {status.devices?.map((device) => <li key={device.id} className={rows.preferenceRow}>
-            <span>{device.label}<small>{device.current ? "This device" : `Used ${day(device.lastUsed)}`}</small></span>
-            {!device.current && <button type="button" className="lifeos-action" disabled={busy} aria-label={`Sign out ${device.label}, used ${day(device.lastUsed)}`} onClick={() => void run(() => changeLock("sign-out", { id: device.id }), "Signed out.")}>Sign out</button>}
+            <span>{device.label}<small>{device.current ? "This device" : `Used ${lastUsed(device.lastUsed)}`}</small></span>
+            {!device.current && <button type="button" className="lifeos-action" disabled={busy} aria-label={`Sign out ${device.label}, used ${lastUsed(device.lastUsed)}`} onClick={() => void run(() => changeLock("sign-out", { id: device.id }), "Signed out.")}>Sign out</button>}
           </li>)}
         </ul>
         <ul className={rows.preferenceList} aria-label="Passkeys">

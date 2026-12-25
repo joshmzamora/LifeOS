@@ -103,12 +103,12 @@ it("keeps the saved list and every change while the list is locked, and sends th
   expect(live.open).toBe(1);
 });
 
-it("passes on that a lock is about to start, until it is stopped", async () => {
+it("passes on that a lock is about to start, until it has", async () => {
   online = true;
   notice = "1798567200000 Windows computer";
   await launch();
   expect(todos.lockNotice).toEqual({ startsAt: 1798567200000, askedOn: "Windows computer" });
-  notice = null;
+  locked = true;
   await act(async () => { await todos.retry(); });
-  expect(todos.lockNotice).toBeNull();
+  expect(todos).toMatchObject({ locked: true, lockNotice: null });
 });

@@ -117,8 +117,10 @@ export function useSharedTodos(legacyTasks: Task[]) {
         if (alive.current && (refused || response.ok) && lockedRef.current !== refused) {
           lockedRef.current = refused;
           setLocked(refused);
-          if (refused) liveConnection.current.stop();
-          else liveConnection.current.start();
+          if (refused) {
+            liveConnection.current.stop();
+            setLockNotice(null);
+          } else liveConnection.current.start();
         }
         if (!response.ok) throw new Error(`Sync failed (${response.status}). Changes are saved on this device.`);
         const notice = readLockNotice(response.headers.get(LOCK_NOTICE_HEADER));

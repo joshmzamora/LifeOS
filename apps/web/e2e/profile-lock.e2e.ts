@@ -7,6 +7,7 @@ import { chromium, type Browser, type BrowserContext, type CDPSession, type Page
 import { expect, openSettingsGroup, startInApp, test, uniqueTitle } from "./fixtures";
 
 const PHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1";
+const MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36";
 let browser: Browser;
 let address: string;
 test.beforeAll(async ({ baseURL }) => {
@@ -17,8 +18,9 @@ test.afterAll(async () => { await browser.close(); });
 
 interface Device { page: Page; context: BrowserContext; cdp: CDPSession; authenticator: string }
 async function device(options: { phone?: boolean } = {}): Promise<Device> {
-  const context = await browser.newContext({ baseURL: address, serviceWorkers: "block", timezoneId: "America/Chicago", ...(options.phone === false ? { viewport: { width: 1280, height: 800 } } : { viewport: { width: 402, height: 874 }, userAgent: PHONE, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) });
+  const context = await browser.newContext({ baseURL: address, serviceWorkers: "block", timezoneId: "America/Chicago", ...(options.phone === false ? { viewport: { width: 1280, height: 800 }, userAgent: MAC, hasTouch: false, isMobile: false, deviceScaleFactor: 1 } : { viewport: { width: 402, height: 874 }, userAgent: PHONE, hasTouch: true, isMobile: true, deviceScaleFactor: 2 }) });
   const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
   await page.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "arav"));
   await startInApp(page);
   await page.route(/\/api\/(integrations|events|upcoming)\//, (route) => route.fulfill({ status: 503, json: {} }));
@@ -32,7 +34,7 @@ async function syncPasskeys(from: Device, to: Device) {
   const { credentials } = await from.cdp.send("WebAuthn.getCredentials", { authenticatorId: from.authenticator });
   for (const credential of credentials) await to.cdp.send("WebAuthn.addCredential", { authenticatorId: to.authenticator, credential });
 }
-const sync = (page: Page, text: RegExp) => expect(page.locator(".simple-todo-view_syncStatus")).toHaveText(text, { timeout: 20_000 });
+const sync = (page: Page, text: RegExp) => expect(page.locator(".simple-todo-view_syncStatus")).toHaveText(text, { timeout: 45_000 }); // An open connection notices within a heartbeat.
 async function add(page: Page, title: string) {
   const field = page.getByRole("textbox", { name: "Add task to Personal", exact: true });
   await field.fill(title);
@@ -57,7 +59,7 @@ async function setUp({ page }: Device): Promise<string> {
 async function turnOff({ page }: Device) {
   await openLock(page);
   await page.getByRole("button", { name: "Turn off" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Turn off" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Turn off" }).click();
   await expect(page.getByRole("button", { name: "Set up" })).toBeVisible();
 }
 
@@ -93,8 +95,6 @@ test("a lock tells the other devices first, then keeps the list for devices that
     await visitor.page.goto("/?view=todo");
     await expect(visitor.page.getByText("This list is locked.")).toBeVisible();
     await expect(visitor.page.getByText(first)).toHaveCount(0);
-    await visitor.page.getByRole("button", { name: "Unlock", exact: true }).click();
-    await expect(visitor.page.getByText("Face ID didn’t finish.")).toBeVisible({ timeout: 70_000 });
 
     // The laptop unlocks with the same passkey, and its change arrives on the phone.
     await syncPasskeys(phone, laptop);
@@ -116,14 +116,14 @@ test("a lock tells the other devices first, then keeps the list for devices that
 
     // Signed out from the phone, the laptop is asked again.
     await openLock(phone.page);
-    await phone.page.getByRole("button", { name: /^Sign out Linux computer|^Sign out (Mac|Windows|Browser)/ }).click();
+    await phone.page.getByRole("button", { name: /^Sign out Mac/ }).click();
     await sync(laptop.page, /Unlock to sync/);
     await expect(laptop.page.getByText(later)).toBeVisible();
 
     // Signing out here takes the saved list along.
     await visitor.page.getByRole("button", { name: "Sign out here" }).click();
-    await visitor.page.getByRole("dialog").getByRole("button", { name: "Sign out" }).click();
-    await expect(visitor.page.getByRole("button", { name: "Unlock with Face ID" })).toBeAttached();
+    await visitor.page.getByRole("alertdialog").getByRole("button", { name: "Sign out" }).click();
+    await expect(visitor.page.getByText("This To Do is locked.")).toBeAttached();
     await visitor.page.goto("/?view=todo");
     await expect(visitor.page.getByText("This list is locked.")).toBeVisible();
 

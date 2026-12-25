@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 724 files in 42 sections (including this index).
+**Coverage:** 727 files in 42 sections (including this index).
 
 ## Repository root
 
@@ -50,6 +50,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/orca.e2e.ts` — iPhone e2e for Tide: one screen without scrolling, play, claiming once, the shared name, reduced motion, and the strip.
 - `apps/web/e2e/performance.perf.ts` — Opt-in iPhone WebKit profiling (`npm run test:perf`): personal-state hydration request counts, launch/navigation timings, bounded virtualized To Do and Gym History at 1k–5k rows. Not run in CI.
 - `apps/web/e2e/private-chores.e2e.ts` — Private repeating chores keep exactly one next round through closes, lost replies, offline checks and two devices.
+- `apps/web/e2e/profile-lock.e2e.ts` — Chromium with a virtual authenticator: starting, stopping, unlocking, linking and offline use of a locked list.
 - `apps/web/e2e/screen-load-error.e2e.ts` — iPhone e2e: a screen whose file is missing shows the message; Reload opens it and Open Events leaves it.
 - `apps/web/e2e/screens.e2e.ts` — iPhone e2e: a full screen slides over its tab, and swiping back returns through the tabs.
 - `apps/web/e2e/sheets.e2e.ts` — iPhone e2e: sheets slide away when closed, follow a finger, and keep a form with typed text.
@@ -345,6 +346,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/personal-profile-bootstrap.tsx` — Seeds a profile's authoritative personal state on first load; renders nothing.
 - `apps/web/src/components/pod-icon.tsx` — A Home Screen icon drawn live.
 - `apps/web/src/components/pod-mark.tsx` — Renders the Pod mark in the current colors.
+- `apps/web/src/components/profile-lock-notice.tsx` — The banner before a lock starts, and what To Do shows instead of a list this device can’t open.
+- `apps/web/src/components/profile-lock-settings.tsx` — Settings → Lock with Face ID: setup, recovery code, devices, passkeys, sign out and turning it off.
 - `apps/web/src/components/radio-keys.ts` — Arrow, Home and End keys shared by the radio groups in Settings.
 - `apps/web/src/components/responsive-layout-integrity-contract.test.ts` — Regression tests for responsive layout integrity contract.
 - `apps/web/src/components/rolling-number.tsx` — A number whose digits roll to their next value; read out as one number.
@@ -605,7 +608,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## apps/web/src/lib/profile-lock
 
-- `apps/web/src/lib/profile-lock/profile-lock-client.ts` — New file: document its purpose and owner before merging.
+- `apps/web/src/lib/profile-lock/profile-lock-client.ts` — The app’s requests for "Lock with Face ID" and the browser’s passkey prompts.
 - `apps/web/src/lib/profile-lock/protocol.ts` — Names, status shape and recovery-code format shared by the app and the Worker for "Lock with Face ID".
 
 ## apps/web/src/lib/pwa
