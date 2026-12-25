@@ -159,6 +159,10 @@ For a few hours To Do used Josh's Google Doc instead of in-app entry (PR #624). 
 
 **2026-11-30:** both branches were retired so `main` is the only long-lived branch. `clean-main` was fully merged into `main`; the pre-cutover history is kept as the `legacy-main-2026-10-15` tag.
 
+## 2026-12-25: signing in is an option
+
+Josh wants Face ID only as an option in Settings: nobody is made to sign in, and nothing changes for people who leave it off. It locks one person's To Do list on the server. Without accounts nothing proves who a profile belongs to, so a lock needs two weeks of history on the device and a three-day notice that any device can stop, and Pod's owner can reset it. See [PROFILE_LOCK.md](PROFILE_LOCK.md).
+
 ## 2026-10-15: Josh's shared To Do list
 
 Josh's list is shared across all his devices through one predictable Durable Object, with no login. This was chosen for zero setup despite the unauthenticated access risk. Joel and Arav stay isolated. Older per-device Josh lists are recovered once without deleting the originals.

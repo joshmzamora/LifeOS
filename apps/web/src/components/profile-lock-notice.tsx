@@ -22,7 +22,7 @@ export function LockStartingBanner({ notice }: { notice: LockNotice | null }) {
   if (!notice || closed === notice.startsAt || seen(notice.startsAt)) return null;
   return (
     <div className="connection-banner lifeos-workspace-banner" role="status">
-      <span>{message ?? `${nameOf(browserActiveProfileId())}’s To Do locks with Face ID on ${lockDay(notice.startsAt)}. Asked for on: ${notice.askedOn}.`}</span>
+      <span>{message ?? `${nameOf(browserActiveProfileId())}’s To Do locks with Face ID on ${new Date(notice.startsAt).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}. Asked for on: ${notice.askedOn}.`}</span>
       <button type="button" onClick={() => {
         setClosed(notice.startsAt);
         try { profileLocalStorage().setItem(SEEN_KEY, String(notice.startsAt)); } catch { /* Shown again next time. */ }

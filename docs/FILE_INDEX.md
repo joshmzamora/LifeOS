@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 769 files in 43 sections (including this index).
+**Coverage:** 765 files in 43 sections (including this index).
 
 ## Repository root
 
@@ -32,8 +32,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/AGENTS.md` — Scoped coding-agent instructions for apps/web.
 - `apps/web/CLAUDE.md` — CLAUDE project file.
 - `apps/web/cloudflare-env.d.ts` — cloudflare env d project file.
-- `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
-- `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
 - `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
 - `apps/web/e2e/app-feel.e2e.ts` — iPhone WebKit app-feel checks: long-press selection, re-tap tab to top, More push/pop motion, launch images load.
 - `apps/web/e2e/chore-stickers.e2e.ts` — A sticker from Pod to another phone's browser: name, lost answer, retry, undo, print and turn off.
@@ -841,8 +839,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/DECISIONS.md` — Dated product decision log (why LifeOS works as it does); current behavior stays in CURRENT_PRODUCT_CONTRACT.md.
 - `docs/DESIGN_SYSTEM.md` — Rules, tokens, parts and verification steps for the one stylesheet, `lifeos.css`.
 - `docs/DOCUMENTATION_MAINTENANCE.md` — How to keep the docs and file index current.
-- `docs/FILE_INDEX.md` — This inventory of every tracked file.
-- `docs/FILE_INDEX.md` — This inventory of every tracked file.
 - `docs/FILE_INDEX.md` — This inventory of every tracked file.
 - `docs/NEXT_STEPS.md` — Ordered list of what to do next: steps, owning files and a finish line for each.
 - `docs/ORCA.md` — Tide, the shared suite orca: files, design rules, moment counting, styling and how to extend it.

@@ -18,4 +18,6 @@ Every subclass can override `fetch` and delegate to `super.fetch`. Route behavio
 
 Notification delivery/coordination and Notes APIs are retired and removed. The base Durable Object keeps only a delete-only alarm hook so older stored alarms cannot reactivate delivery. Existing historical note/audio rows are not deleted by this cleanup.
 
+`profile-lock.ts` is not a subclass: `LifeOSUserWithSharedTodos` asks it before every other path, so nothing in the list's object is reachable while the list is locked. New paths belong after that check. See `docs/PROFILE_LOCK.md`.
+
 Tests near this directory include `shared-todos.test.ts` and worker contract tests; also see `lib/storage/`, `lib/hooks/`, and `server/` tests.

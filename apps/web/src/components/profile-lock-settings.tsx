@@ -30,7 +30,7 @@ function RecoveryCode({ code, busy, onSaved }: { code: string; busy: boolean; on
         <button type="button" onClick={() => void navigator.clipboard.writeText(displayRecoveryCode(code)).then(() => setCopied(true), () => undefined)}>{copied ? "Copied" : "Copy"}</button>
       </div>
       <form className={styles.linkRow} onSubmit={(event) => { event.preventDefault(); if (matches) onSaved(); }}>
-        <input className="lifeos-field" aria-label="Last four characters of the code" placeholder="Its last four characters" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={8}
+        <input className="lifeos-field" aria-label="Last four characters of the code" placeholder="Last 4 characters" autoComplete="off" autoCapitalize="characters" spellCheck={false} maxLength={8}
           value={typed} onChange={(event) => setTyped(event.target.value)} />
         <button type="submit" disabled={busy || !matches}>I saved it</button>
       </form>

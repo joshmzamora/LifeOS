@@ -25,7 +25,7 @@ Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons 
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.
 - **Touch:** `:hover` styles live only inside `@media (hover: hover)` (enforced by `css-contract.test.ts`), and every phone control keeps a 44×44px hit area (`e2e/touch-targets.e2e.ts`). After changing the opening or the mark, regenerate the icons and iOS launch images with `apps/web/scripts/generate-brand-images.mjs`.
 - **Notifications** stay removed.
-- **Shared exceptions stay narrow:** each profile's To Do list and the all-profile shared suite are intentionally unauthenticated (honor system). Never extend either to Calendar or Gym details.
+- **Shared exceptions stay narrow:** each profile's To Do list and the all-profile shared suite are intentionally unauthenticated (honor system). A person can lock their own list with Face ID (`docs/PROFILE_LOCK.md`). Never extend either to Calendar or Gym details.
 - **Retired surfaces** (Today, Inbox, Plan Day, Notes, Coordinator, browser bridge, UTD popup, rest timers) stay retired unless Josh explicitly brings one back.
 - **Delivery:** `main` is canonical. Run applicable validation locally; GitHub Actions is not used. Cloudflare Workers Builds deploys `main`. Never manually deploy without a request. Never claim checks you didn't run.
 - **Scope:** edit existing owners, avoid unrelated refactors and chains of micro-commits. Autonomous runs work only from `agent-ready` issues (`docs/AGENT_COORDINATION.md`).

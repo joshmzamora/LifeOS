@@ -1298,7 +1298,7 @@ html[data-lifeos-scrolled="true"] .orca-bar_open { height: var(--bar-h-compact);
 .preferences_preferenceRow { padding: 4px 16px; }
 .preferences_preferenceRow + .preferences_preferenceRow { border-top: 1px solid var(--line); }
 .preferences_preferenceRow > span > small { display: block; color: var(--text-2); font-size: var(--fs-note); }
-.lock-code { padding: 12px; border-radius: var(--r-md); background: var(--fill-2); font-weight: 600; letter-spacing: .04em; text-align: center; overflow-wrap: anywhere; user-select: text; }
+.lock-code { padding: 12px; color: var(--text); border-radius: var(--r-md); background: var(--fill-2); font-weight: 600; letter-spacing: .04em; text-align: center; overflow-wrap: anywhere; user-select: text; }
 .preferences_preferenceNote, .calendar-feed-settings_help { font-size: var(--fs-note); }
 .preferences_preferenceRow > select { min-height: var(--tap); max-width: 100%; margin-left: auto; padding-left: 10px; border: 0; background-color: transparent; color: var(--accent); font-weight: 500; text-align: right; }
 /* A choice too long to stand beside its label goes below it. */
