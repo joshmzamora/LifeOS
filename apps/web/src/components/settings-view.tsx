@@ -1,13 +1,15 @@
 "use client";
 
 import type { Routine } from "@lifeos/core";
-import { ChevronLeft, ChevronRight, MonitorSmartphone, Pencil, Plus, Power, Trash2, Wrench } from "lucide-react";
-import { useState } from "react";
+import { ChartNoAxesColumn, ChevronLeft, ChevronRight, MonitorSmartphone, Pencil, Plus, Power, Trash2, Wrench } from "lucide-react";
+import { useEffect, useState } from "react";
 import { formatClockTime } from "@/lib/dates/calendar";
 import { DEFAULT_PREFERENCES, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
 import { SettingsCustomize, SettingsGroup } from "./settings-customize";
 import { DeviceLinkSettings } from "./device-link-settings";
+import { useCounting } from "@/lib/stats/use-counting";
+import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
 
@@ -30,6 +32,18 @@ function daysLabel(daysOfWeek: number[]): string {
   if (normalized.join(",") === "1,2,3,4,5") return "Weekdays";
   if (normalized.join(",") === "0,6") return "Weekends";
   return normalized.map((day) => DAY_NAMES[day] ?? "?").join(", ");
+}
+
+/** Not for guests, and not in the website's demo: neither has any. */
+function PodStatsLink() {
+  const { person } = useCounting();
+  useEffect(() => { if (person) preloadLifeOSView("stats"); }, [person]);
+  if (!person) return null;
+  return (
+    <button type="button" className="settings-group settings-link" onClick={() => window.dispatchEvent(new CustomEvent("lifeos:open-screen", { detail: { view: "stats" } }))}>
+      <ChartNoAxesColumn size={19} aria-hidden="true" /><strong>Pod stats</strong><ChevronRight size={17} aria-hidden="true" />
+    </button>
+  );
 }
 
 export function SettingsView({
@@ -61,6 +75,8 @@ export function SettingsView({
         <SettingsCustomize preferences={preferences} onChange={onChangePreferences}>
 
         <SettingsGroup label="Use Pod on another device" icon={MonitorSmartphone}><DeviceLinkSettings /></SettingsGroup>
+
+        <PodStatsLink />
 
         {/* Rarely or never needed again, and some of it can't be made again, so it is here and not gone. */}
         <SettingsGroup label="Advanced" icon={Wrench}>

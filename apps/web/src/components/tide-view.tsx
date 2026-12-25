@@ -10,6 +10,7 @@ import type { OrcaAct } from "@/components/orca-scene";
 import { WorldThingIcon } from "@/components/tide-world";
 import { TideWater, useStillOcean, type TideWaterHandle } from "@/components/tide-water";
 import { playHaptic } from "@/lib/haptics";
+import { countUse } from "@/lib/stats/count";
 import { parsePetName } from "@/lib/storage/shared-suite";
 import { leaderboard, questEventId } from "@/lib/suite/gamification";
 import { FISH_GOAL, HOOP_GOAL, TIDE_WORLD, momentLine, newsLine, orcaState, recentMomentIds, tideHour, trickForWorkout, unseenMoments, type OrcaMoment, type OrcaState, type WorldThing, type WorldThingId } from "@/lib/suite/orca";
@@ -225,6 +226,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   function pet(spot: "head" | "belly" | null = null) {
     const again = Date.now() - lastPet.current < 1400;
     lastPet.current = Date.now();
+    countUse("tide-pet");
     playHaptic("tap");
     playTide(again || spot === "belly" ? "whistle" : "clicks");
     if (asleep && !woken) play("pet", `${state.name} woke up for you.`);
@@ -261,7 +263,12 @@ export function TideView({ onBack }: { onBack?: () => void }) {
       if (!(error instanceof DOMException && error.name === "InvalidStateError")) say("The postcard didn’t work. Try again?");
     } finally { makingPostcard.current = false; }
   }
-  function open(next: Panel) { playHaptic("selection"); setChosen(null); setPanel((current) => current === next ? null : next); }
+  function open(next: Panel) {
+    if (next === "Extras" && panel !== "Extras") countUse("extras");
+    playHaptic("selection");
+    setChosen(null);
+    setPanel((current) => current === next ? null : next);
+  }
 
   const goalsLeft = state.nextThing ? state.nextThing.goals - state.goalsMet : 0;
   const badge = badges.find(({ id }) => id === chosen);

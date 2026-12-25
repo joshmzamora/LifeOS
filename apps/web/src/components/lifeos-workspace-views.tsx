@@ -24,6 +24,7 @@ const UtdHub = memo(dynamic(() => import("@/components/utd-hub").then((module) =
 const TideView = dynamic(() => import("@/components/tide-view").then((module) => module.TideView));
 const TodoWorkspace = dynamic(() => import("@/components/todo-workspace").then((module) => module.TodoWorkspace));
 const SettingsView = dynamic(() => import("@/components/settings-view").then((module) => module.SettingsView));
+const PodStatsView = dynamic(() => import("@/components/pod-stats").then((module) => module.PodStatsView));
 const EventsView = memo(EventsViewComponent);
 
 type Store = ReturnType<typeof useLifeOSStore>;
@@ -120,6 +121,13 @@ export function LifeOSWorkspaceViews({
               onDeleteRoutine={(id) => onRunTrackedMutation(() => store.deleteRoutine(id), "Pod couldn’t delete that routine.")}
             />
           </MoreScreen>
+        </Activity>
+      )}
+
+      {/* A page of Settings, so it has a way back on a computer too. */}
+      {shown("stats") && (
+        <Activity mode={mode("stats")}>
+          <MoreScreen onBack={onBack}><PodStatsView /></MoreScreen>
         </Activity>
       )}
     </>

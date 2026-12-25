@@ -15,6 +15,7 @@ import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
 import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
+import { PodStatsNotice } from "@/components/pod-stats-notice";
 import { CommandPalette } from "@/components/command-palette";
 import { OrcaBar } from "@/components/orca-bar";
 import { DESTINATIONS, ProfileCorner, sidebarOrder, tabFor, tabKeyFor, type AppView, type UtdSection } from "@/components/navigation";
@@ -137,7 +138,7 @@ export function LifeOSApp() {
     const next: Screen = { view, section: utdSection };
     const same = here.view === view && (view !== "utd" || !utdSection || here.section === utdSection);
     if (!same && isTab(here.view, here.section ?? "dining")) trail.current = [...trail.current, here].slice(-12);
-    if (!same && !tabs.includes(tabKeyFor(view, utdSection ?? "dining"))) moveScreen("push", () => show(next));
+    if (!same && (view === "stats" || !tabs.includes(tabKeyFor(view, utdSection ?? "dining")))) moveScreen("push", () => show(next));
     else {
       const from = tabs.indexOf(tabKeyFor(here.view, here.section ?? "dining"));
       const to = tabs.indexOf(tabKeyFor(view, utdSection ?? "dining"));
@@ -153,6 +154,7 @@ export function LifeOSApp() {
   /** Where Back leads. A tab opened first has nothing behind it. */
   const behind = useCallback((): Screen | null => {
     const here = currentScreen(activeViewRef.current);
+    if (here.view === "stats") return { view: "settings" };
     // The browser's own Back can already have returned to the latest one.
     return trail.current.filter((screen) => !sameScreen(screen, here)).at(-1)
       ?? (isTab(here.view, here.section ?? "dining") ? null : DESTINATIONS[tabs[0]]);
@@ -277,6 +279,7 @@ export function LifeOSApp() {
               <span>{store.error}</span>
               <button type="button" onClick={() => void store.refresh()}><RefreshCw size={15} aria-hidden="true" /> Retry</button>
             </div>}
+            <PodStatsNotice screen={activeView === "stats" ? "stats" : tabKeyFor(activeView, section)} ready={navigationReady} onOpenStats={() => changeActiveView("stats")} />
             <LifeOSWorkspaceViews
               activeView={activeView}
               visited={visited}
