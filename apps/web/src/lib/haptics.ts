@@ -1,6 +1,6 @@
 "use client";
 
-/** Tiny browser-only vibration layer. Unsupported browsers simply skip physical feedback. */
+/** Tiny browser-only vibration layer. Unsupported browsers simply skip physical feedback. iPhone has only a click: components/touch-click.tsx. */
 export type HapticKind = "tap" | "selection" | "confirm" | "success" | "celebration";
 const STORAGE_KEY = "lifeos.touch-feedback.v1";
 const CHANGE_EVENT = "lifeos:touch-feedback-changed";
@@ -38,9 +38,14 @@ export function subscribeTouchFeedback(onChange: () => void): () => void {
   };
 }
 export function serverTouchFeedbackEnabled(): boolean { return true; }
-/** iPhone Safari has no Vibration API, so the setting is hidden there instead of doing nothing. */
+/** iPhone clicks for its own switches (iOS 17.4 and later). iPads have switches but nothing to click with. */
+export function isTouchClickSupported(): boolean {
+  return typeof navigator !== "undefined" && typeof navigator.vibrate !== "function"
+    && navigator.userAgent.includes("iPhone") && "switch" in HTMLInputElement.prototype;
+}
+/** Without either, the setting is hidden instead of doing nothing. */
 export function isTouchFeedbackSupported(): boolean {
-  return typeof navigator !== "undefined" && typeof navigator.vibrate === "function";
+  return typeof navigator !== "undefined" && (typeof navigator.vibrate === "function" || isTouchClickSupported());
 }
 export function subscribeTouchFeedbackSupport(): () => void { return () => {}; }
 export function serverTouchFeedbackSupported(): boolean { return false; }

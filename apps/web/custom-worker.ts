@@ -10,6 +10,7 @@ import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, profileTodoRou
 import { suiteRoute } from "./src/lib/storage/shared-suite";
 import { SESSION_HASH_HEADER, sessionHeaders } from "./src/server/profile-lock-session";
 import { profileLockResponse, refuseForeignPage } from "./src/worker/profile-lock-http";
+import { choreStickerResponse } from "./src/worker/chore-sticker-page";
 import { deviceLinkResponse } from "./src/worker/lifeos-device-link";
 export { LifeOSDeviceLink } from "./src/worker/lifeos-device-link";
 export { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
@@ -42,6 +43,8 @@ export default {
     if (foreign) return foreign;
     if (url.pathname === "/api/profile-lock") return profileLockResponse(request, env);
     if (url.pathname === "/api/device-link") return deviceLinkResponse(request, env);
+    const sticker = await choreStickerResponse(request, env);
+    if (sticker) return sticker;
     if (url.pathname === "/api/shared-suite/live") {
       const route = suiteRoute(request, true);
       if (!route) return jsonError("A valid suite profile is required.", 400);

@@ -8,6 +8,7 @@
  * XP, quests, badges and the leaderboard live in the orca sheet.
  */
 import { ActivityQuest } from "./orca-bar";
+import { TouchClick } from "./touch-click";
 import { Check } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
@@ -65,7 +66,7 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
         <button type="button" className="suite-instance-check" aria-pressed={done}
           aria-label={done ? `Undo ${instance.title}` : `Complete ${instance.title} as ${personLabel(actor)}`}
           onClick={() => done ? suite.uncompleteInstance(instance.id, actor) : complete(instance)}>
-          <Check size={14} strokeWidth={3} aria-hidden="true" />
+          <Check size={14} strokeWidth={3} aria-hidden="true" /><TouchClick />
         </button>
         <div className="suite-instance-copy">
           <strong>{instance.title}</strong>

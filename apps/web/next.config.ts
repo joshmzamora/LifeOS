@@ -16,6 +16,15 @@ const nextConfig: NextConfig = {
       { key: "X-Frame-Options", value: "DENY" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     ],
+  }, {
+    // The website's demo is the whole app in a frame that may not talk to anything (lib/demo). The browser
+    // enforces it: no origin of its own, no requests, no place but the website to be framed.
+    source: "/get/demo",
+    headers: [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "X-Robots-Tag", value: "noindex" },
+      { key: "Content-Security-Policy", value: "sandbox allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox; connect-src 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'self'" },
+    ],
   }],
   transpilePackages: ["@lifeos/core", "@lifeos/scheduler"],
 };

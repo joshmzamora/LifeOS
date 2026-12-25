@@ -36,7 +36,7 @@ The current profile is a round button at the top right of every phone screen (`P
 | The tab bar's highlight | `lib/pwa/dock-lens.ts`, driven by `navigation.tsx` |
 | Vibes, color, lettering, corners, motion | `lib/preferences/vibes.ts`, `settings-customize.tsx`, tokens in `lifeos.css` section 1 |
 | The mark, icons and launch images | `lib/brand/mark.ts` (drawings and colors), `lib/brand/manifest.ts` (what a page installs), `pod-mark.tsx`, `pod-icon.tsx`, `scripts/generate-brand-images.mjs` |
-| The website and its demo | `app/get/`, `front-door.tsx`, `front-door-demo.tsx`; the first-visit rule is in `app/layout.tsx`, the first launch in `lib/brand/first-launch.ts` |
+| The website and its demo | `app/get/`, `front-door.tsx` (the page), `front-door-demo.tsx` (the frame and its words); in the frame `app/get/demo/`, `pod-demo.tsx` and `lib/demo/`; the first-visit rule is in `app/layout.tsx`, the first launch in `lib/brand/first-launch.ts` |
 | Screens sliding over a tab, swiping back | `lib/pwa/screen-motion.ts`; `lifeos-app.tsx` decides where Back goes |
 
 `AppView` is `home | upcoming | roommates | utd | tide | todo | settings`; `UtdSection` is `gym | hours | dining`. A tab is a view plus, for UTD, a section.
@@ -48,7 +48,7 @@ The current profile is a round button at the top right of every phone screen (`P
 | Home (desktop) | `home-view.tsx`, `home-cards.tsx`, `command-palette.tsx` | `lib/hooks/use-desktop.ts`, `lib/preferences/preferences.ts` |
 | Events (view id `upcoming`) | `events-view.tsx` | `lib/events/` (`picks.ts` decides, `use-events.ts` loads, `event-text.ts` words), `app/api/events/` |
 | Gym | `simple-gym.tsx`, `gym-focus.tsx`, `gym-workout-sheets.tsx`, `gym-recap.tsx`, `utd-gym-panel.tsx`, `gym-surface.tsx`, `gym-home-view.tsx`, `gym-*.tsx` | `lib/gym/`, `lib/suite/post-xp.ts` |
-| Chores | `roommates-view.tsx`, `simple-chores.tsx`, `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/`, `lib/todos/finish-chore.ts` |
+| Chores | `roommates-view.tsx`, `simple-chores.tsx`, `chore-stickers.tsx` (what a sticker opens is `worker/chore-sticker-page.ts`), `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/`, `lib/todos/finish-chore.ts` |
 | Tide | `tide-view.tsx`, `tide-water.tsx`, `tide-ocean.ts`, `tide-world.tsx`, `orca-model.ts`, `orca-bar.tsx`, `orca-scene.tsx`, `orca-renderer.ts` | `lib/suite/orca.ts`, `use-tide.ts`, `orca-memory.ts` |
 | Dining and Campus hours | `utd-hub.tsx`, `utd-campus-panel.tsx`, `utd-dining-*.tsx`, `utd-hours-panel.tsx` | `lib/integrations/utd/` |
 | To Do | `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `todo-task-actions.tsx` | `lib/todos/`, `lib/hooks/use-shared-todos.ts` |

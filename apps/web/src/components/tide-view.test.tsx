@@ -40,6 +40,7 @@ const button = (name: string | RegExp) => [...host.querySelectorAll("button")].f
   return typeof name === "string" ? label === name : name.test(label);
 })!;
 const tap = (name: string | RegExp) => act(async () => button(name).click());
+const rename = async () => { await tap("Extras"); await tap("Rename Tide"); };
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -81,6 +82,19 @@ it("greets you with what roommates did since your last visit, once", async () =>
   await act(async () => root.unmount());
   root = createRoot(host);
   await show([event("c1", "joel", "chore", "2026-12-09T10:00:00Z")]);
+  await wait(1_400);
+  expect(water.play).toHaveBeenCalledOnce();
+});
+
+it("gives your own chore its fish when you come to look, once", async () => {
+  visitedAt("2026-12-09T00:00:00Z");
+  await show([event("c1", "josh", "chore", "2026-12-10T10:00:00Z")]);
+  await wait(1_400);
+  expect(line()).toContain("You fed Tide");
+  expect(water.play).toHaveBeenCalledExactlyOnceWith("fish");
+  await act(async () => root.unmount());
+  root = createRoot(host);
+  await show([event("c1", "josh", "chore", "2026-12-10T10:00:00Z")]);
   await wait(1_400);
   expect(water.play).toHaveBeenCalledOnce();
 });
@@ -159,7 +173,7 @@ it("plays, opens one panel at a time and changes the shared name", async () => {
   await tap("Crew");
   expect(host.querySelector(".tide-panel")).toBeNull();
   expect(document.activeElement).toBe(button("More"));
-  await tap("Rename Tide");
+  await rename();
   const input = host.querySelector<HTMLInputElement>("input")!;
   await act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "Willow"); input.dispatchEvent(new Event("input", { bubbles: true })); });
   await tap("Save");
@@ -217,23 +231,23 @@ it("makes one postcard at a time, and an open share sheet is not a failure", asy
   expect(line()).toBe("The postcard didn’t work. Try again?");
 });
 
-it("leaves renaming with Escape or Cancel, and puts the focus back on the pencil", async () => {
+it("leaves renaming with Escape or Cancel, and puts the focus back on Extras", async () => {
   await show([]);
   const type = (value: string) => act(async () => { const input = host.querySelector("input")!; Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value); input.dispatchEvent(new Event("input", { bubbles: true })); });
-  await tap("Rename Tide");
+  await rename();
   await type("Willow");
   await act(async () => { host.querySelector("input")!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
-  expect(document.activeElement).toBe(button("Rename Tide"));
-  await tap("Rename Tide");
+  expect(document.activeElement).toBe(button("Extras"));
+  await rename();
   await type("");
   await tap("Cancel");
-  expect(document.activeElement).toBe(button("Rename Tide"));
+  expect(document.activeElement).toBe(button("Extras"));
   expect(renamePet).not.toHaveBeenCalled();
-  await tap("Rename Tide");
+  await rename();
   await type("Willow");
   await tap("Save");
   expect(renamePet).toHaveBeenCalledExactlyOnceWith("Willow");
-  expect(document.activeElement).toBe(button("Rename Tide"));
+  expect(document.activeElement).toBe(button("Extras"));
 });
 
 it("keeps the focus after a claim, so Escape still closes the panel", async () => {

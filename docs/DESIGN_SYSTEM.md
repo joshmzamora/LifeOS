@@ -14,6 +14,8 @@ Owner: `apps/web/src/app/lifeos.css`, the only stylesheet. It styles phone and d
 | 6 Desktop | The single layout breakpoint |
 | 7 Preferences | Hover, reduced motion, reduced transparency |
 
+The page a chore sticker opens (`worker/chore-sticker-page.ts`) is the one screen outside it: it carries a copy of the few tokens it needs, because it must show at once on a weak signal. Change them together.
+
 ## Rules
 
 1. **Use a token.** A screen never writes a color, radius, duration or easing. If something looks wrong everywhere, change the token.
@@ -33,7 +35,7 @@ A vibe (`lib/preferences/vibes.ts`) fills in color, lettering, corners and motio
 
 ## Motion
 
-`--ease` for color and movement under a finger; `--spring` for small things that arrive (icons, checks, blocks of a screen), `--glide` for big ones (sheets, list rows). Speeds: `--t-press`, `--t-state`, `--t-sheet`, `--t-spring`, `--t-open` for the opening, `--t-show` for Tide's tricks. Scripts read them through `lib/pwa/motion-tokens.ts`, whose `prefersStill()` covers the phone's setting and Motion: Off.
+`--ease` for color and movement under a finger; `--spring` for small things that arrive (icons, checks, blocks of a screen), `--glide` for big ones (sheets, list rows). Speeds: `--t-press`, `--t-state`, `--t-sheet`, `--t-spring`, `--t-launch` for the installed app's opening, `--t-open` for other big reveals, `--t-show` for Tide's tricks. Scripts read them through `lib/pwa/motion-tokens.ts`, whose `prefersStill()` covers the phone's setting and Motion: Off.
 
 These move by themselves, so a screen only changes its state: a tab's content (`entrance.ts`; mark a control whose content should come from its side with `data-switches-content`), rows of a list (`list-motion.ts`), `.lifeos-segmented` (`segment-motion.ts`), the tab bar (`dock-lens.ts`), finished checks (`burst.ts`), sheets (`sheet-motion.ts`) and screens opened over a tab (`screen-motion.ts`, which uses view transitions and is skipped where they are missing). A new kind of list or check joins the selector there.
 

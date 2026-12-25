@@ -7,13 +7,16 @@ Tide is one shared pet for Josh, Joel and Arav, in its own tab: one screen of wa
 | Piece | File | Notes |
 | --- | --- | --- |
 | Model (pure) | `lib/suite/orca.ts` | Name, growth, weekly fish and hoops, mood, tricks, the world (`TIDE_WORLD`), the hour (`tideHour`), news since the last visit. All derived from a `SuiteSnapshot`. |
-| Screen | `components/tide-view.tsx` | Name, the two weekly goals, one line of news, three toys and More, which opens five panels of one height (Week, Tricks, World, Badges, Crew). `?view=tide`. |
+| Screen | `components/tide-view.tsx` | Name, the two weekly goals, one line of news, three toys and More, which opens five panels of one height (Week, Tricks, World, Badges, Crew). The round **Extras** button holds what changes the ocean itself (sounds, tilt), Tide in your room and renaming. `?view=tide`. |
 | Water | `components/tide-water.tsx` | Stacks the water, the world and Tide, and keeps the drawn Tide until the real one is ready. Also in the website's demo. |
 | Ocean | `components/tide-ocean.ts` | WebGL 2: the water, and Tide steering itself, following a finger and doing tricks. |
 | Body | `components/orca-model.ts` | The model, how it bends and how light falls on it. Shared with the portraits. |
 | Portraits | `components/orca-scene.tsx`, `orca-renderer.ts` | The small Tide in the strip, on Home, on Gym's finish screen and in Settings, and the SVG drawing for devices without WebGL or the model. |
 | World | `components/tide-world.tsx` | One drawing for each thing the suite has earned. |
 | Strip | `components/orca-bar.tsx` | Only for a tab bar without Tide: above Events and Dining (and Detailed Gym/Chores) when `tideBar` is on. Always mounted, because it also plays the toast for a new moment. |
+| Voice | `lib/suite/tide-sounds.ts`, `tide-voice.ts` | The sounds, made in code, and when they may be heard. |
+| Tilt | `lib/suite/tide-tilt.ts` | Which way is down, a shake, and asking iPhone for motion. |
+| Room | `lib/suite/tide-room.ts`, `scripts/tide-usdz.py` | The models for Apple's AR viewer, one for each stage of growth. |
 | Memory | `lib/suite/orca-memory.ts` | What this device has celebrated, and the last visit. |
 | Postcard | `lib/suite/tide-postcard.ts` | A picture of Tide and the week, made on the phone and handed to its share sheet. |
 | Shared state | `lib/hooks/use-shared-suite.ts`, `lib/suite/use-tide.ts` | The suite client, and everything the strip and the screen say about it. |
@@ -49,12 +52,34 @@ These came from research on habit apps with pets (Finch, Habitica, Duolingo, sha
 ## The ocean
 
 - **It never scrolls.** Everything fits down to 320 × 568, panels included. `tide-view.tsx` measures its controls, and Tide swims in the open water between them.
-- On a quiet daytime visit Tide greets the viewer. News takes priority. WebGL projects the head and belly to touch coordinates. The Pet button also works without WebGL. A quick repeat starts ball play. These reactions never spend or award XP.
+- On a quiet daytime visit Tide greets the viewer. News takes priority, then your own chores and workouts since the last visit: each visit plays the latest one, so a chore checked off elsewhere gets its fish here. WebGL projects the head and belly to touch coordinates. The Pet button also works without WebGL. A quick repeat starts ball play. These reactions never spend or award XP.
 - **Tide steers itself.** It picks somewhere to go, turns toward it, leans and bends into the turn, and its tail works as hard as the speed needs. Every third time or so it comes to look at you. It blinks, breathes, blows bubbles and rows with its flippers. It never swims straight at you or away, because that hides its shape.
 - **A trick starts at the front.** Tide first comes to the middle, so tricks look the same wherever it was. They live in `perform` in `tide-ocean.ts`; the small portraits have simpler versions.
 - **The hour is real.** Sunset light around dawn and dusk, dark water at night, asleep from 11 PM to 6:30 AM on the phone's clock. It doesn't follow the app's light or dark appearance.
 - **Two canvases.** The water is soft, so it is drawn at half size; Tide is drawn sharp on a clear canvas above the world. A phone below 26 frames a second gets fewer pixels; Low Power Mode's 30 is fine. Controls are plain glass without blur, because blur over water that moves is redone in every frame. A canvas that loses its graphics memory, as in a phone's background, is replaced. Nothing is drawn while the tab is hidden.
 - **Standing still.** Reduce Motion, Motion: Off and Settings → Ocean motion show one quiet picture. A trick is then one picture from its best moment, for as long as it would have taken.
+
+## Tilting the water
+
+- **Tilt the water** in Extras is off until someone turns it on (`lifeos.tide-tilt.v1`, this device). That tap is when iPhone asks for motion. A no turns the switch off again and says so, and nothing else changes. After a new launch the first tap on Tide's screen picks the saved choice up again; iPhone remembers its answer.
+- The water turns against the phone, so its surface stays level: one to one for small tips, held back softly after that. Lying flat or upside down it goes back to normal. It sloshes a little, and Tide leans after it. Bubbles rise toward the surface, wherever it is, and a shake sends up more.
+- iPhones report where gravity pulls, the opposite sign of the specification. `tide-tilt.ts` explains the axes, and its tests hold Apple's documented values and both landscapes.
+- It listens only while Tide's screen is in front with ocean motion on. The website's demo and the strip never tilt.
+
+## Tide in your room
+
+- Extras has the link only where the browser can open AR (`relList.supports("ar")`), so iPhones and iPads. It opens Apple's own viewer with an animated model. Pod never sees the camera, and nothing is downloaded before the tap.
+- `public/tide-room-<stage>-v1.usdz` are about 1 MB each, for the five stages: 2.4, 2.7, 3.1, 3.5 and 3.9 metres, with a slower stroke for a bigger body. After the calf that is smaller than life, or it wouldn't fit a room. A pinch changes the size.
+- iPhone needs a picture as the link's first child, at most one more element, and the file's own content type (`public/_headers`).
+- Phones keep these files for good. A change needs a new version in `scripts/tide-usdz.py`, `tide-room.ts` and `/lab`.
+
+## Tide's voice
+
+- **Off until someone turns it on**, in Extras or in Settings → Customize the look. One setting for this device (`lifeos.tide-sound.v1`).
+- Petting gives soft clicks, or a whistle when it wants to play. Tricks whistle, a fish and the flukes land with a splash, the ball goes plip. A quiet sea lies under it. `ACT_SOUNDS` in `tide-ocean.ts` says which trick sounds like what, and when in the trick.
+- It is heard only on Tide's own screen, never in the strip, the background or the website's demo. It uses iPhone's `ambient` audio session, which mixes with other music and follows silent mode.
+- iPhone can bring sound back silent after an app was away, and a page can't tell. So the first touch after returning starts the sound afresh (`tide-voice.ts`).
+- After changing a sound, run `node scripts/render-tide-sounds.mjs <folder>` in `apps/web`. It writes WAV files and a table. Keep single sounds under about -8 dB at their peak, the sea near -33 dB on average, and nothing at 0.
 
 ## Styling
 
@@ -74,4 +99,4 @@ The colors of the water by hour are in `tide-ocean.ts` (`LIGHT`). The controls, 
 
 While Tide is awake, a small school of fish passes after a few seconds. Tide follows, later floats belly-up, then splashes or leaps. The spacing between visits varies. These visitors are separate from the permanent reef and weekly fish count. Dragging, playing or new suite activity takes priority. The animation uses the existing visible frame clock. Reduced motion draws one pose. Rain is a light effect at the surface and uses no weather service.
 
-Pet, Ball and Trick stay visible. More opens Week and the other panels. Press Escape from those controls or close the panel to return focus to More. On a phone on its side, an open panel’s X takes the place of the profile button, which comes back when the panel closes. The tour on /get keeps its own sample controls.
+Pet, Ball and Trick stay visible. More opens Week and the other panels. Press Escape from those controls or close the panel to return focus to More. On a phone on its side, an open panel’s X takes the place of the profile button, which comes back when the panel closes. The demo on /get is this same screen with sample roommates, and Tide is never asleep there (`keepTideUp`).

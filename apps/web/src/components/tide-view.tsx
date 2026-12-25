@@ -4,8 +4,8 @@
  * Tide's place: one screen of water that never scrolls. Tide lives in it, the controls float on it, and
  * what the suite did this week shows in what is there. See docs/ORCA.md.
  */
-import { Award, Check, ChevronLeft, CircleDot, Dumbbell, Ellipsis, Fish, Heart, LockKeyhole, Pencil, Share, Sparkles, Trophy, X } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { Award, Check, ChevronLeft, CircleDot, Dumbbell, Ellipsis, Fish, Heart, LockKeyhole, Pencil, Share, SlidersHorizontal, Sparkles, Trophy, Volume2, Waves, X, type LucideIcon } from "lucide-react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent, type ReactNode } from "react";
 import type { OrcaAct } from "@/components/orca-scene";
 import { WorldThingIcon } from "@/components/tide-world";
 import { TideWater, useStillOcean, type TideWaterHandle } from "@/components/tide-water";
@@ -16,10 +16,14 @@ import { FISH_GOAL, HOOP_GOAL, TIDE_WORLD, momentLine, newsLine, orcaState, rece
 import { readVisit, rememberCelebrated, rememberVisit } from "@/lib/suite/orca-memory";
 import { mondayKeyOf, personLabel } from "@/lib/suite/suite-model";
 import { makePostcard, sharePostcard } from "@/lib/suite/tide-postcard";
+import { canSeeInRoom, tideRoomModel } from "@/lib/suite/tide-room";
+import { askForMotion, canTilt, followTilt, onTideTiltChange, setTideTilt, tideTiltOn } from "@/lib/suite/tide-tilt";
+import { onTideSoundChange, openTideVoice, playTide, setTideSound, tideSoundOn } from "@/lib/suite/tide-voice";
 import { useTide } from "@/lib/suite/use-tide";
 
 const PANELS = ["Week", "Tricks", "World", "Badges", "Crew"] as const;
-type Panel = typeof PANELS[number];
+/** Extras has its own button: how the ocean sounds and moves, and what is rarely needed. */
+type Panel = typeof PANELS[number] | "Extras";
 type Act = Exclude<OrcaAct, "swim" | null>;
 
 function Goal({ label, value, goal, icon: Icon }: { label: string; value: number; goal: number; icon: typeof Fish }) {
@@ -31,6 +35,13 @@ function Goal({ label, value, goal, icon: Icon }: { label: string; value: number
     </div>
   );
 }
+
+function ExtraRow({ icon: Icon, label, note, children }: { icon: LucideIcon; label: string; note?: string; children?: ReactNode }) {
+  return <><Icon size={20} aria-hidden="true" /><span><strong>{label}</strong>{note && <small>{note}</small>}</span>{children}</>;
+}
+
+/** iPhone opens its AR viewer only for a link that begins with a picture, so the icon (Lucide's box) is one. */
+const ROOM_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></svg>')}`;
 
 /** Something to say when nothing happened. */
 function smallTalk(state: OrcaState, asleep: boolean, still: boolean): string {
@@ -63,16 +74,30 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   const drag = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const more = useRef<HTMLButtonElement>(null);
   const close = useRef<HTMLButtonElement>(null);
-  const wasOpen = useRef(false);
+  const extras = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef<Panel | null>(null);
   useLayoutEffect(() => {
     if (panel && !wasOpen.current) close.current?.focus({ preventScroll: true });
-    if (!panel && wasOpen.current) more.current?.focus({ preventScroll: true });
-    wasOpen.current = Boolean(panel);
+    if (!panel && wasOpen.current) (wasOpen.current === "Extras" ? extras : more).current?.focus({ preventScroll: true });
+    wasOpen.current = panel;
   }, [panel]);
-  const pencil = useRef<HTMLButtonElement>(null);
+  const sound = useSyncExternalStore(onTideSoundChange, tideSoundOn, () => false);
+  // Leaving the tab runs the cleanup too, so nothing is heard anywhere else.
+  useEffect(openTideVoice, []);
+  const tilting = useSyncExternalStore(onTideTiltChange, tideTiltOn, () => false);
+  const tiltable = useSyncExternalStore(onTideTiltChange, canTilt, () => false) && !still;
+  const roomy = useSyncExternalStore(onTideTiltChange, canSeeInRoom, () => false);
+  const [refused, setRefused] = useState(false);
+  useEffect(() => tilting && tiltable ? followTilt((level) => water.current?.tilt(level), () => water.current?.shake()) : undefined, [tilting, tiltable]);
+  async function tilt(on: boolean) {
+    playHaptic("selection");
+    const allowed = !on || await askForMotion();
+    setRefused(!allowed);
+    setTideTilt(on && allowed);
+  }
   const wasRenaming = useRef(false);
   useLayoutEffect(() => {
-    if (!renaming && wasRenaming.current) pencil.current?.focus({ preventScroll: true });
+    if (!renaming && wasRenaming.current) extras.current?.focus({ preventScroll: true });
     wasRenaming.current = renaming;
   }, [renaming]);
   const nextTrick = useRef(0);
@@ -150,9 +175,12 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     const fresh = visit ? unseenMoments(state.moments, visit.at, visit.moments) : [];
     const added = addedSince(visit);
     const news = newsLine(state, viewer, fresh);
+    const yours = fresh.find(({ actor, kind }) => actor === viewer && kind !== "quest");
     remember();
     if (added) showOff(added);
     else if (news) tell(fresh.filter(({ actor }) => actor !== viewer), news);
+    // Only you were here: what you did still gets its fish or its trick.
+    else if (yours && !asleep) tell([yours], momentLine(yours, state, viewer));
     else if (viewer && !asleep && !count.current) say(`${state.name} spotted you, ${personLabel(viewer)}!`);
   }
   /** While it is open, what arrives plays at once. By id, not time: a phone that was offline sends older ones. */
@@ -198,6 +226,7 @@ export function TideView({ onBack }: { onBack?: () => void }) {
     const again = Date.now() - lastPet.current < 1400;
     lastPet.current = Date.now();
     playHaptic("tap");
+    playTide(again || spot === "belly" ? "whistle" : "clicks");
     if (asleep && !woken) play("pet", `${state.name} woke up for you.`);
     else if (again) play("ball", `${state.name} wants to play!`);
     else if (spot === "belly") play("pet", "That tickles!");
@@ -238,9 +267,18 @@ export function TideView({ onBack }: { onBack?: () => void }) {
   const badge = badges.find(({ id }) => id === chosen);
   const thing = state.world.find(({ id }) => id === chosen);
 
+  const toys = (
+    <div className="tide-toys" role="group" aria-label={`Play with ${state.name}`}>
+      <button type="button" onClick={() => pet()}><Heart size={22} aria-hidden="true" />Pet</button>
+      <button type="button" onClick={() => { playHaptic("tap"); play("ball", "Good catch."); }}><CircleDot size={22} aria-hidden="true" />Ball</button>
+      <button type="button" onClick={() => { playHaptic("tap"); const trick = learned[nextTrick.current++ % learned.length]; play(trick.id, `${trick.label}!`); }}><Sparkles size={22} aria-hidden="true" />Trick</button>
+      <button type="button" ref={more} onClick={() => open("Week")}><Ellipsis size={22} aria-hidden="true" />More</button>
+    </div>
+  );
+
   return (
     <div className="tide-view" data-daytime={daytime} data-panel={panel ?? undefined} data-sideways={sideways || undefined}>
-      <TideWater ref={water} daytime={daytime} asleep={asleep && !woken} scale={state.stage.scale} act={playing.act} replay={playing.count} world={world} fresh={fresh} {...covered} />
+      <TideWater ref={water} daytime={daytime} asleep={asleep && !woken} scale={state.stage.scale} act={playing.act} replay={playing.count} world={world} fresh={fresh} onSound={playTide} {...covered} />
       <button type="button" ref={stage} className="tide-stage" aria-label={`Pet ${state.name}. Drag to swim together.`}
         onPointerDown={(event) => {
           if (!event.isPrimary || event.button !== 0 || fromEdge(event.clientX)) return;
@@ -276,11 +314,12 @@ export function TideView({ onBack }: { onBack?: () => void }) {
             </form>
           ) : (
             <div>
-              <h1 data-long={state.name.length > 12 || undefined}><span>{state.name}</span><button type="button" ref={pencil} aria-label={`Rename ${state.name}`} onClick={() => { setDraft(state.name); setRenaming(true); }}><Pencil size={15} aria-hidden="true" /></button></h1>
+              <h1 data-long={state.name.length > 12 || undefined}>{state.name}</h1>
               <p>{state.stage.label} · {state.totalXp.toLocaleString("en-US")} XP</p>
             </div>
           )}
           {!renaming && <button type="button" className="tide-round" data-today={(now.getUTCDay() === 0 && state.fish + state.hoops > 0) || undefined} onClick={() => void postcard()} aria-label="Send a postcard of the week"><Share size={18} aria-hidden="true" /></button>}
+          {!renaming && <button type="button" ref={extras} className="tide-round" aria-expanded={panel === "Extras"} onClick={() => open("Extras")} aria-label="Extras"><SlidersHorizontal size={18} aria-hidden="true" /></button>}
         </div>
         <div className="tide-goals">
           <Goal label="Chores" value={state.fish} goal={FISH_GOAL} icon={Fish} />
@@ -292,15 +331,22 @@ export function TideView({ onBack }: { onBack?: () => void }) {
         {panel === null ? <>
           <p className="tide-line" role="status"><span key={line.key}>{line.text}</span></p>
           {claimable && <button type="button" className="tide-claim" onClick={claim}><Trophy size={17} aria-hidden="true" />{claimable.title}: claim {claimable.rewardXp} XP</button>}
-          <div className="tide-toys" role="group" aria-label={`Play with ${state.name}`}>
-            <button type="button" onClick={() => pet()}><Heart size={22} aria-hidden="true" />Pet</button>
-            <button type="button" onClick={() => { playHaptic("tap"); play("ball", "Good catch."); }}><CircleDot size={22} aria-hidden="true" />Ball</button>
-            <button type="button" onClick={() => { playHaptic("tap"); const trick = learned[nextTrick.current++ % learned.length]; play(trick.id, `${trick.label}!`); }}><Sparkles size={22} aria-hidden="true" />Trick</button>
-            <button type="button" ref={more} onClick={() => open("Week")}><Ellipsis size={22} aria-hidden="true" />More</button>
-          </div>
+          {toys}
         </> : (
           <section className="tide-panel" key={panel} aria-label={panel}>
             <button type="button" ref={close} className="tide-panel_close" onClick={() => setPanel(null)} aria-label={`Close ${panel}`}><X size={17} aria-hidden="true" /></button>
+            {panel === "Extras" && <>
+              <h2>Extras</h2>
+              <ul className="tide-extras">
+                <li><label><ExtraRow icon={Volume2} label="Sounds" note="Soft clicks and a quiet sea"><input type="checkbox" role="switch" checked={sound} onChange={(event) => { playHaptic("selection"); setTideSound(event.target.checked); if (event.target.checked) playTide("clicks"); }} /></ExtraRow></label></li>
+                {tiltable && <li><label><ExtraRow icon={Waves} label="Tilt the water" note={refused ? "Your phone didn’t allow motion" : "Tip your phone, or shake it"}><input type="checkbox" role="switch" checked={tilting} onChange={(event) => void tilt(event.target.checked)} /></ExtraRow></label></li>}
+                {roomy && <li><a rel="ar" href={tideRoomModel(state.stage.id)}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={ROOM_ICON} alt="" width={20} height={20} /><span><strong>{state.name} in your room</strong><small>Point your phone at the floor</small></span>
+                </a></li>}
+                <li><button type="button" onClick={() => { setPanel(null); setDraft(state.name); setRenaming(true); }}><ExtraRow icon={Pencil} label={`Rename ${state.name}`} /></button></li>
+              </ul>
+            </>}
             {panel === "Week" && <>
               <h2>{viewer ? `Level ${level.level}` : "This week"}<small>{viewer && `${level.xpToNext} XP to ${level.level + 1}`}</small></h2>
               <ul className="tide-quests" aria-label="Your quests">
@@ -361,7 +407,9 @@ export function TideView({ onBack }: { onBack?: () => void }) {
             </>}
           </section>
         )}
-        {panel && <nav className="tide-tabs" aria-label={`More about ${state.name}`}>
+        {/* What was just switched on can be tried at once. */}
+        {panel === "Extras" && !sideways && toys}
+        {panel && panel !== "Extras" && <nav className="tide-tabs" aria-label={`More about ${state.name}`}>
           {PANELS.filter((name) => viewer || name !== "Badges").map((name) => <button type="button" key={name} aria-pressed={panel === name} onClick={() => open(name)}>{name}</button>)}
         </nav>}
       </div>

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { openDestination } from "@/components/navigation";
 import { OrcaScene } from "@/components/orca-scene";
 import { SimpleChores } from "@/components/simple-chores";
+import { TouchClick } from "@/components/touch-click";
 import { orderedDiningCategories } from "@/components/utd-dining-panel";
 import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
@@ -102,7 +103,7 @@ export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
             return (
               <li key={task.id} data-due-state={todoDueState(task)}>
                 <button type="button" className="home-check" aria-label={`Complete ${task.title}`}
-                  onClick={() => { playHaptic("success"); void shared.mutate("update", task.id, { completed: true }); }}><Check size={13} strokeWidth={3} aria-hidden="true" /></button>
+                  onClick={() => { playHaptic("success"); void shared.mutate("update", task.id, { completed: true }); }}><Check size={13} strokeWidth={3} aria-hidden="true" /><TouchClick /></button>
                 <button type="button" className="home-row-main" onClick={() => onOpenTask(task.id)}>
                   <strong>{task.title}</strong>{due !== null && <small className="todo-task-due">{displayDate(new Date(due))}</small>}
                 </button>

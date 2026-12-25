@@ -29,13 +29,13 @@ import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import { schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 import { isDesktop } from "@/lib/hooks/use-desktop";
-import { motionToken } from "@/lib/pwa/motion-tokens";
 import { enterScreen } from "@/lib/pwa/entrance";
 import { moveScreen, setBackSource, settleScreenMotion } from "@/lib/pwa/screen-motion";
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
 import { useLifeOSCalendarSession } from "@/lib/hooks/use-lifeos-calendar-session";
 import { PreferencesProvider, useLifeOSPreferences } from "@/lib/preferences/use-lifeos-preferences";
-import { browserActiveProfileId, isGuest } from "@/lib/personalization/profile-access";
+import { isSuitePersonId, personLabel } from "@/lib/suite/suite-model";
+import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 
 function subscribeActiveProfile(onStoreChange: () => void): () => void {
   window.addEventListener("storage", onStoreChange);
@@ -58,8 +58,8 @@ const TodoTaskActions = dynamic(() => import("@/components/todo-task-actions").t
 const RoutineSheet = dynamic(() => import("@/components/routine-sheet").then(module => module.RoutineSheet));
 
 export function LifeOSApp() {
-  const profileId = useSyncExternalStore(subscribeActiveProfile, () => isGuest() ? "you" : browserActiveProfileId(), () => "josh");
-  const profileName = profileId.charAt(0).toUpperCase() + profileId.slice(1);
+  const profileId = useSyncExternalStore(subscribeActiveProfile, () => browserActiveProfileId(), () => "josh");
+  const profileName = isSuitePersonId(profileId) ? personLabel(profileId) : "You";
   const { activeView, ready: navigationReady, navigate } = useAppNavigation();
   const [visited, setVisited] = useState<Set<AppView>>(() => new Set());
   const activeViewRef = useRef(activeView);
@@ -99,15 +99,12 @@ export function LifeOSApp() {
     document.documentElement.dataset.lifeosCorners = preferences.corners;
     document.documentElement.dataset.lifeosMotion = preferences.motion;
   }, [preferencesReady, preferences.accent, preferences.corners, preferences.lettering, preferences.motion, preferences.textSize]);
-  // A brand-new install asks who it is for, once the opening is over.
-  useEffect(() => {
-    if (!preferencesReady || !document.documentElement.hasAttribute("data-lifeos-new")) return;
-    const timer = window.setTimeout(() => {
-      document.documentElement.removeAttribute("data-lifeos-new");
-      window.dispatchEvent(new CustomEvent("lifeos:open-profiles", { detail: { ask: true } }));
-    }, motionToken("--t-open").duration + 500);
-    return () => window.clearTimeout(timer);
-  }, [preferencesReady]);
+  // A brand-new install asks who it is for as soon as the opening is over.
+  const askWho = useCallback(() => {
+    if (!document.documentElement.hasAttribute("data-lifeos-new")) return;
+    document.documentElement.removeAttribute("data-lifeos-new");
+    window.dispatchEvent(new CustomEvent("lifeos:open-profiles", { detail: { ask: true } }));
+  }, []);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [lastDetailTask, setLastDetailTask] = useState<Task | null>(null);
@@ -244,7 +241,7 @@ export function LifeOSApp() {
     <PreferencesProvider value={preferences}>
     <SharedSuiteProvider>
       <div className="app-shell" data-active-view={activeView}>
-        <MobilePwaLaunchScreen ready={navigationReady && preferencesReady} />
+        <MobilePwaLaunchScreen ready={navigationReady && preferencesReady} onOpened={askWho} />
         <MobileProfilesSurface />
         <LifeOSNavigationShell
           activeView={activeView}

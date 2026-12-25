@@ -133,7 +133,7 @@ const TESTS = [
       };
     }, choices: ["Worked, asked once", "Worked, asks every time", "Didn’t"] },
   { id: "ar", title: "Tide in your room", ask: "Tap the button and point your phone at the floor. Tide should swim there. Pinch to make it bigger, then close it.",
-    body: `<a class="button main" rel="ar" href="/lab/tide.usdz" style="position:relative">Put Tide in the room<img alt="" src="/icon-192.png" style="position:absolute;width:1px;height:1px;opacity:0"></a><p>Tide is about 1 MB. Check that it moves, and that closing it brings you back here.</p>`,
+    body: `<a class="button main" rel="ar" href="/tide-room-calf-v1.usdz" style="position:relative">Put Tide in the room<img alt="" src="/icon-192.png" style="position:absolute;width:1px;height:1px;opacity:0"></a><p>Tide is about 1 MB. Check that it moves, and that closing it brings you back here.</p>`,
     start(box) { const can = document.createElement("a").relList.supports?.("ar") ?? false; facts.ar = { supported: can }; if (!can) say(box, "This browser doesn’t offer AR."); },
     choices: ["Swims", "Shows, but still", "Didn’t"] },
   { id: "sound", title: "Tide’s voice", ask: "Start some music in Spotify, come back, then play both sounds. Your music should keep going.",
