@@ -86,26 +86,27 @@ const nameButton = (who: SuitePersonId, main: boolean, label = personLabel(who))
 
 /** The changing part of the page. The script swaps in a new one after each tap. */
 export function resultPart(scan: StickerScan, who: SuitePersonId | null, now: Date): string {
-  const result = (heading: string, lines: string[], actions = "", done = false) =>
-    `<div class="say"><svg viewBox="0 0 96 96" aria-hidden="true"${done ? ' class="done"' : ""}><circle cx="48" cy="48" r="44"/>${done ? '<path d="M29 50l13 13 26-29"/>' : ""}</svg>`
-    + `<h1 tabindex="-1">${heading}</h1>${lines.filter(Boolean).map((line) => `<p>${line}</p>`).join("")}</div>${actions && `<div class="act">${actions}</div>`}`;
+  const ring = { open: '<svg viewBox="0 0 96 96" aria-hidden="true"><circle cx="48" cy="48" r="44"/></svg>', none: "",
+    done: '<svg viewBox="0 0 96 96" aria-hidden="true" class="done"><circle cx="48" cy="48" r="44"/><path d="M29 50l13 13 26-29"/></svg>' };
+  const result = (heading: string, lines: string[], actions: string, mark: keyof typeof ring) =>
+    `<div class="say">${ring[mark]}<h1 tabindex="-1">${heading}</h1>${lines.filter(Boolean).map((line) => `<p>${line}</p>`).join("")}</div>${actions && `<div class="act">${actions}</div>`}`;
 
-  if (scan.state === "off") return result("This sticker is off", ["Someone turned it off in Pod, so it can come down. You can make a new one there: hold the chore, then Make a sticker."]);
-  if (scan.state === "removed") return result("This chore is gone", ["Someone removed it from Pod, so this sticker can come down."]);
+  if (scan.state === "off") return result("This sticker is off", ["Someone turned it off in Pod, so it can come down. You can make a new one there: hold the chore, then Make a sticker."], "", "none");
+  if (scan.state === "removed") return result("This chore is gone", ["Someone removed it from Pod, so this sticker can come down."], "", "none");
 
   const title = escape(scan.title);
   if (scan.done) {
     const { by, at } = scan.done;
     const mine = by === who;
     const undo = mine ? `<button data-do="undo" data-who="${by}" data-at="${escape(at)}">Undo</button>` : "";
-    if (mine && scan.fresh) return result("Done", [`<b>${title}</b>, by ${personLabel(by)}.`, scan.feedsTide ? `${escape(scan.tide)} got a fish.` : ""], undo, true);
-    return result("Already done", [`<b>${title}</b>`, `${mine ? "You" : personLabel(by)} did it ${whenDone(new Date(at), now)}.${scan.back ? ` It comes back ${scan.back}.` : ""}`], undo, true);
+    if (mine && scan.fresh) return result("Done", [`<b>${title}</b>, by ${personLabel(by)}.`, scan.feedsTide ? `${escape(scan.tide)} got a fish.` : ""], undo, "done");
+    return result("Already done", [`<b>${title}</b>`, `${mine ? "You" : personLabel(by)} did it ${whenDone(new Date(at), now)}.${scan.back ? ` It comes back ${scan.back}.` : ""}`], undo, "done");
   }
   const turn = scan.assignee === null ? "Anyone can do this one" : scan.assignee === who ? "Your turn" : `${personLabel(scan.assignee)}’s turn`;
   const lines = [`${scan.undone ? "Undone. " : ""}${turn}${scan.period && scan.assignee ? ` ${scan.period}` : ""}.`];
-  if (!who) return result(title, lines, `<h2>Who are you?</h2><p>Your name marks it done. This phone remembers it.</p>${SUITE_PEOPLE.map((person) => nameButton(person, false)).join("")}`);
+  if (!who) return result(title, lines, `<h2>Who are you?</h2><p>Your name marks it done. This phone remembers it.</p>${SUITE_PEOPLE.map((person) => nameButton(person, false)).join("")}`, "open");
   return result(title, lines, `${nameButton(who, true, "Mark done")}<details><summary>Not ${personLabel(who)}?</summary><p>Your name marks it done. This phone remembers it.</p>${
-    SUITE_PEOPLE.filter((person) => person !== who).map((person) => nameButton(person, false)).join("")}</details>`);
+    SUITE_PEOPLE.filter((person) => person !== who).map((person) => nameButton(person, false)).join("")}</details>`, "open");
 }
 
 /** Pod's own colors, from the tokens in app/lifeos.css. This page can't wait for that stylesheet. */
@@ -117,7 +118,7 @@ body{min-height:100dvh;display:grid;grid-template-rows:1fr auto;max-width:460px;
 main{display:contents}
 h1,h2,b,button,summary{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
 .say{display:grid;justify-items:center;align-content:center;gap:8px;text-align:center;overflow-wrap:anywhere}
-.say p{color:var(--soft);max-width:22em}.say b{color:var(--text)}
+p{text-wrap:balance}.say p{color:var(--soft);max-width:22em}.say b{color:var(--text)}
 h1{font-size:34px;font-weight:800;line-height:1.12;letter-spacing:-.026em;outline:0;text-wrap:balance}
 h2{font-size:22px;line-height:1.2}
 svg{width:96px;margin-bottom:12px;fill:none;stroke:var(--line);stroke-width:5}

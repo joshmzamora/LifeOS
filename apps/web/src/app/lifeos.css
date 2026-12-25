@@ -2117,6 +2117,22 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .chore-form_actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .chore-form_actions > button { min-height: 50px; }
 
+/* Stickers */
+.chore-stickers[open] { display: grid; gap: 14px; align-content: start; }
+.chore-stickers > .lifeos-back-link { justify-self: start; margin: -8px 0 -10px -6px; }
+.chore-stickers > :is(h2, p) { padding-inline: 4px; overflow-wrap: anywhere; }
+.chore-stickers > .button-primary { min-height: 50px; }
+.chore-stickers > section { margin-top: 8px; }
+.simple-links small { display: block; }
+.sticker-code { justify-self: center; width: min(100%, 260px, 44dvh); border-radius: var(--r-lg); background: var(--on-photo); fill: var(--ink-dark); }
+.sticker-steps { display: grid; gap: 10px; margin: 0; padding: 0 20px 18px 36px; color: var(--text-2); font-size: var(--fs-sub); list-style: decimal; }
+.sticker-turn-off { justify-self: center; min-height: var(--tap); padding-inline: 18px; color: var(--bad); font-size: var(--fs-sub); font-weight: 600; }
+.sticker-off { background: var(--bad); color: var(--bg); }
+.sticker-preview { display: grid; justify-items: center; gap: 10px; max-height: 42dvh; padding: 14px; overflow-y: auto; border-radius: var(--r-lg); background: var(--fill-2); }
+.sticker-preview > img { width: min(100%, 240px); border: 1px solid var(--line); background: var(--on-photo); }
+.chore-stickers > .simple-choices { margin-top: 6px; }
+.sticker-paper { display: none; }
+
 /* --- Chores --- */
 .activity-quest { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 12px; border-radius: var(--r-lg); color: var(--accent); background: linear-gradient(105deg, color-mix(in oklab, currentColor 15%, transparent), transparent), var(--fill); border: 1px solid color-mix(in oklab, currentColor 23%, transparent); }
 .activity-quest[data-kind="chores"] { color: var(--tide-toy); }
@@ -2394,4 +2410,13 @@ html[data-lifeos-motion="off"] .orca-scene[data-act="ball"] .tide-ball { animati
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root { --fill: #17171b; --fill-2: #24242a; --fill-3: #34343c; --line: #34343c; --chrome: #1b1b20; --blur: none; --glow: 0%; }
   html[data-lifeos-theme="light"] { --fill: #fff; --fill-2: #e6e7ec; --fill-3: #fff; --line: #d8dae1; --chrome: #fff; }
+}
+
+/* Paper: only the stickers being printed (chore-stickers.tsx). Any other page prints as it did. */
+@page { margin: .5in; }
+@media print {
+  html:has(.sticker-paper), body:has(> .sticker-paper) { height: auto; overflow: visible; background: none; }
+  body:has(> .sticker-paper) > :not(.sticker-paper) { display: none; }
+  .sticker-paper { display: block; }
+  .sticker-paper > img { display: block; width: 100%; break-inside: avoid; }
 }
