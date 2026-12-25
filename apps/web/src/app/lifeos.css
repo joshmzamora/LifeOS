@@ -2372,7 +2372,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .lifeos-page-title { line-height: var(--tap); }
   .lifeos-page-title + p { margin-top: 0; }
   /* The title's own line sets the height here, so the phone's centering would push it down. */
-  :is(.lifeos-page-header, .roommates-view_header) > *, .todo-title-block > h1 { padding-top: 0; }
+  :is(.lifeos-page-header, .roommates-view_header) > :first-child, .todo-title-block > h1 { padding-top: 0; }
   :is(.lifeos-page-header, .roommates-view_header) > :not(:first-child), .simple-todo-view_syncStatus { margin-top: 0; }
   .gym-surface_topBar { font-size: var(--fs-title); line-height: var(--tap); }
   /* A card clips what leaves it, so its rows draw the focus ring inside. */
