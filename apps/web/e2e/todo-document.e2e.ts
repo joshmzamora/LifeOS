@@ -69,6 +69,63 @@ test("merges an offline edit with a linked device and isolates a fresh workspace
   } finally { await separate.close(); }
 });
 
+test("keeps words typed in a line that a linked device restyled, whichever syncs first", async ({ page, context, browser, baseURL }) => {
+  await page.goto("/?view=todo");
+  await openDocument(page);
+  const body = page.getByRole("textbox", { name: "Document body" });
+  const saved = page.getByRole("button", { name: "Document sync: Saved", exact: true });
+  await body.fill("Plan");
+  await body.press("Enter");
+  await page.keyboard.type("Essay");
+  await expect(saved).toBeVisible();
+  const linked = await browser.newContext({ ...devices["iPhone 15"], baseURL, storageState: await context.storageState() });
+  const second = await linked.newPage();
+  await startInApp(second);
+  try {
+    await second.goto("/?view=todo");
+    await openDocument(second);
+    const other = second.getByRole("textbox", { name: "Document body" });
+    const otherSaved = second.getByRole("button", { name: "Document sync: Saved", exact: true });
+    await expect(other).toContainText("Essay");
+
+    // The restyled line reaches the Worker before the words.
+    await context.setOffline(true);
+    await body.getByText("Plan", { exact: true }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" for Friday");
+    await other.getByText("Plan", { exact: true }).click();
+    await second.getByLabel("Paragraph style").selectOption("1");
+    await expect(otherSaved).toBeVisible();
+    await context.setOffline(false);
+    for (const text of [body, other]) {
+      await expect(text.getByText("for Friday")).toHaveCount(1, { timeout: 15000 });
+      await expect(text.locator("h1")).toHaveText("Plan");
+    }
+
+    // The words reach the Worker first, and their own device already shows Saved.
+    await linked.setOffline(true);
+    await other.getByText("Essay", { exact: true }).click();
+    await second.getByRole("button", { name: "Checklist", exact: true }).click();
+    await expect(other.getByRole("checkbox")).toHaveCount(1);
+    await body.getByText("Essay", { exact: true }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.type(" on Monday");
+    await expect(saved).toBeVisible();
+    await linked.setOffline(false);
+    for (const text of [other, body]) {
+      await expect(text.getByRole("checkbox")).toHaveCount(1, { timeout: 15000 });
+      await expect(text.getByText("on Monday")).toHaveCount(1, { timeout: 15000 });
+      await expect(text.getByText("for Friday")).toHaveCount(1);
+      await expect(text.getByRole("paragraph").filter({ hasText: "Essay" })).toHaveCount(1);
+    }
+    await expect(saved).toBeVisible();
+    await expect(otherSaved).toBeVisible();
+    await page.reload();
+    await openDocument(page);
+    await expect(body.getByText("on Monday")).toHaveCount(1);
+  } finally { await linked.close(); }
+});
+
 test("restores saved task text and completion once into an existing draft", async ({ page }) => {
   await page.goto("/?view=todo");
   await openDocument(page);
