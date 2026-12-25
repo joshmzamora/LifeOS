@@ -38,6 +38,8 @@ const wranglerArgs = [
   "--ip", "127.0.0.1",
   "--port", port,
   "--persist-to", stateDir,
+  // profile-lock.e2e.ts: a lock starts after seconds instead of days. Counts only on this computer.
+  "--var", "POD_LOCK_WAIT_MS:15000", "POD_LOCK_HISTORY_MS:0",
   "--show-interactive-dev-session=false",
 ];
 

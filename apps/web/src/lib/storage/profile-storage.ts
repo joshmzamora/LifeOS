@@ -78,6 +78,16 @@ export function createProfileStorage(storage: Storage, profileId: string, linked
   return adapter;
 }
 
+/** Removes one saved value from every place this profile keeps its own on this device: its own workspace
+ * and each one it was linked to. For something that must not stay behind, such as a list after signing out. */
+export function removeEverywhere(key: string, storage: Storage = window.localStorage, profileId: string = context().id): void {
+  const mine = `${PREFIX}${profileId}.`;
+  for (const physical of listStorageKeys(storage)) {
+    if (physical.startsWith(mine) && physical.endsWith(`:${key}`)) storage.removeItem(physical);
+  }
+  if (profileId === "josh" && legacyLifeOSKey(key)) storage.removeItem(key);
+}
+
 const localContexts = new WeakMap<Storage, { id: string; linked: string | null; local: Storage; session?: Storage }>();
 function context() {
   const raw = window.localStorage;

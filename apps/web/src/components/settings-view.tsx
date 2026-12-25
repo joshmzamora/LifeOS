@@ -1,13 +1,15 @@
 "use client";
 
 import type { Routine } from "@lifeos/core";
-import { ChartNoAxesColumn, ChevronLeft, ChevronRight, MonitorSmartphone, Pencil, Plus, Power, Trash2, Wrench } from "lucide-react";
+import { ChartNoAxesColumn, ChevronLeft, ChevronRight, MonitorSmartphone, Pencil, Plus, Power, ScanFace, Trash2, Wrench } from "lucide-react";
 import { useEffect, useState } from "react";
 import { formatClockTime } from "@/lib/dates/calendar";
 import { DEFAULT_PREFERENCES, type LifeOSPreferences } from "@/lib/preferences/preferences";
 import { preferencesStyles as preferenceStyles, routineManagementStyles as styles, settingsWorkspaceStyles as layoutStyles } from "@/components/lifeos-style-classes";
 import { SettingsCustomize, SettingsGroup } from "./settings-customize";
 import { DeviceLinkSettings } from "./device-link-settings";
+import { ProfileLockSettings } from "./profile-lock-settings";
+import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 import { useCounting } from "@/lib/stats/use-counting";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
@@ -72,6 +74,8 @@ export function SettingsView({
 
         <SettingsGroup label="Use Pod on another device" icon={MonitorSmartphone}><DeviceLinkSettings /></SettingsGroup>
 
+        {/* A visitor's list opens only with this device's own key already. */}
+        {browserActiveProfileId() !== "none" && <SettingsGroup label="Lock with Face ID" icon={ScanFace}><ProfileLockSettings /></SettingsGroup>}
         <PodStatsLink />
 
         {/* Rarely or never needed again, and some of it can't be made again, so it is here and not gone. */}

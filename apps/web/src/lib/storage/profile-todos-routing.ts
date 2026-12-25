@@ -2,14 +2,19 @@ import { WORKSPACE_HEADER, WORKSPACE_ID_PATTERN, isDeviceWorkspaceId } from "./w
 export const TODO_PROFILE_HEADER = "x-lifeos-profile";
 export const LEGACY_TODO_IMPORT_HEADER = "x-lifeos-import-josh-todos";
 export const TODO_SOURCE_WORKSPACE_HEADER = "x-lifeos-todo-source-workspace";
-// This is the original September 2026 shared Josh list. It has no account authentication.
+// This is the original September 2026 shared Josh list. It is open unless its owner locks it (docs/PROFILE_LOCK.md).
 export const JOSH_SHARED_TODO_WORKSPACE = "lifeos-shared-josh-todos-v1";
-/** One list per person, the same on every device. Like the suite, opening a profile is enough to see it. */
+/** One list per person, the same on every device. Opening a profile is enough to see it, unless that person locked it. */
 const SHARED_TODO_WORKSPACES: Record<string, string> = {
   josh: JOSH_SHARED_TODO_WORKSPACE,
   joel: "lifeos-shared-joel-todos-v1",
   arav: "lifeos-shared-arav-todos-v1",
 };
+/** Whose shared list a store holds, or null for any other store. */
+export function profileOfSharedTodos(workspaceId: string): string | null {
+  return Object.keys(SHARED_TODO_WORKSPACES).find((profile) => SHARED_TODO_WORKSPACES[profile] === workspaceId) ?? null;
+}
+export const SHARED_TODO_WORKSPACE_IDS = Object.values(SHARED_TODO_WORKSPACES);
 // Keep reading any previous pairing override as a recovery source until its tasks migrate.
 export const LINKED_TODO_WORKSPACE_KEY = "lifeos.todo-linked-workspace.v1";
 

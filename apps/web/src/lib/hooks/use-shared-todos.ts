@@ -10,6 +10,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { parseTodoOperation, projectTodo, sameTodoTaskList, shareTodoTaskReferences, type TodoOperation, type TodoSnapshot } from "@/lib/storage/shared-todos";
 import { connectSharedTodos } from "@/lib/storage/shared-todos-live";
 import { getWorkspaceId, WORKSPACE_HEADER } from "@/lib/storage/workspace";
+import { LOCK_CHANGED_EVENT } from "@/lib/profile-lock/profile-lock-client";
+import { LOCK_ENDED_HEADER, LOCK_NOTICE_HEADER, readLockEnded, readLockNotice, type LockEnded, type LockNotice } from "@/lib/profile-lock/protocol";
 import { countUse } from "@/lib/stats/count";
 import { onLeavingWorkspace } from "@/lib/storage/unsent-changes";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
@@ -72,6 +74,14 @@ export function useSharedTodos(legacyTasks: Task[]) {
   const renderedTasks = useRef<Task[]>([]);
   const cacheScopeKey = "lifeos.shared-todo-cache-scope.v1";
   const live = useRef(false);
+  /** The list needs Face ID and this device isn't signed in. The saved list and queued changes stay. */
+  const lockedRef = useRef(false);
+  const [locked, setLocked] = useState(false);
+  /** A lock that hasn't started yet and that this device didn't ask for. */
+  const [lockNotice, setLockNotice] = useState<LockNotice | null>(null);
+  /** A lock that was stopped or reset, so nobody goes on trusting it. */
+  const [lockEnded, setLockEnded] = useState<LockEnded | null>(null);
+  const liveConnection = useRef({ start: () => {}, stop: () => {} });
   const redraw = useCallback(() => {
     if (!alive.current) return;
     const storage = getStorage();
@@ -106,7 +116,21 @@ export function useSharedTodos(legacyTasks: Task[]) {
           },
           ...(op ? { body: JSON.stringify(op) } : {}),
         });
+        const refused = response.status === 401 && (await response.json().catch(() => null) as { lock?: unknown } | null)?.lock === "on";
+        if (alive.current && (refused || response.ok) && lockedRef.current !== refused) {
+          lockedRef.current = refused;
+          setLocked(refused);
+          if (refused) {
+            liveConnection.current.stop();
+            setLockNotice(null);
+            setLockEnded(null);
+          } else liveConnection.current.start();
+        }
         if (!response.ok) throw new Error(`Sync failed (${response.status}). Changes are saved on this device.`);
+        const notice = readLockNotice(response.headers.get(LOCK_NOTICE_HEADER));
+        if (alive.current) setLockNotice((current) => current?.startsAt === notice?.startsAt ? current : notice);
+        const ended = readLockEnded(response.headers.get(LOCK_ENDED_HEADER));
+        if (alive.current) setLockEnded((current) => current?.at === ended?.at ? current : ended);
         const snapshot = await response.json() as TodoSnapshot;
         if (!Array.isArray(snapshot.tasks) || !Number.isSafeInteger(snapshot.revision)) throw new Error("Invalid sync response.");
         if (snapshot.revision >= base.current.revision) {
@@ -125,7 +149,8 @@ export function useSharedTodos(legacyTasks: Task[]) {
       }
       if (alive.current) setStatus(readPendingTodoOperations(storage).length ? "Saving…" : "All changes saved");
     } catch {
-      if (alive.current) setStatus(readPendingTodoOperations(storage).length ? "Saved on this device · Waiting to sync" : "Offline · Showing saved list");
+      if (alive.current && lockedRef.current) setStatus(readPendingTodoOperations(storage).length ? "Saved on this device · Unlock to sync" : "Unlock to sync");
+      else if (alive.current) setStatus(readPendingTodoOperations(storage).length ? "Saved on this device · Waiting to sync" : "Offline · Showing saved list");
     } finally {
       syncing.current = null;
     }
@@ -151,7 +176,8 @@ export function useSharedTodos(legacyTasks: Task[]) {
     alive.current = true;
     const storage = getStorage();
     const scope = getScope();
-    const stopLive = connectSharedTodos(snapshot => {
+    let stopLive: (() => void) | null = null;
+    const startLive = () => { stopLive ??= connectSharedTodos(snapshot => {
       if (snapshot.revision < base.current.revision) return;
       const changed = !sameTodoTaskList(base.current.tasks, snapshot.tasks);
       base.current = snapshot;
@@ -162,7 +188,9 @@ export function useSharedTodos(legacyTasks: Task[]) {
       } catch { /* Optional snapshot cache. */ }
       redraw();
       setStatus(readPendingTodoOperations(storage).length ? "Saving…" : "All changes saved");
-    }, connected => { live.current = connected; }, scope.sourceWorkspaceId, scope.profileId);
+    }, connected => { live.current = connected; }, scope.sourceWorkspaceId, scope.profileId); };
+    liveConnection.current = { start: startLive, stop: () => { stopLive?.(); stopLive = null; } };
+    startLive();
     const initialFrame = requestAnimationFrame(() => {
     try {
       const cached = readTodoSnapshotCache(storage);
@@ -189,22 +217,27 @@ export function useSharedTodos(legacyTasks: Task[]) {
       redraw();
       void sync();
     };
+    // A sync already on its way was sent before this device signed in, so ask once more after it.
+    const onLockChanged = () => { void (syncing.current ?? Promise.resolve()).then(resume); };
     const onStorage = (event: StorageEvent) => { if (profileStorageEventKey(event.key)?.startsWith(TODO_QUEUE_STORAGE_PREFIX)) resume(); };
     const timer = window.setInterval(() => {
       if (document.visibilityState !== "visible" || navigator.onLine === false) return;
-      if (!live.current || readPendingTodoOperations(storage).length || Date.now() - lastPollAt >= 60_000) resume();
+      // Waiting for a person, not a connection: asking every two seconds wouldn't help.
+      if ((!lockedRef.current && (!live.current || readPendingTodoOperations(storage).length)) || Date.now() - lastPollAt >= 60_000) resume();
     }, 2000);
     window.addEventListener("online", resume);
     window.addEventListener("focus", resume);
+    window.addEventListener(LOCK_CHANGED_EVENT, onLockChanged);
     window.addEventListener("storage", onStorage);
     document.addEventListener("visibilitychange", resume);
     return () => {
       alive.current = false;
-      stopLive();
+      liveConnection.current.stop();
       cancelAnimationFrame(initialFrame);
       clearInterval(timer);
       window.removeEventListener("online", resume);
       window.removeEventListener("focus", resume);
+      window.removeEventListener(LOCK_CHANGED_EVENT, onLockChanged);
       window.removeEventListener("storage", onStorage);
       document.removeEventListener("visibilitychange", resume);
       channel.current?.close();
@@ -250,5 +283,5 @@ export function useSharedTodos(legacyTasks: Task[]) {
     }
   }, [getStorage, sync]);
 
-  return { tasks, status, mutate, retry: sync, flush };
+  return { tasks, status, mutate, retry: sync, flush, locked, lockNotice, lockEnded };
 }

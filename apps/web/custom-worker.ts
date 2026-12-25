@@ -8,7 +8,8 @@ import handler from "./.open-next/worker.js";
 import type { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
 import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, profileTodoRoute } from "./src/lib/storage/profile-todos-routing";
 import { suiteRoute } from "./src/lib/storage/shared-suite";
-
+import { SESSION_HASH_HEADER, sessionHeaders } from "./src/server/profile-lock-session";
+import { profileLockResponse, refuseForeignPage } from "./src/worker/profile-lock-http";
 import { choreStickerResponse } from "./src/worker/chore-sticker-page";
 import { deviceLinkResponse } from "./src/worker/lifeos-device-link";
 export { LifeOSDeviceLink } from "./src/worker/lifeos-device-link";
@@ -38,6 +39,9 @@ export default {
     const url = new URL(request.url);
     // For the iPhone checks (public/lab): the exact time, which two phones follow.
     if (url.pathname === "/lab/hello") return Response.json({ now: Date.now() }, { headers: { "cache-control": "no-store" } });
+    const foreign = refuseForeignPage(request);
+    if (foreign) return foreign;
+    if (url.pathname === "/api/profile-lock") return profileLockResponse(request, env);
     if (url.pathname === "/api/device-link") return deviceLinkResponse(request, env);
     const sticker = await choreStickerResponse(request, env);
     if (sticker) return sticker;
@@ -54,6 +58,9 @@ export default {
       const internal = new Request("https://lifeos.internal/shared-todos/live", request);
       internal.headers.delete(LEGACY_TODO_IMPORT_HEADER);
       internal.headers.delete(TODO_SOURCE_WORKSPACE_HEADER);
+      internal.headers.delete(SESSION_HASH_HEADER);
+      internal.headers.delete("cookie");
+      for (const [name, value] of Object.entries(await sessionHeaders(request, url.searchParams.get("profile")))) internal.headers.set(name, value);
       if (route.sourceWorkspaceId) internal.headers.set(TODO_SOURCE_WORKSPACE_HEADER, route.sourceWorkspaceId);
       return env.LIFEOS_USERS.get(id).fetch(internal);
     }

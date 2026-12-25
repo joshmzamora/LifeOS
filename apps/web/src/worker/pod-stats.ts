@@ -3,9 +3,8 @@
  * number per person (lib/stats/pod-stats.ts). Their tables are separate from the suite's snapshot, so
  * an older Worker leaves them alone. No time of day, device or address is kept.
  *
- * There is no sign-in, so a count belongs to whichever profile was chosen. If a profile can be locked
- * (docs/PROFILE_LOCK.md), the check belongs in app/api/pod-stats/route.ts, on POST only: all three may
- * read. A 401 is safe there, because the app keeps its counts and sends them again later.
+ * A count belongs to whichever profile was chosen. Lock with Face ID leaves this open on purpose, like the
+ * rest of the suite (docs/PROFILE_LOCK.md): counts hold nothing private and all three may read them.
  */
 import { isSuitePersonId, type SuitePersonId } from "../lib/suite/suite-model";
 import { KEPT_DAYS, MOST_PER_DAY, addDays, parseStatsChange, type PodStats, type StatName, type StatUse, type StatsChange, type StatsPerson } from "../lib/stats/pod-stats";

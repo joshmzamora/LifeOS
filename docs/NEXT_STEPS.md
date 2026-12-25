@@ -38,7 +38,7 @@ Settings → Advanced → **iPhone checks** (`apps/web/public/lab/`) checks on a
 
 ### 2. Decide on a login
 
-Anyone with the link can pick a profile, then read and change its To Do list. Josh accepted this for now. [Issue #665](https://github.com/joshmzamora/LifeOS/issues/665) covers putting Cloudflare Access (an emailed code or Google sign-in) in front of the site.
+Anyone with the link can pick a profile, then read and change its To Do list, unless that person turned on **Lock with Face ID** in Settings ([PROFILE_LOCK.md](PROFILE_LOCK.md)). That covers the list only, and nobody has to use it. Try it on a real iPhone first: set it up, close Pod fully, unlock a second device, and stop one before it starts. [Issue #665](https://github.com/joshmzamora/LifeOS/issues/665) covers putting Cloudflare Access (an emailed code or Google sign-in) in front of the site.
 
 Decide who gets in. Before turning it on, make an exception for `/calendar/*` (the public `/calendar/<token>.ics` feed) so subscribed calendars keep updating, and check that signing in works inside the installed iPhone app.
 

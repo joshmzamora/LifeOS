@@ -15,6 +15,7 @@ import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { MobilePwaLaunchScreen } from "@/components/mobile-pwa-launch-screen";
 import { LifeOSWorkspaceViews } from "@/components/lifeos-workspace-views";
 import { MobileProfilesSurface } from "@/components/mobile-profiles-surface";
+import { LockEndedBanner, LockStartingBanner } from "@/components/profile-lock-notice";
 import { PodStatsNotice } from "@/components/pod-stats-notice";
 import { CommandPalette } from "@/components/command-palette";
 import { OrcaBar } from "@/components/orca-bar";
@@ -267,6 +268,8 @@ export function LifeOSApp() {
             <button type="button" disabled={store.syncingMutations} onClick={() => void store.retryFailedOfflineMutations()}>Retry</button>
             <button type="button" disabled={store.syncingMutations || store.connection !== "online"} onClick={() => void store.discardFailedOfflineMutations()}>Discard</button>
           </div>}
+          <LockStartingBanner notice={sharedTodos.lockNotice} />
+          <LockEndedBanner ended={sharedTodos.lockEnded} />
           <main id="lifeos-main-content" tabIndex={-1} className="workspace" aria-label="Pod workspace">
             {changeError && <div className="error-banner lifeos-workspace-banner" role="alert">
               <span>{changeError}</span>

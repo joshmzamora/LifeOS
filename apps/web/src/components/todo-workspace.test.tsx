@@ -19,7 +19,7 @@ it("keeps an unsent task draft while the document is open", async () => {
   const nothing = async () => undefined;
   try {
     await act(async () => root.render(createElement(TodoWorkspace, {
-      shared: { tasks: [], status: "All changes saved", mutate: nothing, retry: nothing, flush: nothing },
+      shared: { tasks: [], status: "All changes saved", mutate: nothing, retry: nothing, flush: nothing, locked: false, lockNotice: null, lockEnded: null },
       workSessions: [], onAddDetailed: () => undefined, onOpenTask: () => undefined,
     })));
     await act(async () => {
