@@ -2300,8 +2300,15 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .door-inside > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; margin-top: 26px; }
   .door-inside li, .door-inside li + li { border-top: 1px solid var(--line); }
 
+  .gym-surface_topBar { font-size: var(--fs-title); line-height: var(--tap); }
+  /* A card clips what leaves it, so its rows draw the focus ring inside. */
+  :is(.simple-check, .simple-links > button, .simple-person > summary, .settings-group > summary, .event-row, .dhw-category-heading, .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button,
+    .chore-board_completed > summary, .rcw-exercises > summary):focus-visible { border-radius: var(--r-md); outline-offset: -3px; }
   .home-chores .simple-check:focus-visible { outline-offset: 0; }
   :is(.home-more, .home-row-main, .home-card_title, .simple-add, .event-more, .utd-discovery_days > summary, .hours-links a, .home-tide):focus-visible { border-radius: var(--r-sm); }
+  /* Section titles stand on the same edge as the cards under them. */
+  :is(.events-body h2, .chore-stickers > :is(h2, p), .chore-form :is(legend, p), .simple-group > header, .simple-group > h3, .dhw-elsewhere > h2, .dhw-results-note, .suite-sync, .gym-split small, .hours-area-group > header, .hours-links, .simple-todo-view_groupHeading,
+    .gym-surface_sectionTitle, .gym-programs-title, .gym-history-heading, .gym-routine-detail-section-title, .suite-section-title, .chore-board_topline, .chore-board_sectionHeading) { padding-inline: 0; }
   .events-body { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 30px 24px; align-items: start; }
   .events-body > :is(.simple-notice, .suite-skeleton, .lifeos-empty, .events-all) { grid-column: 1 / -1; }
   .events-body > section:has(> .event-rail):not(.event-poster + section) { grid-column: 1 / -1; }
@@ -2340,6 +2347,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .sidebar .lifeos-profile-avatar-item { order: 2; }
   .simple-hint_touch { display: none; }
   .simple-screen { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 26px 32px; max-width: 1040px; }
+  .simple-start { min-height: 44px; }
   .simple-screen > .chore-board_message { grid-column: 1 / -1; }
   .sidebar :is(.navigation-simple_item, .sidebar-theme-toggle) { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 42px; padding: 0 12px; border-radius: var(--r-md); color: var(--text-2); font-size: 15px; font-weight: 500; }
   .sidebar .navigation-simple_item[data-active="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
@@ -2380,7 +2388,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 
   /* Sheets become centered modals */
   :where(.sheet-backdrop, .sheet-exit, .tracker-dialog-backdrop, .gym-surface_pickerBackdrop, .gym-surface_actionBackdrop, .roommates-view_backdrop, .confirm-action-sheet_backdrop) { place-items: center; padding: 24px; }
-  :where(.add-sheet, .tracker-dialog, .mobile-profiles-surface_surface, .gym-surface_picker, .gym-surface_actionSheet, .gym-surface_plateSheet, .roommates-view_editor, .confirm-action-sheet_panel) { width: min(100%, 460px); padding-bottom: 20px; animation-name: lifeos-modal; }
+  :where(.add-sheet, .tracker-dialog, .mobile-profiles-surface_surface, .gym-surface_picker, .gym-surface_actionSheet, .gym-surface_plateSheet, .roommates-view_editor, .confirm-action-sheet_panel) { width: min(100%, 480px); padding-bottom: 20px; animation-name: lifeos-modal; }
   .gym-surface_picker { height: min(680px, calc(100dvh - 48px)); padding-bottom: 0; }
   .sheet-exit { --sheet-out: var(--t-state); }
   .sheet-exit > * { animation-name: lifeos-modal-out; }
@@ -2404,15 +2412,24 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .rcw-summary-copy { flex: 1 1 240px; }
   .rcw-summary-actions { display: flex; flex-wrap: wrap; }
   .rcw-summary-actions > a { padding-inline: 18px; }
-  :is(.rcw-plan-grid, .gym-surface_routineList, .gym-program-content) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr)); align-items: start; }
+  :is(.rcw-plan-grid, .gym-surface_routineList, .gym-program-content) { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(380px, 34%)), 1fr)); align-items: start; }
   .gym-surface_shell { inset: 0 0 auto var(--side); height: 100dvh; }
   /* The workout and its finish screen keep their own rows. */
   .gym-surface_shell:not(.gym-focus, .gym-recap) { grid-template: "head" auto "tabs" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
+  .gym-surface_shell:not(.gym-focus, .gym-recap) { --page-t: calc(var(--safe-t) + 28px); }
+  /* The workout keeps a phone's reach: the numbers, their buttons and Log set stay together in the middle. */
+  :is(.gym-focus, .gym-recap) > :not(.focus-top, .focus-record, .recap-ring) { width: 100%; max-width: 640px; margin-inline: auto; }
+  .focus-log { min-height: 52px; font-size: var(--fs-h2); }
+  .focus-more:has(> :nth-child(3)) > button { flex: none; padding-inline: 14px; white-space: nowrap; }
+  .gym-recap { grid-template-rows: auto auto auto minmax(0, max-content) auto auto; align-content: safe center; }
+  .gym-split .lifeos-segmented { width: fit-content; grid-template-columns: none; }
+  .gym-split .lifeos-segmented > button { padding-inline: 18px; font-size: var(--fs-sub); }
+  .gym-trend-select { max-width: 320px; }
   .gym-surface_shell::before { left: var(--side); }
   :is(.gym-surface_topBar) { grid-area: head; }
   :is(.gym-surface_mainScroll) { grid-area: main; padding-top: 14px; }
-  :is(.gym-surface_topBar, .gym-surface_mainScroll) { padding-inline: max(var(--gutter), calc((100% - 1120px) / 2)); }
-  .gym-surface_bottomTabs { position: static; grid-area: tabs; justify-self: start; width: fit-content; height: auto; margin: 0 0 0 max(var(--gutter), calc((100% - 1120px) / 2)); padding: 3px; border: 0; background: var(--fill-2); box-shadow: none; backdrop-filter: none; }
+  :is(.gym-surface_topBar, .gym-surface_mainScroll) { padding-inline: max(var(--gutter), calc((100% - var(--page-w)) / 2)); }
+  .gym-surface_bottomTabs { position: static; grid-area: tabs; justify-self: start; width: fit-content; height: auto; margin: 0 0 0 max(var(--gutter), calc((100% - var(--page-w)) / 2)); padding: 3px; border: 0; background: var(--fill-2); box-shadow: none; backdrop-filter: none; }
   .gym-surface_bottomTabs > button { flex-direction: row; min-height: 34px; padding-inline: 18px; gap: 7px; font-size: var(--fs-sub); }
   .gym-surface_bottomTabs svg { width: 16px; }
   .gym-surface_bottomTabs > [data-active="true"] { background: var(--fill-3); color: var(--text); box-shadow: var(--edge); }
