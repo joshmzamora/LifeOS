@@ -9,6 +9,7 @@ import type { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
 import { LEGACY_TODO_IMPORT_HEADER, TODO_SOURCE_WORKSPACE_HEADER, profileTodoRoute } from "./src/lib/storage/profile-todos-routing";
 import { suiteRoute } from "./src/lib/storage/shared-suite";
 
+import { choreStickerResponse } from "./src/worker/chore-sticker-page";
 import { deviceLinkResponse } from "./src/worker/lifeos-device-link";
 export { LifeOSDeviceLink } from "./src/worker/lifeos-device-link";
 export { LifeOSCalendarFeed } from "./src/worker/lifeos-calendar-feed";
@@ -38,6 +39,8 @@ export default {
     // For the iPhone checks (public/lab): the exact time, which two phones follow.
     if (url.pathname === "/lab/hello") return Response.json({ now: Date.now() }, { headers: { "cache-control": "no-store" } });
     if (url.pathname === "/api/device-link") return deviceLinkResponse(request, env);
+    const sticker = await choreStickerResponse(request, env);
+    if (sticker) return sticker;
     if (url.pathname === "/api/shared-suite/live") {
       const route = suiteRoute(request, true);
       if (!route) return jsonError("A valid suite profile is required.", 400);

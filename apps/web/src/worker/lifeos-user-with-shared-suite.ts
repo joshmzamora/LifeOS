@@ -7,6 +7,7 @@
  * suite and post XP as anyone (honor system). Gym details never enter
  * this object — only XP summaries posted by each device.
  */
+import { ChoreStickers, STICKERS_PATH, STICKER_SCAN_PATH } from "./chore-stickers";
 import { DINING_MENU_PATH, DiningMenuStore } from "./dining-menu-store";
 import { EVENTS_PATH, EventsStore } from "./events-store";
 import { LifeOSUserWithSharedTodos } from "./lifeos-user-with-shared-todos";
@@ -15,6 +16,7 @@ import {
   parseSuiteOperation,
   parseSuiteSnapshot,
   projectSuite,
+  type SuiteOperation,
   type SuiteSnapshot,
 } from "../lib/storage/shared-suite";
 import {
@@ -31,6 +33,7 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
   private readonly suiteState: DurableObjectState;
   private diningMenus?: DiningMenuStore;
   private events?: EventsStore;
+  private stickers?: ChoreStickers;
 
   constructor(state: DurableObjectState, env: CloudflareEnv) {
     super(state, env);
@@ -84,10 +87,35 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
     }
   }
 
+  /** Saves one change once and tells every open app. */
+  private applySuite(op: SuiteOperation, now: string): SuiteSnapshot {
+    const result = this.suiteStorage.transactionSync(() => {
+      const current = this.ensureSuiteInstances(this.readSuite(), new Date(now));
+      if ([...this.suiteStorage.sql.exec("SELECT id FROM shared_suite_ops WHERE id = ?", op.id)].length) {
+        return current;
+      }
+      const projected = projectSuite(
+        { instances: current.instances, xpEvents: current.xpEvents, pet: current.pet, chores: current.chores, plans: current.plans },
+        op,
+        now,
+      );
+      this.suiteStorage.sql.exec("INSERT INTO shared_suite_ops (id) VALUES (?)", op.id);
+      const next: SuiteSnapshot = { ...current, ...projected, revision: current.revision + 1 };
+      this.persistSuite(next);
+      return next;
+    });
+    this.broadcastSuite(result);
+    return result;
+  }
+
   override async fetch(request: Request): Promise<Response> {
     const path = new URL(request.url).pathname;
     if (path === DINING_MENU_PATH) return (this.diningMenus ??= new DiningMenuStore(this.suiteStorage)).serve(request);
     if (path === EVENTS_PATH) return (this.events ??= new EventsStore(this.suiteState)).serve();
+    if (path === STICKERS_PATH || path === STICKER_SCAN_PATH) {
+      this.stickers ??= new ChoreStickers(this.suiteStorage.sql, { current: (now) => this.currentSuite(now), apply: (op, now) => this.applySuite(op, now) });
+      return this.stickers.serve(request);
+    }
     if (path !== SHARED_SUITE_PATH && path !== SHARED_SUITE_LIVE_PATH) {
       return super.fetch(request);
     }
@@ -108,24 +136,7 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
     let operation;
     try { operation = parseSuiteOperation(JSON.parse(text)); } catch { /* Invalid JSON. */ }
     if (!operation) return Response.json({ error: "Invalid suite change." }, { status: 400 });
-    const op = operation;
-    const now = new Date().toISOString();
-    const result = this.suiteStorage.transactionSync(() => {
-      const current = this.ensureSuiteInstances(this.readSuite(), new Date(now));
-      if ([...this.suiteStorage.sql.exec("SELECT id FROM shared_suite_ops WHERE id = ?", op.id)].length) {
-        return current;
-      }
-      const projected = projectSuite(
-        { instances: current.instances, xpEvents: current.xpEvents, pet: current.pet, chores: current.chores, plans: current.plans },
-        op,
-        now,
-      );
-      this.suiteStorage.sql.exec("INSERT INTO shared_suite_ops (id) VALUES (?)", op.id);
-      const next: SuiteSnapshot = { ...current, ...projected, revision: current.revision + 1 };
-      this.persistSuite(next);
-      return next;
-    });
-    this.broadcastSuite(result);
+    const result = this.applySuite(operation, new Date().toISOString());
     return Response.json(result, { headers });
   }
 }
