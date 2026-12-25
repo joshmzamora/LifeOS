@@ -31,6 +31,8 @@ const EXIT_MIN_MS = 160;
 /** The page takes no taps while a transition runs, so none may outlast this by itself. */
 const STUCK_MS = 1_500;
 const TAP_MS = 350;
+/** How long a slide waits for a screen that has never been open before. */
+const FIRST_OPEN_MS = 400;
 /** How fast --ease starts, relative to its average speed. */
 const EASE_START = 2.25;
 /** The screen behind moves a third as far, which is what makes it look further away. */
@@ -82,10 +84,22 @@ export function dropScreenMotion(): void {
   skip();
 }
 
-function begin(move: Move, update: () => void): ViewTransition {
+/** A screen opened for the first time is drawn a moment after its change, once its code has started. The slide
+ * needs it on the page, or it would carry in a copy of the old screen. Frames stand still meanwhile, so no rAF. */
+function arrived(shown: () => boolean): Promise<void> | void {
+  if (shown()) return;
+  return new Promise((resolve) => {
+    const done = () => { observer.disconnect(); window.clearTimeout(limit); resolve(); };
+    const observer = new MutationObserver(() => { if (shown()) done(); });
+    const limit = window.setTimeout(done, FIRST_OPEN_MS);
+    observer.observe(document.body, { attributes: true, childList: true, subtree: true });
+  });
+}
+
+function begin(move: Move, update: () => void, shown: () => boolean = () => true): ViewTransition {
   const root = document.documentElement;
   root.dataset.lifeosMove = move;
-  const transition = document.startViewTransition(() => { flushSync(update); });
+  const transition = document.startViewTransition(() => { flushSync(update); return arrived(shown); });
   running = transition;
   const end = () => { if (running === transition) skip(); };
   transition.finished.then(end, end);
@@ -109,15 +123,15 @@ function passTaps(transition: ViewTransition): void {
   transition.finished.then(stop, stop);
 }
 
-/** Slides a screen in over this one, or this one away. */
-export function moveScreen(move: "push" | "pop", update: () => void): void {
+/** Slides a screen in over this one, or this one away. `shown` tells when the new one is on the page. */
+export function moveScreen(move: "push" | "pop", update: () => void, shown?: () => boolean): void {
   settleScreenMotion();
   if (!canMove()) { update(); return; }
   let done = false;
   const now = () => { if (done) return; done = true; update(); };
   const change = { now, drop: () => { done = true; } };
   unfinished = change;
-  const transition = begin(move, () => { if (unfinished === change) unfinished = null; now(); });
+  const transition = begin(move, () => { if (unfinished === change) unfinished = null; now(); }, shown);
   const stuck = window.setTimeout(() => transition.skipTransition(), STUCK_MS);
   const end = () => window.clearTimeout(stuck);
   transition.finished.then(end, end);
