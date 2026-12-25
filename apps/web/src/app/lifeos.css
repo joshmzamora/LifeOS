@@ -700,6 +700,10 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 :is(.suite-instance-check, .chore-board_check, .simple-todo-view_check)::before { position: absolute; inset: -2px; border-radius: 50%; background: var(--check); content: ""; transform: scale(var(--check-fill)); transition: transform var(--t-spring) var(--spring); }
 :is(.suite-instance-check, .chore-board_check, .simple-todo-view_check) > svg { position: relative; color: var(--on-accent); stroke-dasharray: 24; stroke-dashoffset: var(--check-draw); transition: stroke-dashoffset var(--t-state) var(--ease) var(--t-press); }
 :is([data-done="true"], [data-completing="true"], .simple-check[aria-pressed="true"]) > :is(.suite-instance-check, .chore-board_check, .simple-todo-view_check), .suite-instance-check[aria-pressed="true"] { --check-fill: 1; --check-draw: 0; border-color: var(--check); }
+/* What makes iPhone click (touch-click.tsx): over the whole button and, on a small check, its touch row. */
+.touch-click { position: absolute; inset: min(0px, (100% - var(--tap)) / 2); width: max(100%, var(--tap)); height: max(100%, var(--tap)); opacity: 0; cursor: inherit; -webkit-user-select: none; user-select: none; }
+:is(.simple-check, .focus-log):has(> .touch-click) { position: relative; }
+:has(> .touch-click)::after { pointer-events: none; }
 
 /* Notices and empty states */
 :where(.simple-todo-view_message, .calendar-feed-settings_message, .utd-campus-alert, .gym-session-warning, .gym-undo-finish, .gym-program-notice, .chore-board_message, .roommates-view_message, .connection-banner, .error-banner) {

@@ -17,6 +17,7 @@ import {
   type ChoreMeta,
   type ChoreScope,
 } from "@/lib/todos/chore-model";
+import { TouchClick } from "@/components/touch-click";
 import { choreBoardStyles as styles } from "@/components/lifeos-style-classes";
 
 interface ChoreSectionsProps {
@@ -49,6 +50,7 @@ function ChoreRow({
     <li className={styles.chore} data-done={task.completed} data-due={isDueNow(task) || undefined} data-overdue={isOverdue(task) || undefined}>
       <button className={styles.check} type="button" disabled={busy} onClick={() => void onToggle(task)} aria-label={task.completed ? `Restore ${task.title}` : `Complete ${task.title}`}>
         <Check aria-hidden="true" size={13} strokeWidth={3} />
+        {!busy && <TouchClick />}
       </button>
 
       <div className={styles.choreBody}>

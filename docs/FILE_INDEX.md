@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 716 files in 41 sections (including this index).
+**Coverage:** 718 files in 41 sections (including this index).
 
 ## Repository root
 
@@ -57,6 +57,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
 - `apps/web/e2e/todo-document.e2e.ts` — iPhone editing, persistence, offline merge, and workspace isolation checks.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
+- `apps/web/e2e/touch-click.e2e.ts` — iPhone's own click on chores, tasks and sets: once per tap, one accessible button, and the setting that turns it off.
 - `apps/web/e2e/touch-targets.e2e.ts` — iPhone WebKit 44x44px hit-area audit (hit-tested, not CSS strings) across the main phone screens, editors and an active workout.
 - `apps/web/eslint.config.mjs` — eslint config project file.
 - `apps/web/next-env.d.ts` — next env d project file.
@@ -382,6 +383,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/todo-task-composer.tsx` — One per-list draft-preserving, multiline add-task composer.
 - `apps/web/src/components/todo-workspace.test.tsx` — Task drafts survive opening the document.
 - `apps/web/src/components/todo-workspace.tsx` — To Do navigation between the document, scheduled lists, and Track.
+- `apps/web/src/components/touch-click.tsx` — iPhone's light click for buttons that finish something, through an invisible native switch.
 - `apps/web/src/components/tracker-dashboard-controls.tsx` — UI module: tracker dashboard controls; style in app/lifeos.css.
 - `apps/web/src/components/tracker-dashboard-sections.tsx` — UI module: tracker dashboard sections; style in app/lifeos.css.
 - `apps/web/src/components/tracker-dashboard-v2.test.ts` — Regression tests for tracker dashboard v2.
