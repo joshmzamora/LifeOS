@@ -9,6 +9,7 @@ import {
 } from "react";
 import {
   allGymExercises,
+  announceGymSaved,
   createQuickWorkout,
   createWorkoutFromRoutine,
   distanceMeters,
@@ -33,7 +34,6 @@ import { OPEN_GYM_EVENT, takePendingGymOpen, type GymOpenRequest } from "@/lib/g
 import type { GymView } from "@/components/gym-dashboard-views";
 
 const CLOSE_GYM_EVENT = "lifeos:close-gym";
-const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 
 type WakeLockSentinelLike = {
   released: boolean;
@@ -103,7 +103,7 @@ export function useGymRuntime({
     }
     saveFailedRef.current = !saved;
     setSaveFailed(!saved);
-    if (saved) window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
+    if (saved) announceGymSaved(next);
   }, [setState, state]);
 
   // Personal-state sync already hydrates gym snapshots from the workspace
@@ -124,7 +124,7 @@ export function useGymRuntime({
       const shown = persistedStateRef.current;
       // An edit of the last moment is not saved yet. Keep it on top.
       setState((current) => current === shown ? hydrated : mergeLateGymEdits(hydrated, shown, current));
-      window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
+      announceGymSaved(hydrated);
     };
     const onApplied = (event: Event) => {
       const detail = (event as CustomEvent<{ namespace?: string }>).detail;

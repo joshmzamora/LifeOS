@@ -11,7 +11,7 @@ import { DESTINATIONS, moveTab } from "@/components/navigation";
 import { setOceanMotion, useOceanMotion } from "@/components/orca-scene";
 import { onRadioKeys } from "@/components/radio-keys";
 import { preferencesStyles as styles } from "@/components/lifeos-style-classes";
-import { currentGymSplit, gymStateInUnit, loadGymState, saveGymState, selectGymSplit, type GymSplit, type GymState, type GymUnit } from "@/lib/gym/gym-model";
+import { currentGymSplit, gymStateInUnit, gymAfter, loadGymState, saveGymState, selectGymSplit, type GymSplit, type GymState, type GymUnit } from "@/lib/gym/gym-model";
 import { isTouchFeedbackEnabled, isTouchFeedbackSupported, playHaptic, serverTouchFeedbackEnabled, serverTouchFeedbackSupported, setTouchFeedbackEnabled, subscribeTouchFeedback, subscribeTouchFeedbackSupport } from "@/lib/haptics";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
@@ -67,7 +67,7 @@ const screens = TAB_KEYS.map((id) => ({ id, label: DESTINATIONS[id].label }));
 function useGymSettings() {
   const [gym, setGym] = useState<GymState | null>(null);
   useEffect(() => {
-    const read = () => setGym(loadGymState());
+    const read = (event?: Event | number) => setGym(gymAfter(event));
     const frame = requestAnimationFrame(read);
     window.addEventListener(GYM_UPDATED_EVENT, read);
     window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, read);

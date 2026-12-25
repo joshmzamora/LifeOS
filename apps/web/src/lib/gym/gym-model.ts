@@ -435,13 +435,18 @@ export function gymSaveFollows(mark: string, earlier: string): boolean {
  * state so the user can recover it. False lets the UI warn on denied storage.
  * `holds` is the mark of another copy that `state` includes.
  */
+/** What this page last wrote and knows to be sound. Reading a year of workouts back before every tap's save
+ * is the slowest part of it, and only a copy from elsewhere can hold something unreadable. */
+let lastSound: string | null = null;
+
 export function saveGymState(state: GymState, holds?: string): boolean {
   if (typeof window === "undefined") return false;
   try {
     const storage = profileLocalStorage();
     const previous = storage.getItem(GYM_STORAGE_KEY);
     let valid = false;
-    if (previous !== null) {
+    if (previous !== null && previous === lastSound) valid = true;
+    else if (previous !== null) {
       let partly = false;
       try {
         const parsed = JSON.parse(previous) as unknown;
@@ -461,12 +466,24 @@ export function saveGymState(state: GymState, holds?: string): boolean {
     if (!valid) launchId = "";
     const mark = nextGymSaveMark(valid ? gymSaveMark() : "", holds ?? "");
     if (startsOver) storage.setItem(GYM_SAVE_MARK_KEY, mark);
-    storage.setItem(GYM_STORAGE_KEY, JSON.stringify(state));
+    const text = JSON.stringify(state);
+    storage.setItem(GYM_STORAGE_KEY, text);
+    lastSound = isGymState(state) && !hasUnreadableParts(state) ? text : null;
     if (!startsOver) try { storage.setItem(GYM_SAVE_MARK_KEY, mark); } catch { /* The Gym is saved; an older mark only claims less. */ }
     return true;
   } catch {
     return false;
   }
+}
+
+const GYM_UPDATED_EVENT = "lifeos:gym-updated";
+/** Tells the screens under a workout what was just saved, so they needn't read it all back. */
+export function announceGymSaved(state: GymState): void {
+  window.dispatchEvent(new CustomEvent<GymState>(GYM_UPDATED_EVENT, { detail: state }));
+}
+/** The Gym an event brings along, or the saved one. */
+export function gymAfter(event?: Event | number): GymState {
+  return event instanceof CustomEvent && event.type === GYM_UPDATED_EVENT && isGymState(event.detail) ? event.detail : loadGymState();
 }
 
 /** Convert one weight, rounded to 0.1. Kilograms are too coarse to tell

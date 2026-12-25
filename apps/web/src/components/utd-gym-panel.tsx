@@ -8,7 +8,7 @@ import { ActivityQuest } from "./orca-bar";
 import { SimpleGym } from "./simple-gym";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
-import { allGymExercises, completedSetCount, currentGymSplit, formatWorkoutDuration, gymRotation, latestExercisePerformance, loadGymState, saveGymState, selectGymSplit, workoutDurationMinutes, type GymSplit, type GymState } from "@/lib/gym/gym-model";
+import { allGymExercises, completedSetCount, currentGymSplit, formatWorkoutDuration, gymAfter, gymRotation, latestExercisePerformance, loadGymState, saveGymState, selectGymSplit, workoutDurationMinutes, type GymSplit, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import { campusStatusText as statusText, dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { markTrackerDoneForDate } from "@/lib/trackers/tracker-storage";
@@ -58,7 +58,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
 
   useEffect(() => {
     const checkConflict = () => void gymPendingSync().then(setConflict, () => undefined);
-    const refresh = () => setGymState(loadGymState());
+    const refresh = (event?: Event) => setGymState(gymAfter(event));
     checkConflict();
     const onApplied = (event: Event) => {
       if ((event as CustomEvent).detail?.namespace !== "gym") return;
