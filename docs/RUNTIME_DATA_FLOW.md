@@ -60,6 +60,12 @@ Gym is a profile-scoped local snapshot paired with the existing workspace `gym` 
 
 Tide (`lib/suite/orca.ts`, `docs/ORCA.md`) stores only its name: an optional `pet: { name }` on the suite snapshot, changed by a `rename-pet` operation through the same queue and Durable Object. Everything else it shows is derived on the client from the suite XP ledger. Each device keeps four profile-scoped localStorage keys (`lib/suite/orca-memory.ts`): `lifeos.orca.seen.v1`, `lifeos.orca.shown.v1`, `lifeos.orca.milestones.v1` and `lifeos.orca.visit.v1`, so a celebration plays once per device.
 
+### Chore stickers
+
+`custom-worker.ts` hands `/t/<id>` and `/api/chore-stickers` to `worker/chore-sticker-page.ts` before Next.js. Its `stickerAccess` is the only check of who may do what: Pod's requests (list, make, turn off) need a suite profile like the shared suite, and a sticker's address needs only its id, 12 random bytes that reach one chore. `worker/chore-stickers.ts` keeps them in the suite's Durable Object, in the table `chore_stickers` (id, `rotation:<template>` or `added:<chore id>`, last known name), one per chore, and applies an ordinary suite operation for a tap, so XP, undo and live updates are the same as from Pod.
+
+`GET /t/<id>` only reads. The page is one HTML response without the app, a stylesheet or images. A tap posts JSON with an operation id (saved as `sticker:<id>`) that stays the same through retries, and how long ago the tap was, so a late retry counts for the period of the tap whatever the phone's clock says. The name is remembered in the cookie `pod_who` (path `/t/`), set by the server because Safari deletes what scripts save after a week without a visit. The service worker leaves `/t/` alone. Codes are drawn on the device (`lib/suite/qr-code.ts`, `lib/suite/sticker-paper.ts`).
+
 ### Gym suite XP
 
 Finishing a workout posts one deduped XP event (`xp:gym:<workoutId>`) via `lib/suite/post-xp.ts`: the op (`post-xp:<eventId>`) is persisted to the shared suite queue first, then flushed; the suite hook's reconcile drains anything left. XP math lives in `lib/suite/gamification.ts` (`gymXpForWorkout` against prior history, so undo/delete reversals recompute the same award; restore posts `xp:gym-restore:<id>`). Queue and server both dedupe, so retries and concurrent flushers cannot double-pay.

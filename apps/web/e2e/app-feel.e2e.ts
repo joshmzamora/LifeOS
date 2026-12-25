@@ -129,28 +129,6 @@ test.describe("iPhone app feel", () => {
       await expect(page.locator("html")).toHaveAttribute(`data-lifeos-${name}`, value);
     }
   });
-
-  test("the opening's ring opens into the app and lets taps through", async ({ page }) => {
-    await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
-    await page.goto("/");
-    const seen = await page.evaluate(async () => {
-      const holes: number[] = [];
-      let through = false;
-      const start = performance.now();
-      while (performance.now() - start < 8_000) {
-        const splash = document.querySelector(".lifeos-launch-screen[data-opening]");
-        if (splash) {
-          const style = getComputedStyle(splash);
-          holes.push(parseFloat(style.getPropertyValue("--hole")));
-          through ||= style.pointerEvents === "none";
-        } else if (holes.length) break;
-        await new Promise(requestAnimationFrame);
-      }
-      return { widest: Math.max(...holes), through, gone: !document.querySelector(".lifeos-launch-screen") };
-    });
-    expect(seen.widest).toBeGreaterThan(200);
-    expect(seen).toMatchObject({ through: true, gone: true });
-  });
 });
 
 test("Gym opens at the top after a long Dining menu, and each section keeps its own place", async ({ page }) => {

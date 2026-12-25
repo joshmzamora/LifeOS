@@ -6,16 +6,19 @@
  * the Detailed layout (suite-chores-board.tsx) has those.
  */
 import type { Task } from "@lifeos/core";
-import { ArrowLeftRight, CalendarClock, Check, ChevronRight, Lock, Pencil, Plus, Trash2, Undo2, Users } from "lucide-react";
+import { ArrowLeftRight, CalendarClock, Check, ChevronRight, Lock, Pencil, Plus, QrCode, Trash2, Undo2, Users } from "lucide-react";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { NewTaskInput } from "@/lib/hooks/use-lifeos-store";
 import { MoreButton, useHoldMenu, type HoldAction, type HoldMenu } from "@/components/hold-menu";
+import { ChoreStickers, StickersLink } from "@/components/chore-stickers";
 import { ModalSheet } from "@/components/modal-sheet";
+import { TouchClick } from "@/components/touch-click";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import { playHaptic } from "@/lib/haptics";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 import { SHARED_CHORE_FIELDS, SHARED_CHORE_LIMIT, retainedChores, parseChoreTitle, sharedChoreDone, type SharedChore, type SharedChoreRepeat } from "@/lib/storage/shared-suite";
 import { SUITE_PEOPLE, isSuitePersonId, mondayKeyOf, monthKeyOf, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
+import { addedKey, rotationKey } from "@/lib/suite/chore-stickers";
 import { sharedCopyOf } from "@/lib/todos/finish-chore";
 import { buildChoreNotes, choreMeta, choreTaskInput, choresForToday, dayAhead, firstChoreDue, isChore, nextChoreDue, todayNote } from "@/lib/todos/chore-model";
 
@@ -31,6 +34,8 @@ interface Row {
   key: string;
   title: string;
   note: string;
+  /** What a sticker for it is saved under. Private chores have none. */
+  sticker?: string;
   done: boolean;
   assignee: SuitePersonId | null;
   toggle(): void;
@@ -59,6 +64,8 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
   });
   const { snapshot, ready, now, status, issue, retry, mutate, confirmedChores, copyChore, completeInstance, uncompleteInstance, reassignInstance } = useSuite();
   const [draft, setDraft] = useState<ChoreDraft | null>(null);
+  /** The open stickers sheet: for one chore, or null for all of them. */
+  const [stickers, setStickers] = useState<{ make: string | null } | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   /** Private chores tapped but not saved yet, shown as they will be. */
@@ -79,6 +86,8 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
   const checkAction = (done: boolean, toggle: () => void): HoldAction =>
     ({ label: done ? "Mark not done" : "Mark done", icon: done ? Undo2 : Check, onSelect: toggle });
 
+  const stickerAction = (key: string): HoldAction => ({ label: "Make a sticker", icon: QrCode, onSelect: () => setStickers({ make: key }) });
+
   const weekKey = mondayKeyOf(now);
   const monthKey = monthKeyOf(now);
   const rotation: Row[] = snapshot.instances
@@ -88,11 +97,11 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
       const done = item.completedBy !== null;
       const toggle = () => done ? uncompleteInstance(item.id, me) : completeInstance(item.id, me);
       return {
-        key: item.id, title: item.title, done, assignee: item.assignee, toggle,
+        key: item.id, title: item.title, sticker: rotationKey(item.templateId), done, assignee: item.assignee, toggle,
         note: done ? doneBy(item.completedBy, item.assignee) : item.cadence === "monthly" ? "Any time this month" : "",
         menu: () => ({
           title: item.title,
-          actions: [checkAction(done, toggle), ...(done ? [] : giveTo(item.assignee, (person) => reassignInstance(item.id, person)))],
+          actions: [checkAction(done, toggle), ...(done ? [] : giveTo(item.assignee, (person) => reassignInstance(item.id, person))), stickerAction(rotationKey(item.templateId))],
         }),
       };
     });
@@ -108,7 +117,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
         else mutate({ kind: "complete-chore", choreId: chore.id, actor: me });
       };
       return {
-        key: chore.id, title: chore.title, done, assignee: chore.assignee, toggle,
+        key: chore.id, title: chore.title, sticker: addedKey(chore.id), done, assignee: chore.assignee, toggle,
         note: done ? doneBy(chore.completedBy, chore.assignee) : chore.repeat === "once" ? "" : REPEATS.find((item) => item.id === chore.repeat)!.label,
         menu: () => ({
           title: chore.title,
@@ -116,6 +125,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
             checkAction(done, toggle),
             { label: "Edit", icon: Pencil, onSelect: () => setDraft(chore) },
             ...giveTo(chore.assignee, giveToPerson),
+            stickerAction(addedKey(chore.id)),
             { label: "Remove for everyone", icon: Trash2, destructive: true, onSelect: () => mutate({ kind: "delete-chore", choreId: chore.id }) },
           ],
         }),
@@ -254,6 +264,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
 
   const overlays = <>
     {draft && <ChoreForm key={draft.id ?? "new"} draft={draft} me={me} allowPrivate={onCreatePrivate !== undefined} onSave={saveDraft} onClose={() => setDraft(null)} />}
+    {stickers && <ChoreStickers make={stickers.make} chores={rows.map((row) => ({ key: row.sticker!, title: row.title }))} onClose={() => setStickers(null)} />}
     {sheet}
   </>;
   const addButton = (
@@ -261,6 +272,8 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
       <Plus size={18} aria-hidden="true" /> Add a chore
     </button>
   );
+
+  const stickersLink = <StickersLink onOpen={() => setStickers({ make: null })} />;
 
   function list(items: Row[], label: string) {
     return (
@@ -270,6 +283,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
             <button type="button" className="simple-check" aria-pressed={row.done} onClick={() => { playHaptic("confirm"); row.toggle(); }} {...bind(row.menu)}>
               <span className="suite-instance-check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
               <span className="simple-copy"><strong>{row.title}</strong>{row.note && <small>{row.note}</small>}</span>
+              <TouchClick />
             </button>
             <MoreButton label={row.title} onClick={() => open(row.menu())} />
           </li>
@@ -307,6 +321,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
         <header><h2>Added chores</h2><span>{progress(added)}</span></header>
         {named.length > 0 && list(named, "Added chores")}
         {addButton}
+        {stickersLink}
         {overlays}
       </section>
     );
@@ -369,6 +384,8 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
           <button type="button" className="lifeos-action" disabled={busy} onClick={() => void share(unshared)}>Share</button>
         </section>
       )}
+
+      {stickersLink}
 
       <p className="simple-hint">
         <span className="simple-hint_touch">Press and hold a chore to swap or change it.</span>

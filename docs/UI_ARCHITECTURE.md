@@ -48,7 +48,7 @@ The current profile is a round button at the top right of every phone screen (`P
 | Home (desktop) | `home-view.tsx`, `home-cards.tsx`, `command-palette.tsx` | `lib/hooks/use-desktop.ts`, `lib/preferences/preferences.ts` |
 | Events (view id `upcoming`) | `events-view.tsx` | `lib/events/` (`picks.ts` decides, `use-events.ts` loads, `event-text.ts` words), `app/api/events/` |
 | Gym | `simple-gym.tsx`, `gym-focus.tsx`, `gym-workout-sheets.tsx`, `gym-recap.tsx`, `utd-gym-panel.tsx`, `gym-surface.tsx`, `gym-home-view.tsx`, `gym-*.tsx` | `lib/gym/`, `lib/suite/post-xp.ts` |
-| Chores | `roommates-view.tsx`, `simple-chores.tsx`, `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/`, `lib/todos/finish-chore.ts` |
+| Chores | `roommates-view.tsx`, `simple-chores.tsx`, `chore-stickers.tsx` (what a sticker opens is `worker/chore-sticker-page.ts`), `suite-chores-board.tsx`, `chore-board.tsx` | `lib/hooks/use-shared-suite.ts`, `lib/storage/shared-suite.ts`, `lib/suite/`, `lib/todos/finish-chore.ts` |
 | Tide | `tide-view.tsx`, `tide-water.tsx`, `tide-ocean.ts`, `tide-world.tsx`, `orca-model.ts`, `orca-bar.tsx`, `orca-scene.tsx`, `orca-renderer.ts` | `lib/suite/orca.ts`, `use-tide.ts`, `orca-memory.ts` |
 | Dining and Campus hours | `utd-hub.tsx`, `utd-campus-panel.tsx`, `utd-dining-*.tsx`, `utd-hours-panel.tsx` | `lib/integrations/utd/` |
 | To Do | `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `todo-task-actions.tsx` | `lib/todos/`, `lib/hooks/use-shared-todos.ts` |

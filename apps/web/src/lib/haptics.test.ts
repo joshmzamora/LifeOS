@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hapticKindForControl, isStationaryTap, isTouchFeedbackEnabled, playHaptic, setTouchFeedbackEnabled, touchActionTarget } from "./haptics";
+import { hapticKindForControl, isStationaryTap, isTouchClickSupported, isTouchFeedbackEnabled, isTouchFeedbackSupported, playHaptic, setTouchFeedbackEnabled, touchActionTarget } from "./haptics";
 
 const initialVibrate = Object.getOwnPropertyDescriptor(navigator, "vibrate");
 let vibrate: ReturnType<typeof vi.fn>;
@@ -29,6 +29,17 @@ describe("touch feedback", () => {
   it("is safe on browsers with no vibration API", () => {
     Reflect.deleteProperty(navigator, "vibrate");
     expect(playHaptic()).toBe(false);
+  });
+  it("counts iPhone's switches as feedback, but not an iPad's or a computer's", () => {
+    Reflect.deleteProperty(navigator, "vibrate");
+    const phone = vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)");
+    expect(isTouchFeedbackSupported()).toBe(false);
+    Object.defineProperty(HTMLInputElement.prototype, "switch", { configurable: true, value: false });
+    expect([isTouchClickSupported(), isTouchFeedbackSupported()]).toEqual([true, true]);
+    phone.mockReturnValue("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)");
+    expect(isTouchFeedbackSupported()).toBe(false);
+    phone.mockRestore();
+    Reflect.deleteProperty(HTMLInputElement.prototype, "switch");
   });
   it("respects disabled and manually managed controls", () => {
     document.body.innerHTML = '<div data-lifeos-haptic="manual"><button id="nav">Nav</button></div><button disabled id="off">Off</button><button data-lifeos-haptic="success"><span id="check">Done</span></button>';

@@ -6,6 +6,7 @@ import { Check, Ellipsis } from "lucide-react";
 import { memo, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { useHold } from "@/components/hold-menu";
+import { TouchClick } from "@/components/touch-click";
 import { toDateInputValue } from "@/lib/dates/calendar";
 import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
@@ -191,6 +192,7 @@ const TodoTaskRow = memo(function TodoTaskRow({
           >
             <button className={styles.check} data-lifeos-task-toggle="true" data-lifeos-haptic={task.completed ? "selection" : "success"} type="button" onClick={() => onToggleTask(task.id)} aria-label={task.completed ? `Mark ${task.title} incomplete` : `Mark ${task.title} complete`} aria-pressed={task.completed}>
               <Check aria-hidden="true" size={12} strokeWidth={3} />
+              <TouchClick />
             </button>
 
               <div className="todo-task-copy">

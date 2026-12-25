@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 725 files in 42 sections (including this index).
+**Coverage:** 754 files in 42 sections (including this index).
 
 ## Repository root
 
@@ -34,6 +34,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/cloudflare-env.d.ts` — cloudflare env d project file.
 - `apps/web/custom-worker.ts` — Cloudflare Worker entrypoint for live To Do, public calendar feeds, and OpenNext.
 - `apps/web/e2e/app-feel.e2e.ts` — iPhone WebKit app-feel checks: long-press selection, re-tap tab to top, More push/pop motion, launch images load.
+- `apps/web/e2e/chore-stickers.e2e.ts` — A sticker from Pod to another phone's browser: name, lost answer, retry, undo, print and turn off.
 - `apps/web/e2e/desktop.e2e.ts` — Desktop Playwright checks: wheel scrolling with fixed sidebar, Settings section links, and right-click/More menus.
 - `apps/web/e2e/device-link.e2e.ts` — Exercises pairing, To Do document and preference sync across devices, and restoration of the original workspace.
 - `apps/web/e2e/dining.e2e.ts` — iPhone e2e: Dining menu shows with the status feed down and keeps same-day dishes when a refresh fails.
@@ -44,6 +45,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/gym.e2e.ts` — iPhone e2e: start a routine, log a set, finish with confirmation, find it in History after reload.
 - `apps/web/e2e/home.e2e.ts` — Desktop browser tests: Home cards, customizing, number keys and Ctrl+K.
 - `apps/web/e2e/lab.e2e.ts` — The iPhone test page loads, remembers answers and never calls Pod’s API.
+- `apps/web/e2e/launch.e2e.ts` — The installed app's opening, frame by frame: launch image match, no returning word, no jumps, reloads, late screens, photos.
 - `apps/web/e2e/moments.e2e.ts` — iPhone e2e: finished tasks leave without gaps, and a segmented highlight ends on the last choice.
 - `apps/web/e2e/offline-changes.e2e.ts` — iPhone e2e: a rejected offline change shows the bar; Retry saves it and Discard drops it.
 - `apps/web/e2e/offline-releases.e2e.ts` — Browser tests of the real app and service worker across releases: open pages, interrupted updates, rollback and full storage.
@@ -55,8 +57,12 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/e2e/sheets.e2e.ts` — iPhone e2e: sheets slide away when closed, follow a finger, and keep a form with typed text.
 - `apps/web/e2e/simple.e2e.ts` — iPhone e2e: Simple Gym and Chores defaults, shared chore sync, tab bar editing, and Settings customization.
 - `apps/web/e2e/start-worker.mjs` — Builds (unless E2E_SKIP_BUILD=1) and starts the local Wrangler Worker with empty e2e state for Playwright.
+- `apps/web/e2e/tide-room.e2e.ts` — Tide in your room: only with AR, the right link and file, and Extras at every size.
+- `apps/web/e2e/tide-tilt.e2e.ts` — Tilting water with a simulated iPhone sensor: permission, listening and direction.
+- `apps/web/e2e/tide-voice.e2e.ts` — Tide's sounds: off by default, only on its screen, and back after the background.
 - `apps/web/e2e/todo-document.e2e.ts` — iPhone editing, persistence, offline merge, and workspace isolation checks.
 - `apps/web/e2e/todo.e2e.ts` — iPhone e2e: inline task add/complete/persist, offline queue sync to a second device, per-list drafts.
+- `apps/web/e2e/touch-click.e2e.ts` — iPhone's own click on chores, tasks and sets: once per tap, one accessible button, and the setting that turns it off.
 - `apps/web/e2e/touch-targets.e2e.ts` — iPhone WebKit 44x44px hit-area audit (hit-tested, not CSS strings) across the main phone screens, editors and an active workout.
 - `apps/web/eslint.config.mjs` — eslint config project file.
 - `apps/web/next-env.d.ts` — next env d project file.
@@ -67,6 +73,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/playwright.perf.config.ts` — Playwright config for the opt-in `e2e/*.perf.ts` profiling specs; reuses the e2e Worker setup.
 - `apps/web/scripts/generate-brand-images.mjs` — Writes the app icons and iOS launch images from the mark and the running opening.
 - `apps/web/scripts/offline-assets.mjs` — Builds the list of versioned scripts and styles for offline updates.
+- `apps/web/scripts/render-tide-sounds.mjs` — Renders Tide's sounds to WAV files and prints loudness and spectrum.
 - `apps/web/tsconfig.json` — tsconfig configuration or tooling metadata.
 - `apps/web/vitest.config.mts` — vitest config mts project file.
 - `apps/web/wrangler.jsonc` — Cloudflare Worker assets, Durable Object bindings, exports, and observability.
@@ -152,7 +159,6 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/public/icons/varsity-word-512.png` — Home Screen icon; generated by `scripts/generate-brand-images.mjs`.
 - `apps/web/public/icons/varsity-word-maskable.png` — Home Screen icon; generated by `scripts/generate-brand-images.mjs`.
 - `apps/web/public/lab/index.html` — Temporary page of iPhone web app checks, opened from Settings → Advanced; stands alone.
-- `apps/web/public/lab/tide.usdz` — Tide swimming, for Apple’s AR viewer; made by `scripts/tide-usdz.py`.
 - `apps/web/public/launch/arcade-375x667-2x.png` — iOS launch image for one iPhone size and icon color; generated by `scripts/generate-brand-images.mjs`.
 - `apps/web/public/launch/arcade-375x812-3x.png` — iOS launch image for one iPhone size and icon color; generated by `scripts/generate-brand-images.mjs`.
 - `apps/web/public/launch/arcade-390x844-3x.png` — iOS launch image for one iPhone size and icon color; generated by `scripts/generate-brand-images.mjs`.
@@ -220,6 +226,11 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/public/launch/varsity-430x932-3x.png` — iOS launch image for one iPhone size and icon color; generated by `scripts/generate-brand-images.mjs`.
 - `apps/web/public/launch/varsity-440x956-3x.png` — iOS launch image for one iPhone size and icon color; generated by `scripts/generate-brand-images.mjs`.
 - `apps/web/public/sw.js` — App shell/static cache, offline fallback, and no push delivery.
+- `apps/web/public/tide-room-adult-v1.usdz` — Tide swimming at its adult size, for Apple’s AR viewer; made by `scripts/tide-usdz.py`.
+- `apps/web/public/tide-room-calf-v1.usdz` — Tide swimming at its calf size, for Apple’s AR viewer; made by `scripts/tide-usdz.py`.
+- `apps/web/public/tide-room-juvenile-v1.usdz` — Tide swimming at its juvenile size, for Apple’s AR viewer; made by `scripts/tide-usdz.py`.
+- `apps/web/public/tide-room-leader-v1.usdz` — Tide swimming at its leader size, for Apple’s AR viewer; made by `scripts/tide-usdz.py`.
+- `apps/web/public/tide-room-young-v1.usdz` — Tide swimming at its young size, for Apple’s AR viewer; made by `scripts/tide-usdz.py`.
 - `apps/web/public/tide-v1.glb` — CC0 orca mesh and textures from Grab3D, loaded by orca-model.ts.
 
 ## apps/web/src/app
@@ -276,6 +287,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/chore-board.test.tsx` — ChoreBoard component regression tests for post-create filter visibility; owned by web UI.
 - `apps/web/src/components/chore-board.tsx` — Private custom chore board used in Detailed Chores layout; style in app/lifeos.css.
 - `apps/web/src/components/chore-sections.tsx` — UI module: chore sections; style in app/lifeos.css.
+- `apps/web/src/components/chore-stickers.test.tsx` — The stickers sheet: the right code, what can be printed, print or share, and asking before Turn off.
+- `apps/web/src/components/chore-stickers.tsx` — Stickers sheet in Chores: list, one sticker with code and NFC steps, print page, Turn off, and the Stickers link.
 - `apps/web/src/components/comet-links.tsx` — UT Dallas shortcuts shared by Profiles, the desktop sidebar and keyboard search.
 - `apps/web/src/components/command-palette.tsx` — Ctrl+K palette and number-key navigation.
 - `apps/web/src/components/confirm-action-sheet.test.tsx` — Interaction regression tests for destructive confirmation keyboard isolation.
@@ -384,6 +397,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/todo-task-composer.tsx` — One per-list draft-preserving, multiline add-task composer.
 - `apps/web/src/components/todo-workspace.test.tsx` — Task drafts survive opening the document.
 - `apps/web/src/components/todo-workspace.tsx` — To Do navigation between the document, scheduled lists, and Track.
+- `apps/web/src/components/touch-click.tsx` — iPhone's light click for buttons that finish something, through an invisible native switch.
 - `apps/web/src/components/tracker-dashboard-controls.tsx` — UI module: tracker dashboard controls; style in app/lifeos.css.
 - `apps/web/src/components/tracker-dashboard-sections.tsx` — UI module: tracker dashboard sections; style in app/lifeos.css.
 - `apps/web/src/components/tracker-dashboard-v2.test.ts` — Regression tests for tracker dashboard v2.
@@ -686,6 +700,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## apps/web/src/lib/suite
 
+- `apps/web/src/lib/suite/chore-stickers-client.ts` — Pod's requests to list, make and turn off stickers, and a sticker's address.
+- `apps/web/src/lib/suite/chore-stickers.ts` — What a sticker is, and the chore it means at a given moment with the suite operations to finish or undo it.
 - `apps/web/src/lib/suite/gamification.test.ts` — Regression tests for levels, weekly streaks, badges, quests, leaderboard and gym XP.
 - `apps/web/src/lib/suite/gamification.ts` — Pure suite gamification derivations: levels, badges, forgiving weekly streaks, quests, leaderboard and gym XP.
 - `apps/web/src/lib/suite/orca-memory.ts` — Device memory for Tide: celebrated moments, milestones and the last visit.
@@ -693,9 +709,19 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/suite/orca.ts` — Pure Tide model derived from the suite snapshot: name, stage, weekly fish/hoops, mood, tricks, world, hour, moments.
 - `apps/web/src/lib/suite/post-xp.test.ts` — Regression tests for queue-first suite XP operations and corrupt-queue handling.
 - `apps/web/src/lib/suite/post-xp.ts` — Queue-first posting and flushing of suite XP events from Gym finishes, reversals and restores.
+- `apps/web/src/lib/suite/qr-code.test.ts` — Codes match another encoder's for every size used.
+- `apps/web/src/lib/suite/qr-code.ts` — Makes QR codes on the device, without a dependency.
+- `apps/web/src/lib/suite/sticker-paper.test.ts` — Wrapping long chore names on printed stickers.
+- `apps/web/src/lib/suite/sticker-paper.ts` — Draws stickers as Letter pages for the preview, the printer and the share sheet.
 - `apps/web/src/lib/suite/suite-model.test.ts` — Regression tests for suite templates, deterministic rotation fairness and period windows.
 - `apps/web/src/lib/suite/suite-model.ts` — Suite chore templates and the deterministic three-person rotation over weekly/monthly periods.
 - `apps/web/src/lib/suite/tide-postcard.ts` — Draws the weekly postcard and hands it to the share sheet.
+- `apps/web/src/lib/suite/tide-room.test.ts` — A valid, small model for every stage of growth.
+- `apps/web/src/lib/suite/tide-room.ts` — Which AR model fits Tide's stage, and whether this device can open it.
+- `apps/web/src/lib/suite/tide-sounds.ts` — Tide's clicks, whistles, splashes and sea, made in code on any audio context.
+- `apps/web/src/lib/suite/tide-tilt.test.ts` — Axis signs, landscapes, lying flat and shakes.
+- `apps/web/src/lib/suite/tide-tilt.ts` — Which way is down on the screen, shake detection and motion permission for Tide's water.
+- `apps/web/src/lib/suite/tide-voice.ts` — When Tide may be heard: the device setting, its screen, the background and starting on a touch.
 - `apps/web/src/lib/suite/use-tide.ts` — What the strip and the screen say about Tide for the person holding the phone.
 
 ## apps/web/src/lib/todos
@@ -770,6 +796,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/worker/AGENTS.md` — Scoped coding-agent instructions for apps/web/src/worker.
 - `apps/web/src/worker/README.md` — SQLite Durable Object inheritance chain, routing, migrations and notification-retirement boundaries.
 - `apps/web/src/worker/calendar-feed.test.ts` — Worker tests for calendar feed token storage, ICS rendering and regeneration.
+- `apps/web/src/worker/chore-sticker-page.ts` — The small page a sticker opens, the sticker routes and the one check of who may use them.
+- `apps/web/src/worker/chore-stickers.test.ts` — Scans through the real routes and suite: opening changes nothing, once per tap, undo, week change, renamed, removed, off.
+- `apps/web/src/worker/chore-stickers.ts` — Saved stickers in the suite's Durable Object; a tap becomes an ordinary suite operation.
 - `apps/web/src/worker/dining-menu-store.test.ts` — Sharing, freshness, back-off and cleanup of saved menus.
 - `apps/web/src/worker/dining-menu-store.ts` — Shared saved copy of each day's menu, with back-off when the provider refuses.
 - `apps/web/src/worker/events-store.test.ts` — Asks once, refreshes only what is old, survives a failing source.

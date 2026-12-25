@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { enterAfter, enterScreen } from "./entrance";
+import { enterAfter, enterScreen, welcomeLate } from "./entrance";
 
 let played: Array<{ on: string; from: string; delay: number }>;
 const media = { reduced: false };
@@ -77,4 +77,14 @@ it("holds still with reduced motion, or Motion: Off", () => {
   enterScreen("right");
   delete document.documentElement.dataset.lifeosMotion;
   expect(played).toEqual([]);
+});
+
+it("leaves the screen under the opening alone and brings in only what loads later", async () => {
+  welcomeLate();
+  expect(played).toEqual([]);
+  const card = Object.assign(document.createElement("article"), { id: "loaded" });
+  size(card, 100, 90);
+  document.getElementById("screen")!.append(card);
+  await settle();
+  expect(played.map(({ on }) => on)).toEqual(["loaded"]);
 });

@@ -23,6 +23,7 @@ import { VIBES, vibeOf } from "@/lib/preferences/vibes";
 import { PodMark } from "@/components/pod-mark";
 import { enterScreen } from "@/lib/pwa/entrance";
 import { prefersStill } from "@/lib/pwa/motion-tokens";
+import { onTideSoundChange, setTideSound, tideSoundOn } from "@/lib/suite/tide-voice";
 
 interface SettingsCustomizeProps {
   preferences: LifeOSPreferences;
@@ -102,6 +103,7 @@ export function SettingsCustomize({ preferences, onChange, children }: SettingsC
   const motion = useOceanMotion();
   const desktop = useDesktop();
   const { gym, update } = useGymSettings();
+  const tideSound = useSyncExternalStore(onTideSoundChange, tideSoundOn, () => false);
   const touchFeedback = useSyncExternalStore(subscribeTouchFeedback, isTouchFeedbackEnabled, serverTouchFeedbackEnabled);
   const touchFeedbackSupported = useSyncExternalStore(subscribeTouchFeedbackSupport, isTouchFeedbackSupported, serverTouchFeedbackSupported);
   const setTabs = (next: TabKey[]) => onChange({ tabs: next });
@@ -143,6 +145,7 @@ export function SettingsCustomize({ preferences, onChange, children }: SettingsC
             if (enabled) playHaptic("selection");
           }} />}
           <Toggle label="Ocean motion, on this device" checked={motion} onChange={setOceanMotion} />
+          <Toggle label="Tide’s sounds, on this device" checked={tideSound} onChange={setTideSound} />
         </div>
       </SettingsGroup>
 
