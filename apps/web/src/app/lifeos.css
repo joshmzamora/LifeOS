@@ -2300,6 +2300,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .door-inside > ul { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 40px; margin-top: 26px; }
   .door-inside li, .door-inside li + li { border-top: 1px solid var(--line); }
 
+  /* Every screen starts with its title in one place, level with the control beside it. */
+  :is(.lifeos-page-header, .roommates-view_header, .view-header, .simple-todo-view_header) { align-items: flex-start; min-height: 0; margin-bottom: 4px; }
   .gym-surface_topBar { font-size: var(--fs-title); line-height: var(--tap); }
   /* A card clips what leaves it, so its rows draw the focus ring inside. */
   :is(.simple-check, .simple-links > button, .simple-person > summary, .settings-group > summary, .event-row, .dhw-category-heading, .gym-home-routine, .gym-home-program-link, .gym-surface_settingsList > button, .gym-surface_exerciseLibrary > button,
@@ -2309,6 +2311,17 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   /* Section titles stand on the same edge as the cards under them. */
   :is(.events-body h2, .chore-stickers > :is(h2, p), .chore-form :is(legend, p), .simple-group > header, .simple-group > h3, .dhw-elsewhere > h2, .dhw-results-note, .suite-sync, .gym-split small, .hours-area-group > header, .hours-links, .simple-todo-view_groupHeading,
     .gym-surface_sectionTitle, .gym-programs-title, .gym-history-heading, .gym-routine-detail-section-title, .suite-section-title, .chore-board_topline, .chore-board_sectionHeading) { padding-inline: 0; }
+  .doc-secondary { position: relative; }
+  .doc-secondary > .lifeos-action { position: absolute; top: 0; right: 46px; z-index: 1; }
+  .doc-secondary > .lifeos-action + .simple-todo-view_view .simple-todo-view_header { padding-right: calc(58px + var(--fs-sub) * 10.4); }
+  .simple-todo-view_docToolbar { top: 0; }
+  .simple-todo-view_item { min-height: var(--row); padding-block: 6px; }
+  .simple-todo-view_itemText { min-height: 24px; }
+  .task-detail-fields { grid-template-columns: 1fr 1fr; }
+  .simple-todo-view_taskActions > form { display: grid; gap: 16px; }
+  /* On the line of the buttons, at the other end. */
+  .task-detail-footer + .simple-todo-view_taskDelete { align-self: start; justify-self: start; height: var(--tap); margin-top: calc(-16px - var(--tap)); }
+  .simple-todo-view_search > input { flex: 0 1 320px; }
 
   .events-filters { display: flex; }
   .events-filters > button { padding-inline: 16px; }
@@ -2334,6 +2347,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .orca-bar_meters .orca-steps i { height: 7px; }
   .simple-todo-view_tasksDocument { display: block; columns: 320px 3; column-gap: 24px; }
   .simple-todo-view_tasksDocument > .simple-todo-view_section { display: inline-grid; width: 100%; margin-bottom: 20px; vertical-align: top; }
+  .doc-toolbar { flex-wrap: wrap; border-radius: var(--r-lg); }
   .doc-paper { max-width: 820px; min-height: 70vh; margin-inline: auto; padding: 56px 64px; }
   .hours-controls { display: flex; flex-wrap: wrap; align-items: center; }
   .hours-controls > label { width: 320px; }
@@ -2421,7 +2435,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .gym-surface_picker { height: min(680px, calc(100dvh - 48px)); padding-bottom: 0; }
   .sheet-exit { --sheet-out: var(--t-state); }
   .sheet-exit > * { animation-name: lifeos-modal-out; }
-  :where(dialog):is(.lifeos-modal-sheet, .simple-todo-view_taskActions) { inset: 0; width: min(520px, calc(100vw - 48px)); height: fit-content; margin: auto; padding-bottom: 20px; animation-name: lifeos-modal; }
+  :where(dialog):is(.lifeos-modal-sheet, .simple-todo-view_taskActions) { inset: 0; width: min(480px, calc(100vw - 48px)); height: fit-content; margin: auto; padding-bottom: 20px; animation-name: lifeos-modal; }
 
   :is(.hold-menu > .lifeos-action, .chore-form_actions > button, .chore-stickers > .button-primary, .confirm-action-sheet_actions > button, .workout-list > .lifeos-action) { min-height: 42px; }
   /* A menu a mouse opened sits at the pointer, like every other on a computer (hold-menu.tsx). */
