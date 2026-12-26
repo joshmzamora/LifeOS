@@ -272,7 +272,9 @@ The Simple preview shows muscle groups and the last logged duration when availab
 The screen itself is described under [Gym](#gym). These rules hold whatever it looks like:
 
 - **Starting a routine:** a prescribed routine creates its exact working-set count and shows its rep targets. Prefill uses completed historical performances only, looking past unfinished sessions.
-- **Do later** moves focus to another unfinished exercise and comes back after that exercise. It never logs or reorders a set. The temporary route lasts while the workout screen stays open.
+- **Do later** moves focus to another unfinished exercise and comes back after that exercise. It never logs or reorders a set. The workout list marks postponed exercises. On this device the profile remembers the selected unfinished set and the return order across closing Gym and reloading. This bookmark never writes to workout history or travels to another device.
+- **Screen awake** in the workout’s More menu shares the existing preference with Detailed mode. Active means the browser granted the request. Paused offers a retry. A hidden page releases its lock and the visible workout requests it again. Unsupported browsers still allow logging.
+- **Installed shortcuts** open Gym, Dining or Events when the launcher supports manifest shortcuts. The normal startup tab and installed icon identity are unchanged.
 - **Logging sets:**
   - A strength set needs reps.
   - A cardio interval needs a duration and can also log distance, incline and calories. Cardio durations keep second-level precision and round-trip exactly.
@@ -287,7 +289,7 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
   - The saved workout can be undone from History.
   - **Suite XP:** finishing posts one XP summary to the shared suite ledger (40 base + 5 per completed working set capped at +30, cardio-only 25, +15 once for a new PR). The finish screen shows it, with Tide doing its newest trick. Undoing or deleting posts a matching reversal; restoring re-posts. Only the summary is shared — exercises, sets and weights stay in the private profile Gym.
 - **Removed:** there are no rest countdowns, rest dock, rest selection or rest vibration. Old `restSeconds`/`restEndsAt` fields stay readable.
-- **Weights and clock:** rapid +5/−5 taps accumulate against the latest state. The focused set also shows an always-visible 44px stepper row (`−small −big Previous +big +small Plates`); press-and-hold repeats with accelerating ticks and a haptic per change, tap Previous fills the previous weight/reps, and the existing select-on-focus, Enter-advance and plate calculator stay. The focused card lifts and the completed check pops; reduced motion disables lift/pop. The workout clock keeps running in background tabs and its minute label updates at the real minute boundary, without re-rendering every exercise card each second.
+- **Weights and clock** — Hold a dial to repeat a change or type a number. Coaching advice is reused as the numbers change. Elapsed time and completed sets appear in the header. Elapsed time refreshes on return from the background.
 
 ### History, progress and recovery
 

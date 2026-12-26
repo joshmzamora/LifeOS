@@ -8,7 +8,6 @@ Paths are relative to `apps/web/src/` unless they start with `docs/`.
 
 ## Known limits
 
-- The Gym focus screen keeps its Do later order in memory. A full reload loses the order, though the unfinished sets remain.
 - The browser suite uses fixtures for campus services, so a changed feed shows up only in the live app.
 - Words that come back after a To Do document line was restyled lose bold and links.
 

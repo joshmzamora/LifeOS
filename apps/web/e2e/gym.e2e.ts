@@ -135,3 +135,33 @@ test("typing a weight keeps the number and the button above the keyboard", async
     await expect(weight).toHaveValue("135");
   }
 });
+
+test("Gym remembers the busy station and screen preference across an installed-style reload", async ({ page }) => {
+  await savePreferences(page, DETAILED);
+  await page.addInitScript(() => Object.defineProperty(navigator, "wakeLock", {
+    configurable: true, value: { request: async () => ({ released: false, release: async () => undefined }) },
+  }));
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Workout log" }).click();
+  await page.getByRole("button", { name: "Start Upper A workout" }).click();
+  const log = page.getByRole("region", { name: "Active workout" });
+  const lift = log.getByRole("heading").first();
+  const first = await lift.innerText();
+  await log.getByRole("button", { name: "Do later" }).click();
+  await expect(lift).not.toHaveText(first);
+  const second = await lift.innerText();
+  await log.getByRole("button", { name: "More", exact: true }).click();
+  const toggle = page.getByRole("switch", { name: "Keep screen awake" });
+  await expect(toggle).toContainText("Active");
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(lift).toHaveText(second);
+  await expect(log.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  await log.getByRole("button", { name: "More", exact: true }).click();
+  await expect(toggle).not.toBeChecked();
+  await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
+  await log.getByRole("button", { name: /All exercises/ }).click();
+  await expect(page.getByRole("dialog").getByRole("listitem").first()).toContainText("Do later");
+});

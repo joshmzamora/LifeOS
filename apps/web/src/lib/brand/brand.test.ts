@@ -28,6 +28,7 @@ describe("Home Screen icons", () => {
       for (const { url } of [...icons.apple, ...icons.icon, ...appleWebApp.startupImage]) expect(publicFile(url), url).toBe(true);
       const { start_url, id: identity, icons: files } = manifestFor(look);
       expect(identity).toBe(start_url);
+      expect(manifestFor(look).shortcuts?.map(item => item.url)).toEqual(["/?view=utd#gym", "/?view=utd#dining", "/?view=upcoming"]);
       expect(start_url).toBe(id === "pod-word" ? "/" : `/?icon=${id}`);
       for (const { src } of files!) expect(publicFile(src), src).toBe(true);
     }

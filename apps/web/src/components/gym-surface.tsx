@@ -139,7 +139,7 @@ export function GymSurface({
   if (active && recap) setRecap(null);
   const { gymLayout } = usePreferences();
   const simple = gymLayout === "simple";
-  const { clock, atGym, setAtGym, refreshClock, saveFailed } = useGymRuntime({
+  const { clock, atGym, setAtGym, refreshClock, saveFailed, wakeStatus, retryWake } = useGymRuntime({
     state,
     prefs,
     open,
@@ -454,7 +454,7 @@ export function GymSurface({
       return false;
     }
 
-    const previous = previousSet(state.history, exercise.exerciseId, setIndex);
+    const previous = currentSet.weight == null ? previousSet(state.history, exercise.exerciseId, setIndex) : undefined;
     const isCardio = exerciseIsCardio(exercise);
     if (isCardio && (!currentSet.cardio?.durationSeconds || currentSet.cardio.durationSeconds <= 0)) {
       setSessionWarning("Enter a duration for the cardio interval before completing it.");
@@ -893,13 +893,17 @@ export function GymSurface({
     const undoRemoval = removed?.workoutId === active.id ? removed : null;
     return (
       <>
-        <GymFocus active={active} state={state} library={library} clock={clock} weightStep={weightStep} record={prToast}
+        <GymFocus key={active.id} active={active} state={state} library={library} clock={clock} weightStep={weightStep} record={prToast}
           stop={focusStop} onStop={setFocusStop}
           warning={undoRemoval ? null : sessionWarning ?? (saveFailed && !syncConflict ? "This isn’t saving. Your phone may be out of storage." : null)}
           offer={undoRemoval ? { text: `${sessionWarning ? `${sessionWarning} ` : ""}${undoRemoval.kind === "set" ? "Set" : undoRemoval.exercise.name} removed.`, action: "Undo", onAction: restoreRemoved }
             : syncConflict ? { text: recoveryStatus ?? (saveFailed ? "This isn’t saving, and another device changed this workout." : "Another device changed this workout."), action: recovering ? "Merging…" : "Merge", busy: recovering, onAction: () => void recoverCloudHistory() }
               : keptCopy ? { text: `Merged. An unfinished copy with different sets is kept ${simple ? "on the Gym tab" : "in the workout log"}.`, action: "OK", onAction: () => setKeptCopy(false) } : null}
           edits={{
+            screen: {
+              enabled: prefs.keepAwake, status: wakeStatus, retry: retryWake,
+              toggle: () => setPrefs(current => ({ ...current, keepAwake: !current.keepAwake })),
+            },
             onRename: (name) => updateActive((workout) => ({ ...workout, name })),
             onWorkoutNotes: (notes) => updateActive((workout) => ({ ...workout, notes })),
             onAddExercise: () => { playHaptic("selection"); openExercisePicker({ kind: "workout" }); },
@@ -912,7 +916,7 @@ export function GymSurface({
             onOpenPlate: openPlateCalculator,
             onUpdateSet: updateSet,
           }}
-          onClose={() => setOpen(false)} onFinish={completeWorkout} onAddSet={addSet} onCompleteSet={completeSet} />
+          onClose={() => { setFocusStop(null); setOpen(false); }} onFinish={completeWorkout} onAddSet={addSet} onCompleteSet={completeSet} />
         {exerciseTarget && (
           <GymExercisePicker query={exerciseQuery} exercises={filteredExercises} library={library} onQuery={setExerciseQuery}
             onClose={() => setExerciseTarget(null)} onSelect={addExerciseToTarget} onCreate={createCustomExercise} />
