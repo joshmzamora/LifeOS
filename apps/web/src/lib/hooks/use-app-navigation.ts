@@ -4,6 +4,7 @@
  * Only owner of route/history/scroll restoration; do not duplicate navigation state in UI.
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
+import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { isDesktop } from "@/lib/hooks/use-desktop";
 import { loadPreferences } from "@/lib/preferences/preferences";
 import { dropScreenMotion } from "@/lib/pwa/screen-motion";
@@ -69,6 +70,9 @@ export function useAppNavigation() {
   }, []);
 
   useLayoutEffect(() => {
+    // Choosing a profile reloads the document. Leave its URL intact so the selected
+    // profile gets its own start tab, and skip mounting a throwaway guest screen.
+    if (document.documentElement.hasAttribute("data-lifeos-new")) return;
     const restore = () => {
       const url = new URL(location.href);
       // Restore legacy calendar links and saved sessions to Upcoming.
@@ -81,6 +85,8 @@ export function useAppNavigation() {
       }
       const requested = launch?.view ?? url.searchParams.get("view") ?? savedView;
       const view = requested === "utd" && url.hash === "#upcoming" ? "upcoming" : resolveView(requested);
+      // A deep link or reload has no pointer intent to start the nested Gym chunks.
+      if (view === "utd" && url.hash === "#gym") preloadLifeOSView("utd", "gym");
       current.current = view;
       save(KEY, view);
       setActiveView(view);

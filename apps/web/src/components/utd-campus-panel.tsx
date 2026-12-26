@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { viewLoaders } from "@/lib/navigation/view-preload";
 import {
   CAMPUS_STATUS_CACHE,
   DINING_STATUS_CACHE,
@@ -19,9 +20,9 @@ import { DhwMenuPanel } from "@/components/utd-dining-panel";
 import type { CampusStatusResponse, DiningResponse } from "@/components/utd-campus-types";
 
 // Menu is the default destination. Defer gym and hours code until those tabs open.
-const EmbeddedGymSurface = dynamic(() => import("@/components/embedded-gym-surface").then((m) => m.EmbeddedGymSurface));
-const RcwGymPanel = dynamic(() => import("@/components/utd-gym-panel").then((m) => m.RcwGymPanel));
-const UtdHoursPanel = dynamic(() => import("@/components/utd-hours-panel").then((m) => m.UtdHoursPanel));
+const EmbeddedGymSurface = dynamic(() => viewLoaders.EmbeddedGymSurface().then((m) => m.EmbeddedGymSurface));
+const RcwGymPanel = dynamic(() => viewLoaders.RcwGymPanel().then((m) => m.RcwGymPanel));
+const UtdHoursPanel = dynamic(() => viewLoaders.UtdHoursPanel().then((m) => m.UtdHoursPanel));
 
 interface UtdCampusPanelProps {
   part: "gym" | "hours" | "dining";

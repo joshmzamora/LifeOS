@@ -1,4 +1,5 @@
 /** Warm secondary view JavaScript without mounting screens or fetching their data. */
+import type { TabKey } from "@/lib/preferences/preferences";
 import type { AppView, UtdSection } from "@/components/navigation";
 
 /** Background preloads are optional: a missing offline chunk must not cause an unhandled rejection. */
@@ -6,28 +7,43 @@ export function settleViewPreload(preload: Promise<unknown>): Promise<void> {
   return preload.then(() => undefined, () => undefined);
 }
 
+// Keep exactly one import site per screen. Separate imports in the preloader
+// and next/dynamic can produce different chunks for the same view in production.
+export const viewLoaders = {
+  HomeView: () => import("@/components/home-view"),
+  RoommatesView: () => import("@/components/roommates-view"),
+  UtdHub: () => import("@/components/utd-hub"),
+  RcwGymPanel: () => import("@/components/utd-gym-panel"),
+  EmbeddedGymSurface: () => import("@/components/embedded-gym-surface"),
+  UtdHoursPanel: () => import("@/components/utd-hours-panel"),
+  TodoWorkspace: () => import("@/components/todo-workspace"),
+  TideView: () => import("@/components/tide-view"),
+  SettingsView: () => import("@/components/settings-view"),
+  PodStatsView: () => import("@/components/pod-stats"),
+};
+
 export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
   switch (view) {
-    case "home": void settleViewPreload(import("@/components/home-view")); break;
+    case "home": void settleViewPreload(viewLoaders.HomeView()); break;
     case "tide":
-      void settleViewPreload(import("@/components/tide-view"));
+      void settleViewPreload(viewLoaders.TideView());
       void settleViewPreload(import("@/components/tide-ocean"));
       break;
-    case "todo": void settleViewPreload(import("@/components/todo-workspace")); break;
-    case "roommates": void settleViewPreload(import("@/components/roommates-view")); break;
+    case "todo": void settleViewPreload(viewLoaders.TodoWorkspace()); break;
+    case "roommates": void settleViewPreload(viewLoaders.RoommatesView()); break;
     case "utd":
-      void settleViewPreload(import("@/components/utd-hub"));
+      void settleViewPreload(viewLoaders.UtdHub());
       // Start both levels together on Gym/Hours intent rather than waiting
       // for the parent to download, mount and discover its lazy children.
       if (section === "gym") {
-        void settleViewPreload(import("@/components/utd-gym-panel"));
-        void settleViewPreload(import("@/components/embedded-gym-surface"));
+        void settleViewPreload(viewLoaders.RcwGymPanel());
+        void settleViewPreload(viewLoaders.EmbeddedGymSurface());
       } else if (section === "hours") {
-        void settleViewPreload(import("@/components/utd-hours-panel"));
+        void settleViewPreload(viewLoaders.UtdHoursPanel());
       }
       break;
-    case "settings": void settleViewPreload(import("@/components/settings-view")); break;
-    case "stats": void settleViewPreload(import("@/components/pod-stats")); break;
+    case "settings": void settleViewPreload(viewLoaders.SettingsView()); break;
+    case "stats": void settleViewPreload(viewLoaders.PodStatsView()); break;
     default: break;
   }
 }
@@ -35,13 +51,25 @@ export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
 // Optional chunks can parse/evaluate during an urgent tab switch. Wait until
 // the user has stopped interacting, then warm one destination at a time.
 // Never place a forced idle deadline on low-end phones.
-const STARTUP_QUIET_MS = 5_000;
-const PRELOAD_GAP_MS = 1_500;
+const STARTUP_QUIET_MS = 500;
+const PRELOAD_GAP_MS = 850;
 
 export function schedulePrimaryViewPreloads(
-  preload: (view: AppView) => void = preloadLifeOSView,
+  tabs: readonly TabKey[],
+  preload: (view: AppView, section?: UtdSection) => void = preloadLifeOSView,
 ): () => void {
-  const views: Array<"roommates" | "utd"> = ["roommates", "utd"];
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (connection?.saveData) return () => {};
+  // The dock is already usable. Prepare only configured destinations and share
+  // the campus import between Gym and Dining. Never mount a screen or fetch data.
+  const views: [AppView, UtdSection?][] = [];
+  for (const tab of tabs) {
+    if (tab === "gym") views.push(["utd", "gym"]);
+    if (tab === "dining" && !tabs.includes("gym")) views.push(["utd"]);
+    if (tab === "chores") views.push(["roommates"]);
+    if (tab === "todo") views.push(["todo"]);
+  }
+  if (!views.length) return () => {};
   let nextView = 0;
   let lastInteraction = Date.now();
   let timer: number | null = null;
@@ -74,7 +102,7 @@ export function schedulePrimaryViewPreloads(
           schedule(remainingQuiet);
           return;
         }
-        preload(views[nextView++]);
+        preload(...views[nextView++]);
         if (nextView < views.length) schedule(PRELOAD_GAP_MS);
       };
       if (typeof window.requestIdleCallback === "function") {

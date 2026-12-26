@@ -13,26 +13,34 @@ describe("instant navigation and compact shared layout", () => {
     vi.stubGlobal("requestIdleCallback", undefined);
     const preload = vi.fn();
     try {
-      const cancel = schedulePrimaryViewPreloads(preload);
-      vi.advanceTimersByTime(3_000);
+      const cancel = schedulePrimaryViewPreloads(["gym", "chores", "dining"], preload);
+      vi.advanceTimersByTime(400);
       expect(preload).not.toHaveBeenCalled();
 
       // Touching a tab near the end of startup must leave the main thread clear.
       window.dispatchEvent(new Event("pointerdown"));
-      vi.advanceTimersByTime(4_999);
+      vi.advanceTimersByTime(499);
       expect(preload).not.toHaveBeenCalled();
       vi.advanceTimersByTime(1);
       expect(preload).toHaveBeenCalledTimes(1);
-      expect(preload).toHaveBeenCalledWith("roommates");
-      vi.advanceTimersByTime(1_499);
+      expect(preload).toHaveBeenCalledWith("utd", "gym");
+      vi.advanceTimersByTime(849);
       expect(preload).toHaveBeenCalledTimes(1);
       vi.advanceTimersByTime(1);
       expect(preload).toHaveBeenCalledTimes(2);
-      expect(preload).toHaveBeenLastCalledWith("utd");
+      expect(preload).toHaveBeenLastCalledWith("roommates");
+      vi.runAllTimers();
+      expect(preload).toHaveBeenCalledTimes(2);
       cancel();
 
+      const custom = vi.fn();
+      const stopCustom = schedulePrimaryViewPreloads(["todo", "dining"], custom);
+      vi.runAllTimers();
+      expect(custom.mock.calls).toEqual([["todo"], ["utd"]]);
+      stopCustom();
+
       const neverPreload = vi.fn();
-      const stop = schedulePrimaryViewPreloads(neverPreload);
+      const stop = schedulePrimaryViewPreloads(["chores"], neverPreload);
       stop();
       vi.runAllTimers();
       expect(neverPreload).not.toHaveBeenCalled();
@@ -50,8 +58,8 @@ describe("instant navigation and compact shared layout", () => {
     vi.stubGlobal("cancelIdleCallback", cancelIdle);
     const preload = vi.fn();
     try {
-      const cancel = schedulePrimaryViewPreloads(preload);
-      vi.advanceTimersByTime(5_000);
+      const cancel = schedulePrimaryViewPreloads(["gym", "chores", "dining"], preload);
+      vi.advanceTimersByTime(500);
       expect(idle).toHaveBeenCalledTimes(1);
       window.dispatchEvent(new Event("lifeos:core-view-changed"));
       expect(cancelIdle).toHaveBeenCalledWith(42);

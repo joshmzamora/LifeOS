@@ -107,9 +107,12 @@ export function LifeOSApp() {
     document.documentElement.dataset.lifeosCorners = preferences.corners;
     document.documentElement.dataset.lifeosMotion = preferences.motion;
   }, [preferencesReady, preferences.accent, preferences.corners, preferences.lettering, preferences.motion, preferences.textSize]);
-  // A brand-new install asks who it is for as soon as the opening is over.
+  const [opened, setOpened] = useState(false);
   const askWho = useCallback(() => {
-    if (!document.documentElement.hasAttribute("data-lifeos-new")) return;
+    if (!document.documentElement.hasAttribute("data-lifeos-new")) {
+      setOpened(true);
+      return;
+    }
     document.documentElement.removeAttribute("data-lifeos-new");
     window.dispatchEvent(new CustomEvent("lifeos:open-profiles", { detail: { ask: true } }));
   }, []);
@@ -203,9 +206,9 @@ export function LifeOSApp() {
   }, [changeActiveView]);
 
   useEffect(() => {
-    if (!navigationReady) return;
-    return schedulePrimaryViewPreloads();
-  }, [navigationReady]);
+    if (!opened || !navigationReady) return;
+    return schedulePrimaryViewPreloads(tabs);
+  }, [opened, navigationReady, tabs]);
 
   useEffect(() => {
     if (!navigationReady) return;
