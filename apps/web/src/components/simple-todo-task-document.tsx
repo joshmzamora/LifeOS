@@ -7,7 +7,6 @@ import { todoListPacing, todoListPacingLabel, type TodoList } from "@/lib/todos/
 import { TodoTaskComposer } from "@/components/todo-task-composer";
 import {
   SimpleTodoTaskList,
-  taskMatchesFullSearch,
   type SimpleTodoTaskListProps,
 } from "@/components/simple-todo-task-list";
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
@@ -70,16 +69,14 @@ export function SimpleTodoTaskDocument({
     if (id) void onMoveTask(id, list);
   };
 
-  const searchTerms = searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const { searchItems } = taskListProps;
   const groups = [
     { name: "Personal", list: "personal" as TodoList, items: personalTasks },
     ...personalGroups,
     ...courseGroups.map(({ course, list, items }) => ({ name: course.code, list, items })),
   ].map(group => ({
     ...group,
-    matches: searchTerms.length > 0
-      ? group.items.filter(task => taskMatchesFullSearch(task, searchTerms)).length
-      : group.items.length,
+    matches: searchItems?.(group.items).length ?? group.items.length,
     hasEditing: editingTaskIds.size > 0 && group.items.some(task => editingTaskIds.has(task.id)),
     // Class cards only: what's overdue and due in the coming week.
     pacing: group.list.startsWith("academic:") ? todoListPacing(group.items, dayNow) : null,
@@ -95,7 +92,7 @@ export function SimpleTodoTaskDocument({
           aria-label={`${name} list`}
           data-empty={items.length === 0 || undefined}
           data-list-kind={list.startsWith("academic:") ? "class" : "personal"}
-          hidden={(!showAllLists && selectedList !== list) || (searchTerms.length > 0 && !draggingId
+          hidden={(!showAllLists && selectedList !== list) || (searchItems !== undefined && !draggingId
             && matches === 0 && !hasEditing
             && (showAllLists || selectedList !== list))}
           onDragOver={event => { if (draggingId) event.preventDefault(); }}

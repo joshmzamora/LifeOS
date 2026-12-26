@@ -235,6 +235,14 @@ test(`profiles production To Do virtualization with ${count} tasks`, async ({ pa
   console.log(`PERF_TODO_${count}`, JSON.stringify({ firstTaskMs, topCount, bottomCount, initialNodes, idle, scroll, jump }));
   expect(Math.max(topCount, bottomCount, scroll.peakRows, jump.peakRows)).toBeLessThan(60);
   if (process.env.E2E_SCROLL_CONTROLS === "1") console.log(`CONTROL_TODO_${count}`, JSON.stringify(await scrollControls(page, ".workspace", "[data-lifeos-task-row]")));
+  const search = page.getByRole("searchbox", { name: "Search tasks" });
+  const searchStart = Date.now();
+  await search.pressSequentially("Benchmark");
+  await expect(page.getByText(`${count} found`, { exact: true })).toBeVisible();
+  console.log(`PERF_TODO_SEARCH_${count}`, Date.now() - searchStart);
+  await search.fill(lastTitle);
+  await expect(page.locator("[data-lifeos-task-row]")).toHaveCount(1);
+  await expect(page.getByText(lastTitle, { exact: true })).toBeVisible();
 });
 
 test(`profiles production Gym History virtualization with ${count} workouts`, async ({ page }) => {

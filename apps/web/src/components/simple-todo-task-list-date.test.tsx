@@ -3,7 +3,7 @@ import type { Task } from "@lifeos/core";
 import { Activity, act, createElement, memo } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { SimpleTodoTaskList, taskMatchesFullSearch } from "./simple-todo-task-list";
+import { SimpleTodoTaskList, createTaskSearchIndex, taskMatchesFullSearch } from "./simple-todo-task-list";
 
 const due = new Date(2026, 10, 14, 12).toISOString();
 const task = {
@@ -364,4 +364,18 @@ it("shares one midnight timer across multiple task lists", () => {
   } finally {
     act(() => { root.unmount(); });
   }
+});
+
+it("shares search results across counts and rows and refreshes renamed tasks", () => {
+  const index = createTaskSearchIndex();
+  const search = index(["lab"]);
+  const original = [{ ...task, notes: "LifeOS list: hidden\nFinish figures" }];
+  const first = search(original);
+  expect(first).toEqual(original);
+  expect(search(original)).toBe(first);
+  const renamed = [{ ...original[0], title: "New title" }];
+  expect(search(renamed)).toEqual([]);
+  expect(index(["figures"])(renamed)).toEqual(renamed);
+  expect(index(["hidden"])(original)).toEqual([]);
+  expect(index([])(renamed)).toBe(renamed);
 });

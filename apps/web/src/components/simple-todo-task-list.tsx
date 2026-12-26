@@ -35,20 +35,49 @@ function layoutTop(element: HTMLElement): number {
 }
 
 /** Search the persisted task, including rows that are outside the virtual DOM window. */
-export function taskMatchesFullSearch(task: Task, terms: readonly string[]): boolean {
-  if (terms.length === 0) return true;
+function taskSearchText(task: Task): string {
   const notes = (task.notes ?? "").split("\n")
     .filter(line => !/^(LifeOS (list|order): |Legacy To Do ID: )/.test(line)).join(" ");
   // Search the local day the row shows ("Nov 14"), with its year, not the stored UTC instant.
   const dueAt = todoDueTime(task);
   const due = dueAt === null ? "" : `${toDateInputValue(new Date(dueAt))} ${displayDate(new Date(dueAt), new Date(0))}`;
-  const text = [task.title, notes, due, task.priority].join(" ").toLocaleLowerCase();
+  return [task.title, notes, due, task.priority].join(" ").toLocaleLowerCase();
+}
+
+export function taskMatchesFullSearch(task: Task, terms: readonly string[]): boolean {
+  if (!terms.length) return true;
+  const text = taskSearchText(task);
   return terms.every(term => text.includes(term));
+}
+
+/** Count badges and virtual rows share a result. Edits and sync replace
+ * immutable tasks/lists, so only changed tasks need new search text. */
+export function createTaskSearchIndex() {
+  const texts = new WeakMap<Task, string>();
+  return (terms: readonly string[]) => {
+    const results = new WeakMap<Task[], Task[]>();
+    return (items: Task[]) => {
+      if (!terms.length) return items;
+      const cached = results.get(items);
+      if (cached) return cached;
+      const matches = items.filter(task => {
+        let text = texts.get(task);
+        if (text === undefined) {
+          text = taskSearchText(task);
+          texts.set(task, text);
+        }
+        return terms.every(term => text.includes(term));
+      });
+      results.set(items, matches);
+      return matches;
+    };
+  };
 }
 
 export interface SimpleTodoTaskListProps {
   items: Task[];
   searchQuery?: string;
+  searchItems?: (items: Task[]) => Task[];
   list?: TodoList;
   completingIds: Set<string>;
   draggingId: string | null;
@@ -209,15 +238,18 @@ const TodoTaskRow = memo(function TodoTaskRow({
   );
 });
 
-export function SimpleTodoTaskList({ items, completingIds, ...props }: SimpleTodoTaskListProps) {
+export function SimpleTodoTaskList({ items, completingIds, searchItems, ...props }: SimpleTodoTaskListProps) {
   const currentDay = useLocalDay();
   const searchQuery = props.searchQuery ?? "";
   const searchTerms = useMemo(() => searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), [searchQuery]);
   const listRef = useRef<HTMLUListElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   // Keep a task's unsaved title visible if the search changes while its editor is open.
-  const visibleItems = useMemo(() => searchTerms.length === 0 ? items : items.filter(task =>
-    taskMatchesFullSearch(task, searchTerms) || task.id === editingId), [editingId, items, searchTerms]);
+  const visibleItems = useMemo(() => {
+    if (searchTerms.length === 0) return items;
+    if (searchItems && !editingId) return searchItems(items);
+    return items.filter(task => task.id === editingId || taskMatchesFullSearch(task, searchTerms));
+  }, [editingId, items, searchItems, searchTerms]);
   const itemsRef = useRef(visibleItems);
   itemsRef.current = visibleItems;
   const previousTaskIds = useRef<string[]>([]);
@@ -237,7 +269,8 @@ export function SimpleTodoTaskList({ items, completingIds, ...props }: SimpleTod
     .map(id => visibleItems.findIndex(task => task.id === id)).filter(index => index >= 0))],
     [activePointerId, editingId, focusedId, keyboardTarget, props.draggingId, visibleItems]);
   const rangeExtractor = useCallback((range: Parameters<typeof defaultRangeExtractor>[0]) => {
-    return [...new Set([...defaultRangeExtractor(range), ...pinnedIndexes])].sort((a, b) => a - b);
+    const rows = defaultRangeExtractor(range);
+    return pinnedIndexes.length ? [...new Set([...rows, ...pinnedIndexes])].sort((a, b) => a - b) : rows;
   }, [pinnedIndexes]);
   // TanStack's measurement memo depends on getItemKey identity. A fresh inline
   // callback invalidates every estimate on focus/pointer changes in long lists;
