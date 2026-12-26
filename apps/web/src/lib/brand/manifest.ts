@@ -15,6 +15,11 @@ export function manifestFor(look: IconLook): MetadataRoute.Manifest {
     id: start,
     start_url: start,
     scope: "/",
+    shortcuts: [
+      { name: "Gym", url: "/?view=utd#gym" },
+      { name: "Dining", url: "/?view=utd#dining" },
+      { name: "Events", url: "/?view=upcoming" },
+    ],
     display: "standalone",
     background_color: ICON_COLORS[look.color].ground,
     theme_color: "#0b0b0d",

@@ -1731,10 +1731,8 @@ html:has(.front-door[data-playing]), html:has(.front-door[data-playing]) body { 
 .event-sheet .suite-activities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .event-sheet .suite-choices > button { padding-inline: 4px; font-size: var(--fs-note); }
 .event-sheet .suite-activities > button { font-size: var(--fs-sub); }
-@media (max-width: 360px) {
-  .event-sheet:has(.suite-plan-title) { gap: 9px; }
-  .event-sheet .suite-choices { gap: 5px; }
-}
+.event-sheet:has(.suite-plan-title) { gap: clamp(9px, 10vw - 23px, 14px); }
+.event-sheet .suite-choices { column-gap: clamp(5px, 5vw - 11px, 8px); }
 .events-body { gap: 26px; margin-top: 4px; }
 .events-body > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .events-body h2 { font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
