@@ -144,13 +144,16 @@ test("Gym opens at the top after a long Dining menu, and each section keeps its 
   if (await station.getAttribute("aria-expanded") === "false") await station.click();
   await expect.poll(() => content.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(1_300);
   await content.evaluate((element) => element.scrollTo(0, 1_200));
+  await expect(page.locator("html")).toHaveAttribute("data-lifeos-scrolled", "true");
   await page.waitForTimeout(300);
   await openDockTab(page, "Gym");
   await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
   await page.waitForTimeout(400);
   expect(await content.evaluate((element) => element.scrollTop)).toBe(0);
+  await expect(page.locator("html")).toHaveAttribute("data-lifeos-scrolled", "false");
   await openDockTab(page, "Dining");
   await expect.poll(() => content.evaluate((element) => Math.round(element.scrollTop))).toBe(1_200);
+  await expect(page.locator("html")).toHaveAttribute("data-lifeos-scrolled", "true");
 });
 
 test("a chosen look is there from the first paint and never makes way for Pod's own", async ({ page }) => {
