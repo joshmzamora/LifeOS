@@ -10,7 +10,7 @@ import { Clock3, Ellipsis, FileText, Plus } from "lucide-react";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { SimpleTodoTaskDocument } from "@/components/simple-todo-task-document";
-import { SimpleTodoTaskList, taskMatchesFullSearch } from "@/components/simple-todo-task-list";
+import { SimpleTodoTaskList, createTaskSearchIndex } from "@/components/simple-todo-task-list";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import {
   todoListMarker,
@@ -116,14 +116,16 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
     return { course, list, items: taskModel.academic.get(course.id) ?? [] };
   });
   const searchTerms = useMemo(() => searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), [searchQuery]);
-  const completedSearchCount = desktopCompletedOpen && !mobileCompleted && searchTerms.length > 0
-    ? completedTasks.filter(task => taskMatchesFullSearch(task, searchTerms)).length : 0;
-  const searchCount = searchTerms.length === 0 ? 0 : mobileCompleted
-    ? completedTasks.filter(task => taskMatchesFullSearch(task, searchTerms)).length
+  const searching = searchTerms.length > 0;
+  const searchIndex = useMemo(() => searching ? createTaskSearchIndex() : null, [searching]);
+  const searchItems = useMemo(() => searchIndex?.(searchTerms), [searchIndex, searchTerms]);
+  const completedSearchCount = searchItems && (mobileCompleted || desktopCompletedOpen)
+    ? searchItems(completedTasks).length : 0;
+  const searchCount = !searchItems || mobileCompleted ? completedSearchCount
     : showAllLists
       ? [personalTasks, ...personalGroups.map(group => group.items), ...courseGroups.map(group => group.items)]
-        .reduce((count, group) => count + group.filter(task => taskMatchesFullSearch(task, searchTerms)).length, completedSearchCount)
-      : todoTasksInList(taskModel, selectedList).filter(task => taskMatchesFullSearch(task, searchTerms)).length + completedSearchCount;
+        .reduce((count, group) => count + searchItems(group).length, completedSearchCount)
+      : searchItems(todoTasksInList(taskModel, selectedList)).length + completedSearchCount;
   const onEditingChange = useCallback((id: string, editing: boolean) => {
     setEditingTaskIds(current => {
       if (current.has(id) === editing) return current;
@@ -135,6 +137,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
   }, []);
   const selectTask = useCallback((task: typeof tasks[number]) => onOpenTask(task.id), [onOpenTask]);
   const taskListProps = {
+    searchItems,
     completingIds,
     draggingId,
     onToggleTask,

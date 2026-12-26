@@ -131,8 +131,10 @@ export function GymHistoryView({
     .filter(index => index >= 0)
     .map(index => Math.floor(index / columns)))],
     [columns, editing?.id, expandedHistoryId, focusedHistoryId, keyboardTarget, visibleHistory]);
-  const rangeExtractor = useCallback((range: Parameters<typeof defaultRangeExtractor>[0]) =>
-    [...new Set([...defaultRangeExtractor(range), ...pinnedIndexes])].sort((a, b) => a - b), [pinnedIndexes]);
+  const rangeExtractor = useCallback((range: Parameters<typeof defaultRangeExtractor>[0]) => {
+    const rows = defaultRangeExtractor(range);
+    return pinnedIndexes.length ? [...new Set([...rows, ...pinnedIndexes])].sort((a, b) => a - b) : rows;
+  }, [pinnedIndexes]);
   // Stable option callbacks retain TanStack's measured-size/position cache
   // through focus and inline editor updates; item-order changes still rekey it.
   const getScrollElement = useCallback(() => scrollElement, [scrollElement]);
@@ -233,6 +235,11 @@ export function GymHistoryView({
   const virtualItems = shouldVirtualize
     ? historyVirtualizer.getVirtualItems()
     : Array.from({ length: rowCount }, (_, index) => ({ index, start: 0 }));
+  // Keep the row box stable during scroll. One-column rows need no grid.
+  const rowStyle = useMemo(() => ({
+    ...(shouldVirtualize ? { position: "absolute" as const, top: 0, left: 0, width: "100%" } : {}),
+    ...(columns === 2 ? { display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", columnGap: 12 } : {}),
+  }), [shouldVirtualize, columns]);
   const [editError, setEditError] = useState<string | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
   // Keep partial values such as "2." on screen while a phone keyboard is open.
@@ -381,9 +388,7 @@ export function GymHistoryView({
             <div key={visibleHistory[virtualItem.index * columns]?.id ?? virtualItem.index}
               ref={shouldVirtualize ? historyVirtualizer.measureElement : undefined}
               data-index={virtualItem.index}
-              style={shouldVirtualize ? { position: "absolute", top: 0, left: 0, width: "100%",
-                display: "grid", gridTemplateColumns: columns === 2 ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", columnGap: 12 }
-                : { display: "grid", gridTemplateColumns: columns === 2 ? "repeat(2, minmax(0, 1fr))" : "minmax(0, 1fr)", columnGap: 12 }}>
+              style={rowStyle}>
               {visibleHistory.slice(virtualItem.index * columns, (virtualItem.index + 1) * columns).map((workout, cardIndex) => {
                 const historyIndex = virtualItem.index * columns + cardIndex;
                 const expanded = expandedHistoryId === workout.id;
