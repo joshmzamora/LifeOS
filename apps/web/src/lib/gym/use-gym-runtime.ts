@@ -37,6 +37,7 @@ const CLOSE_GYM_EVENT = "lifeos:close-gym";
 
 type WakeLockSentinelLike = {
   released: boolean;
+  addEventListener?: (type: "release", listener: () => void, options: { once: true }) => void;
   release: () => Promise<void>;
 };
 
@@ -69,6 +70,8 @@ export function useGymRuntime({
 }: UseGymRuntimeInput) {
   const [clock, setClock] = useState(() => Date.now());
   const [atGym, setAtGym] = useState(false);
+  const [wakeStatus, setWakeStatus] = useState<"Requesting" | "Active" | "Unavailable" | "Paused">("Requesting");
+  const [wakeAttempt, setWakeAttempt] = useState(0);
   const [saveFailed, setSaveFailed] = useState(false);
   // The state object browser storage already holds, and the one on screen.
   const persistedStateRef = useRef(state);
@@ -224,6 +227,7 @@ export function useGymRuntime({
     let disposed = false;
     let pending = false;
     let current: WakeLockSentinelLike | null = null;
+    let away = false;
     const releaseWakeLock = async () => {
       const lock = current;
       current = null;
@@ -237,22 +241,29 @@ export function useGymRuntime({
     };
 
     const requestWakeLock = async () => {
-      if (disposed || pending || document.visibilityState !== "visible") return;
+      if (disposed || away || pending || document.visibilityState !== "visible") return;
       if (current && !current.released) return;
       const wakeLock = (navigator as NavigatorWithWakeLock).wakeLock;
-      if (!wakeLock) return;
+      if (!wakeLock) { setWakeStatus("Unavailable"); return; }
+      setWakeStatus("Requesting");
       pending = true;
       try {
         const lock = await wakeLock.request("screen");
-        if (disposed || document.visibilityState !== "visible") {
+        if (disposed || away || document.visibilityState !== "visible") {
           // Do not hold the request gate while release settles: the page may
           // become visible again and need a new lock in the meantime.
           void lock.release().catch(() => undefined);
         } else {
           current = lock;
+          setWakeStatus(lock.released ? "Paused" : "Active");
+          lock.addEventListener?.("release", () => {
+            if (disposed || current !== lock) return;
+            current = null;
+            setWakeStatus("Paused");
+          }, { once: true });
         }
       } catch {
-        // Unsupported or blocked wake lock should never interrupt logging.
+        if (!disposed) setWakeStatus("Paused");
       } finally {
         pending = false;
       }
@@ -263,14 +274,20 @@ export function useGymRuntime({
       else void releaseWakeLock();
     };
 
+    const hide = () => { away = true; void releaseWakeLock(); };
+    const show = () => { away = false; onVisibility(); };
     void requestWakeLock();
+    window.addEventListener("pagehide", hide);
+    window.addEventListener("pageshow", show);
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       disposed = true;
+      window.removeEventListener("pagehide", hide);
+      window.removeEventListener("pageshow", show);
       document.removeEventListener("visibilitychange", onVisibility);
       void releaseWakeLock();
     };
-  }, [activeWorkoutId, open, prefs.keepAwake]);
+  }, [activeWorkoutId, open, prefs.keepAwake, wakeAttempt]);
 
   useEffect(() => {
     const location = state.location;
@@ -316,5 +333,5 @@ export function useGymRuntime({
     };
   }, [locationAutoOpenEnabled, setOpen, setView, state.location]);
 
-  return { clock, atGym, setAtGym, saveFailed, refreshClock: () => setClock(Date.now()) };
+  return { clock, atGym, setAtGym, saveFailed, wakeStatus, retryWake: () => setWakeAttempt(n => n + 1), refreshClock: () => setClock(Date.now()) };
 }

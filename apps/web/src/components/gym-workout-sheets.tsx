@@ -4,7 +4,7 @@
  * Two sheets over the workout (gym-focus.tsx): the whole workout, to do things in any order, and everything
  * else you can change about one exercise and one set.
  */
-import { Calculator, Check, ChevronDown, ChevronUp, Ellipsis, History, Link2, Plus, Trash2, Unlink } from "lucide-react";
+import { Sun, Calculator, Check, ChevronDown, ChevronUp, Ellipsis, History, Link2, Plus, Trash2, Unlink } from "lucide-react";
 import { useEffect, useRef, type ChangeEvent } from "react";
 import { ModalSheet } from "@/components/modal-sheet";
 import { sheetSaved } from "@/lib/pwa/sheet-motion";
@@ -12,6 +12,7 @@ import { isCardioWorkoutExercise, type ActiveGymWorkout, type GymExerciseDefinit
 import { numberFromInput, previousSet, previousSetDisplayLabel, setType, supersetLabel } from "@/lib/gym/gym-surface-helpers";
 
 export interface WorkoutEdits {
+  screen?: { enabled: boolean; status: "Requesting" | "Active" | "Unavailable" | "Paused"; toggle(): void; retry(): void };
   onRename(name: string): void;
   onWorkoutNotes(notes: string): void;
   onAddExercise(): void;
@@ -29,6 +30,7 @@ export interface WorkoutEdits {
 const saved = (event: ChangeEvent<HTMLElement>) => { const sheet = event.currentTarget.closest("dialog"); if (sheet) window.setTimeout(() => sheetSaved(sheet)); };
 
 interface GymWorkoutListProps {
+  later?: string[];
   active: ActiveGymWorkout;
   currentId: string | null;
   /** The exercise offered first. With it, the sheet asks what is next instead of showing where you are. */
@@ -39,7 +41,7 @@ interface GymWorkoutListProps {
   onClose(): void;
 }
 
-export function GymWorkoutList({ active, currentId, suggested, edits, onPick, onOptions, onClose }: GymWorkoutListProps) {
+export function GymWorkoutList({ later = [], active, currentId, suggested, edits, onPick, onOptions, onClose }: GymWorkoutListProps) {
   // A question that comes by itself must not be answered by a tap meant for the button under it.
   const settled = useRef(suggested === null);
   useEffect(() => {
@@ -57,7 +59,7 @@ export function GymWorkoutList({ active, currentId, suggested, edits, onPick, on
       <ul aria-label="Exercises">
         {rows.map(({ exercise, index }) => {
           const logged = done(exercise.sets), total = exercise.sets.length, group = supersetLabel(active, exercise.supersetGroup);
-          const note = [logged === total ? "Done" : logged ? `${logged} of ${total} sets` : `${total} ${total === 1 ? "set" : "sets"}`, group, exercise.id === suggested && index < active.exercises.findIndex(({ id }) => id === currentId) ? "Skipped earlier" : null].filter(Boolean).join(" · ");
+          const note = [logged === total ? "Done" : logged ? `${logged} of ${total} sets` : `${total} ${total === 1 ? "set" : "sets"}`, group, logged < total && later.includes(exercise.id) && exercise.id !== currentId ? "Do later" : exercise.id === suggested && index < active.exercises.findIndex(({ id }) => id === currentId) ? "Skipped earlier" : null].filter(Boolean).join(" · ");
           return (
             <li key={exercise.id} data-current={!suggested && exercise.id === currentId || undefined} data-first={exercise.id === suggested || undefined}>
               <button type="button" onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }} onClick={() => { if (settled.current) onPick(exercise.id); }}>
@@ -137,6 +139,13 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
           <button type="button" data-destructive onClick={() => { onClose(); edits.onRemoveExercise(exercise.id); }}><Trash2 size={19} aria-hidden="true" />Remove exercise</button>
         </div>
       </section>
+      {edits.screen && <div className="hold-menu_actions">
+        <button type="button" role="switch" aria-label="Keep screen awake" aria-checked={edits.screen.enabled} onClick={edits.screen.toggle}>
+          <Sun size={19} aria-hidden="true" />Keep screen awake · {edits.screen.enabled ? edits.screen.status : "Off"}
+        </button>
+        {edits.screen.enabled && edits.screen.status === "Paused" &&
+          <button type="button" onClick={edits.screen.retry}>Try keeping screen awake again</button>}
+      </div>}
       <button type="button" className="lifeos-action" onClick={onClose}>Done</button>
     </ModalSheet>
   );

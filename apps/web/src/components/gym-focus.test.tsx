@@ -44,6 +44,7 @@ const point = (node: HTMLElement, type: string) => act(async () => { node.dispat
 const weights = () => latest.workout!.exercises.map(({ sets }) => sets.map(({ weight }) => weight));
 
 beforeEach(() => {
+  localStorage.clear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
@@ -163,4 +164,37 @@ it("returns to a busy station after the next exercise without logging or reorder
   await wait(800);
   expect(host.textContent).toContain("Exercise 0");
   expect(latest.workout!.exercises.map(item => item.sets.map(entry => entry.completed))).toEqual([[false], [true, true], [false]]);
+});
+
+it("resumes the unfinished set and returns to the postponed station after a full reload", async () => {
+  await show(workout([set("a", 100)], [set("b", 50), set("c", 50)], [set("d", 30)]));
+  await tap(button("Do later"));
+  await tap(log());
+  await wait(800);
+  const saved = latest.workout!;
+  await act(async () => root.render(null));
+  await show(saved);
+  expect(host.querySelector("h2")?.textContent).toBe("Exercise 1");
+  expect(log().textContent).toBe("Log set 2");
+  expect(host.textContent).toContain("1/4 sets");
+  await tap(log());
+  // Close before the slide to the next exercise finishes.
+  const second = latest.workout!;
+  await act(async () => root.render(null));
+  await show(second);
+  expect(host.querySelector("h2")?.textContent).toBe("Exercise 0");
+  expect(host.textContent).toContain("2/4 sets");
+});
+
+it("ignores a different workout's position and sets completed on another device", async () => {
+  const original = workout([set("a", 100)], [set("b", 50)], [set("c", 30)]);
+  await show(original);
+  await tap(button("Next exercise"));
+  await act(async () => root.render(null));
+  await show({ ...original, id: "different" });
+  expect(host.querySelector("h2")?.textContent).toBe("Exercise 0");
+  await tap(button("Next exercise"));
+  await act(async () => root.render(null));
+  await show({ ...workout([set("a", 100)], [set("b", 50, true)], [set("c", 30)]), id: "different" });
+  expect(host.querySelector("h2")?.textContent).toBe("Exercise 0");
 });

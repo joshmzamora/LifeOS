@@ -155,7 +155,22 @@ for (const [name, engine] of [["Chromium, cut connections", chromium], ["WebKit,
       await expectApp(old);
       await (await launch(2)).close();
 
-      server.site.worker = worker;
+      // Browsers may throttle automatic update checks across rapid reloads.
+      // Exercise both migrations with the new worker actually controlling the page.
+      async function changeWorker(page: Page, script: string, release: number) {
+        server.site.worker = script;
+        server.site.release = release;
+        await page.evaluate(async () => {
+          const registration = await navigator.serviceWorker.ready;
+          const changed = new Promise<void>(resolve => {
+            navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
+          });
+          await registration.update();
+          await changed;
+        });
+      }
+
+      await changeWorker(old, worker, 3);
       await (await launch(3)).close();
       await old.waitForTimeout(1_100);
       await (await launch(3)).close();
@@ -166,7 +181,7 @@ for (const [name, engine] of [["Chromium, cut connections", chromium], ["WebKit,
       await old.close();
       await expect.poll(async () => { await upgraded.waitForTimeout(1_100); await upgraded.reload(); return releases(upgraded); }, { timeout: 30_000 }).toEqual(["r3"]);
 
-      server.site.worker = workerBeforeRecords;
+      await changeWorker(upgraded, workerBeforeRecords, 1);
       const back = await launch(1);
       server.site.down = true;
       await back.reload();

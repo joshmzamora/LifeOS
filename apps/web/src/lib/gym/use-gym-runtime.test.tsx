@@ -108,13 +108,13 @@ afterEach(async () => {
 function AwakeHarness({ workoutId = "workout", open = true, keepAwake = true }: {
   workoutId?: string; open?: boolean; keepAwake?: boolean;
 }) {
-  useGymRuntime({
+  const runtime = useGymRuntime({
     // A fresh object mimics recording a set without changing the workout ID.
     state: { ...state, activeWorkout: { id: workoutId } } as GymState,
     prefs: { ...prefs, keepAwake }, open, locationAutoOpenEnabled: false,
     setState, setOpen, setView, setEditingRoutineId: vi.fn(),
   });
-  return null;
+  return <button onClick={runtime.retryWake}>{runtime.wakeStatus}</button>;
 }
 
 describe("Gym wake lock ownership", () => {
@@ -184,12 +184,30 @@ describe("Gym wake lock ownership", () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 
+  it("reports system release, retries on request and resumes after page restoration", async () => {
+    const lock = Object.assign(new EventTarget(), sentinel());
+    const second = sentinel();
+    request.mockResolvedValueOnce(lock).mockResolvedValueOnce(second).mockResolvedValueOnce(sentinel());
+    await act(async () => { root.render(<AwakeHarness />); });
+    expect(container.textContent).toBe("Active");
+    await act(async () => { lock.dispatchEvent(new Event("release")); });
+    expect(container.textContent).toBe("Paused");
+    expect(request).toHaveBeenCalledTimes(1);
+    await act(async () => { container.querySelector("button")!.click(); });
+    expect(container.textContent).toBe("Active");
+    await act(async () => { window.dispatchEvent(new Event("pagehide")); });
+    expect(second.release).toHaveBeenCalledOnce();
+    await act(async () => { window.dispatchEvent(new Event("pageshow")); });
+    expect(request).toHaveBeenCalledTimes(3);
+  });
+
   it("tolerates unsupported and rejected wake locks", async () => {
     request.mockRejectedValue(new Error("not allowed"));
     await act(async () => { root.render(<AwakeHarness />); });
     await act(async () => { root.render(<AwakeHarness open={false} />); });
     Reflect.deleteProperty(navigator, "wakeLock");
     await act(async () => { root.render(<AwakeHarness />); });
+    expect(container.textContent).toBe("Unavailable");
     expect(request).toHaveBeenCalledTimes(1);
   });
 });
