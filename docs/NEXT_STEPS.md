@@ -34,7 +34,9 @@ Automated checks cover WebKit and headless Chromium. Installed iPhone behavior s
 
 Settings → Advanced → **iPhone checks** (`apps/web/public/lab/`) checks on a real phone what an installed web app may do: haptic click, tilt, AR, sound, Lock Screen audio, video, passkeys, two phones in step and protected storage.
 
-**Done when:** the results are in. Then delete the folder, its row in `settings-view.tsx`, `e2e/lab.e2e.ts`, `/lab/hello` in `custom-worker.ts` the `/lab/` lines in `public/_headers` and the `/lab` check in `lib/suite/tide-room.test.ts`. Tide's own screen now has the tilt, the sounds and AR, and finishing something clicks, so those stay.
+**Results so far (Josh's iPhone, December 2026):** the click works on a visible and a hidden switch, tilt asks once, the AR model swims, sound mixes with music and follows silent mode, Lock Screen audio shows and resumes, a film plays in Messages, Face ID works twice in a row, and storage is already protected. **Two phones in step hasn't been tried.** Only that one still matters: it decides One Ocean (step 4).
+
+**Done when:** the two-phone result is in. Then delete the folder, its row in `settings-view.tsx`, `e2e/lab.e2e.ts`, `/lab/hello` in `custom-worker.ts` the `/lab/` lines in `public/_headers` and the `/lab` check in `lib/suite/tide-room.test.ts`. Tide's own screen now has the tilt, the sounds and AR, and finishing something clicks, so those stay.
 
 ### 2. Decide on a login
 
@@ -52,7 +54,21 @@ If they want it changed, use `America/Chicago` dates there. The same function da
 
 **Done when:** they have answered and, if it changes, tests cover Sunday evening in winter and summer.
 
+## Next feature, when Josh says so
+
+### 4. One Ocean
+
+Two or three phones side by side show one ocean, and Tide swims from one to the next. The design, limits and cost are in [`archive/pwa-research.md`](./archive/pwa-research.md) under "One Ocean". Start only after Josh reports "smooth" for the two-phone check in step 1b. If it is "laggy", build the semester film (idea 10 there) instead. Build it in this order: one shared Tide for everyone who has the screen open, then side by side.
+
+It earns no XP, sends no notifications, and works exactly as today when alone or offline.
+
 ## Smaller cleanup
+
+### 5. Check the winter break hours before January 4
+
+Rec Center West's hours for January 4 to 10 came from a page that may change. Compare them with [UREC](https://urec.utdallas.edu/) before January 4, 2027.
+
+**Done when:** Gym and Campus hours show the official hours for that week.
 
 ### 10. Retire the Fall 2026 class lists
 

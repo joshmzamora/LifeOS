@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 781 files in 44 sections (including this index).
+**Coverage:** 782 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -871,6 +871,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/archive/UPCOMING_UI_RESEARCH_V2.md` — Archived: Upcoming UI research and audit (background only).
 - `docs/archive/mobile-first-ui.md` — Archived: superseded October mobile-first UI contract (background only).
 - `docs/archive/mobile-visual-audit.md` — Archived: mobile visual audit (background only).
+- `docs/archive/pwa-research.md` — Research on what an installed iPhone web app can do, ranked for Pod, including the One Ocean design.
 - `docs/archive/upcoming-ui-product-contract.md` — Archived: superseded Upcoming contract; folded into CURRENT_PRODUCT_CONTRACT.md.
 - `docs/archive/upcoming-ui-research-sources.md` — Archived: sources for Upcoming UI research (background only).
 - `docs/archive/upcoming-ui-research.md` — Archived: Upcoming UI research (background only).
