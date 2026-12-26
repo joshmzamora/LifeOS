@@ -1,12 +1,10 @@
 /** Solar theme for Dallas / UT Dallas, shared by the initial document and client. */
 export function dallasSolarTheme(now: Date = new Date()): "light" | "dark" {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: "America/Chicago", year: "numeric", month: "numeric", day: "numeric",
-  }).formatToParts(now);
-  const local = Object.fromEntries(parts.filter(part => part.type !== "literal")
-    .map(part => [part.type, Number(part.value)]));
-  const day = Date.UTC(local.year, local.month - 1, local.day);
-  const count = Math.floor((day - Date.UTC(local.year, 0, 0)) / 86400000);
+  // The date in Dallas winter time. It differs from the clock's only in the summer hour after midnight,
+  // when it is dark by either date. Asking Intl for the date holds up the first paint of every launch.
+  const local = new Date(now.getTime() - 6 * 3600000);
+  const day = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate());
+  const count = Math.floor((day - Date.UTC(local.getUTCFullYear(), 0, 0)) / 86400000);
   const rad = Math.PI / 180;
   const lat = 32.9857 * rad;
   const lngHour = -96.75 / 15;

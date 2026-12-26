@@ -115,6 +115,7 @@ export function useAppNavigation() {
     };
   }, []);
 
+  const untouched = useRef(true);
   useLayoutEffect(() => {
     if (!ready) return;
     document.documentElement.dataset.lifeosActiveView = activeView;
@@ -123,14 +124,16 @@ export function useAppNavigation() {
     const restore = () => {
       try {
         const [page, workspace] = JSON.parse(stored(`lifeos.scroll:${activeView}`) ?? "[0,0]");
+        // A page that just loaded is at the top already. Scrolling there would lay it all out early.
+        if (untouched.current && !Number(page) && !Number(workspace)) return;
         window.scrollTo({ top: Number(page) || 0, behavior: "instant" as ScrollBehavior });
         document.querySelector(".workspace")?.scrollTo({ top: Number(workspace) || 0, behavior: "instant" as ScrollBehavior });
       } catch { /* Ignore invalid saved positions. */ }
     };
     // At once, so a screen sliding into view is already in place; again once it has its height.
     restore();
-    const frame = requestAnimationFrame(restore);
-    return () => cancelAnimationFrame(frame);
+    const frame = requestAnimationFrame(() => { restore(); untouched.current = false; });
+    return () => { cancelAnimationFrame(frame); untouched.current = false; };
   }, [activeView, ready]);
   return { activeView, ready, navigate };
 }

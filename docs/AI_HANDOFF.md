@@ -1,6 +1,39 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-12-16. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
+Updated 2026-12-26. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
+
+## Where things stand (December 26, 2026)
+
+A long session ended here at a clean stopping point: nothing is half-finished, and everything is in `main` through PR and Cloudflare build.
+
+**Shipped December 24 to 26**
+
+| PR | What |
+| --- | --- |
+| #740 | Chore stickers: a QR code finishes a chore without opening Pod |
+| #741 | The opening is one continuous movement |
+| #742 | A real click on iPhone; Tide's Extras: tilt, sounds, AR |
+| #743 | The website's demo is Pod itself, in a frame without storage or network |
+| #744 | Polish of every phone and computer screen |
+| #745 | Pod stats: which screens each person opens, visible to all three |
+| #746 | To Do document: words another device hasn't seen survive a restyle |
+| #747 | Optional Face ID lock for one person's To Do list ([`PROFILE_LOCK.md`](./PROFILE_LOCK.md)) |
+| #748 | Fixes from playing three roommates: double taps, small phones with large text |
+| #749 | Dropped tests that only checked source wording |
+| #750 | Saving a set no longer reads the whole Gym history back |
+| #751 | Less work before the first paint; finished tasks free their reserved time |
+
+**Waiting for Josh:** the real-iPhone checks (Face ID, tilt, sounds, AR, opening), the two-phone check, making the repository private, and deleting finished branches from a computer. Details are in [`NEXT_STEPS.md`](./NEXT_STEPS.md).
+
+**Never checked on a real iPhone:** everything in the table above. WebKit tests cover it, but not haptics, sensors, AR, Face ID or iOS's launch image.
+
+**Things that cost time, so you don't repeat them**
+
+- A Playwright server left over from a stopped run keeps answering on its port with old data (`reuseExistingServer`). If several specs fail oddly, stop it or use a fresh `E2E_PORT`.
+- `app-feel` "the highlight glides" and `sheets` "slides away" count animation frames. They fail on a busy machine and pass on a quiet one.
+- Run browser specs in two or more groups with different ports. Each port has its own local database.
+- Startup was profiled: over half of what loads is React and Next.js, and the longest block is the framework starting the page. Splitting Pod's own code further would gain a few milliseconds.
+- Josh reads on a phone and wants short, plain updates. In the last session Josh asked for no subagents, to save usage.
 
 ## First five minutes
 

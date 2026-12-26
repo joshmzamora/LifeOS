@@ -16,4 +16,16 @@ describe("Dallas automatic sunset appearance", () => {
     expect(dallasSolarTheme(new Date("2026-12-21T23:00:00Z"))).toBe("light");
     expect(dallasSolarTheme(new Date("2026-12-22T00:00:00Z"))).toBe("dark");
   });
+  it("keeps to Dallas days through both clock changes", () => {
+    const hour = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", hour: "numeric", hourCycle: "h23" });
+    const wrong: string[] = [];
+    for (let time = Date.UTC(2026, 0, 1); time < Date.UTC(2028, 0, 1); time += 31 * 60_000) {
+      const now = new Date(time);
+      const clock = Number(hour.format(now));
+      const theme = dallasSolarTheme(now);
+      // Dallas never sees the sun up before 6 or after 9 PM, nor down between 8 AM and 5 PM.
+      if ((clock < 6 || clock >= 21) && theme !== "dark" || clock >= 8 && clock < 17 && theme !== "light") wrong.push(now.toISOString());
+    }
+    expect(wrong).toEqual([]);
+  });
 });

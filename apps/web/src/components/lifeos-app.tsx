@@ -27,6 +27,7 @@ import { useAppNavigation } from "@/lib/hooks/use-app-navigation";
 import { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import { SharedSuiteProvider } from "@/lib/hooks/use-shared-suite";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
+import { useFreeFinishedTime } from "@/lib/work-sessions/use-free-finished-time";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import { schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 import { isDesktop } from "@/lib/hooks/use-desktop";
@@ -117,6 +118,7 @@ export function LifeOSApp() {
   const [lastDetailTask, setLastDetailTask] = useState<Task | null>(null);
   const store = useLifeOSStore({ refreshVisibleCalendar: true });
   const sharedTodos = useSharedTodos(store.data.tasks);
+  useFreeFinishedTime(sharedTodos.tasks, store.data.workSessions, store.skipWorkSession);
   const editors = useLifeOSEditors({
     loading: store.loading,
     events: store.data.events,

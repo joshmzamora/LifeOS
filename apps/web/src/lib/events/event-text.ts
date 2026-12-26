@@ -4,6 +4,7 @@ import { dallasDay, daysAfter, isRunning, priceLabel } from "@/lib/events/picks"
 
 const zone = { timeZone: "America/Chicago" } as const;
 const clock = new Intl.DateTimeFormat("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
+const hourOfDay = new Intl.DateTimeFormat("en-US", { ...zone, hour: "numeric", hourCycle: "h23" });
 const weekday = new Intl.DateTimeFormat("en-US", { ...zone, weekday: "short" });
 const date = new Intl.DateTimeFormat("en-US", { ...zone, month: "short", day: "numeric" });
 const long = new Intl.DateTimeFormat("en-US", { ...zone, weekday: "long", month: "long", day: "numeric" });
@@ -27,7 +28,7 @@ export function whenText(event: UtdEventCandidate, now: number): string {
   if (start <= now && end > now && !event.allDay) return dallasDay(end) === dallasDay(now) || end - now < DAY / 2 ? `Now · until ${clockText(event.end)}` : "Now";
   const day = dallasDay(start);
   const today = day <= dallasDay(now);
-  const evening = Number(new Intl.DateTimeFormat("en-US", { ...zone, hour: "numeric", hourCycle: "h23" }).format(new Date(start))) >= 17;
+  const evening = Number(hourOfDay.format(new Date(start))) >= 17;
   const name = today ? evening && !event.allDay ? "Tonight" : "Today"
     : day === daysAfter(dallasDay(now), 1) ? "Tomorrow"
       : start - now < 6 * DAY ? weekday.format(new Date(start)) : date.format(new Date(start));
