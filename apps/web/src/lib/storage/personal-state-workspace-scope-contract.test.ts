@@ -33,9 +33,9 @@ describe("personal state workspace cache", () => {
     expect(client).toContain('source: "cloud" | "device"');
     expect(sync).toContain('const afterFingerprint = after === local ? localFingerprint : JSON.stringify(after);');
     expect(sync).toContain('if (afterFingerprint !== localFingerprint) {');
-    expect(sync).toContain('if (JSON.stringify(currentPayload(namespace)) !== nextFingerprint) {');
+    expect(sync).toContain('if (JSON.stringify(latest) !== nextFingerprint) {');
     expect(sync).not.toContain('namespace === "gym" && afterFingerprint');
-    expect(sync).not.toContain('namespace === "gym" && JSON.stringify(currentPayload(namespace))');
+    expect(sync).not.toContain('namespace === "gym" && JSON.stringify(latest)');
     expect(model).toContain("mergeGymStates");
     expect(model).toContain("routines: unusedLegacyDefaults ? defaults.routines : parsed.routines");
     expect(model).toContain('JSON.stringify(parsed.routines) === JSON.stringify(DEFAULT_ROUTINES)');

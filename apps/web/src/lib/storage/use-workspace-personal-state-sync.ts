@@ -34,33 +34,28 @@ interface AppliedPersonalStateDetail {
   payload: unknown;
 }
 
-function currentPayload(namespace: PersonalStateNamespace): unknown {
+// Read the same bytes we fingerprinted. A bad read must reach the per-namespace
+// retry boundary, never turn into an intentional clear. Keep local fields intact.
+function currentPayload(namespace: PersonalStateNamespace, raw: string | null): unknown {
   if (namespace === "gym") return loadGymState();
+  if (raw !== null) {
+    const value: unknown = JSON.parse(raw);
+    const valid = namespace === "preferences"
+      ? value && typeof value === "object" && !Array.isArray(value)
+      : normalizedRemotePayload(namespace, value) !== null;
+    if (!valid) throw new Error("Unreadable personal state: " + namespace);
+    if (namespace !== "preferences" && namespace !== "academics") return value;
+  }
   if (namespace === "academics") return loadAcademicWorkspace(profileLocalStorage());
-  if (namespace === "todos") {
-    try {
-      const raw = profileLocalStorage().getItem(STORAGE_KEYS.todos);
-      return raw ? JSON.parse(raw) as unknown : { academic: {}, personal: [] };
-    } catch {
-      return { academic: {}, personal: [] };
-    }
-  }
-  if (namespace === "trackers" || namespace === "upcoming") {
-    try {
-      const raw = profileLocalStorage().getItem(STORAGE_KEYS[namespace]);
-      return raw ? JSON.parse(raw) as unknown : namespace === "trackers"
-        ? { trackers: [], setupComplete: false, version: 2 }
-        : { followedSourceIds: [] };
-    } catch {
-      return namespace === "trackers" ? { trackers: [], setupComplete: false, version: 2 } : { followedSourceIds: [] };
-    }
-  }
+  if (namespace === "todos") return { academic: {}, personal: [] };
+  if (namespace === "trackers") return { trackers: [], setupComplete: false, version: 2 };
+  if (namespace === "upcoming") return { followedSourceIds: [] };
   return preferencesToSync(profileLocalStorage());
 }
 
-function hasPersistedLocalValue(namespace: PersonalStateNamespace): boolean {
+function hasPersistedLocalValue(namespace: PersonalStateNamespace, bytes?: string | null): boolean {
   try {
-    const raw = profileLocalStorage().getItem(STORAGE_KEYS[namespace]);
+    const raw = bytes === undefined ? profileLocalStorage().getItem(STORAGE_KEYS[namespace]) : bytes;
     if (raw === null) return false;
     // An unreadable Gym snapshot must not be treated as an authoritative new
     // default and pushed over the last valid workspace backup.
@@ -198,8 +193,8 @@ export function useWorkspacePersonalStateSync() {
         try {
           const beforeBytes = readBytes(namespace);
           // Loading preferences can write defaults, so look for a saved value first.
-          const persisted = hasPersistedLocalValue(namespace);
-          const local = currentPayload(namespace);
+          const persisted = hasPersistedLocalValue(namespace, beforeBytes);
+          const local = currentPayload(namespace, beforeBytes);
           let remoteChecked = false;
           const hydrated = await hydratePersonalState(namespace, local, persisted, () => { remoteChecked = true; });
           if (cancelled) return;
@@ -207,7 +202,8 @@ export function useWorkspacePersonalStateSync() {
           // by a successful cloud read; cache/offline results still need retry.
           if (!remoteChecked && hydrated.source !== "cloud") deferred.add(namespace);
           const afterBytes = readBytes(namespace);
-          const after = beforeBytes === afterBytes ? local : currentPayload(namespace);
+          if (beforeBytes !== null && afterBytes === null) return;
+          const after = beforeBytes === afterBytes ? local : currentPayload(namespace, afterBytes);
           const localFingerprint = JSON.stringify(local);
           const afterFingerprint = after === local ? localFingerprint : JSON.stringify(after);
           if (afterFingerprint !== localFingerprint) {
@@ -260,8 +256,9 @@ export function useWorkspacePersonalStateSync() {
           const raw = readBytes(namespace);
           if (scannedBytes.has(namespace) && scannedBytes.get(namespace) === raw) return;
           // Defaults standing in for a lost Gym are not an edit.
-          if (namespace === "gym" && !hasPersistedLocalValue(namespace)) return await recoverGym();
-          const payload = currentPayload(namespace);
+          if (namespace === "gym" && !hasPersistedLocalValue(namespace, raw)) return await recoverGym();
+          if (raw === null) return;
+          const payload = currentPayload(namespace, raw);
           const nextFingerprint = JSON.stringify(payload);
           const previous = fingerprints.current.get(namespace);
           if (previous === undefined) {
@@ -308,11 +305,12 @@ export function useWorkspacePersonalStateSync() {
           // A remote reconciliation can change the fingerprint independently of
           // the last local scan. Revalidate bytes on the next local scan.
           scannedBytes.delete(namespace);
-          const persisted = hasPersistedLocalValue(namespace);
-          const payload = currentPayload(namespace);
+          const raw = readBytes(namespace);
+          const persisted = hasPersistedLocalValue(namespace, raw);
+          const payload = currentPayload(namespace, raw);
           const nextFingerprint = JSON.stringify(payload);
           const previous = fingerprints.current.get(namespace);
-          if (previous !== undefined && previous !== nextFingerprint) {
+          if (persisted && previous !== undefined && previous !== nextFingerprint) {
             await queuePersonalStateSync(namespace, payload, JSON.parse(previous));
             fingerprints.current.set(namespace, nextFingerprint);
             await flushPersonalState(namespace);
@@ -326,8 +324,10 @@ export function useWorkspacePersonalStateSync() {
           );
           if (cancelled) return;
           if (hydrated.changed) {
-            if (JSON.stringify(currentPayload(namespace)) !== nextFingerprint) {
-              const latest = currentPayload(namespace);
+            const latestBytes = readBytes(namespace);
+            if (persisted && latestBytes === null) return;
+            const latest = currentPayload(namespace, latestBytes);
+            if (JSON.stringify(latest) !== nextFingerprint) {
               await queuePersonalStateSync(namespace, latest, payload);
               fingerprints.current.set(namespace, JSON.stringify(latest));
               return;
