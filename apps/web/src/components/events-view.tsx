@@ -366,7 +366,7 @@ export function EventsView() {
       {me && query === null && filter === "all" && <SuitePlans me={me} />}
       <div className="events-body">
         {problem && (
-          <p className="simple-notice events-problem" role="status"><span>{events ? "Some events couldn’t load." : "Events couldn’t load."}</span><button type="button" className="lifeos-action" onClick={() => void retry()}>Try again</button></p>
+          <p className="simple-notice lifeos-retry" role="status"><span>{events ? "Some events couldn’t load." : "Events couldn’t load."}</span><button type="button" className="lifeos-action" onClick={() => void retry()}>Try again</button></p>
         )}
         {showPlans && (
           <section aria-label="Your plans">

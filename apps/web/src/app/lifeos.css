@@ -501,6 +501,7 @@ summary::-webkit-details-marker { display: none; }
 .lifeos-page-title + p { margin-top: 3px; }
 
 /* Section heading */
+.simple-group > header > h2, .events-body h2, .dhw-elsewhere > h2 { font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
 :where(
   .gym-surface_sectionTitle, .gym-routine-detail-section-title,
   .suite-section-title, .chore-board_topline, .chore-board_sectionHeading
@@ -557,7 +558,7 @@ summary::-webkit-details-marker { display: none; }
 
 /* Text button: accent words, no fill. */
 :where(
-  .utd-campus-alert > button, .gym-undo-finish > button, .gym-session-warning > button, .gym-exercise-empty-filter > button, .gym-routine-detail-toolbar > button, .dhw-results-note > button,
+  .lifeos-retry > a, .gym-undo-finish > button, .gym-session-warning > button, .gym-exercise-empty-filter > button, .gym-routine-detail-toolbar > button, .dhw-results-note > button,
   .chore-board_editDetails, .connection-banner > button, .error-banner > button, .lifeos-back-link,
   .routine-management_routineActions > button, .hours-menu-link, .utd-discovery_reset, .item-management_deleteButton, .tracker-undo > button
 ) {
@@ -627,9 +628,9 @@ summary::-webkit-details-marker { display: none; }
   white-space: nowrap;
 }
 .lifeos-segmented > button:active { opacity: 1; }
-.lifeos-segmented > :is([data-active="true"], [aria-pressed="true"]) { color: var(--text); }
+.lifeos-segmented > :is([data-active="true"], [aria-pressed="true"]) { color: var(--accent); }
 /* lib/pwa/segment-motion.ts slides it over from the last choice. */
-.lifeos-segmented > :is([data-active="true"], [aria-pressed="true"])::before { position: absolute; top: 0; left: 0; z-index: -1; width: 100%; height: 100%; border-radius: inherit; background: var(--fill-3); box-shadow: var(--edge); content: ""; }
+.lifeos-segmented > :is([data-active="true"], [aria-pressed="true"])::before { position: absolute; top: 0; left: 0; z-index: -1; width: 100%; height: 100%; border-radius: inherit; background: var(--sheet); box-shadow: var(--edge); content: ""; }
 .lifeos-segmented > :is([data-active="true"], [aria-pressed="true"]) svg { color: var(--accent); }
 
 /* Stepper: previous, Today, next */
@@ -660,7 +661,7 @@ summary::-webkit-details-marker { display: none; }
   font-size: var(--fs-sub);
   font-weight: 600;
 }
-:is(.lifeos-filters, .todo-mobile-menu, .hours-day-strip) > :is([data-active="true"], [aria-pressed="true"]) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
+:is(.lifeos-filters, .todo-mobile-menu, .hours-day-strip, .simple-choices, .suite-choices) > :is([data-active="true"], [aria-pressed="true"]) { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 .lifeos-filters > button > span { margin-left: 3px; opacity: .65; font-weight: 500; }
 
 /* Fields. 16px text so iOS never zooms. */
@@ -755,7 +756,12 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
 :has(> .touch-click)::after { pointer-events: none; }
 
 /* Notices and empty states */
-:where(.simple-todo-view_message, .calendar-feed-settings_message, .utd-campus-alert, .gym-session-warning, .gym-undo-finish, .gym-program-notice, .chore-board_message, .roommates-view_message, .connection-banner, .error-banner) {
+.simple-notice { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
+.simple-notice.lifeos-retry { flex-wrap: wrap; gap: 4px 12px; padding: 10px 16px; }
+.lifeos-retry > span { flex: 1 1 120px; overflow-wrap: anywhere; color: var(--text-2); font-size: var(--fs-sub); }
+.lifeos-retry > a { flex-basis: 100%; justify-content: flex-start; border-top: 1px solid var(--line); }
+
+:where(.simple-todo-view_message, .calendar-feed-settings_message, .gym-session-warning, .gym-undo-finish, .gym-program-notice, .chore-board_message, .roommates-view_message, .connection-banner, .error-banner) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -769,7 +775,7 @@ input[type="search"]::-webkit-search-cancel-button { display: none; }
   font-size: var(--fs-sub);
   animation: lifeos-reveal var(--t-state) var(--ease);
 }
-:where( .utd-campus-alert, .connection-banner, .error-banner) > span { flex: 1 1 200px; padding-block: 8px; }
+:where(.connection-banner, .error-banner) > span { flex: 1 1 200px; padding-block: 8px; }
 :where(.lifeos-empty, .lifeos-load-state, .utd-campus-empty, .gym-surface_emptyState, .gym-surface_emptyInline, .gym-home-empty, .gym-routines-empty, .gym-exercise-empty-filter, .gym-programs-empty) {
   display: grid;
   justify-items: center;
@@ -1724,8 +1730,7 @@ html:has(.front-door[data-playing]), html:has(.front-door[data-playing]) body { 
 .suite-invite { padding: 14px; border-radius: var(--r-lg); background: var(--accent-soft); }
 .suite-invite > button { justify-self: start; }
 .suite-plan-title, .suite-choices { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
-.suite-choices > button { display: flex; flex: 1 1 auto; justify-content: center; align-items: center; min-height: var(--tap); gap: 6px; border-radius: var(--r-md); padding: 8px 12px; font-size: var(--fs-sub); font-weight: 600; background: var(--fill-2); }
-.suite-choices > button[aria-pressed="true"] { color: var(--bg); background: var(--text); }
+.suite-choices > button { display: flex; flex: 1 1 auto; justify-content: center; align-items: center; min-height: var(--tap); gap: 6px; border: 1px solid transparent; border-radius: var(--r-full); padding: 7px 12px; font-size: var(--fs-sub); font-weight: 600; background: var(--fill-2); }
 .suite-plans > .suite-choices > button:first-child { color: var(--accent); }
 .suite-plans { max-width: 560px; }
 .event-sheet .suite-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
@@ -1736,14 +1741,12 @@ html:has(.front-door[data-playing]), html:has(.front-door[data-playing]) body { 
 .event-sheet .suite-choices { column-gap: clamp(5px, 5vw - 11px, 8px); }
 .events-body { gap: 26px; margin-top: 4px; }
 .events-body > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-.events-body h2 { font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
 /* As big as the profile button beside it. */
 .lifeos-page-header > .event-search-toggle { position: relative; display: grid; flex: none; place-items: center; width: 36px; height: 36px; margin-top: 12px; border-radius: 50%; background: var(--fill-2); }
 .event-search-toggle::after { position: absolute; inset: -4px; content: ""; }
 .events-filters { display: grid; grid-template-columns: repeat(5, auto); }
 .events-filters > button { justify-content: center; padding-inline: 4px; }
 .events-all { justify-self: center; }
-.events-problem > span { flex: 1; font-size: var(--fs-sub); }
 .events-skeleton > span:first-child { height: auto; aspect-ratio: 1 / .94; }
 
 /* A photo, over the kind of thing it is when there is none. */
@@ -2188,7 +2191,6 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .simple-screen, .simple-main, .simple-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; align-content: start; min-width: 0; }
 .simple-group { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .simple-group > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.simple-group > header > h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -.02em; }
 .simple-group > h3 { margin-top: 8px; color: var(--text-2); font-size: var(--fs-note); }
 :is(.simple-group > header, .simple-person > summary) > span { color: var(--text-2); font-size: var(--fs-sub); }
 :is(.simple-group > header, .simple-person > summary) > span[data-done] { color: var(--good); }
@@ -2198,6 +2200,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .simple-check { --press: none; display: flex; flex: 1; align-items: center; gap: 14px; width: 100%; min-width: 0; min-height: 60px; padding: 10px 16px; }
 :is(.simple-check, .simple-person > summary):active { background: var(--fill-2); opacity: 1; }
 .simple-check > svg { color: var(--accent); }
+.simple-routine[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .simple-copy { display: grid; flex: 1; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
 .simple-copy > strong { font-size: var(--fs-h3); font-weight: 500; line-height: 1.28; }
 .simple-row[data-done] strong { color: var(--text-2); text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -2208,7 +2211,6 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .simple-person > .simple-list { border-width: 1px 0 0; border-radius: 0; background: none; box-shadow: none; }
 .simple-add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; border: 1px dashed var(--accent-line); border-radius: var(--r-lg); color: var(--accent); font-size: var(--fs-body); font-weight: 600; }
 .simple-hint { display: grid; gap: 4px; font-size: var(--fs-note); text-align: center; }
-.simple-notice { display: flex; align-items: center; gap: 14px; padding: 14px 16px; }
 .simple-notice > p { flex: 1; font-size: var(--fs-sub); }
 .lock-notice { flex-wrap: wrap; }
 .lock-notice > p { flex-basis: 220px; }
@@ -2228,7 +2230,6 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .simple-start { min-height: 56px; margin-top: 14px; font-size: var(--fs-h3); }
 .simple-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .simple-choices > button { display: inline-flex; align-items: center; gap: 7px; min-height: var(--tap); padding: 0 16px; border: 1px solid transparent; border-radius: var(--r-full); background: var(--fill-2); font-size: var(--fs-sub); font-weight: 600; }
-.simple-choices > [aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); }
 
 /* Hold menu, and its button for devices with a mouse (section 7 shows it) */
 .hold-menu > header { display: grid; gap: 3px; overflow-wrap: anywhere; }
@@ -2318,7 +2319,6 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .dhw-meals { display: flex; align-items: center; gap: 8px; }
 .dhw-meals > .dhw-period-tabs { flex: 1; min-width: 0; }
 .dhw-elsewhere { display: grid; gap: 10px; }
-.dhw-elsewhere > h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -.02em; }
 .dhw-elsewhere > ul { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--fill); }
 .dhw-elsewhere li { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 62px; padding: 10px 16px; }
 .dhw-elsewhere li + li { border-top: 1px solid var(--line); }

@@ -131,16 +131,16 @@ export function UtdCampusPanel({ part, onOpenDining = () => {} }: UtdCampusPanel
     <div className="utd-campus-shell" data-active-view={part} data-embedded="true">
       <section className="utd-campus-main" aria-label="UTD campus details">
         {part === "hours" && <header className="lifeos-page-header"><h1 className="lifeos-page-title">Campus hours</h1></header>}
-        {part === "hours" && error && <div className="utd-campus-alert"><span>{error}</span><button type="button" onClick={() => void loadCampus(false, true)}>Try again</button></div>}
+        {part === "hours" && error && <div className="utd-campus-alert simple-notice lifeos-retry" role="status"><span>{error}</span><button type="button" className="lifeos-action" onClick={() => void loadCampus(false, true)}>Try again</button></div>}
         <section className="utd-campus-content" aria-live="polite">
           {part === "gym" && <RcwGymPanel rcw={rcw} loading={contentLoading} />}
           {part === "hours" && <UtdHoursPanel campus={campus} dining={dining} loading={contentLoading} onOpenDining={onOpenDining} />}
           {part === "dining" && <DhwMenuPanel location={diningHallWest} places={dining?.locations} statusAt={dining?.fetchedAt} loadingLocations={loading && !dining} />}
         </section>
         {part === "gym" && error && (
-          <div className="utd-campus-alert" role="status">
+          <div className="utd-campus-alert simple-notice lifeos-retry" role="status">
             <span>Couldn’t refresh gym hours.</span>
-            <button type="button" onClick={() => void loadCampus(false, true)}>Try again</button>
+            <button type="button" className="lifeos-action" onClick={() => void loadCampus(false, true)}>Try again</button>
           </div>
         )}
       </section>
