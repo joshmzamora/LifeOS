@@ -107,7 +107,7 @@
   --t-give-up: 12s;
   --t-record: 2.3s;
   --t-open: 1250ms;
-  --t-launch: 920ms; /* The whole opening of the installed app. */
+  --t-launch: 500ms; /* The whole opening of the installed app. */
   --ease: cubic-bezier(.32, .72, 0, 1);
   --t-wiggle: 165ms;
   --t-press: 120ms;
@@ -252,8 +252,8 @@ html[data-lifeos-lettering="poster"], [data-lettering="poster"] { --font-voice: 
 html[data-lifeos-corners="round"], [data-corners="round"] { --r-sm: 14px; --r-md: 20px; --r-lg: 26px; --r-xl: 40px; }
 html[data-lifeos-corners="sharp"], [data-corners="sharp"] { --r-sm: 3px; --r-md: 4px; --r-lg: 6px; --r-xl: 12px; --r-full: 8px; --r-sheet: 12px; }
 [data-corners="soft"] { --r-sm: 10px; --r-md: 14px; --r-lg: 18px; --r-xl: 32px; }
-html[data-lifeos-motion="calm"] { --spring: var(--glide); --t-press: 180ms; --t-state: 340ms; --t-sheet: 560ms; --t-spring: 900ms; --t-open: 1700ms; --t-launch: 1250ms; }
-html[data-lifeos-motion="snappy"] { --spring: var(--ease); --glide: var(--ease); --t-press: 70ms; --t-state: 130ms; --t-sheet: 230ms; --t-spring: 280ms; --t-open: 850ms; --t-launch: 640ms; }
+html[data-lifeos-motion="calm"] { --spring: var(--glide); --t-press: 180ms; --t-state: 340ms; --t-sheet: 560ms; --t-spring: 900ms; --t-open: 1700ms; --t-launch: 800ms; }
+html[data-lifeos-motion="snappy"] { --spring: var(--ease); --glide: var(--ease); --t-press: 70ms; --t-state: 130ms; --t-sheet: 230ms; --t-spring: 280ms; --t-open: 850ms; --t-launch: 320ms; }
 html[data-lifeos-text="small"] { --fs-title: 30px; --fs-h2: 20px; --fs-h3: 16px; --fs-sub: 14px; --fs-note: 12px; }
 html[data-lifeos-text="large"] { --fs-title: 38px; --fs-h2: 25px; --fs-h3: 20px; --fs-body: 19px; --fs-sub: 17px; --fs-note: 15px; --fs-micro: 12px; }
 

@@ -1,4 +1,5 @@
 /** Warm secondary view JavaScript without mounting screens or fetching their data. */
+import type { TabKey } from "@/lib/preferences/preferences";
 import type { AppView, UtdSection } from "@/components/navigation";
 
 /** Background preloads are optional: a missing offline chunk must not cause an unhandled rejection. */
@@ -35,13 +36,25 @@ export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
 // Optional chunks can parse/evaluate during an urgent tab switch. Wait until
 // the user has stopped interacting, then warm one destination at a time.
 // Never place a forced idle deadline on low-end phones.
-const STARTUP_QUIET_MS = 5_000;
-const PRELOAD_GAP_MS = 1_500;
+const STARTUP_QUIET_MS = 500;
+const PRELOAD_GAP_MS = 850;
 
 export function schedulePrimaryViewPreloads(
-  preload: (view: AppView) => void = preloadLifeOSView,
+  tabs: readonly TabKey[],
+  preload: (view: AppView, section?: UtdSection) => void = preloadLifeOSView,
 ): () => void {
-  const views: Array<"roommates" | "utd"> = ["roommates", "utd"];
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (connection?.saveData) return () => {};
+  // The dock is already usable. Prepare only configured destinations and share
+  // the campus import between Gym and Dining. Never mount a screen or fetch data.
+  const views: [AppView, UtdSection?][] = [];
+  for (const tab of tabs) {
+    if (tab === "gym") views.push(["utd", "gym"]);
+    if (tab === "dining" && !tabs.includes("gym")) views.push(["utd"]);
+    if (tab === "chores") views.push(["roommates"]);
+    if (tab === "todo") views.push(["todo"]);
+  }
+  if (!views.length) return () => {};
   let nextView = 0;
   let lastInteraction = Date.now();
   let timer: number | null = null;
@@ -74,7 +87,7 @@ export function schedulePrimaryViewPreloads(
           schedule(remainingQuiet);
           return;
         }
-        preload(views[nextView++]);
+        preload(...views[nextView++]);
         if (nextView < views.length) schedule(PRELOAD_GAP_MS);
       };
       if (typeof window.requestIdleCallback === "function") {

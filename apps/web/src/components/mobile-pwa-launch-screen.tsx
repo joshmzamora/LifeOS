@@ -59,6 +59,18 @@ export function MobilePwaLaunchScreen({ ready, onOpened }: { ready: boolean; onO
 
   useEffect(() => {
     if (phase !== "waiting") return;
+    if (document.documentElement.hasAttribute("data-lifeos-new")) {
+      // The profile picker is the first screen. Count this launch so the profile
+      // reload does not start a second opening.
+      // Let the profile sheet attach its listeners in this commit before opening it.
+      let cancelled = false;
+      queueMicrotask(() => {
+        if (cancelled) return;
+        firstOpening();
+        setPhase("gone");
+      });
+      return () => { cancelled = true; };
+    }
     const fallback = window.setTimeout(leave, STARTUP_TIMEOUT_MS);
     let up: number | undefined;
     let observer: MutationObserver | undefined;
