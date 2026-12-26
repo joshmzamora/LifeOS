@@ -257,9 +257,6 @@ html[data-lifeos-motion="snappy"] { --spring: var(--ease); --glide: var(--ease);
 html[data-lifeos-text="small"] { --fs-title: 30px; --fs-h2: 20px; --fs-h3: 16px; --fs-sub: 14px; --fs-note: 12px; }
 html[data-lifeos-text="large"] { --fs-title: 38px; --fs-h2: 25px; --fs-h3: 20px; --fs-body: 19px; --fs-sub: 17px; --fs-note: 15px; --fs-micro: 12px; }
 
-@property --glow-hue { syntax: "<number>"; inherits: true; initial-value: 252; }
-@property --glow-x { syntax: "<percentage>"; inherits: true; initial-value: 12%; }
-
 /* Newer iPhone software can start the app below the status bar and blur its first few points
    (native-app-chrome-runtime.ts detects it), so the page keeps clear of that itself. */
 html[data-lifeos-letterbox] { --safe-t: 14px; --safe-b: 34px; }
@@ -333,7 +330,6 @@ summary::-webkit-details-marker { display: none; }
 @keyframes lifeos-spin { to { transform: rotate(360deg); } }
 @keyframes lifeos-shimmer { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
 @keyframes nav-pop { from { transform: var(--pop); } }
-@keyframes nav-draw { from { stroke-dasharray: 80; stroke-dashoffset: 80; } to { stroke-dasharray: 80; stroke-dashoffset: 0; } }
 /* If the app's own code never arrives, nothing else would take the opening away. */
 @keyframes launch-give-up { to { visibility: hidden; } }
 /* The opening, on one clock. Turning, growing and dissolving overlap, so the word never comes to rest
@@ -894,15 +890,13 @@ progress::-moz-progress-bar { border-radius: var(--r-full); background: var(--ac
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(120% 46% at var(--glow-x) -8%, color-mix(in oklab, var(--glow-color) var(--glow), transparent), transparent 76%),
-    radial-gradient(100% 38% at calc(100% - var(--glow-x)) 108%, color-mix(in oklab, var(--glow-color) calc(var(--glow) * .6), transparent), transparent 74%),
+    radial-gradient(120% 46% at var(--glow-x, 12%) -8%, color-mix(in oklab, var(--glow-color) var(--glow), transparent), transparent 76%),
+    radial-gradient(100% 38% at calc(100% - var(--glow-x, 12%)) 108%, color-mix(in oklab, var(--glow-color) calc(var(--glow) * .6), transparent), transparent 74%),
     var(--bg);
   content: "";
   pointer-events: none;
-  /* Melts from one tab's color to the next, and drifts toward where that tab is. */
-  --glow-hue: var(--hue);
-  --glow-color: oklch(.66 .16 var(--glow-hue));
-  transition: --glow-hue var(--t-spring) var(--ease), --glow-x var(--t-spring) var(--ease);
+  /* Paint once per tab. The content and lens carry the motion. */
+  --glow-color: oklch(.66 .16 var(--hue));
 }
 html[data-lifeos-tab="calendar"] { --glow-x: 8%; }
 html[data-lifeos-tab="gym"] { --glow-x: 34%; }
@@ -1003,12 +997,11 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 .nav-lens[data-held]::before { background: color-mix(in oklab, var(--accent) 24%, transparent); box-shadow: var(--shadow), var(--chrome-edge); transform: scale(1.12, 1.16); }
 .mobile-nav-wrap .navigation-simple_glyph { transition: transform var(--t-spring) var(--spring); }
 .mobile-nav-wrap [data-under] .navigation-simple_glyph { transform: translateY(-3px) scale(1.28); }
-/* An icon arrives in its own way, drawing itself. */
+/* Move the whole icon without repainting its strokes every frame. */
 .mobile-nav-wrap .nav-item[data-active="true"] .navigation-simple_glyph { --pop: translateY(9px) scale(.6); animation: nav-pop var(--t-spring) var(--spring); }
 .mobile-nav-wrap .nav-item[data-active="true"][data-section="gym"] .navigation-simple_glyph { --pop: rotate(-75deg) scale(.6); }
 .mobile-nav-wrap .nav-item[data-active="true"][data-section="dining"] .navigation-simple_glyph { --pop: rotate(60deg) scale(.6); }
 .mobile-nav-wrap .nav-item[data-active="true"][data-view="roommates"] .navigation-simple_glyph { --pop: translateX(-12px) scale(.7); }
-.mobile-nav-wrap .nav-item[data-active="true"] .navigation-simple_glyph > svg > * { animation: nav-draw var(--t-spring) var(--ease); }
 .mobile-nav-wrap .navigation-simple_item, .gym-surface_bottomTabs > button {
   display: flex;
   flex-direction: column;

@@ -52,14 +52,13 @@ export function installNativeAppChrome(): (() => void) | undefined {
     let edgeBack: EdgeBack | null = null;
     let taskSwipeGesture: TaskSwipeGesture | null = null;
 
-    // The visible tab's scroller drives the compact Tide bar (html[data-lifeos-scrolled]).
-    // UTD tabs (Gym, Dining) scroll .utd-hub_content; the rest scroll .workspace.
+    // Gym and Dining share one UtdHub scroller outside the individual tab Activities.
+    // Reuse it during a fling instead of scanning the document and measuring visibility.
+    let hub: HTMLElement | null = null;
     const activeScroller = (): HTMLElement | null => {
-      if (document.querySelector('.app-shell[data-active-view="utd"]')) {
-        return Array.from(document.querySelectorAll<HTMLElement>(".utd-hub_content"))
-          .find((node) => node.getClientRects().length > 0) ?? null;
-      }
-      return workspace;
+      if (!workspace?.closest('.app-shell[data-active-view="utd"]')) return workspace;
+      if (!hub?.isConnected) hub = workspace.querySelector<HTMLElement>(".utd-hub_content");
+      return hub;
     };
 
     const syncScroll = () => {
