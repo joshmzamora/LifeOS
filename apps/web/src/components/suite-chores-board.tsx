@@ -97,7 +97,7 @@ export function SuiteChoresBoard({ profileId }: { profileId?: string } = {}) {
   return (
     <section className="suite-board" aria-label="Suite chores and XP">
       {loading && issue === "load" ? (
-        <div className="simple-notice" role="status">{status}<button type="button" className="lifeos-action" onClick={() => void suite.retry()}>Try again</button></div>
+        <div className="simple-notice lifeos-retry" role="status"><span>{status}</span><button type="button" className="lifeos-action" onClick={() => void suite.retry()}>Try again</button></div>
       ) : loading ? (
         <div className="suite-skeleton" role="status" aria-label="Loading suite chores">
           <span /><span /><span /><span />

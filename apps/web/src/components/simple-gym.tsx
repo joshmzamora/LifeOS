@@ -130,7 +130,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
               const current = routine.id === shown?.id;
               return (
                 <li key={routine.id} className="simple-row">
-                  <button type="button" className="simple-check" aria-pressed={current} {...bind(menu(routine))}
+                  <button type="button" className="simple-check simple-routine" aria-pressed={current} {...bind(menu(routine))}
                     onClick={() => {
                       playHaptic("selection");
                       setPicked({ id: routine.id, after: latestLog });

@@ -494,7 +494,11 @@ export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations
           </section>
         ) : <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>Everything on campus is closed today</strong></div>
       ) : noMenu ? (
-        <div className="utd-campus-empty"><UtensilsCrossed size={24} aria-hidden /><strong>{error || menu?.unavailable ? "The menu couldn’t load" : "No menu yet"}</strong><button type="button" onClick={() => retry()}>Try again</button><a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Dine On Campus <ArrowUpRight size={14} /></a></div>
+        <div className="simple-notice lifeos-retry" role="status">
+          <span>{error || menu?.unavailable ? "The menu couldn’t load." : "No menu yet."}</span>
+          <button type="button" className="lifeos-action" onClick={() => retry()}>Try again</button>
+          <a href={DHW_MENU_URL} target="_blank" rel="noreferrer">Dine On Campus <ArrowUpRight size={14} aria-hidden /></a>
+        </div>
       ) : menu && (
         <>
           <div className="dhw-meals">
@@ -502,7 +506,7 @@ export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations
             <button className="dhw-mobile-options-toggle" type="button" aria-label={narrowed ? "Search and filters, on" : "Search and filters"} aria-expanded={showMenuOptions} aria-controls="dhw-search-filters" onClick={() => setShowMenuOptions(value => !value)}><SlidersHorizontal size={18} aria-hidden="true" /></button>
           </div>
           {favoriteError && <p role="alert">This device couldn’t save your favorites. Try again.</p>}
-          {refreshError && <div className="utd-campus-alert" role="status"><span>{refreshError}</span><button type="button" onClick={() => retry()}>Try again</button></div>}
+          {refreshError && <div className="utd-campus-alert simple-notice lifeos-retry" role="status"><span>{refreshError}</span><button type="button" className="lifeos-action" onClick={() => retry()}>Try again</button></div>}
           <div id="dhw-search-filters" className="dhw-search-filters">
             <section className="dhw-menu-tools">
               <label><Search size={17} aria-hidden /><input type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} value={menuQuery} onChange={(event) => setMenuQuery(event.target.value)} placeholder="Search dishes" aria-label="Search Dining Hall West menu" /></label>

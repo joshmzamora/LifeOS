@@ -293,7 +293,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
   }
 
   if (!ready && !snapshot.instances.length) {
-    if (issue === "load") return <div className="simple-notice" role="status">{status}<button type="button" className="lifeos-action" onClick={() => void retry()}>Try again</button></div>;
+    if (issue === "load") return <div className="simple-notice lifeos-retry" role="status"><span>{status}</span><button type="button" className="lifeos-action" onClick={() => void retry()}>Try again</button></div>;
     return <div className="suite-skeleton" role="status" aria-label="Loading chores"><span /><span /><span /></div>;
   }
 

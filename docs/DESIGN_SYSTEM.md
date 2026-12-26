@@ -16,6 +16,10 @@ Owner: `apps/web/src/app/lifeos.css`, the only stylesheet. It styles phone and d
 
 The page a chore sticker opens (`worker/chore-sticker-page.ts`) is the one screen outside it: it carries a copy of the few tokens it needs, because it must show at once on a weak signal. Change them together.
 
+## Shared feedback
+
+Gym, Chores, Dining and Events share section heading type and accent-colored selection. Choices retain a visible mark, border or raised surface alongside color. Use `simple-notice lifeos-retry` with a status message and a `lifeos-action` retry button when a feed fails. A fallback link gets its own row below the message.
+
 ## Rules
 
 1. **Use a token.** A screen never writes a color, radius, duration or easing. If something looks wrong everywhere, change the token.
