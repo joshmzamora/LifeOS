@@ -33,11 +33,12 @@ export function createDockLens(bar: HTMLElement, lens: HTMLElement): DockLens {
       if (!flow || from === null || Math.abs(from - to) < 1 || !lens.animate || prefersStill()) return;
       // Like a drop: it stretches along the way and is thinner while it is fast.
       const stretch = Math.min(.55, Math.abs(to - from) / (tab.offsetWidth * 4) + .18);
+      const timing = motionToken("--t-spring", "--spring");
       motion = lens.animate([
-        { transform: `translateX(${from}px) scale(1)`, easing: motionToken("--t-spring").easing },
-        { transform: `translateX(${from + (to - from) * .62}px) scale(${1 + stretch}, ${1 - stretch * .42})`, offset: .26, easing: motionToken("--t-spring", "--spring").easing },
+        { transform: `translateX(${from}px) scale(1)`, easing: "linear" },
+        { transform: `translateX(${from + (to - from) * .62}px) scale(${1 + stretch}, ${1 - stretch * .42})`, offset: .42, easing: timing.easing },
         { transform: `translateX(${to}px) scale(1)` },
-      ], { duration: motionToken("--t-spring").duration });
+      ], { duration: timing.duration });
     },
     follow(x, tabs) {
       const edge = bar.getBoundingClientRect().left;

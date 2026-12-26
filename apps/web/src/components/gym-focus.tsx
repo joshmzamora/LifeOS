@@ -41,9 +41,7 @@ interface GymFocusProps {
 
 const KINDS = { working: "", warmup: ", warm-up", drop: ", drop set", failure: ", to failure" };
 
-/** Long enough to see the set land before the next one slides in. */
-const LAND_MS = 280;
-/** A second tap within this time means the same set. Longer than LAND_MS, or it would act on what just slid in. */
+/** Keep the Logged confirmation up until the next tap can actually log a set. */
 const SAME_TAP_MS = 500;
 
 interface DialProps { /** The set being changed. A held button never carries over to the next one. */ owner: string; disabled?: boolean; /** A logged set can't do without this number, so a typed 0 waits: it may become 0.5. */ needed?: boolean; label: string; name: string; value: number | null; step: number; unit?: string; onChange(value: number): void }
@@ -264,7 +262,7 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
       if (ask) setSheet({ kind: "list", suggested: next });
       else if (!stays) go(exercises.findIndex((item) => item.id === next?.exerciseId), next);
       // The question waits even when nothing moves, or a second tap would answer it.
-    }, prefersStill() && !ask ? 0 : LAND_MS);
+    }, SAME_TAP_MS);
   }
   function removeSet(exerciseId: string, setId: string) {
     const from = exercises.find((item) => item.id === exerciseId);

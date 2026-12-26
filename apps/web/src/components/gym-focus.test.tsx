@@ -89,6 +89,7 @@ describe("a slow second tap", () => {
       await show(first);
       await tap(log());
       await wait(gap);
+      expect(log().textContent).toBe("Logged");
       await tap(log());
       expect(logged()).toEqual(after);
       expect(onFinish).not.toHaveBeenCalled();
