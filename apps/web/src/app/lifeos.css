@@ -980,11 +980,12 @@ html[data-lifeos-move="swipe"]::view-transition-new(dock) { opacity: 0; }
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: var(--r-full);
-  background: var(--chrome);
+  /* An opaque dock avoids re-filtering the scrolling list on every frame. */
+  background: var(--sheet);
   box-shadow: var(--shadow), var(--chrome-edge);
-  backdrop-filter: var(--blur);
   transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease);
 }
+.app-shell[data-active-view="tide"] .mobile-nav-wrap { background: var(--chrome); backdrop-filter: var(--blur); }
 html[data-lifeos-keyboard="true"] :is(.mobile-nav-wrap, .gym-surface_bottomTabs) { opacity: 0; pointer-events: none; transform: translateY(24px); }
 /* The Gym log has its own bar. Scoped to the tab because hidden tabs stay mounted. */
 html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap { visibility: hidden; }
