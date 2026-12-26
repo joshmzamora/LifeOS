@@ -21,12 +21,12 @@ function Harness({ first }: { first: ActiveGymWorkout }) {
   const [active, setActive] = useState(first);
   const [stop, setStop] = useState<Stop | null>(null);
   useEffect(() => { latest.workout = active; }, [active]);
-  const change = (setId: string, patch: Partial<GymSet>) => setActive((current) => ({ ...current, exercises: current.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((item) => item.id === setId ? { ...item, ...patch } : item) })) }));
+  const change = (setId: string, patch: Partial<GymSet>, carry: string[] = []) => setActive((current) => ({ ...current, exercises: current.exercises.map((exercise) => ({ ...exercise, sets: exercise.sets.map((item) => item.id === setId || carry.includes(item.id) ? { ...item, ...patch } : item) })) }));
   return <GymFocus active={active} state={defaultGymStateForProfile("josh")} library={[]} clock={0} weightStep={5} record={null} warning={null}
     stop={stop} onStop={setStop} offer={null} onClose={vi.fn()} onFinish={onFinish}
     onAddSet={(id) => setActive((current) => ({ ...current, exercises: current.exercises.map((exercise) => exercise.id === id ? { ...exercise, sets: [...exercise.sets, set("new", 100)] } : exercise) }))}
     edits={{
-      onUpdateSet: (_, id, patch) => change(id, patch), onRename: vi.fn(), onWorkoutNotes: vi.fn(), onAddExercise: vi.fn(), onDiscard: vi.fn(), onMoveExercise: vi.fn(),
+      onUpdateSet: (_, id, patch, carry) => change(id, patch, carry), onRename: vi.fn(), onWorkoutNotes: vi.fn(), onAddExercise: vi.fn(), onDiscard: vi.fn(), onMoveExercise: vi.fn(),
       onToggleSuperset: vi.fn(), onRemoveExercise: vi.fn(), onExerciseNotes: vi.fn(), onRemoveSet: vi.fn(), onOpenPlate: vi.fn(),
     }}
     onCompleteSet={(_, id) => { const now = active.exercises.flatMap(({ sets }) => sets).find((item) => item.id === id)!; change(id, { completed: !now.completed }); return !now.completed; }} />;
@@ -89,6 +89,7 @@ describe("a slow second tap", () => {
       await show(first);
       await tap(log());
       await wait(gap);
+      expect(log().textContent).toBe("Logged");
       await tap(log());
       expect(logged()).toEqual(after);
       expect(onFinish).not.toHaveBeenCalled();

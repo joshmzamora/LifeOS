@@ -23,7 +23,7 @@ export interface WorkoutEdits {
   onExerciseNotes(exerciseId: string, notes: string): void;
   onRemoveSet(exerciseId: string, setId: string): void;
   onOpenPlate(exerciseId: string, setId: string): void;
-  onUpdateSet(exerciseId: string, setId: string, patch: Partial<GymSet>): void;
+  onUpdateSet(exerciseId: string, setId: string, patch: Partial<GymSet>, carry?: string[]): void;
 }
 
 /** These fields save as you type, so the sheet may be swiped away. */

@@ -61,7 +61,7 @@
   --edge: inset 0 1px 0 rgb(255 255 255 / .07);
   --sheet: #1b1b20;
   /* Glass, for what floats over a page. Its labels are stronger than --text-2, as anything can pass below. */
-  --chrome: rgb(27 27 32 / .62);
+  --chrome: rgb(27 27 32 / .82);
   --chrome-text: color-mix(in srgb, var(--text) 50%, var(--text-2));
   --chrome-edge: inset 0 1px 0 rgb(255 255 255 / .16), inset 0 -1px 0 rgb(255 255 255 / .05);
   --scrim: rgb(0 0 0 / .56);
@@ -103,7 +103,7 @@
   --even: linear;
   --fall: cubic-bezier(.6, 0, .85, .55); /* Picking up speed. */
   --sway: cubic-bezier(.45, 0, .55, 1); /* Water, and things in the air. */
-  --t-spring: 620ms;
+  --t-spring: 460ms;
   --t-give-up: 12s;
   --t-record: 2.3s;
   --t-open: 1250ms;
@@ -111,8 +111,8 @@
   --ease: cubic-bezier(.32, .72, 0, 1);
   --t-wiggle: 165ms;
   --t-press: 120ms;
-  --t-state: 220ms;
-  --t-sheet: 380ms;
+  --t-state: 180ms;
+  --t-sheet: 300ms;
   --sheet-out: var(--t-sheet);
   --t-show: 1600ms;
 
@@ -126,7 +126,7 @@
   --page-t: calc(var(--safe-t) + 12px);
   --page-b: calc(var(--dock-h) + var(--dock-b) + 24px);
   --app-h: var(--lifeos-visual-viewport-height, 100dvh);
-  --blur: blur(22px) saturate(190%);
+  --blur: blur(10px) saturate(140%);
   --bar-h: 62px;
   --bar-h-compact: 46px;
 
@@ -184,7 +184,7 @@ html[data-lifeos-theme="light"] {
   --line: rgb(50 54 66 / .12);
   --edge: 0 1px 2px rgb(30 34 46 / .05);
   --sheet: #fbfbfd;
-  --chrome: rgb(252 252 254 / .64);
+  --chrome: rgb(252 252 254 / .84);
   --chrome-edge: inset 0 1px 0 rgb(255 255 255 / .9), inset 0 -1px 0 rgb(255 255 255 / .4);
   --scrim: rgb(20 22 30 / .34);
   --shadow: 0 14px 38px rgb(30 34 46 / .16);
@@ -980,11 +980,12 @@ html[data-lifeos-move="swipe"]::view-transition-new(dock) { opacity: 0; }
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: var(--r-full);
-  background: var(--chrome);
+  /* An opaque dock avoids re-filtering the scrolling list on every frame. */
+  background: var(--sheet);
   box-shadow: var(--shadow), var(--chrome-edge);
-  backdrop-filter: var(--blur);
   transition: opacity var(--t-state) var(--ease), transform var(--t-state) var(--ease);
 }
+.app-shell[data-active-view="tide"] .mobile-nav-wrap { background: var(--chrome); backdrop-filter: var(--blur); }
 html[data-lifeos-keyboard="true"] :is(.mobile-nav-wrap, .gym-surface_bottomTabs) { opacity: 0; pointer-events: none; transform: translateY(24px); }
 /* The Gym log has its own bar. Scoped to the tab because hidden tabs stay mounted. */
 html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap { visibility: hidden; }
@@ -1969,13 +1970,13 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 :is(.gym-focus, .gym-recap)::before { display: none; }
 :is(.gym-focus, .gym-recap) :is(small, p) { color: var(--on-deep-2); }
 .focus-top { display: flex; align-items: center; gap: 10px; }
-.focus-top > p { display: grid; flex: 1; justify-items: center; line-height: 1.2; }
+.focus-top > p { display: grid; gap: 3px; font-variant-numeric: tabular-nums; flex: 1; justify-items: center; line-height: 1.2; }
 .focus-top strong { color: var(--on-deep); font-size: var(--fs-body); }
 .focus-icon { display: grid; flex: none; place-items: center; width: var(--tap); height: var(--tap); border-radius: 50%; background: var(--line-deep); transition: opacity var(--t-state) var(--ease); }
 .focus-icon:disabled { opacity: 0; }
 .focus-story { display: flex; gap: 4px; height: 5px; margin-top: 14px; }
 .focus-story > i { flex-basis: 0; overflow: clip; border-radius: var(--r-full); background: var(--line-deep); }
-.focus-story > [data-current] { box-shadow: 0 0 0 1px var(--line-deep); }
+.focus-story > [data-current] { box-shadow: 0 0 0 1px var(--pop); }
 .focus-story b { display: block; height: 100%; border-radius: inherit; background: var(--pop); transform-origin: 0 50%; transition: transform var(--t-spring) var(--glide); }
 .focus-stage { container: focus-stage / size; display: grid; grid-row: 3; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); padding-top: clamp(4px, 2.6vh, 34px); overflow: clip; gap: clamp(3px, 1.6vh, 18px); min-height: 0; touch-action: pan-y; }
 .focus-title { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px; text-align: center; }
@@ -1991,7 +1992,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .focus-dial { display: grid; --side-button: clamp(44px, 34cqh, 66px); grid-template-columns: var(--side-button) minmax(0, 1fr) var(--side-button); align-items: center; }
 .focus-dial > button { --press: scale(.88); display: grid; place-items: center; width: var(--side-button); height: var(--side-button); border-radius: 50%; background: var(--line-deep); touch-action: none; }
 .focus-dial > label { position: relative; display: grid; justify-items: center; }
-.focus-dial > label > .roll { font-family: var(--font-voice); font-size: clamp(24px, 33cqh, 82px); font-weight: 800; line-height: 1; letter-spacing: -.045em; }
+.focus-dial > label > .roll { font-variant-numeric: tabular-nums; font-family: var(--font-voice); font-size: clamp(24px, 33cqh, 82px); font-weight: 800; line-height: 1; letter-spacing: -.045em; }
 .focus-dial > [data-empty] > .roll { opacity: .45; }
 .focus-dial small { font-size: var(--fs-note); line-height: 1.2; font-weight: 600; }
 .focus-dial input { position: absolute; inset: 0; width: 100%; border: 0; background: none; color: transparent; font-family: var(--font-voice); font-size: 50px; font-weight: 800; text-align: center; caret-color: var(--pop); outline: none; }
@@ -2017,13 +2018,14 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .focus-sets > button > span { display: grid; place-items: center; min-width: 20px; height: 20px; margin-left: -5px; border-radius: var(--r-full); background: var(--line-deep); font-size: var(--fs-micro); }
 .focus-sets > :last-child { justify-content: center; width: var(--tap); padding-inline: 0; }
 .focus-sets > [aria-pressed="true"] { border-color: var(--pop); }
+.focus-sets > [aria-pressed="true"]:not([data-done]) > span { background: var(--pop); color: var(--deep-3); }
 .focus-sets > [data-done] { background: var(--pop); color: var(--deep-3); }
-.focus-sets > [data-landing] { animation: focus-land var(--t-spring) var(--spring); }
-@keyframes focus-land { from { transform: translateY(-46px) scale(1.5); } }
+.focus-sets > [data-landing] { animation: focus-land var(--t-state) var(--spring); }
+@keyframes focus-land { from { transform: translateY(-10px) scale(1.12); } }
 .focus-foot { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-row: 4; justify-items: center; }
 .focus-log { --press: scale(.965); display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: clamp(54px, 8.2vh, 66px); border-radius: var(--r-full); background: var(--pop); color: var(--deep-3); font-size: 21px; font-weight: 800; letter-spacing: -.02em; }
 .focus-log[data-landing] { background: var(--on-deep); }
-.focus-log[data-landing] > svg { animation: focus-land var(--t-spring) var(--spring); }
+.focus-log[data-landing] > svg { animation: focus-land var(--t-state) var(--spring); }
 .focus-log[data-done] { background: var(--line-deep); color: var(--on-deep); }
 .focus-finish { min-height: var(--tap); padding-inline: 18px; color: var(--on-deep-2); font-size: var(--fs-sub); font-weight: 600; }
 .focus-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; width: 100%; white-space: nowrap; }
@@ -2073,7 +2075,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .focus-record > i { position: absolute; top: calc(50% - 85vmax); left: calc(50% - 85vmax); width: 170vmax; height: 170vmax; border-radius: 50%; background: var(--deep-3); animation: focus-wave var(--t-spring) var(--glide) both; }
 .focus-record > i:nth-child(2) { background: var(--pop); animation-delay: calc(var(--t-press) * .6); }
 .focus-record > i:nth-child(3) { background: var(--deep-1); animation-delay: calc(var(--t-press) * 1.3); }
-.focus-record > p { z-index: 1; display: grid; justify-items: center; gap: 6px; color: var(--on-deep); animation: focus-land var(--t-spring) var(--spring) calc(var(--t-press) * 2.4) backwards; }
+.focus-record > p { z-index: 1; display: grid; justify-items: center; gap: 6px; color: var(--on-deep); animation: focus-land var(--t-state) var(--spring) calc(var(--t-press) * 2.4) backwards; }
 .focus-record svg { color: var(--pop); }
 .focus-record strong { font-size: 40px; font-weight: 800; letter-spacing: -.035em; }
 .focus-record span { font-size: var(--fs-h2); font-weight: 700; }

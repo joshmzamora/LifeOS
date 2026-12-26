@@ -207,7 +207,7 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 
 ### General
 
-- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained. Gym and Dining are tabs; Campus hours (`#hours`) opens from the profile button with a Back link.
+- **Dining is the default UTD section.** Section URLs and per-section scroll positions are retained. Positions update in memory during scrolling and save when scrolling pauses, the screen closes or the page goes into the background. Gym and Dining are tabs; Campus hours (`#hours`) opens from the profile button with a Back link.
 - Dining, Hours and Gym data fail independently. Dining never waits on Gym or campus status.
 - NetID-only tools stay links. LifeOS never scrapes authenticated data.
 
@@ -289,7 +289,7 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
   - The saved workout can be undone from History.
   - **Suite XP:** finishing posts one XP summary to the shared suite ledger (40 base + 5 per completed working set capped at +30, cardio-only 25, +15 once for a new PR). The finish screen shows it, with Tide doing its newest trick. Undoing or deleting posts a matching reversal; restoring re-posts. Only the summary is shared — exercises, sets and weights stay in the private profile Gym.
 - **Removed:** there are no rest countdowns, rest dock, rest selection or rest vibration. Old `restSeconds`/`restEndsAt` fields stay readable.
-- **Weights and clock** — Hold a dial to repeat a change or type a number. Coaching advice is reused as the numbers change. Elapsed time and completed sets appear in the header. Elapsed time refreshes on return from the background.
+- **Weights and clock** — Hold a dial to repeat a change or type a number. Coaching advice is reused as the numbers change. A weight adjustment updates linked sets together. Personal records compare prior sessions and the latest completed working sets in this workout. The current set number and exercise progress segment use the training accent. Elapsed time and completed sets appear in the header. Elapsed time refreshes on return from the background.
 
 ### History, progress and recovery
 
