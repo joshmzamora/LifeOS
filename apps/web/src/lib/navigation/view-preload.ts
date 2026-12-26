@@ -7,28 +7,43 @@ export function settleViewPreload(preload: Promise<unknown>): Promise<void> {
   return preload.then(() => undefined, () => undefined);
 }
 
+// Keep exactly one import site per screen. Separate imports in the preloader
+// and next/dynamic can produce different chunks for the same view in production.
+export const viewLoaders = {
+  HomeView: () => import("@/components/home-view"),
+  RoommatesView: () => import("@/components/roommates-view"),
+  UtdHub: () => import("@/components/utd-hub"),
+  RcwGymPanel: () => import("@/components/utd-gym-panel"),
+  EmbeddedGymSurface: () => import("@/components/embedded-gym-surface"),
+  UtdHoursPanel: () => import("@/components/utd-hours-panel"),
+  TodoWorkspace: () => import("@/components/todo-workspace"),
+  TideView: () => import("@/components/tide-view"),
+  SettingsView: () => import("@/components/settings-view"),
+  PodStatsView: () => import("@/components/pod-stats"),
+};
+
 export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
   switch (view) {
-    case "home": void settleViewPreload(import("@/components/home-view")); break;
+    case "home": void settleViewPreload(viewLoaders.HomeView()); break;
     case "tide":
-      void settleViewPreload(import("@/components/tide-view"));
+      void settleViewPreload(viewLoaders.TideView());
       void settleViewPreload(import("@/components/tide-ocean"));
       break;
-    case "todo": void settleViewPreload(import("@/components/todo-workspace")); break;
-    case "roommates": void settleViewPreload(import("@/components/roommates-view")); break;
+    case "todo": void settleViewPreload(viewLoaders.TodoWorkspace()); break;
+    case "roommates": void settleViewPreload(viewLoaders.RoommatesView()); break;
     case "utd":
-      void settleViewPreload(import("@/components/utd-hub"));
+      void settleViewPreload(viewLoaders.UtdHub());
       // Start both levels together on Gym/Hours intent rather than waiting
       // for the parent to download, mount and discover its lazy children.
       if (section === "gym") {
-        void settleViewPreload(import("@/components/utd-gym-panel"));
-        void settleViewPreload(import("@/components/embedded-gym-surface"));
+        void settleViewPreload(viewLoaders.RcwGymPanel());
+        void settleViewPreload(viewLoaders.EmbeddedGymSurface());
       } else if (section === "hours") {
-        void settleViewPreload(import("@/components/utd-hours-panel"));
+        void settleViewPreload(viewLoaders.UtdHoursPanel());
       }
       break;
-    case "settings": void settleViewPreload(import("@/components/settings-view")); break;
-    case "stats": void settleViewPreload(import("@/components/pod-stats")); break;
+    case "settings": void settleViewPreload(viewLoaders.SettingsView()); break;
+    case "stats": void settleViewPreload(viewLoaders.PodStatsView()); break;
     default: break;
   }
 }

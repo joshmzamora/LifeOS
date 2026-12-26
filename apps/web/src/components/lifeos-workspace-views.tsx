@@ -8,6 +8,7 @@
 import type { ApplyLifeChangeProposalResponse } from "@lifeos/commands";
 import { ChevronLeft } from "lucide-react";
 import dynamic from "next/dynamic";
+import { viewLoaders } from "@/lib/navigation/view-preload";
 import { Activity, memo, type ReactNode } from "react";
 import { GuestChores } from "@/components/guest-chores";
 import { isGuest } from "@/lib/personalization/profile-access";
@@ -18,13 +19,13 @@ import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
 import type { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import type { LifeOSPreferences, TabKey } from "@/lib/preferences/preferences";
 
-const HomeView = dynamic(() => import("@/components/home-view").then((module) => module.HomeView));
-const RoommatesView = memo(dynamic(() => import("@/components/roommates-view").then((module) => module.RoommatesView)));
-const UtdHub = memo(dynamic(() => import("@/components/utd-hub").then((module) => module.UtdHub)));
-const TideView = dynamic(() => import("@/components/tide-view").then((module) => module.TideView));
-const TodoWorkspace = dynamic(() => import("@/components/todo-workspace").then((module) => module.TodoWorkspace));
-const SettingsView = dynamic(() => import("@/components/settings-view").then((module) => module.SettingsView));
-const PodStatsView = dynamic(() => import("@/components/pod-stats").then((module) => module.PodStatsView));
+const HomeView = dynamic(() => viewLoaders.HomeView().then((module) => module.HomeView));
+const RoommatesView = memo(dynamic(() => viewLoaders.RoommatesView().then((module) => module.RoommatesView)));
+const UtdHub = memo(dynamic(() => viewLoaders.UtdHub().then((module) => module.UtdHub)));
+const TideView = dynamic(() => viewLoaders.TideView().then((module) => module.TideView));
+const TodoWorkspace = dynamic(() => viewLoaders.TodoWorkspace().then((module) => module.TodoWorkspace));
+const SettingsView = dynamic(() => viewLoaders.SettingsView().then((module) => module.SettingsView));
+const PodStatsView = dynamic(() => viewLoaders.PodStatsView().then((module) => module.PodStatsView));
 const EventsView = memo(EventsViewComponent);
 
 type Store = ReturnType<typeof useLifeOSStore>;
