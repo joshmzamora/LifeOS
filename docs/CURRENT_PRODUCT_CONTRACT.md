@@ -274,7 +274,7 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
 - **Starting a routine:** a prescribed routine creates its exact working-set count and shows its rep targets. Prefill uses completed historical performances only, looking past unfinished sessions.
 - **Do later** moves focus to another unfinished exercise and comes back after that exercise. It never logs or reorders a set. The workout list marks postponed exercises. On this device the profile remembers the selected unfinished set and the return order across closing Gym and reloading. This bookmark never writes to workout history or travels to another device.
 - **Screen awake** in the workout’s More menu shares the existing preference with Detailed mode. Active means the browser granted the request. Paused offers a retry. A hidden page releases its lock and the visible workout requests it again. Unsupported browsers still allow logging.
-- **Installed shortcuts** open Gym, Dining or Events when the launcher supports manifest shortcuts. The normal startup tab and installed icon identity are unchanged.
+- **Installed shortcuts** open Gym, Dining or To Do when the launcher supports manifest shortcuts. The normal startup tab and installed icon identity are unchanged.
 - **Logging sets:**
   - A strength set needs reps.
   - A cardio interval needs a duration and can also log distance, incline and calories. Cardio durations keep second-level precision and round-trip exactly.

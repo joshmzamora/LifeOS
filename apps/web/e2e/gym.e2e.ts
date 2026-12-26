@@ -157,6 +157,7 @@ test("Gym remembers the busy station and screen preference across an installed-s
   await expect(toggle).not.toBeChecked();
   await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
   await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Resume", exact: true }).click();
   await expect(lift).toHaveText(second);
   await expect(log.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
   await log.getByRole("button", { name: "More", exact: true }).click();
