@@ -268,7 +268,12 @@ test(`profiles production Gym History virtualization with ${count} workouts`, as
   console.log(`PERF_HISTORY_${count}`, JSON.stringify({ firstWorkoutMs, topCount, bottomCount, initialNodes, idle, scroll, jump }));
   expect(Math.max(topCount, bottomCount, scroll.peakRows, jump.peakRows)).toBeLessThan(60);
   if (process.env.E2E_SCROLL_CONTROLS === "1") console.log(`CONTROL_HISTORY_${count}`, JSON.stringify(await scrollControls(page, ".gym-surface_mainScroll", ".gym-surface_historyCard")));
-  await page.getByRole("searchbox", { name: "Search workout history" }).fill(lastTitle);
+  const search = page.getByRole("searchbox", { name: "Search workout history" });
+  const started = Date.now();
+  await search.pressSequentially("Bench Press");
+  await expect(page.getByText(`${count} found`, { exact: true })).toBeVisible();
+  console.log(`PERF_HISTORY_SEARCH_${count}`, Date.now() - started);
+  await search.fill(lastTitle);
   await expect(page.getByText(lastTitle, { exact: true })).toBeVisible();
   await expect(page.locator(".gym-surface_historyCard")).toHaveCount(1);
 });

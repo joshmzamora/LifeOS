@@ -40,7 +40,29 @@ export function installListMotion(): () => void {
     return Boolean(scroller && scroller.scrollTop !== (scrolls.get(scroller) ?? 0));
   };
 
+  // Virtual rows are replaced continuously during a fling. Their old
+  // positions are useless until scrolling stops. Measure the final rows once.
+  const pending = new Set<HTMLElement>();
+  let settleTimer: number | undefined;
+  function settle() {
+    const remaining = SCROLL_QUIET_MS - (performance.now() - scrolledAt);
+    if (remaining > 0) {
+      settleTimer = window.setTimeout(settle, Math.ceil(remaining));
+      return;
+    }
+    settleTimer = undefined;
+    for (const list of pending) if (list.isConnected) layouts.set(list, layoutOf(list));
+    pending.clear();
+  }
+
   const glide = (list: HTMLElement, before: Layout) => {
+    if (performance.now() - scrolledAt < SCROLL_QUIET_MS || pending.has(list)) {
+      growing.get(list)?.cancel();
+      growing.delete(list);
+      pending.add(list);
+      if (settleTimer === undefined) settleTimer = window.setTimeout(settle, SCROLL_QUIET_MS);
+      return;
+    }
     const box = list.getBoundingClientRect();
     const height = growing.has(list) ? box.height : before.height;
     // Rows still moving from an earlier change carry on from where they are.
@@ -56,7 +78,7 @@ export function installListMotion(): () => void {
     const added = [...after.rows.keys()].filter((row) => !before.rows.has(row));
     const removed = [...before.rows.keys()].filter((row) => !after.rows.has(row));
     const quiet = !before.rows.size || !before.height || !after.height || added.length > MOST_CHANGED || removed.length > MOST_CHANGED
-      || performance.now() - scrolledAt < SCROLL_QUIET_MS || scrolledAlong(list) || prefersStill() || document.documentElement.dataset.lifeosMove;
+      || scrolledAlong(list) || prefersStill() || document.documentElement.dataset.lifeosMove;
     if (quiet) return;
 
     const moves = [...after.rows].flatMap(([row, top]) => {
@@ -85,7 +107,7 @@ export function installListMotion(): () => void {
   // Runs after layout, so remembering a list never forces one.
   const sizes = new ResizeObserver((entries) => {
     for (const { target } of entries) {
-      if (target instanceof HTMLElement && target.isConnected && !growing.has(target)) layouts.set(target, layoutOf(target));
+      if (target instanceof HTMLElement && target.isConnected && !growing.has(target) && !pending.has(target)) layouts.set(target, layoutOf(target));
     }
   });
   const watch = (root: ParentNode) => root.querySelectorAll<HTMLElement>(LISTS).forEach((list) => sizes.observe(list));
@@ -117,6 +139,8 @@ export function installListMotion(): () => void {
   return () => {
     observer.disconnect();
     sizes.disconnect();
+    window.clearTimeout(settleTimer);
+    pending.clear();
     document.removeEventListener("scroll", onScroll, { capture: true });
   };
 }

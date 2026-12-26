@@ -85,3 +85,15 @@ it("follows lists that appear later, and forgets them when they go", async () =>
   expect(watched.has(list)).toBe(true);
   expect(watched.size).toBe(1);
 });
+
+it("skips layout reads during a fling and resumes motion from the final rows", async () => {
+  const read = vi.spyOn(list, "getBoundingClientRect");
+  document.dispatchEvent(new Event("scroll"));
+  list.children[0].remove();
+  await settle();
+  expect(read).not.toHaveBeenCalled();
+  await new Promise(resolve => setTimeout(resolve, 180));
+  list.children[0].remove();
+  await settle();
+  expect(played.some(move => move.on === "c")).toBe(true);
+});

@@ -51,9 +51,10 @@ const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expan
 }) {
   const hold = useHold();
   const date = formatGymDate(workout.endedAt, currentYear);
+  const sets = completedSetCount(workout);
   return <div className="gym-history-card-top">
     <button type="button" className={styles.historySummary} aria-expanded={expanded} {...hold((at) => onHold(workout, at))} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
-      <span><small>{date}</small><strong>{workout.name}</strong><em>{completedSetCount(workout)} {completedSetCount(workout) === 1 ? "set" : "sets"} · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
+      <span><small>{date}</small><strong>{workout.name}</strong><em>{sets} {sets === 1 ? "set" : "sets"} · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
       <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
     </button>
     <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${date}`}
@@ -61,14 +62,12 @@ const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expan
   </div>;
 });
 
-function workoutMatchesSearch(workout: GymWorkoutLog, terms: readonly string[], currentYear: number): boolean {
-  if (terms.length === 0) return true;
-  const text = [
+function workoutSearchText(workout: GymWorkoutLog, currentYear: number): string {
+  return [
     workout.name, workout.notes, workout.startedAt, workout.endedAt,
     formatGymDate(workout.endedAt, currentYear),
     ...workout.exercises.flatMap(exercise => [exercise.name, exercise.notes]),
   ].join(" ").toLocaleLowerCase();
-  return terms.every(term => text.includes(term));
 }
 
 export function GymHistoryView({
@@ -89,17 +88,23 @@ export function GymHistoryView({
   const [searchQuery, setSearchQuery] = useState("");
   const [editing, setEditing] = useState<GymWorkoutLog | null>(null);
   const searchTerms = useMemo(() => searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), [searchQuery]);
-  // Match the full history once per query; the result is shared by the count
-  // and visible records so large archives do not repeatedly format dates.
-  const matchingWorkoutIds = useMemo(() => searchTerms.length === 0 ? null : new Set(state.history
-    .filter(workout => workoutMatchesSearch(workout, searchTerms, currentYear))
-    .map(workout => workout.id)), [currentYear, searchTerms, state.history]);
-  const matchCount = matchingWorkoutIds?.size ?? state.history.length;
-  // An in-progress edit remains in the rendered results until it is saved or
-  // cancelled, even if the user searches for a different workout.
-  const visibleHistory = useMemo(() => matchingWorkoutIds === null ? state.history
-    : state.history.filter(workout => matchingWorkoutIds.has(workout.id) || editing?.id === workout.id),
-  [editing?.id, matchingWorkoutIds, state.history]);
+  // Build the index only while searching. Formatting dates and joining
+  // exercise notes again per keystroke is expensive on a long history.
+  const searching = searchTerms.length > 0;
+  const searchText = useMemo(() => searching
+    ? state.history.map(workout => workoutSearchText(workout, currentYear))
+    : null, [searching, currentYear, state.history]);
+  const { visibleHistory, matchCount } = useMemo(() => {
+    if (!searchText) return { visibleHistory: state.history, matchCount: state.history.length };
+    let matches = 0;
+    const visible = state.history.filter((workout, index) => {
+      const matched = searchTerms.every(term => searchText[index].includes(term));
+      if (matched) matches++;
+      // Keep a draft accessible without counting it as a match.
+      return matched || editing?.id === workout.id;
+    });
+    return { visibleHistory: visible, matchCount: matches };
+  }, [editing?.id, searchText, searchTerms, state.history]);
   const historyListRef = useRef<HTMLDivElement>(null);
   const historyRef = useRef(visibleHistory);
   historyRef.current = visibleHistory;

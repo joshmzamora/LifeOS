@@ -42,7 +42,7 @@ interface GymFocusProps {
 const KINDS = { working: "", warmup: ", warm-up", drop: ", drop set", failure: ", to failure" };
 
 /** Long enough to see the set land before the next one slides in. */
-const LAND_MS = 420;
+const LAND_MS = 280;
 /** A second tap within this time means the same set. Longer than LAND_MS, or it would act on what just slid in. */
 const SAME_TAP_MS = 500;
 
@@ -156,9 +156,13 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
     if (shown.current === exercise?.id) return;
     shown.current = exercise?.id;
     if (prefersStill() || !stage.current?.animate) return;
-    for (const [order, part] of [...stage.current.children].entries()) {
-      part.animate([{ opacity: 0, transform: `translateX(${moving.current * 70}px)` }, { opacity: 1, transform: "none" }], { ...motionToken("--t-spring", "--spring"), delay: order * 35, fill: "backwards" });
-    }
+    // Move the whole exercise together. Cancel a rapid swipe's previous
+    // animation so stale frames cannot cover the selected exercise.
+    const slide = stage.current.animate([
+      { opacity: .65, transform: `translateX(${moving.current * 24}px)` },
+      { opacity: 1, transform: "none" },
+    ], motionToken("--t-state"));
+    return () => slide?.cancel();
   }, [exercise?.id]);
 
   function go(to: number, stop?: Stop | null) {
@@ -215,8 +219,7 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
   // Decided once per set, or a weight on its way past another set's would take that one along.
   const setWeight = (weight: number) => {
     if (follows.current?.setId !== set.id) follows.current = { setId: set.id, sets: setsToCarryTo(exercise, set.id) };
-    patch({ weight });
-    for (const id of follows.current.sets) onUpdateSet(exercise.id, id, { weight });
+    onUpdateSet(exercise.id, set.id, { weight }, follows.current.sets);
   };
   // The advice is about these numbers. Once they are yours, it has nothing to add.
   const working = workingIndex(exercise, set.id);

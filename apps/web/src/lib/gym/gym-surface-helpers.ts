@@ -181,3 +181,40 @@ export function plateBreakdown(
   }
   return { plates, remainder: Math.round(perSide * 100) / 100 };
 }
+
+/** One lazy index per immutable history. Today's sets stay live for undo and edits. */
+export function createRecordCheck(history: GymWorkoutLog[], unit: GymUnit) {
+  type Best = { weight: number; volume: number };
+  let records: Map<string, Best> | undefined;
+  function include(best: Best, set: GymSet) {
+    if (setType(set) === "warmup") return;
+    const weight = set.weight ?? 0;
+    best.weight = Math.max(best.weight, weight);
+    best.volume = Math.max(best.volume, weight * (set.reps ?? 0));
+  }
+  return (active: ActiveGymWorkout, exerciseId: string, weight: number | null, reps: number | null, type: GymSetType) => {
+    if (type === "warmup" || weight === null || reps === null) return null;
+    if (!records) {
+      records = new Map();
+      for (const workout of history) for (const exercise of workout.exercises) {
+        for (const set of exercise.sets) {
+          if (!set.completed) continue;
+          let best = records.get(exercise.exerciseId);
+          if (!best) records.set(exercise.exerciseId, best = { weight: 0, volume: 0 });
+          include(best, set);
+        }
+      }
+    }
+    const previous = records.get(exerciseId);
+    if (!previous) return null;
+    const best = { ...previous };
+    for (const exercise of active.exercises) {
+      if (exercise.exerciseId !== exerciseId) continue;
+      for (const set of exercise.sets) if (set.completed) include(best, set);
+    }
+    if (best.weight <= 0) return null;
+    if (weight > best.weight) return `Weight PR · ${weight} ${unit} × ${reps}`;
+    if (weight * reps > best.volume) return `Set PR · ${weight} ${unit} × ${reps}`;
+    return null;
+  };
+}

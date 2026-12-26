@@ -37,7 +37,6 @@ import {
   type GymExerciseTarget,
   type GymRoutine,
   type GymSet,
-  type GymSetType,
   type GymState,
   type GymUnit,
   type GymWorkoutLog,
@@ -67,6 +66,7 @@ import {
   previousSet,
   roundWeight,
   recordFinishedWorkout,
+  createRecordCheck,
   setType,
   setsToCarryTo,
 } from "@/lib/gym/gym-surface-helpers";
@@ -149,6 +149,7 @@ export function GymSurface({
     setView,
     setEditingRoutineId,
   });
+  const historicalPr = useMemo(() => createRecordCheck(state.history, state.unit), [state.history, state.unit]);
   const customExercises = state.customExercises;
   const library = useMemo(() => allGymExercises({ customExercises }), [customExercises]);
   // Gym often stays open overnight. A new day moves the windows below.
@@ -409,36 +410,16 @@ export function GymSurface({
     setView("workout");
   };
 
-  const updateSet = (exerciseId: string, setId: string, patch: Partial<GymSet>) => {
+  const updateSet = (exerciseId: string, setId: string, patch: Partial<GymSet>, carry?: string[]) => {
+    const targets = carry?.length ? new Set(carry) : null;
     if (sessionWarning) setSessionWarning(null);
     updateActive((workout) => ({
       ...workout,
       exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
         ...exercise,
-        sets: exercise.sets.map((set) => set.id === setId ? patchGymSet(set, patch, exerciseIsCardio(exercise)) : set),
+        sets: exercise.sets.map((set) => set.id === setId || targets?.has(set.id) ? patchGymSet(set, patch, exerciseIsCardio(exercise)) : set),
       }),
     }));
-  };
-
-  const historicalPr = (exerciseId: string, weight: number | null, reps: number | null, type: GymSetType): string | null => {
-    if (type === "warmup" || weight === null || reps === null) return null;
-    let bestWeight = 0;
-    let bestVolume = 0;
-    // This workout counts too, or every set after a record would be a record again.
-    for (const workout of [...state.history, ...(active ? [active] : [])]) {
-      // An exercise can appear more than once in a session.
-      for (const set of workout.exercises.flatMap((item) => item.exerciseId === exerciseId ? item.sets : [])) {
-        if (!set.completed || setType(set) === "warmup") continue;
-        const oldWeight = set.weight ?? 0;
-        const oldReps = set.reps ?? 0;
-        bestWeight = Math.max(bestWeight, oldWeight);
-        bestVolume = Math.max(bestVolume, oldWeight * oldReps);
-      }
-    }
-    if (bestWeight <= 0 || !state.history.some((workout) => workout.exercises.some((item) => item.exerciseId === exerciseId && item.sets.some((set) => set.completed)))) return null;
-    if (weight > bestWeight) return `Weight PR · ${weight} ${state.unit} × ${reps}`;
-    if (weight * reps > bestVolume) return `Set PR · ${weight} ${state.unit} × ${reps}`;
-    return null;
   };
 
   const completeSet = (exerciseId: string, setId: string, setIndex: number) => {
@@ -466,7 +447,7 @@ export function GymSurface({
       setSessionWarning("Enter reps before completing this set.");
       return false;
     }
-    const message = historicalPr(exercise.exerciseId, resolvedWeight, resolvedReps, setType(currentSet));
+    const message = historicalPr(active, exercise.exerciseId, resolvedWeight, resolvedReps, setType(currentSet));
 
     updateActive((workout) => ({
       ...workout,
@@ -929,7 +910,7 @@ export function GymSurface({
             onUse={() => {
               const exercise = active.exercises.find(({ id }) => id === plateCalc.exerciseId);
               const weight = roundWeight(plateCalc.target);
-              for (const id of [plateCalc.setId, ...exercise ? setsToCarryTo(exercise, plateCalc.setId) : []]) updateSet(plateCalc.exerciseId, id, { weight });
+              updateSet(plateCalc.exerciseId, plateCalc.setId, { weight }, exercise && setsToCarryTo(exercise, plateCalc.setId));
               setPlateCalc(null);
             }} />
         )}

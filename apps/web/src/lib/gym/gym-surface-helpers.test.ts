@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { defaultGymStateForProfile, type GymSet, type GymWorkoutLog } from "@/lib/gym/gym-model";
 import {
+  createRecordCheck,
   cardioDurationLabel,
   cardioMinutesInputValue,
   cardioSecondsFromMinutes,
@@ -233,4 +234,18 @@ describe("Gym surface helpers", () => {
     expect(cardioDurationLabel(75)).toBe("1 min 15 sec");
     expect(cardioDurationLabel(600)).toBe("10 min");
   });
+});
+
+it("checks records against completed working sets and respects undo within the active session", () => {
+  const lift = (sets: GymSet[]) => ({ id: "one", exerciseId: "bench", name: "Bench", notes: "", sets });
+  const active = { id: "now", name: "Push", startedAt: "2026-10-02T18:00:00Z", restSeconds: 0, notes: "", exercises: [lift([])] };
+  const check = createRecordCheck([{ ...active, id: "before", endedAt: "2026-10-02T19:00:00Z", exercises: [lift([
+    set({ weight: 140, completed: true }), set({ weight: 200, completed: true, type: "warmup" }), set({ weight: 250 }),
+  ])] }], "lb");
+  expect(check(active, "bench", 150, 8, "warmup")).toBeNull();
+  expect(check(active, "bench", 140, 9, "working")).toBe("Set PR · 140 lb × 9");
+  expect(check(active, "new", 150, 8, "working")).toBeNull();
+  const later = { ...active, exercises: [...active.exercises, { ...lift([set({ weight: 155, completed: true })]), id: "two" }] };
+  expect(check(later, "bench", 150, 8, "working")).toBeNull();
+  expect(check(active, "bench", 150, 8, "working")).toBe("Weight PR · 150 lb × 8");
 });

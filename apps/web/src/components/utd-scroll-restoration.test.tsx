@@ -90,7 +90,7 @@ it("remembers the latest scroll position each time the hub is hidden mid-scroll"
   };
 
   for (const top of [500, 700]) {
-    // Tapping another tab while the page still glides leaves the save frame pending.
+    // Tapping another tab while the page still glides leaves the save timer pending.
     await scrollTo(top);
     await show("hidden");
     content.scrollTop = 0;
@@ -115,5 +115,28 @@ it("doesn't save where the browser put a shorter section as where it was left", 
   // From here on it is the reader who scrolls.
   content.scrollTop = 80;
   await act(async () => { content.dispatchEvent(new Event("scroll")); nextFrame(); });
+  vi.advanceTimersByTime(150);
   expect(JSON.parse(session.get("lifeos.utd-scroll.v1")!).gym).toBe(80);
+});
+
+it("writes once after a swipe and flushes an interrupted swipe on pagehide", async () => {
+  await act(async () => { nextFrame(); nextFrame(); vi.advanceTimersByTime(150); });
+  const content = host.querySelector('[role="region"]')!;
+  const saves = vi.spyOn(session, "set");
+  for (let top = 10; top <= 600; top += 10) {
+    content.scrollTop = top;
+    content.dispatchEvent(new Event("scroll"));
+    nextFrame();
+    vi.advanceTimersByTime(16);
+  }
+  expect(saves).not.toHaveBeenCalled();
+  vi.advanceTimersByTime(150);
+  expect(saves).toHaveBeenCalledTimes(1);
+  expect(JSON.parse(session.get("lifeos.utd-scroll.v1")!).dining).toBe(600);
+  content.scrollTop = 650;
+  content.dispatchEvent(new Event("scroll"));
+  window.dispatchEvent(new Event("pagehide"));
+  vi.advanceTimersByTime(150);
+  expect(saves).toHaveBeenCalledTimes(2);
+  expect(JSON.parse(session.get("lifeos.utd-scroll.v1")!).dining).toBe(650);
 });

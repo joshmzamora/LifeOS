@@ -43,7 +43,7 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
   });
   /** The section whose scroll is on the page. Behind activeTab until a newly opened one gets its own back. */
   const scrolledTab = useRef(activeTab);
-  const scrollSaveFrame = useRef<number | null>(null);
+  const saveTimer = useRef<number | null>(null);
   const [visited, setVisited] = useState<Set<UtdTab>>(new Set());
 
   useLayoutEffect(() => {
@@ -64,18 +64,24 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
       setVisited((current) => current.has(nextTab) ? current : new Set([...current, nextTab]));
     };
 
+    const flush = () => {
+      if (saveTimer.current === null) return;
+      window.clearTimeout(saveTimer.current);
+      saveTimer.current = null;
+      saveScrollPositions(positions);
+    };
+    const onVisibility = () => { if (document.hidden) flush(); };
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onVisibility);
     restore();
     window.addEventListener("popstate", restore);
     window.addEventListener("lifeos:utd-route", restore);
     return () => {
       window.removeEventListener("popstate", restore);
       window.removeEventListener("lifeos:utd-route", restore);
-      // Activity hides this screen mid-scroll: save now, or the next reveal restores an old position.
-      if (scrollSaveFrame.current !== null) {
-        window.cancelAnimationFrame(scrollSaveFrame.current);
-        scrollSaveFrame.current = null;
-        saveScrollPositions(positions);
-      }
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+      flush();
     };
   }, []);
 
@@ -104,19 +110,18 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
     };
   }, [activeTab]);
 
-  function persistScrollPositions() {
-    if (scrollSaveFrame.current !== null) return;
-    scrollSaveFrame.current = window.requestAnimationFrame(() => {
-      scrollSaveFrame.current = null;
-      saveScrollPositions(scrollByTab.current);
-    });
-  }
-
   function rememberCurrentScroll(tab = activeTab) {
     const content = contentRef.current;
     if (!content) return;
-    scrollByTab.current[tab] = content.scrollTop;
-    persistScrollPositions();
+    const top = content.scrollTop;
+    if (scrollByTab.current[tab] === top) return;
+    scrollByTab.current[tab] = top;
+    // Keep tabs current in memory. Serialize only after the swipe settles.
+    if (saveTimer.current !== null) window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => {
+      saveTimer.current = null;
+      saveScrollPositions(scrollByTab.current);
+    }, 150);
   }
 
   function chooseTab(tab: UtdTab) {
