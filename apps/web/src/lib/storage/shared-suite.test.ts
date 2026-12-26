@@ -378,3 +378,17 @@ describe("shared-suite operations", () => {
     });
   });
 });
+
+it("only accepts short manual windows and does not persist arbitrary calendar data", () => {
+  const start = Date.parse("2027-01-01T05:45:00Z");
+  const base = { kind: "meet", id: "a", activity: "free", actor: "josh", start, end: start + 1800000 };
+  const op = parseSuiteOperation({ ...base, title: "private", location: "private", replies: { joel: "in" } });
+  expect(op).toEqual({ ...base, at: undefined });
+  for (const change of [{ end: start }, { end: Infinity }, { end: start + 7_200_001 }, { activity: "constructor" }, { actor: "none" }]) {
+    expect(parseSuiteOperation({ ...base, ...change })).toBeNull();
+  }
+  const before = emptySuiteSnapshot();
+  const after = { ...before, ...projectSuite(before, op!, new Date(start).toISOString()) };
+  expect(sameSuiteSnapshot(before, after)).toBe(false);
+  expect(parseSuiteSnapshot(JSON.parse(JSON.stringify(after)))?.meetups).toEqual(after.meetups);
+});

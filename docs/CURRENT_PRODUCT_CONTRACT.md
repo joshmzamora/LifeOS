@@ -98,6 +98,12 @@ The install sheet selects iPhone/iPad, Android or desktop instructions, with man
 
 ## Events
 
+**Suite plans** appear on All when search is closed, for suite profiles only. **I’m free** shares 30, 60, 90 or 120 minutes from now. The earliest end is the end of the group's shared time. Missing availability means unknown. **Stop sharing** withdraws your window.
+
+**Make a plan** invites the suite to Dining Hall West, the gym, study or hang out now or in 15, 30 or 60 minutes. Each profile may host one plan alongside one availability window. Others can change their response between I’m in, Maybe and Can’t. The host can cancel. All times use Dallas time. Expired plans drop off the screen. The suite queue delivers offline changes with the original deadline.
+
+Sharing is manual. Anyone with the link can choose a suite profile and see or act on this information. There is no calendar import, location tracking, XP or push delivery for these plans.
+
 Events answers one question: what is worth leaving the house for, on campus and around Dallas? It is not a calendar. Everyone keeps their own, and Pod never keeps a second one. (Its code and links still say `upcoming` and its tab key is `calendar`; saved tabs depend on them.)
 
 **What it shows**, top to bottom:

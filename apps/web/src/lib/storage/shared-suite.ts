@@ -80,6 +80,38 @@ export interface SharedPlan {
   going: SuitePersonId[];
 }
 
+/** Deliberately limited to short, manually shared windows. Never copy calendar content. */
+export const SUITE_ACTIVITIES = { free: "Free now", dinner: "Dining Hall West", gym: "Gym", study: "Study", hang: "Hang out" } as const;
+export type SuiteActivity = keyof typeof SUITE_ACTIVITIES;
+export type MeetupReply = "in" | "maybe" | "pass";
+export interface Meetup {
+  id: string;
+  host: SuitePersonId;
+  activity: SuiteActivity;
+  start: number;
+  end: number;
+  replies: Partial<Record<SuitePersonId, MeetupReply>>;
+}
+
+function isReply(value: unknown): value is MeetupReply {
+  return value === "in" || value === "maybe" || value === "pass";
+}
+
+function parseMeetup(value: unknown): Meetup | null {
+  if (!value || typeof value !== "object") return null;
+  const { id, host, activity, start, end, replies } = value as Partial<Meetup>;
+  if (!validId(id) || !isSuitePersonId(host) || typeof activity !== "string" || !Object.hasOwn(SUITE_ACTIVITIES, activity)
+    || typeof start !== "number" || typeof end !== "number" || !Number.isSafeInteger(start) || !Number.isSafeInteger(end)
+    || start < 1 || end > 8.64e15 || ![30, 60, 90, 120].includes((end - start) / 60_000)) return null;
+  const clean: Meetup["replies"] = {};
+  if (activity !== "free" && replies) {
+    for (const [person, reply] of Object.entries(replies)) {
+      if (isSuitePersonId(person) && person !== host && isReply(reply)) clean[person] = reply;
+    }
+  }
+  return { id, host, activity, start, end, replies: clean };
+}
+
 export interface SuiteSnapshot {
   revision: number;
   epochMonday: string;
@@ -91,6 +123,7 @@ export interface SuiteSnapshot {
   chores?: SharedChore[];
   /** Absent until someone is in for an event (snapshots before 2026-12-22). */
   plans?: SharedPlan[];
+  meetups?: Meetup[];
 }
 
 export interface SuiteState {
@@ -99,6 +132,7 @@ export interface SuiteState {
   pet?: SuitePet;
   chores?: SharedChore[];
   plans?: SharedPlan[];
+  meetups?: Meetup[];
 }
 
 export const SHARED_CHORE_LIMIT = 100;
@@ -165,6 +199,9 @@ export type SuiteOperation =
   | { id: string; kind: "complete-chore"; choreId: string; actor: SuitePersonId; at?: number }
   /** `completedAt` names the completion being undone, so a late undo can't erase a newer one. */
   | { id: string; kind: "uncomplete-chore"; choreId: string; completedAt: string; at?: number }
+  | { id: string; kind: "meet"; actor: SuitePersonId; activity: SuiteActivity; start: number; end: number; at?: number }
+  | { id: string; kind: "cancel-meet"; actor: SuitePersonId; meetId: string; at?: number }
+  | { id: string; kind: "reply-meet"; actor: SuitePersonId; meetId: string; reply: MeetupReply; at?: number }
   | { id: string; kind: "join-plan"; plan: Omit<SharedPlan, "going">; actor: SuitePersonId; at?: number }
   | { id: string; kind: "leave-plan"; planId: string; actor: SuitePersonId; at?: number };
 
@@ -237,6 +274,16 @@ export function parseSuiteOperation(value: unknown): SuiteOperation | null {
   if (!validId(op.id)) return null;
   // A time no Date can hold counts as no time; the change itself is still good.
   const at = typeof op.at === "number" && op.at > 0 && Number.isFinite(new Date(op.at).getTime()) ? op.at : undefined;
+  if (op.kind === "meet") {
+    const slot = parseMeetup({ id: op.id, host: op.actor, activity: op.activity, start: op.start, end: op.end });
+    return slot ? { id: slot.id, kind: op.kind, actor: slot.host, activity: slot.activity, start: slot.start, end: slot.end, at } : null;
+  }
+  if (op.kind === "cancel-meet" || op.kind === "reply-meet") {
+    if (!isSuitePersonId(op.actor) || !validId(op.meetId)) return null;
+    const common = { id: op.id, actor: op.actor, meetId: op.meetId, at };
+    if (op.kind === "cancel-meet") return { ...common, kind: op.kind };
+    return isReply(op.reply) ? { ...common, kind: op.kind, reply: op.reply } : null;
+  }
   if (op.kind === "complete-instance" || op.kind === "uncomplete-instance") {
     if (!validId(op.instanceId) || !isSuitePersonId(op.actor)) return null;
     const base = { id: op.id, instanceId: op.instanceId, actor: op.actor, at };
@@ -410,6 +457,24 @@ function projectPlans(plans: SharedPlan[], op: Extract<SuiteOperation, { kind: "
  * client optimistic queue and the server authoritative copy converge.
  */
 export function projectSuite(state: SuiteState, op: SuiteOperation, now: string): SuiteState {
+  if (op.kind === "meet" || op.kind === "cancel-meet" || op.kind === "reply-meet") {
+    const time = Date.parse(now);
+    const live = (state.meetups ?? []).filter(item => item.end > time);
+    if (op.kind === "meet") {
+      // A delayed offline post keeps its original deadline. Each host can have
+      // one open invitation and one independent availability window.
+      if (op.end <= time || op.start > time + (op.activity === "free" ? 5 : 125) * 60_000
+        || live.some(item => item.id === op.id || (item.host === op.actor && (item.activity === "free") === (op.activity === "free")))) return state;
+      return { ...state, meetups: [...live, { id: op.id, host: op.actor, activity: op.activity, start: op.start, end: op.end, replies: {} }] };
+    }
+    const slot = live.find(item => item.id === op.meetId);
+    if (!slot) return state;
+    if (op.kind === "cancel-meet") {
+      return slot.host === op.actor ? { ...state, meetups: live.filter(item => item !== slot) } : state;
+    }
+    if (slot.activity === "free" || slot.host === op.actor || slot.replies[op.actor] === op.reply) return state;
+    return { ...state, meetups: live.map(item => item === slot ? { ...slot, replies: { ...slot.replies, [op.actor]: op.reply } } : item) };
+  }
   if (op.kind === "save-chore" || op.kind === "delete-chore" || op.kind === "complete-chore" || op.kind === "uncomplete-chore") {
     const chores = projectChores(state.chores ?? [], op, now);
     return chores === state.chores || (!state.chores && !chores.length) ? state : { ...state, chores };
@@ -538,6 +603,7 @@ export function parseSuiteSnapshot(value: unknown): SuiteSnapshot | null {
   if (!Array.isArray(snapshot.instances) && !Array.isArray(snapshot.xpEvents)) return null;
   const petName = parsePetName(snapshot.pet?.name);
   const chores = savedChores(snapshot.chores);
+  const meetups = Array.isArray(snapshot.meetups) ? snapshot.meetups.map(parseMeetup).filter(item => item !== null) : [];
   const plans = (Array.isArray(snapshot.plans) ? snapshot.plans : []).flatMap((value) => {
     const plan = parsePlan(value);
     const going = Array.isArray(value?.going) ? value.going.filter(isSuitePersonId) : [];
@@ -550,6 +616,7 @@ export function parseSuiteSnapshot(value: unknown): SuiteSnapshot | null {
     xpEvents: savedXpEvents(snapshot.xpEvents),
     ...(petName ? { pet: { name: petName } } : {}),
     ...(chores.length ? { chores } : {}),
+    ...(meetups.length ? { meetups } : {}),
     ...(plans.length ? { plans } : {}),
   };
 }
@@ -561,6 +628,7 @@ export function sameSuiteSnapshot(previous: SuiteSnapshot, incoming: SuiteSnapsh
     && JSON.stringify(previous.xpEvents) === JSON.stringify(incoming.xpEvents)
     && previous.pet?.name === incoming.pet?.name
     && JSON.stringify(previous.chores ?? []) === JSON.stringify(incoming.chores ?? [])
+    && JSON.stringify(previous.meetups ?? []) === JSON.stringify(incoming.meetups ?? [])
     && JSON.stringify(previous.plans ?? []) === JSON.stringify(incoming.plans ?? []);
 }
 

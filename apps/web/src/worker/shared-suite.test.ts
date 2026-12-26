@@ -58,3 +58,40 @@ it("serves a damaged snapshot repaired and keeps the rest through the next chang
   expect(after).toEqual({ ...before, pet: { name: "Splash" }, revision: before.revision + 1 });
   expect(after.xpEvents[0].at).toBe("2026-12-09T12:00:00.000Z");
 });
+
+it("keeps concurrent replies separate and ignores replays after cancellation", async () => {
+  const suite = service();
+  const start = Date.parse(NOW);
+  const plan = { id: "dinner", kind: "meet", actor: "josh", activity: "dinner", start, end: start + 3600000 };
+  await suite.send(plan);
+  const reply = { kind: "reply-meet", meetId: plan.id, actor: "joel", reply: "in" };
+  await Promise.all([suite.send({ ...reply, id: "yes" }), suite.send({ ...reply, id: "later", actor: "arav", reply: "maybe" })]);
+  await suite.send({ kind: "cancel-meet", actor: "joel", meetId: plan.id, id: "other" });
+  expect((await suite.read()).meetups?.[0].replies).toEqual({ joel: "in", arav: "maybe" });
+  await suite.send({ ...reply, id: "changed", reply: "pass" });
+  expect((await suite.read()).meetups?.[0].replies).toEqual({ joel: "pass", arav: "maybe" });
+  await suite.send({ kind: "cancel-meet", actor: "josh", meetId: plan.id, id: "cancel" });
+  await suite.send(plan);
+  await suite.send({ ...reply, id: "late" });
+  expect((await suite.read()).meetups ?? []).toEqual([]);
+});
+
+it("adds availability to a legacy suite and drops expired windows even after offline retries", async () => {
+  const suite = service();
+  const start = Date.parse(NOW);
+  const slot = { id: "share", kind: "meet", actor: "joel", activity: "free", start, end: start + 1800000 };
+  const original = await suite.read();
+  expect(original.meetups).toBeUndefined();
+  await suite.send(slot);
+  await suite.send({ ...slot, id: "duplicate" });
+  await suite.send({ ...slot, id: "study", activity: "study", start: slot.end, end: slot.end + 1800000 });
+  expect((await suite.read()).meetups).toHaveLength(2);
+  vi.setSystemTime(slot.end);
+  expect((await suite.read()).meetups?.map(item => item.id)).toEqual(["study"]);
+  await suite.send({ ...slot, id: "offline" });
+  vi.setSystemTime(slot.end + 1800000);
+  const last = await suite.read();
+  expect(last.meetups ?? []).toEqual([]);
+  expect(last.xpEvents).toEqual(original.xpEvents);
+  expect(last.instances).toEqual(original.instances);
+});

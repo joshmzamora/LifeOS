@@ -153,3 +153,55 @@ for (const moved of [true, false]) test(moved ? "a plan follows its event to a n
   else await expect(page.getByRole("heading", { name: "This weekend" })).toBeVisible();
   await expect(page.getByText(title)).toHaveCount(moved ? 1 : 0);
 });
+
+test("roommates share time, respond offline and withdraw plans without changing campus RSVPs", async ({ page, browser }) => {
+  test.setTimeout(100_000);
+  const visit = async (phone: Page) => {
+    await phone.route("**/api/integrations/utd/events**", route => route.fulfill({ json: { events: [] } }));
+    await phone.route("**/api/events/dallas", route => route.fulfill({ json: { events: [] } }));
+    await phone.goto("/?view=upcoming");
+    return phone.getByRole("region", { name: "Suite plans" });
+  };
+  const button = (phone: Page, name: string) => phone.getByRole("button", { name, exact: true });
+  const share = async (phone: Page) => {
+    await button(phone, "I’m free").click();
+    await expect(phone.getByRole("dialog")).toContainText("Anyone with the Pod link");
+    await button(phone, "Share availability").press("Enter");
+  };
+  await page.setViewportSize({ width: 320, height: 690 });
+  const host = await visit(page);
+  const other = await browser.newContext({ baseURL: page.url(), serviceWorkers: "block" });
+  try {
+    const phone = await other.newPage();
+    await startInApp(phone);
+    await phone.addInitScript(() => localStorage.setItem("lifeos.personal-profile.v1", "joel"));
+    const guest = await visit(phone);
+    await share(page);
+    await expect(guest).toContainText("Josh is free until");
+    await share(phone);
+    await expect(host).toContainText(/(You and Joel|Joel and You) are free until/);
+    await button(page, "Make a plan").click();
+    const sheet = page.getByRole("dialog");
+    await sheet.getByRole("button", { name: "Study", exact: true }).press("Enter");
+    await button(page, "In 15 min").press("Enter");
+    await button(page, "Invite suite").press("Enter");
+    await expect(guest).toContainText("Study");
+    await other.setOffline(true);
+    await guest.getByRole("button", { name: "Maybe" }).click();
+    await expect(guest).toContainText("Joel · Maybe");
+    await other.setOffline(false);
+    await phone.evaluate(() => window.dispatchEvent(new Event("online")));
+    await expect(host).toContainText("Joel · Maybe", { timeout: 15000 });
+    await guest.getByRole("button", { name: "I’m in" }).click();
+    await expect(host).toContainText("Joel · In");
+    await page.reload();
+    await expect(host).toContainText("Joel · In");
+    expect(await host.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await button(page, "Cancel plan").click();
+    await expect(guest).not.toContainText("Study");
+    await button(page, "Stop sharing").click();
+    await expect(guest).toContainText("You are free until");
+    await button(phone, "Stop sharing").click();
+    await expect(host).not.toContainText("free until");
+  } finally { await other.close(); }
+});
