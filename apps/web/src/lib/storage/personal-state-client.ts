@@ -663,15 +663,14 @@ export async function hydratePersonalState<T>(
   try {
     const remote = await getRemote(workspaceId, namespace);
     if (!remote) {
-      if ((linked || namespace === "gym") && !hasPersistedLocalValue) {
+      // Missing local bytes are never an edit, even when the server also has no record.
+      if (!hasPersistedLocalValue) {
         onRemoteChecked?.();
         if (cached) return { payload: cached.payload as T, source: "cache", changed: cached.fingerprint !== localFingerprint };
         return { payload: localPayload, source: "local", changed: false };
       }
-      if (hasPersistedLocalValue || localPayload !== undefined) {
-        await queueLocal();
-        if (await flushPersonalStateForWorkspace(workspaceId, namespace) === "cloud") onRemoteChecked?.();
-      } else onRemoteChecked?.();
+      await queueLocal();
+      if (await flushPersonalStateForWorkspace(workspaceId, namespace) === "cloud") onRemoteChecked?.();
       return { payload: localPayload, source: "local", changed: false };
     }
 

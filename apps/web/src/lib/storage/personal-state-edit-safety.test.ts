@@ -383,3 +383,14 @@ describe("trackers changed on two devices", () => {
     expect(server.state.puts).toEqual([]);
   });
 });
+
+it("recovers cached trackers without putting defaults when both copies are missing", async () => {
+  const saved = { trackers: [{ id: "water" }], setupComplete: true, version: 2 };
+  cache("trackers", saved, 4);
+  const request = vi.fn(async () => new Response(null, { status: 404 }));
+  vi.stubGlobal("fetch", request);
+  const result = await hydratePersonalState("trackers", { ...saved, trackers: [] }, false);
+  expect(result).toMatchObject({ source: "cache", payload: saved, changed: true });
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(record("trackers")).toMatchObject({ payload: saved, dirty: false });
+});

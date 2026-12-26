@@ -492,3 +492,57 @@ describe("workspace personal-state sync coordinator", () => {
     }
   });
 });
+
+describe("personal state read failures", () => {
+  const key = "lifeos.trackers.v1";
+  const saved = { trackers: [{ id: "water" }], setupComplete: true, version: 2 };
+
+  it.each([
+    ["trackers", key, saved],
+    ["todos", TODOS_KEY, todos("one", "Keep me")],
+    ["upcoming", "lifeos.upcoming.v1", { followedSourceIds: ["campus"] }],
+  ] as const)("does not upload lost or corrupt %s on scan or focus", async (namespace, storageKey, original) => {
+    vi.useFakeTimers();
+    localStorage.setItem(storageKey, JSON.stringify(original));
+    await mount();
+    for (const bad of ["{", "null", "{}", null]) {
+      if (bad === null) localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, bad);
+      await vi.advanceTimersByTimeAsync(5000);
+      window.dispatchEvent(new Event("focus"));
+      await settleMicrotasks();
+      expect(io.queue.mock.calls.filter(([name]) => name === namespace)).toEqual([]);
+    }
+  });
+
+  it("accepts an explicit empty list after a failed read", async () => {
+    vi.useFakeTimers();
+    localStorage.setItem(key, JSON.stringify(saved));
+    await mount();
+    localStorage.setItem(key, "{");
+    await vi.advanceTimersByTimeAsync(5000);
+    const cleared = { ...saved, trackers: [] };
+    localStorage.setItem(key, JSON.stringify(cleared));
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(io.queue.mock.calls).toEqual([["trackers", cleared, saved]]);
+  });
+
+  it("never offers malformed bytes as a saved edit on startup", async () => {
+    localStorage.setItem(key, "{");
+    await mount();
+    expect(hydrationCalls("trackers").some(call => call[2])).toBe(false);
+    expect(hydrationCalls("todos")).toHaveLength(1);
+  });
+
+  it("does not send a fallback when storage disappears during hydration", async () => {
+    const gate = deferred<Hydration>();
+    io.hydrate.mockImplementation(async (name, payload) => name === "trackers"
+      ? gate.promise : { payload, source: "cloud", changed: false });
+    localStorage.setItem(key, JSON.stringify(saved));
+    await mount();
+    localStorage.removeItem(key);
+    gate.resolve({ payload: saved, source: "cloud", changed: false });
+    await settleMicrotasks();
+    expect(io.queue).not.toHaveBeenCalled();
+  });
+});
