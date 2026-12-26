@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 779 files in 44 sections (including this index).
+**Coverage:** 781 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -784,6 +784,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 
 ## apps/web/src/lib/work-sessions
 
+- `apps/web/src/lib/work-sessions/use-free-finished-time.test.tsx` — Which sessions are freed, the wait for an undo, and that planning sees the time as free.
+- `apps/web/src/lib/work-sessions/use-free-finished-time.ts` — Frees time reserved for a task once it is finished; joins the shared list with the device's work sessions.
 - `apps/web/src/lib/work-sessions/work-session-operations.test.ts` — Regression tests for work session operations.
 - `apps/web/src/lib/work-sessions/work-session-operations.ts` — Reusable work-sessions module: work session operations.
 

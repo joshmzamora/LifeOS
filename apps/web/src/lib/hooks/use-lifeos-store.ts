@@ -644,8 +644,8 @@ export function useLifeOSStore({ refreshVisibleCalendar = false } = {}): LifeOSS
     "Complete this work session.",
   ), [executeRoutineMutation]);
 
-  const skipWorkSession = useCallback((id: string) => executeRoutineMutation(
-    { kind: "skip_work_session", workSessionId: id },
+  const skipWorkSession = useCallback((id: string, reason?: string) => executeRoutineMutation(
+    { kind: "skip_work_session", workSessionId: id, ...(reason ? { reason } : {}) },
     "Skip this work session.",
   ), [executeRoutineMutation]);
 

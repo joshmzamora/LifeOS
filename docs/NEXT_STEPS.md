@@ -60,12 +60,6 @@ To Do still builds class lists from `lib/personalization/josh-courses.ts`, and f
 
 **Done when:** empty old class lists are gone and every old task can still be found.
 
-### 11. Free reserved time when a shared task is finished
-
-Planned work sessions count as busy (`workSessionBlocksTime` in `lib/planning/calendar-availability.ts`). Finishing the matching task in the shared list doesn't end its session, so planning can still report a conflict.
-
-**Done when:** a test finishes a shared task and its future planned time is free again, while past sessions are unchanged.
-
 ## Loose ends on GitHub and Josh's computer
 
 - **Finished branches.** Their work is all in `main`. Agents can't delete them from the cloud, so Josh deletes them from a computer and turns on Settings → General → **Automatically delete head branches**.
