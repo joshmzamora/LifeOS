@@ -69,6 +69,10 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
         added = true;
       }
     }
+    const meetups = snapshot.meetups?.filter(item => item.end > now.getTime());
+    if (meetups && meetups.length !== snapshot.meetups?.length) {
+      snapshot = { ...snapshot, meetups, revision: snapshot.revision + 1 };
+    }
     if (!added) return snapshot;
     const instances: SuiteInstance[] = [...byId.values()].sort((left, right) =>
       left.periodKey.localeCompare(right.periodKey) || left.id.localeCompare(right.id));
@@ -97,7 +101,7 @@ export class LifeOSUserWithSharedSuite extends LifeOSUserWithSharedTodos {
         return current;
       }
       const projected = projectSuite(
-        { instances: current.instances, xpEvents: current.xpEvents, pet: current.pet, chores: current.chores, plans: current.plans },
+        { instances: current.instances, xpEvents: current.xpEvents, pet: current.pet, chores: current.chores, plans: current.plans, meetups: current.meetups },
         op,
         now,
       );

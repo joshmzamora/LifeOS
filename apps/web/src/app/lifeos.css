@@ -1718,6 +1718,23 @@ html:has(.front-door[data-playing]), html:has(.front-door[data-playing]) body { 
 
 /* --- Events --- */
 .events-view, .events-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.suite-plans, .suite-invite { display: grid; min-width: 0; gap: 8px; overflow-wrap: anywhere; }
+.suite-plans small { color: var(--text-2); font-size: var(--fs-note); }
+.suite-invite { padding: 14px; border-radius: var(--r-lg); background: var(--accent-soft); }
+.suite-invite > button { justify-self: start; }
+.suite-plan-title, .suite-choices { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.suite-choices > button { display: flex; flex: 1 1 auto; justify-content: center; align-items: center; min-height: var(--tap); gap: 6px; border-radius: var(--r-md); padding: 8px 12px; font-size: var(--fs-sub); font-weight: 600; background: var(--fill-2); }
+.suite-choices > button[aria-pressed="true"] { color: var(--bg); background: var(--text); }
+.suite-plans > .suite-choices > button:first-child { color: var(--accent); }
+.suite-plans { max-width: 560px; }
+.event-sheet .suite-choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+.event-sheet .suite-activities { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.event-sheet .suite-choices > button { padding-inline: 4px; font-size: var(--fs-note); }
+.event-sheet .suite-activities > button { font-size: var(--fs-sub); }
+@media (max-width: 360px) {
+  .event-sheet:has(.suite-plan-title) { gap: 9px; }
+  .event-sheet .suite-choices { gap: 5px; }
+}
 .events-body { gap: 26px; margin-top: 4px; }
 .events-body > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .events-body h2 { font-size: var(--fs-h2); font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }

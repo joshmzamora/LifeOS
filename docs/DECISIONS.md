@@ -4,6 +4,10 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-25 — Making plans in Events
+
+Roommates can coordinate short outings from Events without adding another tab. Profiles can be selected by anyone with the link, so sharing requires a deliberate tap with a visibility notice. Fixed choices and short windows keep calendar contents and free-form personal details out of the shared record. The optional `meetups` field is independent of campus event RSVPs. A reply or cancellation references the original invitation ID and cannot recreate a closed invitation.
+
 ## 2026-12-23: the content audit
 
 Josh: "should this content really be here, and is this really valuable". Three agents went through every screen and marked each item keep, shrink, move or cut. Applied so far:

@@ -19,8 +19,8 @@ import { useSuite } from "@/lib/hooks/use-shared-suite";
 import type { UtdEventCandidate } from "@/lib/integrations/utd/localist";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
-import { parsePlan, type SharedPlan } from "@/lib/storage/shared-suite";
-import { isSuitePersonId, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
+import { SUITE_ACTIVITIES, type SuiteActivity, type SuiteOperationDraft, parsePlan, type SharedPlan } from "@/lib/storage/shared-suite";
+import { SUITE_PEOPLE, isSuitePersonId, personLabel, type SuitePersonId } from "@/lib/suite/suite-model";
 
 const KIND_ICONS: Record<EventKind, LucideIcon> = {
   music: Music, comedy: Laugh, sports: Trophy, games: Swords, party: PartyPopper, food: Utensils, outdoors: Trees, arts: Drama, clubs: Users, career: Handshake, campus: GraduationCap, other: Sparkles,
@@ -154,6 +154,96 @@ const eventOf = (plan: SharedPlan): UtdEventCandidate => ({
   ...(plan.venue ? { venue: plan.venue } : {}), ...(plan.image ? { image: plan.image } : {}),
 });
 
+const replies = { in: "I’m in", maybe: "Maybe", pass: "Can’t" } as const;
+const activities = ["dinner", "gym", "study", "hang"] as const;
+const timeAt = (ms: number) => clockText(new Date(ms).toISOString());
+
+function SuitePlans({ me }: { me: SuitePersonId }) {
+  const { snapshot, mutate, now, status, issue, retry } = useSuite();
+  const [compose, setCompose] = useState<SuiteActivity | null>(null);
+  const [delay, setDelay] = useState(0);
+  const [minutes, setMinutes] = useState(60);
+  const [error, setError] = useState(false);
+  const live = (snapshot.meetups ?? []).filter(slot => slot.end > now.getTime()).sort((a, b) => a.start - b.start);
+  const free = live.filter(slot => slot.activity === "free" && slot.start <= now.getTime());
+  const invites = live.filter(slot => slot.activity !== "free");
+  const mine = free.find(slot => slot.host === me);
+  const hosting = invites.some(slot => slot.host === me);
+  const sharing = compose === "free";
+  const overlap = Math.min(...free.map(slot => slot.end));
+  const names = free.map(slot => slot.host === me ? "You" : personLabel(slot.host));
+  const together = free.length === 3 ? "Everyone" : names.join(" and ");
+  const send = (op: SuiteOperationDraft) => {
+    try {
+      mutate(op);
+      setError(false);
+      setCompose(null);
+      playHaptic("selection");
+    } catch { setError(true); }
+  };
+  const open = (activity: SuiteActivity) => {
+    setDelay(0);
+    setMinutes(60);
+    setError(false);
+    setCompose(activity);
+  };
+  const note = error ? <p role="alert">Couldn’t save that change. Try again.</p> : null;
+  return (
+    <div className="suite-plans" role="region" aria-label="Suite plans">
+      {free.length > 0 && <p><strong>{together}</strong> {free.length === 3 || (free.length === 1 && !mine) ? "is" : "are"} free until {timeAt(overlap)}</p>}
+      {free.length > 1 && <small>{free.map(slot => (slot.host === me ? "You" : personLabel(slot.host)) + " until " + timeAt(slot.end)).join(" · ")}</small>}
+      <div className="suite-choices">
+        {!hosting && <button onClick={() => open("dinner")}><Users size={17} aria-hidden />Make a plan</button>}
+        {mine ? <button onClick={() => send({ kind: "cancel-meet", actor: me, meetId: mine.id })}>Stop sharing</button>
+          : <button onClick={() => open("free")}>I’m free</button>}
+      </div>
+      {invites.map(slot => {
+        const host = slot.host === me;
+        const answers = SUITE_PEOPLE.filter(person => slot.replies[person]).map(person =>
+          personLabel(person) + " · " + ({ in: "In", maybe: "Maybe", pass: "Can’t" } as const)[slot.replies[person]!]);
+        return (
+          <div className="suite-invite" key={slot.id}>
+            <strong>{SUITE_ACTIVITIES[slot.activity]} · {slot.start <= now.getTime() ? "Now" : timeAt(slot.start)} – {timeAt(slot.end)}</strong>
+            <small>{[host ? "You invited the suite" : personLabel(slot.host) + " invited the suite", ...answers].join(" · ")}</small>
+            {host ? <button className="lifeos-action" onClick={() => send({ kind: "cancel-meet", actor: me, meetId: slot.id })}>Cancel plan</button> :
+              <div className="suite-choices" role="group" aria-label={"Reply to " + personLabel(slot.host)}>
+                {(["in", "maybe", "pass"] as const).map(reply =>
+                  <button key={reply} aria-pressed={slot.replies[me] === reply} onClick={() => send({ kind: "reply-meet", meetId: slot.id, actor: me, reply })}>{replies[reply]}</button>)}
+              </div>}
+          </div>
+        );
+      })}
+      {invites.some(slot => slot.host !== me) && <small>Anyone with the Pod link can see replies.</small>}
+      {status !== "All changes saved" && status !== "Connecting…" && <small role="status">{issue === "load" ? "Suite plans unavailable." : status}
+        {issue && <button className="lifeos-action" onClick={() => void retry()}>Retry</button>}</small>}
+      {!compose && note}
+      {compose && <ModalSheet className="event-sheet" label={sharing ? "Share availability" : "Make a plan"} onClose={() => setCompose(null)}>
+        <div className="suite-plan-title"><h2>{sharing ? "I’m free" : "Make a plan"}</h2>
+          <button className="lifeos-action" aria-label="Close" onClick={() => setCompose(null)}><X size={18} /></button></div>
+        {!sharing && <>
+          <div className="suite-choices suite-activities" role="group" aria-label="Activity">
+            {activities.map(activity => <button key={activity} aria-pressed={activity === compose} onClick={() => setCompose(activity)}>{SUITE_ACTIVITIES[activity]}</button>)}
+          </div>
+          <strong>Start</strong>
+          <div className="suite-choices" role="group" aria-label="Start">
+            {[0, 15, 30, 60].map(value => <button key={value} aria-label={value ? "In " + value + " min" : "Now"} aria-pressed={value === delay} onClick={() => setDelay(value)}>{value ? "+" + value + " min" : "Now"}</button>)}
+          </div>
+        </>}
+        <strong>{sharing ? "Free from now for" : "Duration"}</strong>
+        <div className="suite-choices" role="group" aria-label="Duration">
+          {[30, 60, 90, 120].map(value => <button key={value} aria-pressed={value === minutes} onClick={() => setMinutes(value)}>{value + " min"}</button>)}
+        </div>
+        <p>Posted as {personLabel(me)}. Anyone with the Pod link can see this until it ends. No calendar details are shared.</p>
+        {note}
+        <button className="lifeos-action button-primary" disabled={sharing ? !!mine : hosting} onClick={() => {
+          const start = Date.now() + delay * 60_000;
+          send({ kind: "meet", activity: compose, actor: me, start, end: start + minutes * 60_000 });
+        }}>{sharing ? "Share availability" : "Invite suite"}</button>
+      </ModalSheet>}
+    </div>
+  );
+}
+
 export function EventsView() {
   const { events, waiting, problem, retry } = useEvents();
   const { snapshot, mutate } = useSuite();
@@ -273,6 +363,7 @@ export function EventsView() {
         {FILTERS.map((id) => <button key={id} type="button" aria-pressed={filter === id} onClick={() => { setFilter(id); setExpanded(new Set()); }}>{FILTER_LABELS[id]}</button>)}
       </div>
 
+      {me && query === null && filter === "all" && <SuitePlans me={me} />}
       <div className="events-body">
         {problem && (
           <p className="simple-notice events-problem" role="status"><span>{events ? "Some events couldn’t load." : "Events couldn’t load."}</span><button type="button" className="lifeos-action" onClick={() => void retry()}>Try again</button></p>
