@@ -15,6 +15,7 @@ import {
   distanceMeters,
   GYM_STORAGE_KEY,
   gymSaveMark,
+  gymSnapshotIsCurrent,
   loadGymState,
   mergeLateGymEdits,
   resumeGymDraft,
@@ -116,6 +117,10 @@ export function useGymRuntime({
     const adoptStored = () => {
       // Cloud refresh, another tab and Activity reveal all share this guard.
       if (saveFailedRef.current) return;
+      if (currentStateRef.current === persistedStateRef.current && gymSnapshotIsCurrent(currentStateRef.current)) {
+        persistedMarkRef.current = gymSaveMark();
+        return;
+      }
       const hydrated = loadGymState();
       if (JSON.stringify(currentStateRef.current) === JSON.stringify(hydrated)) {
         if (currentStateRef.current === persistedStateRef.current) persistedMarkRef.current = gymSaveMark();
@@ -155,7 +160,9 @@ export function useGymRuntime({
       // Clear a queued request when the listener is already mounted.
       takePendingGymOpen();
       // After a failed save the screen, not storage, has the latest sets.
-      let nextState = saveFailedRef.current ? { ...currentStateRef.current } : loadGymState();
+      const current = currentStateRef.current;
+      let nextState = saveFailedRef.current ? { ...current }
+        : current === persistedStateRef.current && gymSnapshotIsCurrent(current) ? current : loadGymState();
       if (!saveFailedRef.current) {
         persistedStateRef.current = nextState;
         persistedMarkRef.current = gymSaveMark();

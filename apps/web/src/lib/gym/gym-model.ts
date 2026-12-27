@@ -354,8 +354,14 @@ function isReadableLog(log: unknown): boolean {
 
 /** True when repairing leaves something out that is not just empty. */
 function hasUnreadableParts(state: GymState): boolean {
-  const list = (value: unknown): unknown[] => Array.isArray(value) ? value.filter((item) => item != null) : value == null ? [] : [value];
-  return list(state.history).some((log) => !isRecord(log) || list(log.exercises).some((exercise) => !isRecord(exercise) || !list(exercise.sets).every(isRecord)));
+  // Check in place. Copying every exercise and set array on each dial press
+  // creates a pile of short-lived arrays for a long workout history.
+  const badSet = (value: unknown) => value != null && !isRecord(value);
+  const badExercise = (value: unknown): boolean => value != null && (!isRecord(value)
+    || (Array.isArray(value.sets) ? value.sets.some(badSet) : badSet(value.sets)));
+  const badLog = (value: unknown): boolean => value != null && (!isRecord(value)
+    || (Array.isArray(value.exercises) ? value.exercises.some(badExercise) : badExercise(value.exercises)));
+  return Array.isArray(state.history) ? state.history.some(badLog) : badLog(state.history);
 }
 
 /** One damaged past workout must not take the whole log down. Fill in what is missing and leave
@@ -378,12 +384,26 @@ export function repairGymHistory(state: GymState): GymState {
   }) };
 }
 
+// A retained workout can skip parsing only when its exact stored bytes
+// still match. Save marks alone can miss a write interrupted between keys.
+const snapshotBytes = new WeakMap<GymState, string>();
+export function gymSnapshotIsCurrent(state: GymState): boolean {
+  const raw = snapshotBytes.get(state);
+  if (!raw) return false;
+  try { return profileLocalStorage().getItem(GYM_STORAGE_KEY) === raw; }
+  catch { return false; }
+}
+
 export function loadGymState(): GymState {
   if (typeof window === "undefined") return defaultState();
   try {
-    const parsed = JSON.parse(profileLocalStorage().getItem(GYM_STORAGE_KEY) ?? "null") as unknown;
+    const raw = profileLocalStorage().getItem(GYM_STORAGE_KEY);
+    if (!raw) return defaultState();
+    const parsed: unknown = JSON.parse(raw);
     if (!isGymState(parsed)) return defaultState();
-    return gymStateFromSnapshot(parsed);
+    const state = gymStateFromSnapshot(parsed);
+    snapshotBytes.set(state, raw);
+    return state;
   } catch {
     return defaultState();
   }
@@ -473,6 +493,7 @@ export function saveGymState(state: GymState, holds?: string): boolean {
     if (startsOver) storage.setItem(GYM_SAVE_MARK_KEY, mark);
     const text = JSON.stringify(state);
     storage.setItem(GYM_STORAGE_KEY, text);
+    snapshotBytes.set(state, text);
     lastSound = isGymState(state) && !hasUnreadableParts(state) ? text : null;
     if (!startsOver) try { storage.setItem(GYM_SAVE_MARK_KEY, mark); } catch { /* The Gym is saved; an older mark only claims less. */ }
     return true;
@@ -835,9 +856,14 @@ export function createWorkoutFromRoutine(
     .filter((exercise): exercise is GymExerciseDefinition => Boolean(exercise))
     .map((exercise) => {
       const target = routine.targets?.[exercise.id];
-      const previous = routineHistory
-        .map((log) => log.exercises.find((item) => item.exerciseId === exercise.id))
-        .find((item) => item?.sets.some((set) => set.completed && (!target || !set.type || set.type === "working")));
+      let previous: GymWorkoutExercise | undefined;
+      for (const log of routineHistory) {
+        const item = log.exercises.find((lift) => lift.exerciseId === exercise.id);
+        if (item?.sets.some((set) => set.completed && (!target || !set.type || set.type === "working"))) {
+          previous = item;
+          break;
+        }
+      }
       const created = createWorkoutExercise(exercise, previous);
       if (!target) return created;
       const count = Math.max(1, Math.min(12, target.sets));

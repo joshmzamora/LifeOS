@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { announceGymSaved, defaultGymStateForProfile, formatGymDate, gymAfter, gymStateInUnit, loadGymState, mergeGymStates, repairGymHistory, saveGymState, type GymState, type GymWorkoutLog } from "./gym-model";
+import { gymSnapshotIsCurrent, announceGymSaved, defaultGymStateForProfile, formatGymDate, gymAfter, gymStateInUnit, loadGymState, mergeGymStates, repairGymHistory, saveGymState, type GymState, type GymWorkoutLog } from "./gym-model";
 
 const GYM = "lifeos.profile-state.josh.v1:lifeos.gym.v1";
 const good = (id: string): GymWorkoutLog => ({ id, name: "Push", startedAt: "2026-12-01T10:00:00Z", endedAt: "2026-12-01T11:00:00Z", notes: "", restSeconds: 90,
@@ -66,4 +66,18 @@ describe("a damaged entry in past workouts", () => {
     window.removeEventListener("lifeos:gym-updated", listen);
     expect((heard as typeof saved).history.map(({ id }) => id)).toEqual(["a"]);
   });
+});
+
+it("reuses only a matching saved snapshot, even if a second tab never updated the save mark", () => {
+  localStorage.setItem(GYM, JSON.stringify(state(good("one"))));
+  const first = loadGymState();
+  expect(gymSnapshotIsCurrent(first)).toBe(true);
+  localStorage.setItem(GYM, JSON.stringify(state(good("two"))));
+  expect(gymSnapshotIsCurrent(first)).toBe(false);
+  const next = loadGymState();
+  expect(saveGymState(next)).toBe(true);
+  expect(gymSnapshotIsCurrent(next)).toBe(true);
+  localStorage.removeItem(GYM);
+  expect(gymSnapshotIsCurrent(next)).toBe(false);
+  expect(gymSnapshotIsCurrent(loadGymState())).toBe(false);
 });

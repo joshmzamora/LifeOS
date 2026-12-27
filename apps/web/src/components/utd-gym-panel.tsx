@@ -79,18 +79,12 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
     };
   }, []);
 
-  const library = useMemo(() => allGymExercises(gymState), [gymState]);
-  const recommendation = useMemo(() => recommendNextGymRoutine(gymState), [gymState]);
-  const activeWorkout = gymState.activeWorkout;
-  const completed = activeWorkout ? completedSetCount(activeWorkout) : 0;
-  const total = activeWorkout?.exercises.reduce((count, exercise) => count + exercise.sets.length, 0) ?? 0;
-  const split = currentGymSplit(gymState);
-
+  const { activeWorkout, customExercises } = gymState;
+  const library = useMemo(() => allGymExercises({ customExercises }), [customExercises]);
+  const recommendation = useMemo(() => activeWorkout?.routineId ? null : recommendNextGymRoutine(gymState), [activeWorkout, gymState]);
   const openWorkoutLog = (routineId?: string) => requestGymOpen(routineId);
   const nextRoutineId = activeWorkout?.routineId ?? recommendation?.routineId;
-  // Promote the next session without renumbering the saved rotation.
-  const rotation = gymRotation(gymState).map((routine, index) => ({ routine, index }))
-    .sort((a, b) => Number(b.routine.id === nextRoutineId) - Number(a.routine.id === nextRoutineId));
+  const routines = gymRotation(gymState);
 
   const hours = loading ? "Checking hours" : rcw ? statusText(rcw) : "Hours unavailable";
 
@@ -98,10 +92,17 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
     return (
       <div className="rcw-panel">
         <header className="lifeos-page-header"><h1 className="lifeos-page-title">Gym</h1></header>
-        <SimpleGym state={gymState} library={library} rotation={gymRotation(gymState)} nextRoutineId={nextRoutineId} hours={hours} conflict={conflict} />
+        <SimpleGym state={gymState} library={library} rotation={routines} nextRoutineId={nextRoutineId} hours={hours} conflict={conflict} />
       </div>
     );
   }
+
+  const completed = activeWorkout ? completedSetCount(activeWorkout) : 0;
+  const total = activeWorkout?.exercises.reduce((count, exercise) => count + exercise.sets.length, 0) ?? 0;
+  const split = currentGymSplit(gymState);
+  // Promote the next session without renumbering the saved rotation.
+  const rotation = routines.map((routine, index) => ({ routine, index }))
+    .sort((a, b) => Number(b.routine.id === nextRoutineId) - Number(a.routine.id === nextRoutineId));
 
   return (
     <div className="rcw-panel">

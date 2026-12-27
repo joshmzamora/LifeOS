@@ -299,15 +299,15 @@ describe("simple Gym", () => {
     await act(async () => root.render(<SimpleGym state={state} library={EXERCISE_LIBRARY} rotation={state.routines} nextRoutineId={state.routines[0].id} hours="Open until 11 PM" />));
     const card = section("Next workout");
     expect(card.querySelector("h2")?.textContent).toBe("Push");
-    expect(card.querySelectorAll("li")).toHaveLength(state.routines[0].exerciseIds.length);
+    expect(section("Exercise preview").querySelectorAll("li")).toHaveLength(state.routines[0].exerciseIds.length);
     expect(host.textContent).not.toMatch(/\bXP\b|\bTide\b|orca|quest|unlock|\bSpin\b/i);
-    expect([...host.querySelectorAll("button")].filter((item) => item.textContent === "Start")).toHaveLength(1);
+    expect([...host.querySelectorAll("button")].filter((item) => item.textContent === "Start workout")).toHaveLength(1);
 
     // Tapping another workout only shows it; Start is a separate decision.
     await act(async () => row("Pull").click());
     expect(section("Next workout").querySelector("h2")?.textContent).toBe("Pull");
     expect(gym.open).not.toHaveBeenCalled();
-    await act(async () => button("Start").click());
+    await act(async () => button("Start workout").click());
     expect(gym.open).toHaveBeenCalledExactlyOnceWith(state.routines[1].id);
 
     // Once a workout is logged, the next one is back on top.
@@ -341,4 +341,23 @@ describe("simple Gym", () => {
     await act(async () => section("Workouts to merge").querySelector("button")!.click());
     expect(gym.open).toHaveBeenLastCalledWith({ view: "history" });
   });
+});
+
+it("shows only logged training days and plots working weights in session order", async () => {
+  const state = defaultGymStateForProfile("josh");
+  const routine = state.routines[0];
+  const today = new Date().toISOString();
+  state.history = [115, 100].map(weight => ({
+    id: String(weight), name: "Upper", notes: "", startedAt: today, endedAt: today, restSeconds: 90,
+    exercises: [{ id: "lift", name: "Bench", notes: "", exerciseId: routine.exerciseIds[0],
+      sets: [{ id: "working", weight, reps: 8, rpe: null, completed: true },
+        { id: "skip", weight: 180, reps: 8, rpe: null, completed: false },
+        { id: "warm", weight: 135, reps: 8, type: "warmup", rpe: null, completed: true }] }],
+  }));
+  await act(async () => root.render(<SimpleGym state={state} library={EXERCISE_LIBRARY} rotation={state.routines} hours="Open" />));
+  expect(host.querySelectorAll(".gym-week [data-trained]")).toHaveLength(1);
+  await act(async () => host.querySelector<HTMLButtonElement>(".lift-list button")!.click());
+  expect([...host.querySelectorAll(".lift-trend span")].map(node => node.textContent)).toEqual(["100", "115"]);
+  await act(async () => host.querySelector<HTMLButtonElement>(".gym-week")!.click());
+  expect(gym.open).toHaveBeenCalledWith({ view: "history" });
 });

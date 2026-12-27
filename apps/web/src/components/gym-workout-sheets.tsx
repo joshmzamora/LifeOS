@@ -6,6 +6,7 @@
  */
 import { Sun, Calculator, Check, ChevronDown, ChevronUp, Ellipsis, History, Link2, Plus, Trash2, Unlink } from "lucide-react";
 import { useEffect, useRef, type ChangeEvent } from "react";
+import { MuscleMap } from "./gym-illustrations";
 import { ModalSheet } from "@/components/modal-sheet";
 import { sheetSaved } from "@/lib/pwa/sheet-motion";
 import { isCardioWorkoutExercise, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymSetType, type GymWorkoutLog } from "@/lib/gym/gym-model";
@@ -99,14 +100,18 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
   if (!exercise) return null;
   const setIndex = exercise.sets.findIndex(({ id }) => id === setId);
   const set = exercise.sets[setIndex];
-  const cardio = isCardioWorkoutExercise(exercise, library.find(({ id }) => id === exercise.exerciseId));
+  const lift = library.find(({ id }) => id === exercise.exerciseId);
+  const cardio = isCardioWorkoutExercise(exercise, lift);
   const before = set && previousSet(history, exercise.exerciseId, setIndex);
   const change = (patch: Partial<GymSet>) => edits.onUpdateSet(exercise.id, set!.id, patch);
   const metrics = { durationSeconds: null, distanceKm: null, ...set?.cardio };
   const last = index === active.exercises.length - 1;
   return (
     <ModalSheet label={`Change ${exercise.name}`} className="hold-menu workout-options" calm onClose={onClose}>
-      <header><h2>{exercise.name}</h2></header>
+      <header className="lift-heading">
+        <div><h2>{exercise.name}</h2>{lift && <p>{lift.muscle} · {lift.equipment}</p>}</div>
+        {lift && <MuscleMap muscles={[lift.muscle]} />}
+      </header>
       {set && (
         <section aria-label={`Set ${setIndex + 1}`}>
           <h3>Set {setIndex + 1}</h3>

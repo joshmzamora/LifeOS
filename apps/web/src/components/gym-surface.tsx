@@ -154,7 +154,7 @@ export function GymSurface({
   const library = useMemo(() => allGymExercises({ customExercises }), [customExercises]);
   // Gym often stays open overnight. A new day moves the windows below.
   useLocalDay();
-  const showProgress = open && !active && view === "progress";
+  const showProgress = open && view === "progress";
   const showHome = open && !active && view === "workout";
   const records = useMemo(() => showProgress ? exerciseRecords(state.history) : [], [showProgress, state.history]);
   const recentSeven = showHome || showProgress ? workoutsInLastDays(state.history, 7) : [];
@@ -855,24 +855,25 @@ export function GymSurface({
       `${exercise.name} ${exercise.muscle} ${exercise.equipment}`.toLowerCase().includes(query));
   }, [exerciseQuery, library]);
 
+  const tabs = active ? GYM_TABS.filter(tab => tab.id !== "routines") : GYM_TABS;
   const onGymTabKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
     const currentButton = (event.target as HTMLElement).closest<HTMLButtonElement>("button[data-gym-tab]");
     if (!currentButton) return;
-    const currentIndex = GYM_TABS.findIndex((tab) => tab.id === currentButton.dataset.gymTab);
+    const currentIndex = tabs.findIndex((tab) => tab.id === currentButton.dataset.gymTab);
     if (currentIndex < 0) return;
     const nextIndex = event.key === "Home" ? 0
-      : event.key === "End" ? GYM_TABS.length - 1
-        : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + GYM_TABS.length) % GYM_TABS.length;
+      : event.key === "End" ? tabs.length - 1
+        : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
     event.preventDefault();
-    const nextTab = GYM_TABS[nextIndex];
+    const nextTab = tabs[nextIndex];
     setView(nextTab.id);
     event.currentTarget.querySelector<HTMLButtonElement>(`button[data-gym-tab="${nextTab.id}"]`)?.focus();
   };
 
   if (!open) return null;
 
-  if (active) {
+  if (active && view !== "history" && view !== "progress") {
     const undoRemoval = removed?.workoutId === active.id ? removed : null;
     return (
       <>
@@ -931,7 +932,7 @@ export function GymSurface({
     <section className={styles.shell} aria-label="Gym" data-lifeos-haptic="manual">
       <header className={styles.topBar}>
         <div>
-          <h1 className="lifeos-page-title">{view === "workout" ? "Gym" : GYM_TABS.find((tab) => tab.id === view)?.label}</h1>
+          <h1 className="lifeos-page-title">{view === "workout" ? "Gym" : tabs.find((tab) => tab.id === view)?.label}</h1>
           {view === "workout" && atGym && <span className={styles.atGym}><MapPin size={11} aria-hidden="true" />At gym</span>}
         </div>
         <button type="button" className={styles.iconButton} onClick={() => setOpen(false)} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
@@ -999,12 +1000,12 @@ export function GymSurface({
       </div>
 
       <nav className={styles.bottomTabs} aria-label="Gym navigation" onKeyDown={onGymTabKeyDown}>
-        {GYM_TABS.map((tab) => {
+        {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
             <button type="button" key={tab.id} data-gym-tab={tab.id} data-active={view === tab.id} aria-current={view === tab.id ? "page" : undefined} onClick={() => { playHaptic("selection"); if (tab.id !== "routines") setEditingRoutineId(null); setView(tab.id); }}>
               <Icon size={20} strokeWidth={view === tab.id ? 2.2 : 1.8} aria-hidden="true" />
-              <span>{tab.label}</span>
+              <span>{active && tab.id === "workout" ? "Resume" : tab.label}</span>
             </button>
           );
         })}

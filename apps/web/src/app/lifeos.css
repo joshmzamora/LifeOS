@@ -2126,8 +2126,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .recap-tide > .orca-scene { height: 78px; }
 .recap-tide p { display: grid; padding-right: 12px; }
 .recap-tide strong { color: var(--on-deep); }
-.simple-card .simple-plan { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
-.simple-card [data-kind="up"] { color: var(--pop); font-weight: 700; }
+.lift-list .simple-plan { display: inline-flex; align-items: center; gap: 3px; font-variant-numeric: tabular-nums; }
+.lift-list button [data-kind="up"] { color: var(--accent); font-weight: 700; }
 
 /* --- Gym: sheets --- */
 .gym-surface_picker { grid-template-rows: auto auto auto minmax(0, 1fr); height: calc(var(--app-h) - var(--safe-t) - 24px); padding-bottom: 0; overflow: hidden; }
@@ -2221,10 +2221,42 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .simple-card > small { color: var(--on-deep-2); font-family: var(--font-voice); font-size: var(--fs-sub); font-weight: 600; }
 .simple-card > p { color: var(--on-deep-2); }
 .simple-card > h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.1; letter-spacing: -.026em; overflow-wrap: anywhere; }
-.simple-card > ol { display: grid; margin-top: 10px; }
-.simple-card > ol > li { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; padding-block: 7px; font-size: var(--fs-body); }
-.simple-card > ol > li + li { border-top: 1px solid var(--line-deep); }
-.simple-card > ol small { flex: none; color: var(--on-deep-2); font-size: var(--fs-sub); }
+.gym-preview::before { display: none; }
+.gym-overview { display: grid; grid-template-columns: minmax(0, 1fr) 43%; align-items: center; gap: 8px; }
+.gym-overview small { color: var(--pop); font-size: var(--fs-note); font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
+.gym-overview h2 { margin: 5px 0 8px; font-size: var(--fs-title); line-height: 1.05; letter-spacing: -.035em; overflow-wrap: anywhere; }
+.gym-overview p { color: var(--on-deep-2); font-size: var(--fs-sub); overflow-wrap: anywhere; }
+.gym-overview p + p { margin-top: 5px; font-size: var(--fs-note); }
+.gym-map { display: block; justify-self: center; width: 100%; max-width: 148px; fill: color-mix(in srgb, var(--on-deep) 28%, var(--deep-2)); stroke: var(--deep-2); stroke-width: 1.2; stroke-linejoin: round; }
+.gym-map [data-hit] { fill: var(--pop); }
+.gym-meter { height: 6px; margin-top: 8px; overflow: clip; border-radius: var(--r-full); background: var(--line-deep); }
+.gym-meter b { display: block; height: 100%; background: var(--pop); transform-origin: left; transition: transform var(--t-state) var(--ease); }
+.gym-shortcuts { display: flex; }
+.gym-shortcuts button { flex: 1; min-width: 0; display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 56px; font-size: var(--fs-note); font-weight: 600; }
+.gym-shortcuts svg { color: var(--accent); }
+.gym-week { --press: scale(.98); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: center; margin-block: -8px; }
+.gym-week span { display: grid; justify-items: center; gap: 4px; color: var(--text-2); font-size: var(--fs-note); font-weight: 600; }
+.gym-week b { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--fill); color: var(--text); font-size: var(--fs-sub); font-weight: 600; }
+.gym-week [data-trained] b { color: var(--on-accent); background: var(--accent); }
+.gym-week [data-today] b { outline: 2px solid var(--accent); outline-offset: 1px; }
+.lift-list { list-style: none; }
+.lift-list > li + li { border-top: 1px solid var(--line); }
+.lift-list button { --press: scale(.98); display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 9px 12px; text-align: left; }
+.lift-list button > span { flex: 1; min-width: 0; font-size: var(--fs-sub); font-weight: 600; overflow-wrap: anywhere; }
+.lift-list button > small { flex: none; font-size: var(--fs-note); color: var(--text-2); }
+.lift-list button > svg:last-child { flex: none; color: var(--text-2); transition: transform var(--t-state) var(--ease); }
+.lift-list [aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
+.lift-icon { flex: none; width: 38px; height: 38px; padding: 4px; border-radius: var(--r-sm); color: var(--accent); background: var(--accent-soft); }
+.lift-detail { display: grid; grid-template-columns: minmax(0, 1fr) 30%; gap: 12px; align-items: center; padding: 6px 16px 16px; font-size: var(--fs-sub); }
+.lift-detail p { margin-top: 5px; overflow-wrap: anywhere; }
+.lift-heading { grid-template-columns: minmax(0, 1fr) 70px; align-items: center; }
+.lift-heading p { margin-top: 4px; }
+:is(.lift-heading, .lift-detail) .gym-map { padding: 5px; border-radius: var(--r-md); background: var(--deep-2); }
+.lift-trend { margin-top: 10px; font-variant-numeric: tabular-nums; font-size: var(--fs-micro); }
+.lift-trend small { color: var(--text-2); font-size: var(--fs-note); }
+.lift-trend > div { display: flex; align-items: end; gap: 2px; margin-top: 6px; }
+.lift-trend span { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: center; overflow-wrap: anywhere; }
+.lift-trend b { width: 70%; max-width: 24px; border-radius: var(--r-sm); background: var(--accent); }
 .simple-card > .button-primary { background: var(--pop); color: var(--deep-3); }
 .simple-start { min-height: 56px; margin-top: 14px; font-size: var(--fs-h3); }
 .simple-choices { display: flex; flex-wrap: wrap; gap: 8px; }

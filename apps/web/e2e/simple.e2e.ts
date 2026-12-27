@@ -302,3 +302,50 @@ test("Settings fits a 320px phone in every lettering and text size", async ({ pa
     }
   }
 });
+
+test("Gym preview shows the selected muscles and opens one exercise at a time", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  const preview = page.getByRole("region", { name: "Next workout" });
+  await expect(preview.getByRole("img", { name: /Chest/ })).toBeVisible();
+  await expect(page.locator(".gym-week > span")).toHaveCount(7);
+  await expect(page.locator(".gym-week [data-today]")).toHaveCount(1);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/upper.png", scale: "css" });
+  const lifts = page.locator(".lift-list");
+  await lifts.getByRole("button", { name: /Smith Bench Press/ }).click();
+  await expect(lifts.locator(".lift-detail")).toContainText("Chest");
+  await lifts.getByRole("button", { name: /Lat Pulldown/ }).click();
+  await expect(lifts.locator(".lift-detail")).toHaveCount(1);
+  await expect(lifts.locator(".lift-detail")).toContainText("Cable");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/lift.png", scale: "css" });
+  await page.getByRole("button", { name: /^Lower A/ }).first().click();
+  await expect(preview.getByRole("img", { name: /Quads/ })).toBeVisible();
+  await expect(lifts.locator(".lift-detail")).toHaveCount(0);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.evaluate(() => { document.documentElement.dataset.lifeosText = "large"; });
+  await expect(preview.getByRole("button", { name: "Start Lower A" })).toBeInViewport();
+  expect(await page.locator(".simple-main").evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/lower.png", scale: "css" });
+});
+
+test("Gym shortcuts allow review between sets without losing the workout", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  const shortcuts = page.getByRole("navigation", { name: "Gym screens" });
+  const nav = page.getByRole("navigation", { name: "Gym navigation" });
+  await shortcuts.getByRole("button", { name: "Routines" }).click();
+  await expect(nav.getByRole("button", { name: "Routines" })).toHaveAttribute("aria-current", "page");
+  await page.getByRole("button", { name: "Close Gym" }).click();
+  await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  const log = page.locator(".gym-surface_shell");
+  await log.getByLabel("Smith Bench Press weight").fill("95");
+  await log.getByLabel("Smith Bench Press weight").press("Enter");
+  await log.getByRole("button", { name: "Log set 1" }).click();
+  await expect(log.getByRole("button", { name: "Log set 2" })).toBeVisible();
+  await page.getByRole("button", { name: "Close Gym" }).click();
+  await shortcuts.getByRole("button", { name: /^Past workouts/ }).click();
+  await expect(log.getByRole("heading", { name: "History", level: 1 })).toBeVisible();
+  await nav.getByRole("button", { name: "Progress" }).click();
+  await expect(log.getByRole("heading", { name: "Progress", level: 1 })).toBeVisible();
+  await nav.getByRole("button", { name: "Resume" }).click();
+  await expect(log.getByRole("button", { name: "Log set 2" })).toBeVisible();
+  await expect(log.getByRole("button", { name: "Set 1, 95 × 8, done" })).toBeVisible();
+});

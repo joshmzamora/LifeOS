@@ -87,6 +87,8 @@ test.describe("Gym on iPhone", () => {
     // The rest of what can be changed is under More.
     await log.getByRole("button", { name: "More", exact: true }).click();
     const more = page.getByRole("dialog", { name: "Change Smith Bench Press" });
+    await expect(more.getByRole("img", { name: /Chest/ })).toBeVisible();
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/more.png", scale: "css" });
     await more.getByRole("button", { name: "Warm-up" }).click();
     await more.getByLabel("Notes for Smith Bench Press").fill("Bar on notch 6");
     await more.getByRole("button", { name: "Done", exact: true }).click();
