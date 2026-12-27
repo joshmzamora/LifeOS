@@ -16,6 +16,7 @@ test.describe("Simple Gym and Chores on iPhone", () => {
     await expect(next.getByRole("heading", { name: "Lower A" })).toBeVisible();
     await page.getByRole("button", { name: /^Upper A/ }).first().click();
     await next.getByRole("button", { name: "Start Upper A" }).click();
+    await page.getByRole("button", { name: "Focus mode" }).click();
 
     const log = page.locator(".gym-surface_shell");
     // One exercise at a time: the set is filled in, so one tap logs it.
@@ -335,6 +336,7 @@ test("Gym shortcuts allow review between sets without losing the workout", async
   await expect(nav.getByRole("button", { name: "Routines" })).toHaveAttribute("aria-current", "page");
   await page.getByRole("button", { name: "Close Gym" }).click();
   await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  await page.getByRole("button", { name: "Focus mode" }).click();
   const log = page.locator(".gym-surface_shell");
   await log.getByLabel("Smith Bench Press weight").fill("95");
   await log.getByLabel("Smith Bench Press weight").press("Enter");
@@ -353,6 +355,7 @@ test("Gym shortcuts allow review between sets without losing the workout", async
 test("Gym swaps only an unlogged lift for today, supports undo and keeps the routine", async ({ page }) => {
   await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  await page.getByRole("button", { name: "Focus mode" }).click();
   const log = page.getByRole("region", { name: "Active workout" });
   const more = log.getByRole("button", { name: "More", exact: true });
   const swap = page.getByRole("button", { name: "Swap exercise" });
@@ -387,6 +390,7 @@ test("Gym swaps only an unlogged lift for today, supports undo and keeps the rou
   await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
   await page.reload({ waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Focus mode" }).click();
   await expect(log.getByLabel("Incline Dumbbell Press weight")).toBeVisible();
   await expect(log.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
   await log.getByRole("button", { name: "Finish early" }).click();
@@ -412,6 +416,7 @@ test("Gym lift history shows completed sets, ignores warm-ups in the trend and p
   await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
   await expect(page.locator(".simple-plan").first()).toBeVisible();
   await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  await page.getByRole("button", { name: "Focus mode" }).click();
   const log = page.getByRole("region", { name: "Active workout" });
   const weight = log.getByLabel("Smith Bench Press weight");
   await weight.fill("85");
@@ -432,6 +437,7 @@ test("Gym lift history shows completed sets, ignores warm-ups in the trend and p
 test("Gym landscape controls leave space between the dials, sets and log button", async ({ page }) => {
   await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  await page.getByRole("button", { name: "Focus mode" }).click();
   await expect(page.locator(".focus-log")).toBeVisible();
   for (const [width, height] of [[667, 375], [844, 390], [320, 568], [390, 844]]) {
     await page.setViewportSize({ width, height });
@@ -443,5 +449,38 @@ test("Gym landscape controls leave space between the dials, sets and log button"
         && sets.bottom <= box(".focus-log").top + 1
         && box(".focus-log").bottom <= innerHeight;
     }), { message: `Separate controls at ${width} × ${height}` }).toBe(true);
+  }
+});
+
+test("Simple Gym keeps every lift in one editable workout and logs sets in any order", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  const log = page.getByRole("region", { name: "Active workout" });
+  const bench = log.getByRole("region", { name: "Smith Bench Press" });
+  const row = log.getByRole("region", { name: "Lat Pulldown" });
+  await expect(log.locator(".log-lift")).toHaveCount(7);
+  await bench.getByLabel("Smith Bench Press set 1 weight").fill("95");
+  await expect(bench.getByLabel("Smith Bench Press set 2 weight")).toHaveValue("95");
+  await bench.getByRole("button", { name: "Log set 1" }).click();
+  await expect(bench.getByRole("button", { name: "Undo set 1" })).toBeVisible();
+  await expect(log.locator(".log-rest")).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/workout.png", scale: "css" });
+  await row.getByLabel("Lat Pulldown set 2 weight").fill("80");
+  await row.getByRole("button", { name: "Log set 2" }).click();
+  await expect(log.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "2");
+  await row.getByRole("button", { name: "Add set" }).click();
+  await expect(row.getByLabel("Lat Pulldown set 4 reps")).toBeVisible();
+  await log.getByRole("button", { name: "Focus mode" }).click();
+  await expect(log.getByRole("heading", { name: "Lat Pulldown" })).toBeVisible();
+  await log.getByRole("button", { name: "Workout list" }).click();
+  await expect(bench.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("95");
+  await row.getByRole("button", { name: "Undo set 2" }).click();
+  await expect(log.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+  await log.getByRole("button", { name: "Close Gym" }).click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(bench.getByRole("button", { name: "Undo set 1" })).toBeVisible();
+  for (const [width, height] of [[320, 568], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => log.evaluate(node => [...node.querySelectorAll(".log-line,.log-tools,.log-scroll")].every(line => line.scrollWidth <= line.clientWidth + 1))).toBe(true);
   }
 });

@@ -11,10 +11,10 @@ import { useMemo, useState } from "react";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import { toDateInputValue } from "@/lib/dates/calendar";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
-import { MoreButton, useHoldMenu, type HoldMenu } from "@/components/hold-menu";
+import { useHoldMenu, type HoldMenu } from "@/components/hold-menu";
 import { coachPlan, planFor, type CoachPlan } from "@/lib/gym/gym-coach";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
-import { completedSetCount, formatGymDate, formatWorkoutDuration, workoutDurationMinutes, type GymExerciseDefinition, type GymRoutine, type GymState } from "@/lib/gym/gym-model";
+import { completedSetCount, formatWorkoutDuration, workoutDurationMinutes, type GymExerciseDefinition, type GymRoutine, type GymState } from "@/lib/gym/gym-model";
 import { playHaptic } from "@/lib/haptics";
 
 interface SimpleGymProps {
@@ -33,7 +33,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
   const latestLog = state.history[0]?.id;
   const [picked, setPicked] = useState<{ id: string; after?: string } | null>(null);
   const pickedId = picked && picked.after === latestLog ? picked.id : null;
-  const { bind, open, sheet } = useHoldMenu();
+  const { bind, sheet } = useHoldMenu();
   const active = state.activeWorkout;
   const shown = rotation.find((routine) => routine.id === (pickedId ?? nextRoutineId)) ?? rotation[0];
   const lastDone = (routine: GymRoutine) => state.history.find((log) => log.routineId === routine.id && completedSetCount(log) > 0);
@@ -61,6 +61,15 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
   return (
     <div className="simple-screen" data-lifeos-haptic="manual">
       <div className="simple-main">
+        {!active && rotation.length > 1 && <nav className="lifeos-filters routine-strip" aria-label="Workouts">
+          {rotation.map(routine => <button key={routine.id} type="button" className="simple-check" aria-pressed={routine.id === shown?.id}
+            {...bind(menu(routine))} onClick={event => {
+              playHaptic("selection");
+              setExpanded(null);
+              setPicked({ id: routine.id, after: latestLog });
+              event.currentTarget.closest(".utd-hub_content")?.scrollTo({ top: 0, behavior: "instant" });
+            }}>{routine.name}</button>)}
+        </nav>}
         {active || shown ? (
           <section className="simple-card gym-preview" aria-label={active ? "Current workout" : "Next workout"} {...(active ? {} : bind(menu(shown)))}>
             <div className="gym-overview">
@@ -90,14 +99,14 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
             <button type="button" className="lifeos-action button-primary simple-start" onClick={() => requestGymOpen({ view: "routines" })}>Make a workout</button>
           </section>
         )}
-        <TrainingWeek history={state.history} />
+        {!active && <button type="button" className="gym-empty" onClick={() => { playHaptic("selection"); requestGymOpen({ quick: true }); }}><Plus size={17} aria-hidden="true" />Empty workout</button>}
         <nav className="simple-list gym-shortcuts" aria-label="Gym screens">
           {!active && <button type="button" onClick={() => { playHaptic("selection"); requestGymOpen({ view: "routines" }); }}><Dumbbell size={19} aria-hidden="true" />Routines</button>}
           <button type="button" aria-label="Past workouts, History" onClick={() => { playHaptic("selection"); requestGymOpen({ view: "history" }); }}><History size={19} aria-hidden="true" />History</button>
           <button type="button" onClick={() => { playHaptic("selection"); requestGymOpen({ view: "progress" }); }}><TrendingUp size={19} aria-hidden="true" />Progress</button>
         </nav>
         {!active && shown && ids.length > 0 && <section className="simple-group" aria-label="Exercise preview">
-          <header><h2>Exercises</h2>{previous && <span>Last done {formatGymDate(previous.endedAt)}</span>}</header>
+          <header><h2>Exercises</h2><button type="button" className="gym-edit" onClick={() => requestGymOpen({ editRoutineId: shown.id })}>Edit routine</button></header>
           <ol className="simple-list lift-list">
             {ids.map((id, index) => {
               const key = `${shown.id}-${id}-${index}`;
@@ -147,39 +156,8 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
           </ul>
         </section>
       )}
-      {rotation.length > 1 && !active && (
-        <section className="simple-group" aria-label="Workouts">
-          <header><h2>Workouts</h2></header>
-          <ul className="simple-list">
-            {rotation.map((routine) => {
-              const last = lastDone(routine);
-              const current = routine.id === shown?.id;
-              return (
-                <li key={routine.id} className="simple-row">
-                  <button type="button" className="simple-check simple-routine" aria-pressed={current} {...bind(menu(routine))}
-                    onClick={event => {
-                      playHaptic("selection");
-                      setExpanded(null);
-                      setPicked({ id: routine.id, after: latestLog });
-                      event.currentTarget.closest(".utd-hub_content")?.scrollTo({ top: 0, behavior: "instant" });
-                    }}>
-                    <span className="simple-copy"><strong>{routine.name}</strong><small>{last ? `Last done ${formatGymDate(last.endedAt)}` : "Not done yet"}</small></span>
-                    {current && <Check size={18} aria-hidden="true" />}
-                  </button>
-                  <MoreButton label={routine.name} onClick={(at) => open(menu(routine)(), at)} />
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      )}
-
-      {!active && <div className="simple-list simple-links">
-        <button type="button" onClick={() => { playHaptic("selection"); requestGymOpen({ quick: true }); }}><Plus size={18} aria-hidden="true" /><span>Empty workout</span><ChevronRight size={17} aria-hidden="true" /></button>
-      </div>}
-
-
-      <p className="simple-hint"><span>Rec Center West · {hours}</span>{!active && <span className="simple-hint_touch">Press and hold a workout to edit it.</span>}</p>
+      <TrainingWeek history={state.history} />
+      <p className="simple-hint"><span>Rec Center West · {hours}</span></p>
       </div>
       {sheet}
     </div>

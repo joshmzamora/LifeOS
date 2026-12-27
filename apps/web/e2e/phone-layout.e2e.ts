@@ -118,6 +118,7 @@ for (const [width, height, textSize] of SIZES) {
     await page.goto("/?view=utd#gym");
     await page.getByRole("button", { name: /^Lower A/ }).first().click();
     await page.getByRole("button", { name: "Start Lower A" }).click();
+    await page.getByRole("button", { name: "Focus mode" }).click();
     await page.getByRole("button", { name: "Next exercise" }).click();
     await expect(page.getByRole("heading", { name: "Dumbbell Romanian Deadlift" })).toBeVisible();
     await look("workout");

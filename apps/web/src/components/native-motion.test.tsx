@@ -68,7 +68,7 @@ afterEach(async () => {
 
 it("follows the finger exactly, and lightens the page behind it", () => {
   pull(150);
-  expect(sheet().style.transform).toBe("translate3d(0, 150px, 0)");
+  expect(sheet().style.transform).toBe("translate3d(0px, 150px, 0px)");
   expect(sheet().parentElement!.style.getPropertyValue("--sheet-drag")).toBe("25%");
 });
 
@@ -80,7 +80,7 @@ it("closes after a long pull, sliding on from where the finger let go", async ()
   expect(close).toHaveBeenCalledOnce();
   expect(sheet()).toBeNull();
   expect(exit()!.contains(element)).toBe(true);
-  expect(element.style.transform).toBe("translate3d(0, 260px, 0)");
+  expect(element.style.transform).toBe("translate3d(0px, 260px, 0px)");
   expect(exit()!.inert).toBe(true);
   await settled();
   expect(exit()).toBeNull();
@@ -101,7 +101,7 @@ it("closes on a quick flick, faster than after a slow pull", async () => {
 it("springs back after a short pull or an interrupted one", async () => {
   pull(60);
   pointer(sheet(), "pointerup", 70);
-  expect(sheet().style.transform).toBe("translate3d(0, 0, 0)");
+  expect(sheet().style.transform).toBe("translate3d(0px, 0px, 0px)");
   await settled();
   expect(sheet().getAttribute("style")).toBeFalsy();
   pull(300);
@@ -115,7 +115,7 @@ it("resists, and never closes, a form with typed text", async () => {
   const input = sheet().querySelector("input")!;
   input.dispatchEvent(new Event("input", { bubbles: true }));
   pull(200);
-  expect(sheet().style.transform).toBe("translate3d(0, 40px, 0)");
+  expect(sheet().style.transform).toBe("translate3d(0px, 40px, 0px)");
   pull(400);
   pointer(sheet(), "pointerup", 410);
   await settled();
@@ -202,7 +202,7 @@ it("scrolls, instead of moving, a list that isn't at its top", () => {
   list.scrollTop = 0;
   pointer(list, "pointerup");
   pull(150, list.querySelector("button")!);
-  expect(sheet().style.transform).toBe("translate3d(0, 150px, 0)");
+  expect(sheet().style.transform).toBe("translate3d(0px, 150px, 0px)");
 });
 
 it("doesn't press the button a pull started on, and leaves the next tap alone", async () => {

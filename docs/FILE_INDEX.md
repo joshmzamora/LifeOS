@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 783 files in 44 sections (including this index).
+**Coverage:** 784 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -307,7 +307,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-app-polish-contract.test.ts` — Regression tests for gym app polish contract.
 - `apps/web/src/components/gym-dashboard-views.tsx` — UI module: gym dashboard views; style in app/lifeos.css.
 - `apps/web/src/components/gym-focus.test.tsx` — Tests logging in the one-at-a-time workout: double taps, held buttons, carried weights, added sets.
-- `apps/web/src/components/gym-focus.tsx` — The one workout screen: one exercise at a time, advice, dials, set chips, one Log button, the record moment.
+- `apps/web/src/components/gym-focus.tsx` — Optional Focus mode shows one exercise at a time, advice, dials, set chips, one Log button, the record moment.
 - `apps/web/src/components/gym-history-number-editing.test.tsx` — Interaction tests for editing Gym History numeric fields with mobile keyboards.
 - `apps/web/src/components/gym-history-view.tsx` — UI module: gym history view; style in app/lifeos.css.
 - `apps/web/src/components/gym-home-view.tsx` — UI module: gym home view; style in app/lifeos.css.
@@ -319,6 +319,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-recap.tsx` — Finish screen after a workout: totals, what went up, XP for Tide, Undo finish.
 - `apps/web/src/components/gym-routine-target-editing.test.tsx` — Interaction tests for editing Gym routine sets and rep targets on mobile.
 - `apps/web/src/components/gym-routines-view.tsx` — UI module: gym routines view; style in app/lifeos.css.
+- `apps/web/src/components/gym-set-list.tsx` — Simple Gym workout list, inline set edits, rest clock and exercise sheets.
 - `apps/web/src/components/gym-split-picker.tsx` — Shared workout split selector on Gym and Workout log Home.
 - `apps/web/src/components/gym-surface-behavior.test.tsx` — Interaction tests for Gym surface: stepper holds, clock, undo, recovery and preferences.
 - `apps/web/src/components/gym-surface-xp.test.tsx` — Regression tests for Gym suite XP posting, reversals, restores and Simple-mode toast hiding.

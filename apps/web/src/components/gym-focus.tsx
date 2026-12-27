@@ -7,6 +7,7 @@
  */
 import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChartNoAxesColumn, Ellipsis, Minus, Plus, Trophy, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { GymSetList } from "./gym-set-list";
 import { LiftIcon } from "./gym-illustrations";
 import { LiftHistory, GymExerciseOptions, GymWorkoutList, type WorkoutEdits } from "@/components/gym-workout-sheets";
 import { useHold } from "@/components/hold-menu";
@@ -19,6 +20,8 @@ import { playHaptic } from "@/lib/haptics";
 import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 
 interface GymFocusProps {
+  listMode?: boolean;
+  onToggleMode?(): void;
   active: ActiveGymWorkout;
   state: GymState;
   library: GymExerciseDefinition[];
@@ -104,7 +107,7 @@ function Dial({ owner, disabled, needed, label, name, value, step, unit, onChang
 
 const setText = (set: GymSet, cardio: boolean) => cardio ? `${cardioMinutesInputValue(set.cardio?.durationSeconds ?? null) ?? 0} min` : set.weight ? `${Math.round(set.weight * 100) / 100} × ${set.reps ?? "–"}` : `${set.reps ?? 0} reps`;
 
-export function GymFocus({ active, state, library, clock, weightStep, record, warning, stop, onStop: setPicked, offer, edits, onClose, onFinish, onAddSet, onCompleteSet }: GymFocusProps) {
+export function GymFocus({ listMode, onToggleMode, active, state, library, clock, weightStep, record, warning, stop, onStop: setPicked, offer, edits, onClose, onFinish, onAddSet, onCompleteSet }: GymFocusProps) {
   const { exercises } = active;
   const { onUpdateSet } = edits;
   const [sheet, setSheet] = useState<{ kind: "history" } | { kind: "list"; suggested: Stop | null } | { kind: "options"; exerciseId: string; setId: string | null; fromList: boolean } | null>(null);
@@ -141,9 +144,9 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
   const lift = exercise?.exerciseId;
   const low = exercise?.targetReps?.min, high = exercise?.targetReps?.max;
   // Turning a weight dial should never scan years of training history.
-  const plan = useMemo(() => !lift || cardio ? null : coachPlan(state.history, lift, state.unit,
+  const plan = useMemo(() => listMode || !lift || cardio ? null : coachPlan(state.history, lift, state.unit,
     low != null && high != null ? { minReps: low, maxReps: high } : undefined),
-  [state.history, lift, state.unit, cardio, low, high]);
+  [state.history, lift, state.unit, cardio, low, high, listMode]);
   const set = exercise?.sets.find((item) => item.id === picked?.setId) ?? exercise?.sets.find((item) => !item.completed) ?? exercise?.sets[exercise.sets.length - 1];
   const setIndex = exercise?.sets.indexOf(set) ?? 0;
   const everything = exercises.length > 0 && exercises.every((item) => item.sets.every((entry) => entry.completed));
@@ -187,11 +190,18 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
     <header className="focus-top">
       <button type="button" className="focus-icon" onClick={onClose} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
       <p><strong>{active.name}</strong><small>{formatWorkoutDuration(workoutDurationMinutes(active, clock))}{count > 0 && ` · ${logged}/${count} sets`}</small></p>
+      {onToggleMode && exercise && <button type="button" className="focus-icon" onClick={onToggleMode} aria-label="Workout list"><ArrowLeftRight size={20} /></button>}
       <button type="button" className="focus-icon" onClick={() => setSheet(exercise && set ? { kind: "options", exerciseId: exercise.id, setId: set.id, fromList: false } : { kind: "list", suggested: null })} aria-label="More"><Ellipsis size={20} aria-hidden="true" /></button>
     </header>
   );
   const notice = warning ? <p data-kind="warning" role="alert">{warning}</p> : offer && (
     <p data-kind="warning" role="status">{offer.text} <button type="button" disabled={offer.busy} onClick={offer.onAction}>{offer.action}</button></p>
+  );
+
+  if (listMode && onToggleMode && exercise && set) return (
+    <GymSetList active={active} state={state} library={library} clock={clock} edits={edits} stop={picked}
+      notice={notice} record={record} onClose={onClose} onFinish={onFinish} onAddSet={onAddSet}
+      onStop={setPicked} onCompleteSet={onCompleteSet} onFocusMode={onToggleMode} />
   );
 
   if (!exercise || !set) return (

@@ -41,7 +41,7 @@ async function openSynced(page: Page, state: unknown): Promise<string> {
 }
 async function logSets(page: Page, ...numbers: number[]) {
   for (const number of numbers) {
-    await page.getByRole("button", { name: `Log set ${number}` }).click();
+    await page.getByRole("button", { name: `Log set ${number}`, exact: true }).first().click();
     await page.waitForTimeout(600);
   }
 }
@@ -84,7 +84,7 @@ test("history comes back when the browser lost it, under a workout started meanw
   });
   await page.goto("/?view=utd#gym");
   await page.getByRole("button", { name: /^Start / }).first().click();
-  await page.locator(".focus-dial input[aria-label$=' weight']").fill("100");
+  await page.locator("input[aria-label$='set 1 weight']").first().fill("100");
   await logSets(page, 1);
   await page.goto("about:blank");
   slow = false;
@@ -135,7 +135,7 @@ test("a phone linked just now keeps the workout it logged before the first read"
   });
   await page.goto("/?view=utd#gym");
   await page.getByRole("button", { name: /^Start / }).first().click();
-  await page.locator(".focus-dial input[aria-label$=' weight']").fill("100");
+  await page.locator("input[aria-label$='set 1 weight']").first().fill("100");
   await logSets(page, 1, 2);
   await page.goto("about:blank");
   dead = false;

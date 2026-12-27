@@ -106,13 +106,20 @@ test("logging a set clicks once, saves what is being typed and ignores a double 
   await page.goto("/", { waitUntil: "networkidle" });
   await openDockTab(page, "Gym");
   await page.getByRole("button", { name: /^Start / }).click();
+  await page.getByRole("button", { name: "Focus mode" }).click();
   const log = page.locator(".gym-surface_shell");
   const weight = log.getByRole("textbox", { name: / weight$/ });
   await weight.fill("95");
+  // Keep actual touch events. Browser automation can spend more than the
+  // double-tap window locating the same button a second time.
+  const firstTap = await page.evaluate(() => Date.now());
+  await page.clock.setFixedTime(firstTap);
   await tap(page, log.getByRole("button", { name: "Log set 1" }));
+  await page.clock.setFixedTime(firstTap + 120);
   await tap(page, log.locator(".focus-log"));
   await expect(log.getByRole("button", { name: /^Set 1, 95 × \d+, done$/ })).toBeVisible();
   await expect(log.getByRole("button", { name: "Log set 2" })).toBeVisible();
+  await page.clock.setFixedTime(firstTap + 750);
   await tap(page, log.getByRole("button", { name: "Log set 2" }));
   await expect(log.getByRole("button", { name: /^Set 2, 95 × \d+, done$/ })).toBeVisible();
   expect(await heard(page)).toEqual(CLICKED);

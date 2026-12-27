@@ -1,10 +1,19 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-12-26. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
+Updated 2026-12-27. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
 
-## Where things stand (December 26, 2026)
+## Where things stand (December 27, 2026)
 
-A long session ended here at a clean stopping point: nothing is half-finished, and everything is in `main` through PR and Cloudflare build.
+Simple Gym opens the workout as a list. Type into a row, then tap its check. The top bar keeps Finish and Focus mode available while scrolling. Focus mode and Detailed Gym share the one-lift controls. Both views edit the same active workout. Keep the history and offline recovery paths covered when changing either layout.
+
+| Merged work | What changed |
+| --- | --- |
+| #752–754 | Personal-state recovery, optional Events availability and Gym resume |
+| #755–758 | Mobile motion, shared controls, To Do filtering and retained scrolling |
+| #759–764 | Profile entry, tab switching, dock feedback, startup and first tap |
+| #765–766 | Gym previews, training week, visual exercise history and session-only swaps |
+
+Run installation and build checks with Node 22 and the committed lockfile. Run browser tests against a Worker built from the same checkout. Compare timings on the same machine with other builds stopped.
 
 **Shipped December 24 to 26**
 
@@ -25,7 +34,7 @@ A long session ended here at a clean stopping point: nothing is half-finished, a
 
 **Waiting for Josh:** the real-iPhone checks (Face ID, tilt, sounds, AR, opening), the two-phone check, making the repository private, and deleting finished branches from a computer. Details are in [`NEXT_STEPS.md`](./NEXT_STEPS.md).
 
-**Never checked on a real iPhone:** everything in the table above. WebKit tests cover it, but not haptics, sensors, AR, Face ID or iOS's launch image.
+See [device results](NEXT_STEPS.md) for checks already done. Test the workout list, soft keyboard, haptics and installed launch on a physical iPhone before drawing conclusions from WebKit timings.
 
 **Things that cost time, so you don't repeat them**
 
@@ -33,7 +42,7 @@ A long session ended here at a clean stopping point: nothing is half-finished, a
 - `app-feel` "the highlight glides" and `sheets` "slides away" count animation frames. They fail on a busy machine and pass on a quiet one.
 - Run browser specs in two or more groups with different ports. Each port has its own local database.
 - Startup was profiled: over half of what loads is React and Next.js, and the longest block is the framework starting the page. Splitting Pod's own code further would gain a few milliseconds.
-- Josh reads on a phone and wants short, plain updates. In the last session Josh asked for no subagents, to save usage.
+- Josh reads on a phone and wants short, plain updates.
 
 ## First five minutes
 
@@ -75,7 +84,7 @@ The latest explicit request beats historical proposals. Many older `docs/*resear
 | Profiles sheet and More screens | `components/mobile-profiles-surface.tsx`, `lifeos-workspace-views.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Navigation |
 | Tide, the suite orca | `components/tide-view.tsx`, `tide-ocean.ts`, `orca-bar.tsx`, `lib/suite/orca.ts` | `docs/ORCA.md` |
 | Shared suite (rotation chores, shared chores, XP, gamification) | `components/simple-chores.tsx`, `suite-chores-board.tsx`, `lib/hooks/use-shared-suite.ts`, `lib/suite/`, `lib/storage/shared-suite.ts`, `worker/lifeos-user-with-shared-suite.ts` | `docs/RUNTIME_DATA_FLOW.md` Shared suite |
-| Gym RCW templates, simple home, weight stepper, suite XP posting | `components/simple-gym.tsx`, `lib/gym/rec-center-west-program.ts`, `lib/suite/post-xp.ts`, `components/gym-home-view.tsx`, `gym-focus.tsx`, `gym-workout-sheets.tsx`, `gym-surface.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Gym |
+| Gym RCW templates, simple home, weight stepper, suite XP posting | `components/simple-gym.tsx`, `components/gym-set-list.tsx`, `lib/gym/rec-center-west-program.ts`, `lib/suite/post-xp.ts`, `components/gym-home-view.tsx`, `gym-focus.tsx`, `gym-workout-sheets.tsx`, `gym-surface.tsx` | `docs/CURRENT_PRODUCT_CONTRACT.md` Gym |
 | Events | `components/events-view.tsx`, `lib/events/`, `app/api/events/` | `docs/RUNTIME_DATA_FLOW.md` |
 | To Do | `components/todo-workspace.tsx`, `todo-document-*.tsx`, `simple-todo-*.tsx`, `todo-task-composer.tsx`, `lib/todos/`, `lib/hooks/use-shared-todos.ts` | `/AGENTS.md` To Do section |
 | UTD Dining / hours / gym | `components/utd-*.tsx`, `lib/integrations/utd/` | `lib/integrations/utd/README.md` |

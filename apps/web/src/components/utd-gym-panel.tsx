@@ -7,8 +7,8 @@ import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-e
 import { ActivityQuest } from "./orca-bar";
 import { SimpleGym } from "./simple-gym";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
-import { recommendNextGymRoutine } from "@/lib/gym/gym-intelligence";
-import { allGymExercises, completedSetCount, currentGymSplit, formatWorkoutDuration, gymAfter, gymRotation, latestExercisePerformance, loadGymState, saveGymState, selectGymSplit, workoutDurationMinutes, type GymSplit, type GymState } from "@/lib/gym/gym-model";
+import { nextGymRoutineId } from "@/lib/gym/gym-intelligence";
+import { allGymExercises, completedSetCount, currentGymSplit, formatWorkoutDuration, gymAfter, gymRotation, latestExercisePerformance, loadGymState, readGymScreen, saveGymState, selectGymSplit, workoutDurationMinutes, type GymSplit, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import { campusStatusText as statusText, dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { markTrackerDoneForDate } from "@/lib/trackers/tracker-storage";
@@ -40,7 +40,7 @@ function markGymTrackerComplete(): void {
 }
 
 export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boolean }) {
-  const [gymState, setGymState] = useState<GymState>(loadGymState);
+  const [gymState, setGymState] = useState<GymState>(readGymScreen);
   const [splitError, setSplitError] = useState(false);
   const [conflict, setConflict] = useState(false);
   const { gymLayout } = usePreferences();
@@ -81,9 +81,8 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
 
   const { activeWorkout, customExercises } = gymState;
   const library = useMemo(() => allGymExercises({ customExercises }), [customExercises]);
-  const recommendation = useMemo(() => activeWorkout?.routineId ? null : recommendNextGymRoutine(gymState), [activeWorkout, gymState]);
+  const nextRoutineId = useMemo(() => activeWorkout ? activeWorkout.routineId : nextGymRoutineId(gymState), [activeWorkout, gymState]);
   const openWorkoutLog = (routineId?: string) => requestGymOpen(routineId);
-  const nextRoutineId = activeWorkout?.routineId ?? recommendation?.routineId;
   const routines = gymRotation(gymState);
 
   const hours = loading ? "Checking hours" : rcw ? statusText(rcw) : "Hours unavailable";

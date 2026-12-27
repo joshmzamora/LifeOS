@@ -6,7 +6,7 @@ import { mergePreferences } from "@/lib/preferences/preferences";
 import { withLatestCompletions } from "@/lib/trackers/tracker-model";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
-  addsToGym, FIRST_GYM_SAVE_MARK, GYM_STORAGE_KEY, gymSaveFollows, gymSaveMark, isGymState, loadGymState, mergeGymStates, mergeLateGymEdits,
+  addsToGym, FIRST_GYM_SAVE_MARK, GYM_STORAGE_KEY, gymSaveFollows, gymSaveMark, isGymState, gymStateFromSnapshot, mergeGymStates, mergeLateGymEdits,
   nextGymSaveMark, rejoinGymStates, repairGymHistory, saveGymState, withoutPublishedRoutines, type GymState,
 } from "@/lib/gym/gym-model";
 
@@ -128,7 +128,8 @@ function fingerprint(payload: unknown): string {
 /** The Gym saved in this browser, or null when it is missing or unreadable. */
 function savedGym(): GymState | null {
   try {
-    return isGymState(JSON.parse(profileLocalStorage().getItem(GYM_STORAGE_KEY) ?? "null")) ? loadGymState() : null;
+    const parsed: unknown = JSON.parse(profileLocalStorage().getItem(GYM_STORAGE_KEY) ?? "null");
+    return isGymState(parsed) ? gymStateFromSnapshot(parsed) : null;
   } catch {
     return null;
   }
@@ -530,10 +531,10 @@ async function queuePersonalStateSyncForWorkspace(
   namespace: PersonalStateNamespace,
   payload: unknown,
   before?: unknown,
-  mark = namespace === "gym" ? markFor(fingerprint(payload)) : undefined,
+  mark?: string | null,
 ): Promise<void> {
   let nextFingerprint = fingerprint(payload);
-  let saveMark = mark;
+  let saveMark = mark === undefined && namespace === "gym" ? markFor(nextFingerprint) : mark;
   const db = await database();
   const id = stateId(workspaceId, namespace);
   const transaction = db.transaction("workspaceStates", "readwrite");
