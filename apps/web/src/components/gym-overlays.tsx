@@ -6,6 +6,7 @@ import {
   Search,
   X,
 } from "lucide-react";
+import { swapChoices } from "@/lib/gym/gym-swaps";
 import { LiftIcon } from "./gym-illustrations";
 import { useEffect, useRef, useState } from "react";
 import type {
@@ -76,7 +77,7 @@ interface GymExercisePickerProps {
   exercises: GymExerciseDefinition[];
   library: GymExerciseDefinition[];
   swapName?: string;
-  initialMuscle?: string;
+  source?: GymExerciseDefinition;
   existingExerciseIds?: readonly string[];
   onQuery(value: string): void;
   onClose(): void;
@@ -89,19 +90,25 @@ export function GymExercisePicker({
   exercises,
   library,
   existingExerciseIds = [],
-  swapName, initialMuscle,
+  swapName, source,
   onQuery,
   onClose,
   onSelect,
   onCreate,
 }: GymExercisePickerProps) {
   const dialogRef = useGymDialog(onClose);
+  const initialMuscle = source?.muscle;
+  const [equipment, setEquipment] = useState("");
   const [muscleFilter, setMuscleFilter] = useState(initialMuscle ?? "All");
   const results = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (results.current) results.current.scrollTop = 0; }, [query, muscleFilter]);
+  useEffect(() => { if (results.current) results.current.scrollTop = 0; }, [query, muscleFilter, equipment]);
   const muscleGroups = ["All", ...new Set([...(initialMuscle ? [initialMuscle] : []), ...library.map((exercise) => exercise.muscle)])];
-  const visibleExercises = muscleFilter === "All" ? exercises : exercises.filter((exercise) => exercise.muscle === muscleFilter);
+  const gear = [...new Set(library.map(item => item.equipment).filter(Boolean))].sort();
   const existingIds = new Set(existingExerciseIds);
+  const matches = exercises.filter(item => (muscleFilter === "All" || item.muscle === muscleFilter)
+    && (!equipment || item.equipment === equipment));
+  const { ordered: visibleExercises, similar } = source ? swapChoices(source, matches, existingIds)
+    : { ordered: matches, similar: new Set<string>() };
   const trimmed = query.trim();
   const canCreate = Boolean(trimmed)
     && !library.some((exercise) => exercise.name.toLowerCase() === trimmed.toLowerCase());
@@ -113,10 +120,16 @@ export function GymExercisePicker({
           <strong>{swapName ? "Swap for today" : "Add exercise"}</strong>
           <button type="button" data-gym-dialog-initial-focus onClick={onClose} aria-label="Close exercise library"><X size={20} aria-hidden="true" /></button>
         </header>
-        <label className={styles.search}>
-          <Search size={17} aria-hidden="true" />
-          <input data-gym-dialog-search type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} aria-label="Search exercises" value={query} placeholder={swapName ? "Find a replacement" : "Exercise, muscle or equipment"} onChange={(event) => onQuery(event.target.value)} />
-        </label>
+        <div className="gym-find">
+          <label className={styles.search}>
+            <Search size={17} aria-hidden="true" />
+            <input data-gym-dialog-search type="search" enterKeyHint="search" onKeyDown={(event) => { if (event.key === "Enter") event.currentTarget.blur(); }} aria-label="Search exercises" value={query} placeholder={swapName ? "Find a replacement" : "Search exercises"} onChange={(event) => onQuery(event.target.value)} />
+          </label>
+          <select aria-label="Equipment" value={equipment} onChange={event => setEquipment(event.target.value)}>
+            <option value="">Any gear</option>
+            {gear.map(name => <option value={name} key={name}>{name}</option>)}
+          </select>
+        </div>
         <div className="lifeos-filters gym-exercise-filters" aria-label="Filter exercises by muscle group">
           {muscleGroups.map((muscle) => (
             <button key={muscle} type="button" aria-pressed={muscleFilter === muscle} onClick={() => setMuscleFilter(muscle)}>{muscle}</button>
@@ -131,7 +144,7 @@ export function GymExercisePicker({
                 aria-label={alreadyAdded ? `${exercise.name} already in workout` : undefined}
                 onClick={() => onSelect(exercise)}>
                 <LiftIcon id={exercise.id} muscle={exercise.muscle} />
-                <span><strong>{exercise.name}</strong><small>{exercise.muscle} · {exercise.equipment}{alreadyAdded ? " · Added" : ""}</small></span>
+                <span><strong>{exercise.name}</strong><small>{exercise.muscle} · {exercise.equipment}{alreadyAdded ? " · Added" : similar.has(exercise.id) ? " · Similar movement" : ""}</small></span>
                 {alreadyAdded ? <Check size={17} aria-hidden="true" /> : <Plus size={17} aria-hidden="true" />}
               </button>
             );
@@ -139,6 +152,7 @@ export function GymExercisePicker({
           {visibleExercises.length === 0 && (
             <div className="gym-exercise-empty-filter">
               <p className="gym-exercise-no-matches">{muscleFilter === "All" ? "No matching exercises." : "No matches in this group."}</p>
+              {equipment && <button type="button" onClick={() => setEquipment("")}>Show all equipment</button>}
               {muscleFilter !== "All" && <button type="button" onClick={() => setMuscleFilter("All")}>Show all groups</button>}
             </div>
           )}

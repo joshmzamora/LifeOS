@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 787 files in 44 sections (including this index).
+**Coverage:** 789 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -506,6 +506,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-open-request.ts` — Holds the pending Gym open/routine intent across on-demand component loading.
 - `apps/web/src/lib/gym/gym-surface-helpers.test.ts` — Regression tests for gym surface helpers.
 - `apps/web/src/lib/gym/gym-surface-helpers.ts` — Reusable gym module: gym surface helpers.
+- `apps/web/src/lib/gym/gym-swaps.test.ts` — Tests for Gym exercise swap ranking and available equipment.
+- `apps/web/src/lib/gym/gym-swaps.ts` — Gym movement families and ordering of session-only replacements.
 - `apps/web/src/lib/gym/gym-training.test.ts` — Gym tests for rolling report windows, warm-up loads and previous set alignment.
 - `apps/web/src/lib/gym/gym-training.ts` — Gym training report aggregation, warm-up calculator and previous set matching.
 - `apps/web/src/lib/gym/gym-units.test.ts` — Regression tests for Gym lb/kg conversion across sets, logs and conflict merges.

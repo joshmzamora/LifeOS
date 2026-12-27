@@ -594,3 +594,30 @@ test("Gym uses saved steps for both the preview and the next workout", async ({ 
   await expect(page.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("110");
   await expect(page.getByLabel("Lat Pulldown set 1 weight")).toHaveValue("105");
 });
+
+test("Gym filters swaps by equipment and keeps other moves available", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  const log = page.getByRole("region", { name: "Active workout" });
+  await log.getByLabel("Options for Lat Pulldown").click();
+  await page.getByRole("button", { name: "Swap exercise" }).click();
+  const picker = page.getByRole("dialog", { name: "Exercise library" });
+  const gear = picker.getByLabel("Equipment", { exact: true });
+  await gear.selectOption("Machine");
+  const choices = picker.locator('[class*="exerciseLibrary"] > button');
+  await expect(choices.first()).toContainText("Similar movement");
+  await expect(choices.last()).toContainText("Chest-Supported Row");
+  await expect(picker.getByRole("button", { name: /Seated Cable Row/ })).toHaveCount(0);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/gear.png", scale: "css" });
+  await picker.getByLabel("Search exercises").fill("dumbbell");
+  await picker.getByRole("button", { name: "Show all equipment" }).click();
+  await expect(gear).toHaveValue("");
+  await expect(choices.first()).toContainText("One-arm Dumbbell Row");
+  await picker.getByLabel("Search exercises").fill("");
+  await gear.selectOption("Machine");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(() => picker.evaluate(n => n.scrollWidth <= n.clientWidth + 1)).toBe(true);
+  await picker.getByRole("button", { name: /Machine Pulldown/ }).click();
+  await expect(log.getByRole("region", { name: "Machine Pulldown", exact: true })).toBeVisible();
+});

@@ -2204,6 +2204,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .gym-surface_picker { --bleed: 20px; }
 .gym-surface_exerciseLibrary { margin-inline: -20px; padding-bottom: max(20px, var(--safe-b)); overflow-y: auto; overscroll-behavior: contain; }
 .gym-surface_exerciseLibrary > button { padding-inline: 20px; }
+.gym-find { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 37%); gap: 8px; }
+.gym-find > select { min-width: 0; padding-inline: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background-color: var(--fill); color: var(--text); font-size: 16px; min-height: 44px; text-overflow: ellipsis; }
 .gym-swap-note { padding: 8px 20px 12px; overflow-wrap: anywhere; }
 .lift-sessions { display: grid; gap: 14px; font-size: var(--fs-sub); overflow-wrap: anywhere; }
 .lift-sessions li { display: grid; gap: 6px; }
