@@ -102,6 +102,7 @@ test.describe("iPhone app feel", () => {
     expect(result).toEqual({ counts: [1, 1, 2, 2], cancelled: true });
     await expect(page.getByRole("heading", { name: "Dining", level: 1 })).toBeVisible();
     const tapGym = () => dock.getByRole("button", { name: "Gym", exact: true }).evaluate(button => {
+      if (!(button instanceof HTMLButtonElement)) throw new Error("Missing Gym button");
       button.click();
       return button.querySelector("svg")!.getAnimations({ subtree: true }).length;
     });
