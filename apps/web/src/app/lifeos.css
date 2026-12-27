@@ -1038,8 +1038,9 @@ html[data-lifeos-tab="gym"] .app-shell:has(.gym-surface_shell) .mobile-nav-wrap 
 .mobile-nav-wrap .nav-slot[data-held] > .nav-item { transform: translateY(-4px) scale(1.09); }
 .mobile-nav-wrap .navigation-simple_nav[data-editing] { touch-action: pan-y; }
 [data-editing] > .nav-slot { touch-action: none; }
-.nav-remove { position: absolute; top: -10px; left: 2px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--line); border-radius: 50%; background: var(--text); color: var(--sheet); }
-.nav-remove::after { position: absolute; inset: -12px; content: ""; }
+/* Keep the minus badge small, with a full finger-sized button above the moving tabs. */
+.nav-remove { position: absolute; top: -21px; left: -9px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; color: var(--sheet); }
+.nav-remove::before { position: absolute; inset: 11px; z-index: -1; content: ""; border: 1px solid var(--line); border-radius: 50%; background: var(--text); }
 .nav-editor { position: absolute; right: 0; bottom: calc(100% + 24px); left: 0; display: grid; gap: 8px; max-height: calc(100dvh - var(--page-b) - var(--safe-t) - 16px); overflow-y: auto; overscroll-behavior: contain; padding: 14px 16px 8px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--sheet); box-shadow: var(--shadow); animation: lifeos-sheet-in var(--t-state) var(--ease); }
 .nav-editor > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .nav-editor > header > span { margin-right: auto; font-size: var(--fs-note); font-variant-numeric: tabular-nums; color: var(--text-2); }
@@ -2596,7 +2597,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .sidebar .navigation-simple_nav { display: flex; flex-direction: column; flex: 1; gap: 2px; }
   .sidebar .nav-editor { position: fixed; inset: 0 auto 0 calc(var(--side) + 14px); z-index: 42; width: 350px; height: fit-content; max-height: calc(100dvh - 32px); margin-block: auto; }
   .sidebar .nav-home-space { height: 36px; flex: none; }
-  .sidebar .nav-remove { top: 7px; right: 8px; left: auto; }
+  .sidebar .nav-remove { top: -4px; right: -3px; left: auto; }
   .lifeos-profile-links { display: none; }
   .profile-corner { display: none; }
   .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 0; }
