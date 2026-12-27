@@ -5,6 +5,7 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type React
 import type { ActiveGymWorkout, GymExerciseDefinition, GymSet, GymState, GymWorkoutExercise } from "@/lib/gym/gym-model";
 import { completedSetCount, formatWorkoutDuration, isCardioWorkoutExercise, workoutDurationMinutes } from "@/lib/gym/gym-model";
 import { cardioDurationLabel, cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, previousSetDisplayLabel, setBadge, setsToCarryTo, supersetLabel } from "@/lib/gym/gym-surface-helpers";
+import { matchingSet } from "@/lib/gym/gym-training";
 import { LiftIcon } from "./gym-illustrations";
 import { GymExerciseOptions, GymWorkoutList, LiftHistory, type WorkoutEdits } from "./gym-workout-sheets";
 import { TouchClick } from "./touch-click";
@@ -82,7 +83,7 @@ const LiftRows = memo(function LiftRows({ exercise, definition, unit, last, grou
     <div className="log-line log-labels" aria-hidden="true"><span>Set</span><span>Last</span><span>{cardio ? "Min" : unit}</span><span>{cardio ? "Km" : "Reps"}</span><span>Done</span></div>
     {exercise.sets.map((set, i) => {
       const index = i + 1;
-      const prior = last?.sets[i]?.completed ? last.sets[i] : undefined;
+      const prior = last && matchingSet(last.sets, exercise.sets, i);
       const patch = (change: Partial<GymSet>, following?: string[]) => controller.current.edits.onUpdateSet(exercise.id, set.id, change, following);
       const name = `${exercise.name} set ${index}`;
       return <div className="log-line" key={set.id} data-logged={set.completed || undefined}>

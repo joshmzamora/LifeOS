@@ -6,6 +6,8 @@ Updated 2026-12-27. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS
 
 Simple Gym opens the workout as a list. Type into a row, then tap its check. The top bar keeps Finish and Focus mode available while scrolling. Focus mode and Detailed Gym share the one-lift controls. Both views edit the same active workout. Keep the history and offline recovery paths covered when changing either layout.
 
+The workout list landed in #767. The exercise menu now previews optional warm-up sets. Progress uses the finished workout history for its muscle breakdown. Both use the existing set types and storage format. The end-to-end test in `simple.e2e.ts` follows one workout from warm-up through the report.
+
 | Merged work | What changed |
 | --- | --- |
 | #752–754 | Personal-state recovery, optional Events availability and Gym resume |

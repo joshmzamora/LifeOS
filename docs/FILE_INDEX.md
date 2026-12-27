@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 784 files in 44 sections (including this index).
+**Coverage:** 787 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -506,6 +506,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-open-request.ts` — Holds the pending Gym open/routine intent across on-demand component loading.
 - `apps/web/src/lib/gym/gym-surface-helpers.test.ts` — Regression tests for gym surface helpers.
 - `apps/web/src/lib/gym/gym-surface-helpers.ts` — Reusable gym module: gym surface helpers.
+- `apps/web/src/lib/gym/gym-training.test.ts` — Gym tests for rolling report windows, warm-up loads and previous set alignment.
+- `apps/web/src/lib/gym/gym-training.ts` — Gym training report aggregation, warm-up calculator and previous set matching.
 - `apps/web/src/lib/gym/gym-units.test.ts` — Regression tests for Gym lb/kg conversion across sets, logs and conflict merges.
 - `apps/web/src/lib/gym/joel-program.test.ts` — Regression tests for Joel’s shareable three-day workout program and isolated copies.
 - `apps/web/src/lib/gym/rec-center-west-program.test.ts` — Regression tests for Rec Center West templates, RCW-only equipment and fresh-ID copies.
@@ -861,6 +863,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/DESIGN_SYSTEM.md` — Rules, tokens, parts and verification steps for the one stylesheet, `lifeos.css`.
 - `docs/DOCUMENTATION_MAINTENANCE.md` — How to keep the docs and file index current.
 - `docs/FILE_INDEX.md` — This inventory of every tracked file.
+- `docs/GYM_RESEARCH.md` — Gym feature comparison, sources and product decisions for training tools.
 - `docs/NEXT_STEPS.md` — Ordered list of what to do next: steps, owning files and a finish line for each.
 - `docs/ORCA.md` — Tide, the shared suite orca: files, design rules, moment counting, styling and how to extend it.
 - `docs/PROFILE_LOCK.md` — Lock with Face ID: threat model, how it works, moving addresses and the owner reset.

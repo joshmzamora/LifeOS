@@ -1940,6 +1940,26 @@ details[open] > summary::after { transform: rotate(180deg); }
 .gym-recovery-tools { display: grid; gap: 14px; padding: 0 16px 16px; }
 .gym-recovery-tools p { font-size: var(--fs-note); }
 .gym-recovery-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gym-report, .gym-breakdown { display: grid; gap: 12px; min-width: 0; }
+.gym-report .lifeos-segmented > button { padding-inline: 2px; min-height: 44px; }
+.gym-report .gym-surface_progressCards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gym-report .gym-surface_progressCards strong { font-size: var(--fs-h3); overflow-wrap: anywhere; }
+.gym-report p, .gym-warmup p { font-size: var(--fs-sub); color: var(--text-2); }
+.gym-breakdown { gap: 0; padding: 14px; border-radius: var(--r-lg); background: var(--fill); }
+.gym-breakdown header { display: flex; gap: 12px; align-items: center; margin-bottom: 6px; }
+.gym-breakdown .gym-map { width: 86px; flex: none; background: var(--deep-2); border-radius: var(--r-md); padding: 6px; }
+.gym-breakdown button { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto 16px; align-items: center; width: 100%; min-height: 44px; text-align: left; overflow-wrap: anywhere; }
+.gym-breakdown button[aria-expanded="true"] svg { transform: rotate(90deg); }
+.gym-breakdown .gym-meter { margin: 0; background: var(--fill-2); }
+.gym-breakdown .gym-meter b { background: var(--accent); }
+.gym-contributors p { display: flex; justify-content: space-between; gap: 10px; padding: 5px 24px 5px 8px; overflow-wrap: anywhere; }
+.gym-effort, .gym-warmup summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.gym-effort select { width: 50%; min-height: 44px; font-size: 16px; }
+.gym-warmup[open] summary svg { transform: rotate(180deg); }
+.gym-warmup summary { min-height: 44px; cursor: pointer; font-weight: 600; }
+.gym-warmup > :not(summary) { margin-bottom: 10px; }
+.gym-warmup .lifeos-action { width: 100%; }
+
 .gym-surface_progressCards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .gym-surface_progressCards > div { display: grid; gap: 1px; padding: 14px 16px; }
 .gym-surface_progressCards strong { font-size: 26px; font-weight: 700; line-height: 1.15; }
@@ -2011,7 +2031,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 /* The workout, one exercise at a time (gym-focus.tsx). Deep ground, like the card it started from. */
 .gym-focus, .gym-recap { grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: clip; padding: calc(var(--page-t) + 4px) var(--gutter) max(18px, var(--safe-b)); background: linear-gradient(170deg, var(--deep-1), var(--deep-2) 45%, var(--deep-3)); color: var(--on-deep); }
 :is(.gym-focus, .gym-recap)::before { display: none; }
-:is(.gym-focus, .gym-recap) :is(small, p) { color: var(--on-deep-2); }
+:is(.gym-focus, .gym-recap) :is(small, p):not(:where(dialog *)) { color: var(--on-deep-2); }
 .focus-top { display: flex; align-items: center; gap: 10px; }
 .focus-top > p { display: grid; gap: 3px; font-variant-numeric: tabular-nums; flex: 1; justify-items: center; line-height: 1.2; }
 .focus-top strong { color: var(--on-deep); font-size: var(--fs-body); }

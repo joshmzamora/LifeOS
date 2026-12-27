@@ -1,16 +1,17 @@
 "use client";
 
 import { ChevronRight, MapPin, Moon, Trophy } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   formatGymDate,
   exerciseStrengthTrend,
-  workoutVolume,
+  formatWorkoutDuration,
   type ExerciseRecord,
   type GymState,
   type GymUnit,
-  type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
+import { MuscleMap } from "./gym-illustrations";
+import { trainingReport, type ReportDays } from "@/lib/gym/gym-training";
 import type { NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 
@@ -18,8 +19,6 @@ interface GymProgressViewProps {
   state: GymState;
   prefs: NativeGymPrefs;
   records: ExerciseRecord[];
-  recentSeven: GymWorkoutLog[];
-  recentThirty: GymWorkoutLog[];
   bodyweightInput: string;
   locationStatus: string | null;
   locationSettingsEnabled: boolean;
@@ -35,8 +34,6 @@ export function GymProgressView({
   state,
   prefs,
   records,
-  recentSeven,
-  recentThirty,
   bodyweightInput,
   locationStatus,
   locationSettingsEnabled,
@@ -61,16 +58,10 @@ export function GymProgressView({
   const weightMax = weightValues.length ? Math.max(...weightValues) : 0;
   const weightRange = Math.max(1, weightMax - weightMin);
   const latestWeight = state.bodyweight[0]?.weight;
-  const thirtyDayVolume = useMemo(() => recentThirty.reduce((total, workout) => total + workoutVolume(workout), 0), [recentThirty]);
 
   return (
     <div className={styles.screen}>
-      <div className={styles.progressCards}>
-        <div><strong>{recentSeven.length}</strong><span>{recentSeven.length === 1 ? "workout" : "workouts"} in 7 days</span></div>
-        <div><strong>{Math.round(thirtyDayVolume).toLocaleString()}</strong><span>{state.unit} lifted in 30 days</span></div>
-        <div><strong>{records.length}</strong><span>{records.length === 1 ? "record" : "records"}</span></div>
-        <div><strong>{latestWeight ? `${latestWeight}` : "—"}</strong><span>{state.unit} bodyweight</span></div>
-      </div>
+      <TrainingReport state={state} />
 
       <section className={styles.nativeSection} aria-label="Exercise progression">
         <div className={styles.sectionTitle}><strong>Exercise progression</strong></div>
@@ -102,7 +93,7 @@ export function GymProgressView({
       </section>
 
       <section className={styles.nativeSection}>
-        <div className={styles.sectionTitle}><strong>Bodyweight</strong><div className={`lifeos-segmented ${styles.unitSwitch}`}><button type="button" data-active={state.unit === "lb"} aria-pressed={state.unit === "lb"} onClick={() => onSwitchUnit("lb")}>lb</button><button type="button" data-active={state.unit === "kg"} aria-pressed={state.unit === "kg"} onClick={() => onSwitchUnit("kg")}>kg</button></div></div>
+        <div className={styles.sectionTitle}><strong>Bodyweight{latestWeight ? ` · ${latestWeight} ${state.unit}` : ""}</strong><div className={`lifeos-segmented ${styles.unitSwitch}`}><button type="button" data-active={state.unit === "lb"} aria-pressed={state.unit === "lb"} onClick={() => onSwitchUnit("lb")}>lb</button><button type="button" data-active={state.unit === "kg"} aria-pressed={state.unit === "kg"} onClick={() => onSwitchUnit("kg")}>kg</button></div></div>
         <div className={styles.weightEntry}><input inputMode="decimal" value={bodyweightInput} placeholder={`Weight (${state.unit})`} aria-label={`Weight in ${state.unit}`} onChange={(event) => onBodyweightInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") onAddBodyweight(); }} /><button type="button" onClick={onAddBodyweight}>Log</button></div>
         {latestWeights.length > 0 && (
           <div className={styles.weightChart} aria-label="Bodyweight trend">
@@ -115,7 +106,7 @@ export function GymProgressView({
       </section>
 
       <section className={styles.nativeSection}>
-        <div className={styles.sectionTitle}><strong>Personal records</strong><Trophy size={18} aria-hidden="true" /></div>
+        <div className={styles.sectionTitle}><strong>Personal records · {records.length}</strong><Trophy size={18} aria-hidden="true" /></div>
         <div className={styles.prList}>
           {records.length === 0 ? <div className={styles.emptyInline}>No records yet</div> : records.slice(0, 12).map((record) => (
             <div key={record.exerciseId}><span><strong>{record.name}</strong><small>{formatGymDate(record.lastPerformedAt)}</small></span><em>{record.heaviestWeight || "—"} {state.unit}</em></div>
@@ -150,4 +141,54 @@ export function GymProgressView({
       </section>
     </div>
   );
+}
+
+function TrainingReport({ state }: { state: GymState }) {
+  const [days, range] = useState<ReportDays>(7);
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const refresh = () => setNow(Date.now());
+    const midnight = new Date(now);
+    midnight.setHours(24, 0, 0, 0);
+    const timer = window.setTimeout(refresh, Math.max(1, midnight.getTime() - Date.now()));
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [now]);
+  const [selected, select] = useState("");
+  const { history, customExercises } = state;
+  const { current, previous, groups } = useMemo(() =>
+    trainingReport({ history, customExercises }, days, now), [history, customExercises, days, now]);
+  const peak = groups[0]?.count || 1;
+  const expanded = groups.find(row => row.muscle === selected);
+  const delta = current.sets - previous.sets;
+  return <section aria-label="Training report" className="gym-report">
+    <div className="lifeos-segmented" role="group" aria-label="Report range">
+      {([7, 30, 90, 0] as const).map(value => <button key={value} type="button" aria-pressed={value === days}
+        onClick={() => { range(value); select(""); }}>{value ? value + " days" : "All time"}</button>)}
+    </div>
+    <div className={styles.progressCards} aria-live="polite">
+      <div><strong>{current.sessions}</strong><span>{current.sessions === 1 ? "workout" : "workouts"}{days > 0 ? ` in ${days} days` : " all time"}</span></div>
+      <div><strong>{current.sets}</strong><span>Strength sets</span></div>
+      <div><strong>{Math.round(current.volume).toLocaleString()}</strong><span>{state.unit} lifted</span></div>
+      <div><strong>{formatWorkoutDuration(current.minutes)}</strong><span>Training time</span></div>
+    </div>
+    {days > 0 && previous.sessions > 0 && <p>{delta === 0 ? "Same number of sets as" : `${Math.abs(delta)} ${delta > 0 ? "more" : "fewer"} ${Math.abs(delta) === 1 ? "set" : "sets"} than`} the previous {days} days.</p>}
+    {groups.length > 0 && <div className="gym-breakdown">
+      <header><div><h3>Sets by muscle</h3><p>Primary muscle only. Warm-ups and cardio excluded.</p></div>
+        {current.sets > 0 && <MuscleMap muscles={expanded ? [expanded.muscle] : groups.filter(row => row.count).map(row => row.muscle)} />}</header>
+      {groups.map(row => <div key={row.muscle}>
+        <button type="button" aria-expanded={row === expanded} onClick={() => select(row === expanded ? "" : row.muscle)}>
+          <span>{row.muscle}</span><span className="gym-meter"><b style={{ transform: `scaleX(${row.count / peak})` }} /></span>
+          <strong>{row.count}</strong><ChevronRight size={16} aria-hidden="true" />
+        </button>
+        {row === expanded && <div className="gym-contributors">
+          {[...row.lifts].sort((a,b) => b[1] - a[1]).map(([name, count]) => <p key={name}>{name}<strong>{count}</strong></p>)}
+          {days > 0 && <p>Previous {days} days<strong>{row.prior}</strong></p>}
+        </div>}
+      </div>)}
+    </div>}
+  </section>;
 }
