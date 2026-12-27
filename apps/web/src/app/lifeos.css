@@ -2031,7 +2031,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 /* The workout, one exercise at a time (gym-focus.tsx). Deep ground, like the card it started from. */
 .gym-focus, .gym-recap { grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: clip; padding: calc(var(--page-t) + 4px) var(--gutter) max(18px, var(--safe-b)); background: linear-gradient(170deg, var(--deep-1), var(--deep-2) 45%, var(--deep-3)); color: var(--on-deep); }
 :is(.gym-focus, .gym-recap)::before { display: none; }
-:is(.gym-focus, .gym-recap) :is(small, p) { color: var(--on-deep-2); }
+:is(.gym-focus, .gym-recap) :is(small, p):not(:where(dialog *)) { color: var(--on-deep-2); }
 .focus-top { display: flex; align-items: center; gap: 10px; }
 .focus-top > p { display: grid; gap: 3px; font-variant-numeric: tabular-nums; flex: 1; justify-items: center; line-height: 1.2; }
 .focus-top strong { color: var(--on-deep); font-size: var(--fs-body); }

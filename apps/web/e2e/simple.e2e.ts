@@ -432,6 +432,15 @@ test("Gym lift history shows completed sets, ignores warm-ups in the trend and p
   await details.getByText("Personal bests by reps").click();
   await expect(details.locator(".gym-contributors")).toContainText("105 lb");
   await expect(details.locator(".gym-contributors")).not.toContainText("125 lb");
+  // The modal has its own palette, even when Focus underneath is dark.
+  await expect(details.locator(".gym-contributors p").first()).toHaveCSS("color", await details.evaluate(dialog => {
+    const sample = document.createElement("span");
+    sample.style.color = "var(--text-2)";
+    dialog.append(sample);
+    const color = getComputedStyle(sample).color;
+    sample.remove();
+    return color;
+  }));
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/history.png", scale: "css" });
   await details.getByRole("button", { name: "Back to workout" }).click();
   await expect(weight).toHaveValue("85");
