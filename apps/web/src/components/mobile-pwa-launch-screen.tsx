@@ -89,7 +89,8 @@ export function MobilePwaLaunchScreen({ ready, onOpened }: { ready: boolean; onO
       return;
     }
     if (phase === "opening") root.dataset.lifeosLaunch = "opening";
-    const length = motionToken(phase === "opening" ? "--t-launch" : "--t-state").duration;
+    const fade = root.dataset.lifeosLaunch === "again" ? "--t-press" : "--t-state";
+    const length = motionToken(phase === "opening" ? "--t-launch" : fade).duration;
     const done = window.setTimeout(() => setPhase("gone"), phase === "opening" ? length + NEVER_PLAYED_MS : length);
     const seen = window.setTimeout(welcomeLate, phase === "opening" ? length * SEEN_AT : 0);
     return () => { window.clearTimeout(done); window.clearTimeout(seen); };

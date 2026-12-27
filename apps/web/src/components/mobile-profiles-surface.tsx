@@ -23,7 +23,7 @@ const LABELS: Partial<Record<TabKey, string>> = { hours: "Campus hours" };
 const PROFILE_FOCUSABLE = 'button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 export function MobileProfilesSurface({ onFirstChoice }: { onFirstChoice?: () => void }) {
-  const { lookAround, open, asking, failed, activeProfile, switching, selectProfile } = useMobileProfilesSurface(onFirstChoice);
+  const { prepareSwitch, lookAround, open, asking, failed, activeProfile, switching, selectProfile } = useMobileProfilesSurface(onFirstChoice);
   const { tabs } = usePreferences();
   const [choosing, setChoosing] = useState(false);
   const surfaceRef = useRef<HTMLElement>(null);
@@ -95,7 +95,7 @@ export function MobileProfilesSurface({ onFirstChoice }: { onFirstChoice?: () =>
             {choosing ? <h2>Who are you?</h2> : <>
               <span className={styles.avatar} aria-hidden="true">{me?.initial ?? "Y"}</span>
               <h2>{me?.label ?? "Just looking"}</h2>
-              <button type="button" className="profile-switch" onClick={() => { setChoosing(true); surfaceRef.current?.focus({ preventScroll: true }); }}>{me ? "Switch" : "I live here"}</button>
+              <button type="button" className="profile-switch" onClick={() => { prepareSwitch(); setChoosing(true); surfaceRef.current?.focus({ preventScroll: true }); }}>{me ? "Switch" : "I live here"}</button>
             </>}
             <button type="button" aria-label="Close profiles" onClick={close}><X size={18} aria-hidden="true" /></button>
           </header>

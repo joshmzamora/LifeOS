@@ -2,17 +2,17 @@
 
 import { VIBES } from "@/lib/preferences/vibes";
 import { OPENED_KEY } from "@/lib/brand/front-door-keys";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile, setPersonalProfileOverride } from "@/lib/personalization/personal-profile";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { getWorkspaceId, setWorkspaceId, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
 
 export type ProfileId = "josh" | "joel" | "arav";
-async function releaseLegacyPushSubscription(): Promise<void> {
-  if (!("serviceWorker" in navigator)) return;
+// Start only the read while the chooser is open. Closing it must never unsubscribe.
+async function legacySubscription(): Promise<PushSubscription | null> {
+  if (!("serviceWorker" in navigator)) return null;
   const registration = await navigator.serviceWorker.getRegistration();
-  const subscription = await registration?.pushManager.getSubscription();
-  if (subscription) await subscription.unsubscribe().catch(() => false);
+  return registration?.pushManager?.getSubscription() ?? null;
 }
 
 export const PROFILES: Array<{ id: ProfileId; label: string; initial: string }> = [
@@ -60,10 +60,10 @@ function workspaceFor(profileId: ProfileId): string {
 }
 
 /** Files the current workspace, then makes this browser someone else's (null: nobody's). The caller reloads. */
-export async function switchProfile(profileId: ProfileId | null): Promise<void> {
+export async function switchProfile(profileId: ProfileId | null, lookup = legacySubscription()): Promise<void> {
   rememberCurrentWorkspace(currentProfileId());
   const nextWorkspace = profileId && workspaceFor(profileId);
-  await releaseLegacyPushSubscription().catch(() => undefined);
+  await lookup.then(subscription => subscription?.unsubscribe()).catch(() => undefined);
   setPersonalProfileOverride(profileLocalStorage(), profileId);
   if (nextWorkspace) setWorkspaceId(nextWorkspace);
 }
@@ -106,6 +106,10 @@ export function useMobileProfilesSurface(onFirstChoice?: () => void) {
   const [activeProfile, setActiveProfile] = useState<ProfileId | null>(null);
   const [switching, setSwitching] = useState<ProfileId | null>(null);
 
+  const pendingLookup = useRef<Promise<PushSubscription | null> | undefined>(undefined);
+  const prepareSwitch = () => {
+    pendingLookup.current = legacySubscription().catch(() => null);
+  };
   const [failed, setFailed] = useState(false);
   useLayoutEffect(() => {
     if (!initial) return;
@@ -137,7 +141,7 @@ export function useMobileProfilesSurface(onFirstChoice?: () => void) {
       setOpen(true);
       root.dataset.lifeosProfilesView = "true";
     };
-    const hide = () => { setOpen(false); delete root.dataset.lifeosProfilesView; };
+    const hide = () => { pendingLookup.current = undefined; setOpen(false); delete root.dataset.lifeosProfilesView; };
     window.addEventListener("lifeos:open-profiles", show);
     window.addEventListener("lifeos:close-profiles", hide);
     syncProfile();
@@ -157,7 +161,7 @@ export function useMobileProfilesSurface(onFirstChoice?: () => void) {
     setSwitching(profileId);
     try {
       if (onFirstChoice) return startProfile(profileId, onFirstChoice);
-      await switchProfile(profileId);
+      await switchProfile(profileId, pendingLookup.current);
       window.location.reload();
     } catch { setSwitching(null); setFailed(true); }
   }
@@ -172,5 +176,5 @@ export function useMobileProfilesSurface(onFirstChoice?: () => void) {
     window.location.reload();
   }
 
-  return { lookAround, open, asking, failed, activeProfile, switching, selectProfile };
+  return { prepareSwitch, lookAround, open, asking, failed, activeProfile, switching, selectProfile };
 }

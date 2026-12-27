@@ -383,20 +383,25 @@ export function loadGymState(): GymState {
   try {
     const parsed = JSON.parse(profileLocalStorage().getItem(GYM_STORAGE_KEY) ?? "null") as unknown;
     if (!isGymState(parsed)) return defaultState();
-    const defaults = defaultState();
-    // Upgrade untouched legacy Joel defaults only. Never discard edited routines,
-    // an active session, or history during a profile's first upgraded load.
-    const unusedLegacyDefaults = parsed.split == null && resolvePersonalProfile(profileLocalStorage())?.id === "joel"
-      && JSON.stringify(parsed.routines) === JSON.stringify(DEFAULT_ROUTINES)
-      && parsed.history.length === 0 && !parsed.activeWorkout;
-    return repairGymHistory({
-      ...defaults,
-      ...parsed,
-      routines: unusedLegacyDefaults ? defaults.routines : parsed.routines,
-    });
+    return gymStateFromSnapshot(parsed);
   } catch {
     return defaultState();
   }
+}
+
+/** Normalize a validated storage snapshot without reading the full history again. */
+export function gymStateFromSnapshot(parsed: GymState): GymState {
+  const defaults = defaultState();
+  // Upgrade untouched legacy Joel defaults only. Never discard edited routines,
+  // an active session, or history during a profile's first upgraded load.
+  const unusedLegacyDefaults = parsed.split == null && resolvePersonalProfile(profileLocalStorage())?.id === "joel"
+    && JSON.stringify(parsed.routines) === JSON.stringify(DEFAULT_ROUTINES)
+    && parsed.history.length === 0 && !parsed.activeWorkout;
+  return repairGymHistory({
+    ...defaults,
+    ...parsed,
+    routines: unusedLegacyDefaults ? defaults.routines : parsed.routines,
+  });
 }
 
 /** The mark of the Gym saved in this browser. */
