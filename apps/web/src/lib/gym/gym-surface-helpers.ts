@@ -1,3 +1,4 @@
+import { matchingSet } from "./gym-training";
 import {
   convertGymWeight,
   type ActiveGymWorkout,
@@ -129,8 +130,9 @@ function recordedExerciseSets(history: GymWorkoutLog[], exerciseId: string): { s
   return undefined;
 }
 
-export function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number): GymSet | undefined {
+export function previousSet(history: GymWorkoutLog[], exerciseId: string, setIndex: number, sets?: GymSet[]): GymSet | undefined {
   const recorded = recordedExerciseSets(history, exerciseId);
+  if (sets && recorded) return matchingSet(recorded.sets, sets, setIndex, true);
   return recorded?.sets[setIndex]?.completed ? recorded.sets[setIndex] : recorded?.fallback;
 }
 

@@ -34,7 +34,6 @@ interface GymDashboardViewsProps {
   library: GymExerciseDefinition[];
   records: ExerciseRecord[];
   recentSeven: GymWorkoutLog[];
-  recentThirty: GymWorkoutLog[];
   editingRoutineId: string | null;
   routinePanel: GymRoutinePanel;
   onRoutinePanelChange(panel: GymRoutinePanel): void;
@@ -149,8 +148,6 @@ export function GymDashboardViews(props: GymDashboardViewsProps) {
       state={props.state}
       prefs={props.prefs}
       records={props.records}
-      recentSeven={props.recentSeven}
-      recentThirty={props.recentThirty}
       bodyweightInput={props.bodyweightInput}
       locationStatus={props.locationStatus}
       locationSettingsEnabled={props.locationSettingsEnabled}

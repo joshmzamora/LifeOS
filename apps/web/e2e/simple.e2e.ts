@@ -429,6 +429,9 @@ test("Gym lift history shows completed sets, ignores warm-ups in the trend and p
   await expect(details.getByRole("listitem")).toHaveCount(3);
   await expect(details).toContainText("105 lb × 8");
   await expect(details).not.toContainText("155");
+  await details.getByText("Personal bests by reps").click();
+  await expect(details.locator(".gym-contributors")).toContainText("105 lb");
+  await expect(details.locator(".gym-contributors")).not.toContainText("125 lb");
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/history.png", scale: "css" });
   await details.getByRole("button", { name: "Back to workout" }).click();
   await expect(weight).toHaveValue("85");
@@ -483,4 +486,43 @@ test("Simple Gym keeps every lift in one editable workout and logs sets in any o
     await page.setViewportSize({ width, height });
     await expect.poll(() => log.evaluate(node => [...node.querySelectorAll(".log-line,.log-tools,.log-scroll")].every(line => line.scrollWidth <= line.clientWidth + 1))).toBe(true);
   }
+});
+
+test("Gym calculator inserts lighter sets and the training report counts only working sets", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  const bench = page.getByRole("region", { name: "Smith Bench Press" });
+  await bench.getByLabel("Smith Bench Press set 1 weight").fill("100");
+  await bench.getByLabel("Options for Smith Bench Press").click();
+  const sheet = page.getByRole("dialog", { name: "Change Smith Bench Press" });
+  await sheet.getByText("Warm-up calculator").click();
+  await sheet.getByRole("button", { name: "Quick" }).click();
+  await expect(sheet).toContainText("50 lb × 6");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/warmup.png", scale: "css" });
+  await sheet.getByRole("button", { name: "Add 2 warm-up sets" }).click();
+  await expect(bench.getByLabel("Smith Bench Press set 3 weight")).toHaveValue("100");
+  await bench.getByRole("button", { name: "Log set 1" }).click();
+  await bench.getByRole("button", { name: "Log set 3" }).click();
+  await bench.getByLabel("Smith Bench Press set 3 options").click();
+  await sheet.getByLabel("Effort (RPE)").selectOption("8");
+  await sheet.getByRole("button", { name: "Done", exact: true }).click();
+  await bench.getByLabel("Smith Bench Press set 3 options").click();
+  await expect(sheet.getByLabel("Effort (RPE)")).toHaveValue("8");
+  await sheet.getByRole("button", { name: "Done", exact: true }).click();
+  await page.getByRole("button", { name: "Finish workout" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();
+  await expect(page.locator(".gym-recap")).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.locator(".gym-recap").getByRole("button", { name: "Done" }).click();
+  await page.getByRole("navigation", { name: "Gym screens" }).getByRole("button", { name: "Progress" }).click();
+  const report = page.getByRole("region", { name: "Training report" });
+  await expect(report).toContainText("800");
+  await report.getByRole("button", { name: /Chest.*1/ }).click();
+  await expect(report).toContainText("Smith Bench Press");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/report.png", scale: "css" });
+  await report.getByRole("button", { name: "All time" }).click();
+  await expect(report.getByRole("button", { name: /Chest.*1/ })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(() => report.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 });

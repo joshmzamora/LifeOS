@@ -5,14 +5,17 @@
  * else you can change about one exercise and one set.
  */
 import { ArrowLeftRight, Sun, Calculator, Check, ChevronDown, ChevronUp, Ellipsis, History, Link2, Plus, Trash2, Unlink } from "lucide-react";
-import { useEffect, useRef, type ChangeEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import { repRecords, warmupPlan } from "@/lib/gym/gym-training";
 import { LiftTrend, MuscleMap } from "./gym-illustrations";
 import { ModalSheet } from "@/components/modal-sheet";
 import { sheetSaved } from "@/lib/pwa/sheet-motion";
-import { formatGymDate, isCardioWorkoutExercise, type GymUnit, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymSetType, type GymWorkoutLog } from "@/lib/gym/gym-model";
+import { formatGymDate, isCardioWorkoutExercise, type GymUnit, type GymWorkoutExercise, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymSetType, type GymWorkoutLog } from "@/lib/gym/gym-model";
 import { cardioMinutesInputValue, numberFromInput, previousSet, previousSetDisplayLabel, setType, supersetLabel } from "@/lib/gym/gym-surface-helpers";
 
 export interface WorkoutEdits {
+  unit?: GymUnit;
+  onWarmup?(exercise: GymWorkoutExercise, plan: ReturnType<typeof warmupPlan>): void;
   screen?: { enabled: boolean; status: "Requesting" | "Active" | "Unavailable" | "Paused"; toggle(): void; retry(): void };
   onRename(name: string): void;
   onWorkoutNotes(notes: string): void;
@@ -103,7 +106,7 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
   const set = exercise.sets[setIndex];
   const lift = library.find(({ id }) => id === exercise.exerciseId);
   const cardio = isCardioWorkoutExercise(exercise, lift);
-  const before = set && previousSet(history, exercise.exerciseId, setIndex);
+  const before = set && previousSet(history, exercise.exerciseId, setIndex, exercise.sets);
   const change = (patch: Partial<GymSet>) => edits.onUpdateSet(exercise.id, set!.id, patch);
   const metrics = { durationSeconds: null, distanceKm: null, ...set?.cardio };
   const last = index === active.exercises.length - 1;
@@ -114,6 +117,10 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
         {lift && <MuscleMap muscles={[lift.muscle]} />}
       </header>
       {!exercise.sets.some(item => item.completed) && <button type="button" className="lifeos-action button-secondary" onClick={() => edits.onSwapExercise(exercise)}><ArrowLeftRight size={18} aria-hidden="true" />Swap exercise</button>}
+      {!cardio && edits.onWarmup && !exercise.sets.some(item => item.completed || item.type === "warmup") &&
+        <Warmup key={exercise.id} unit={edits.unit ?? "lb"} equipment={lift?.equipment}
+          weight={exercise.sets.find(item => !item.type || item.type === "working")?.weight ?? 0}
+          insert={rows => { edits.onWarmup?.(exercise, rows); onClose(); }} />}
       {set && (
         <section aria-label={`Set ${setIndex + 1}`}>
           <h3>Set {setIndex + 1}</h3>
@@ -127,6 +134,12 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
               {TYPES.map(({ id, label }) => <button type="button" key={id} aria-pressed={setType(set) === id} onClick={() => change({ type: id })}>{label}</button>)}
             </div>
           )}
+          {!cardio && <label className="gym-effort">Effort (RPE)
+            <select className="lifeos-field" value={set.rpe ?? ""} onChange={event => change({ rpe: numberFromInput(event.target.value) })}>
+              <option value="">Optional</option>
+              {Array.from({ length: 10 }, (_, i) => i + 1).map(n => <option value={n} key={n}>{n}{n === 10 ? " · Max" : n === 1 ? " · Easy" : ""}</option>)}
+            </select>
+          </label>}
           <div className="hold-menu_actions">
             {before && <button type="button" onClick={() => { change({ weight: before.weight, reps: before.reps, cardio: before.cardio ? { ...before.cardio } : undefined }); onClose(); }}><History size={19} aria-hidden="true" />{cardio ? "Same as last time" : `Same as last time: ${previousSetDisplayLabel(before).replaceAll(" ", "\u00a0")}`}</button>}
             {!cardio && <button type="button" onClick={() => { onClose(); edits.onOpenPlate(exercise.id, set.id); }}><Calculator size={19} aria-hidden="true" />Plate calculator</button>}
@@ -177,6 +190,7 @@ export function LiftHistory({ exercise, history, unit, lift, onClose }: {
       {lift && <MuscleMap muscles={[lift.muscle]} />}
     </header>
     {!cardio && <LiftTrend history={history} unit={unit} id={exercise.exerciseId} />}
+    {!cardio && sessions.length > 0 && <RepBests history={history} exerciseId={exercise.exerciseId} unit={unit} />}
     {!sessions.length && <p>Completed sets will appear here after you finish this workout.</p>}
     <ol className="lift-sessions" aria-label="Recent sessions">
       {sessions.map(({ log, sets, notes }) => <li key={log.id}>
@@ -186,10 +200,50 @@ export function LiftHistory({ exercise, history, unit, lift, onClose }: {
           {cardio ? [set.cardio?.durationSeconds && `${cardioMinutesInputValue(set.cardio.durationSeconds)} min`,
             set.cardio?.distanceKm && `${set.cardio.distanceKm} km`].filter(Boolean).join(" · ") || "Logged"
             : set.weight ? `${set.weight} ${unit} × ${set.reps ?? "–"}` : `${set.reps ?? "–"} reps`}
+          {!cardio && set.rpe != null && ` · RPE ${set.rpe}`}
         </span>)}</div>
         {notes && <small>{notes}</small>}
       </li>)}
     </ol>
     <button type="button" className="lifeos-action button-secondary" onClick={onClose}>Back to workout</button>
   </ModalSheet>;
+}
+
+function RepBests({ history, exerciseId, unit }: { history: GymWorkoutLog[]; exerciseId: string; unit: GymUnit }) {
+  const [open, setOpen] = useState(false);
+  const records = open ? repRecords(history, exerciseId) : [];
+  return <details className="gym-warmup" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>Personal bests by reps<ChevronDown size={17} aria-hidden="true" /></summary>
+    {open && (records.length ? <div className="gym-contributors">
+      {records.map(row => <p key={row.reps}><span>{row.reps} {row.reps === 1 ? "rep" : "reps"}</span><strong>{row.weight} {unit}</strong>
+        <time dateTime={row.date}>{new Date(row.date).toLocaleDateString(undefined, { year: "2-digit", month: "short", day: "numeric" })}</time></p>)}
+    </div> : <p>No weighted sets recorded yet.</p>)}
+  </details>;
+}
+
+function Warmup({ weight, unit, equipment, insert }: {
+  weight: number; unit: GymUnit; equipment?: string; insert(rows: ReturnType<typeof warmupPlan>): void;
+}) {
+  const [quick, setQuick] = useState(false);
+  const [minimum, setMinimum] = useState(equipment === "Barbell" ? (unit === "lb" ? "45" : "20") : "0");
+  const [step, setStep] = useState(unit === "lb" ? "5" : "2.5");
+  const rows = warmupPlan(weight, numberFromInput(minimum) ?? -1, numberFromInput(step) ?? 0, quick);
+  return <details className="gym-warmup">
+    <summary>Warm-up calculator<ChevronDown size={17} aria-hidden="true" /></summary>
+    {weight > 0 ? <>
+      <p>Before {weight} {unit} · Edit any set after adding it.</p>
+      <div className="lifeos-segmented" role="group" aria-label="Warm-up length">
+        <button type="button" aria-pressed={quick} onClick={() => setQuick(true)}>Quick</button>
+        <button type="button" aria-pressed={!quick} onClick={() => setQuick(false)}>Standard</button>
+      </div>
+      <div className="workout-options_fields">
+        <label>Minimum ({unit})<input className="lifeos-field" inputMode="decimal" value={minimum} onChange={e => setMinimum(e.target.value)} /></label>
+        <label>Step ({unit})<input className="lifeos-field" inputMode="decimal" value={step} onChange={e => setStep(e.target.value)} /></label>
+      </div>
+      {rows.length ? <>
+        <p aria-live="polite">{rows.map(row => row.weight + " " + unit + " × " + row.reps).join(" · ")}</p>
+        <button type="button" className="lifeos-action button-primary" onClick={() => insert(rows)}>Add {rows.length} warm-up {rows.length === 1 ? "set" : "sets"}</button>
+      </> : <p>No lighter steps available. Check the minimum and step.</p>}
+    </> : <p>Enter your first working weight in the workout, then open this calculator.</p>}
+  </details>;
 }

@@ -160,8 +160,7 @@ export function GymSurface({
   const showProgress = open && view === "progress";
   const showHome = open && !active && view === "workout";
   const records = useMemo(() => showProgress ? exerciseRecords(state.history) : [], [showProgress, state.history]);
-  const recentSeven = showHome || showProgress ? workoutsInLastDays(state.history, 7) : [];
-  const recentThirty = showProgress ? workoutsInLastDays(state.history, 30) : [];
+  const recentSeven = showHome ? workoutsInLastDays(state.history, 7) : [];
   const weightStep = state.unit === "lb" ? 5 : 2.5;
 
   useEffect(() => {
@@ -447,7 +446,7 @@ export function GymSurface({
       return false;
     }
 
-    const previous = currentSet.weight == null ? previousSet(state.history, exercise.exerciseId, setIndex) : undefined;
+    const previous = currentSet.weight == null ? previousSet(state.history, exercise.exerciseId, setIndex, exercise.sets) : undefined;
     const isCardio = exerciseIsCardio(exercise);
     if (isCardio && (!currentSet.cardio?.durationSeconds || currentSet.cardio.durationSeconds <= 0)) {
       setSessionWarning("Enter a duration for the cardio interval before completing it.");
@@ -933,6 +932,15 @@ export function GymSurface({
             onSwapExercise: swap => { playHaptic("selection"); openExercisePicker({ kind: "workout", swap }); },
             onRemoveExercise: removeWorkoutExercise,
             onExerciseNotes: (exerciseId, notes) => updateActive((workout) => ({ ...workout, exercises: workout.exercises.map((item) => item.id === exerciseId ? { ...item, notes } : item) })),
+            unit: state.unit,
+            onWarmup: (exercise, plan) => {
+              if (!active.exercises.includes(exercise) || !plan.length || exercise.sets.some(set => set.completed || set.type === "warmup")) return;
+              const warmups = plan.map(row => ({ ...createGymSet(), ...row, type: "warmup" as const }));
+              updateActive(workout => ({ ...workout, exercises: workout.exercises.map(item => item === exercise
+                ? { ...item, sets: [...warmups, ...item.sets] } : item) }));
+              setFocusStop({ exerciseId: exercise.id, setId: warmups[0].id });
+              playHaptic("selection");
+            },
             onRemoveSet: removeSet,
             onOpenPlate: openPlateCalculator,
             onUpdateSet: updateSet,
@@ -989,7 +997,6 @@ export function GymSurface({
           library={library}
           records={records}
           recentSeven={recentSeven}
-          recentThirty={recentThirty}
           editingRoutineId={editingRoutineId}
           routinePanel={routinePanel}
           onRoutinePanelChange={(next) => { setEditingRoutineId(null); setRoutinePanel(next); }}

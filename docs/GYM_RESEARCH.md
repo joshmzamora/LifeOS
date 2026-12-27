@@ -1,0 +1,21 @@
+# Gym product decisions
+
+Reviewed December 27, 2026. The goal is to make Pod useful between sets while keeping the workout list fast and readable. The sources describe their own features and paid tiers. They do not establish that any app improves fitness outcomes.
+
+| Product and source | Useful pattern | Decision for Pod |
+| --- | --- | --- |
+| [Hevy Pro](https://help.hevyapp.com/hc/en-us/articles/35119778922263-Hevy-Pro-Subscription-How-to-get-Pro-and-What-Does-It-Include) and [performance graphs](https://www.hevyapp.com/features/gym-performance/) | Extended history, sets by muscle, records at specific rep counts | Offer all-time totals and actual best loads by rep count. Put the records inside a lift’s history. |
+| [Strong PRO](https://help.strongapp.io/article/132-strong-pro) and [warm-ups](https://help.strongapp.io/article/171-warm-up-calculator) | Plate and warm-up calculators inside the workout | Keep the existing plate calculator. Add a preview of lighter sets with adjustable equipment increments. |
+| [Boostcamp Muscle Tracker](https://www.boostcamp.app/features/muscle-tracker) | Compare muscle volume with the previous period and inspect the distribution | Show a map and expandable rows. Pod knows the primary muscle only. Crediting secondary muscles would need an audited exercise catalog. |
+| [StrengthLog Premium](https://help.strengthlog.com/help-article/strengthlog-premium/) | Effort logging, workout reports and personal records | Make effort optional under set options. Summarize completed sessions over rolling periods. |
+| [Fitbod](https://help.fitbod.me/hc/en-us/articles/360004904714-How-to-Subscribe-to-Fitbod) and [exercise customization](https://help.fitbod.me/hc/en-us/sections/31812780318743) | Personalized suggestions that depend on equipment and usable loads | Keep existing double progression. Skip duplicate or impossible warm-up loads. |
+| [Alpha Progression](https://alphaprogression.com/en/fact-sheet) | Suggested weights and reps, alternatives by equipment | Keep Pod’s existing suggestions and session-only swaps. Consider gym-specific equipment presets if users repeatedly adjust the same values. |
+
+## How the features work
+
+- In a workout, enter the first working weight and open the exercise menu. Quick previews two steps at 50% and 75%. Standard previews three at 40%, 60% and 80%. These are editable defaults. The minimum and step define available loads. Adding warm-ups leaves working rows untouched. A lift that already has a warm-up or a logged set cannot receive another batch.
+- Tap a set number to record perceived effort from 1 to 10. Tap a lift’s name to review recent sets and expand personal bests. Each record uses an actual load at exactly that rep count. Ties retain the earliest date.
+- Open Progress for 7, 30, 90 days or all time. Session totals include cardio. Strength counts exclude unfinished sets, warm-ups and cardio. Bodyweight work counts toward sets, while only recorded external load contributes to lifted volume. Tap a muscle for exercise totals and the prior period.
+- The report reads existing local history only when Progress is open. Rep records are calculated when expanded. No analytics service, additional dependency or storage migration is required.
+
+Avoid adding a social feed, subscription screens or recovery forecasts to the workout list. The best next test on a real phone is whether the keyboard stays out of the way while changing loads, adding warm-ups and checking the first working set.

@@ -296,6 +296,9 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
 ### History, progress and recovery
 
 - Completed workouts can be edited in place, deleted with Undo and repeated from their snapshot.
+- Tap a strength set number to save optional perceived effort (RPE) from 1 to 10. Lift history shows recorded effort and a collapsible list of actual best weights by rep count. See [Gym research](./GYM_RESEARCH.md) for sources and counting rules.
+- The exercise menu offers a warm-up calculator before any sets have been logged on a strength lift without existing warm-ups. Quick and Standard use the first working weight and adjustable equipment minimum and step. Previewed loads are distinct and lighter than the working weight. Inserting them preserves the working rows. Previous numbers match warm-ups separately.
+- Progress compares rolling 7, 30 or 90 day periods and offers an all-time report. Session time includes cardio. Strength set counts include completed bodyweight sets, exclude warm-ups and cardio, and credit only the primary muscle. Tap a muscle to inspect the contributing exercises. Missing definitions use Other.
 - Progress shows per-exercise trends of valid completed working-set best weight and volume. Warmups, incomplete sets and cardio are excluded.
 - Profile-tagged JSON export and import work only into the **same** profile. Imports merge by workout ID and keep both conflicting copies with stable recovery IDs.
 - **Sync conflicts:**
