@@ -357,9 +357,9 @@ test("profiles starting and logging the first set with 1,000 workouts", async ({
   });
   await start.click();
   const log = page.getByRole("region", { name: "Active workout" });
-  await expect(log.getByLabel("Smith Bench Press weight")).toHaveValue("95");
+  await expect(log.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("95");
   await page.waitForFunction(() => performance.getEntriesByName("start-dates").length);
-  await log.getByRole("button", { name: "Log set 1" }).click();
+  await log.getByRole("region", { name: "Smith Bench Press" }).getByRole("button", { name: "Log set 1" }).click();
   await expect(log.getByRole("progressbar", { name: "Workout progress" })).toHaveAttribute("aria-valuenow", "1");
   await page.waitForFunction(() => performance.getEntriesByName("log-dates").length);
   console.log("PERF_GYM_SET", await page.evaluate(() => ["start", "log"].map(name => ({

@@ -19,7 +19,7 @@ Automated checks cover WebKit and headless Chromium. Installed iPhone behavior s
 
 1. Open the installed app. Force-quit it and reopen it once, so it loads the newest version.
 2. Hold a tab, drag it somewhere else, remove one and add one. Close and reopen the app and check the order stayed.
-3. Start the next workout in Gym, log a set and finish. Check that it appears in History.
+3. Start a workout in Gym, enter weights on two rows, switch to Focus mode and back, then finish. Check that the sets appear in History.
 4. Add a chore, check it off, and confirm a roommate's phone shows it.
 5. Open To Do as Josh, Joel and Arav.
 6. On a computer, open the site in Chrome or Edge. Drag a Home card, and press Ctrl+K and the number keys.
@@ -69,7 +69,7 @@ Rec Center West's hours for January 4 to 10 came from a page that may change. Co
 
 **Done when:** Gym and Campus hours show the official hours for that week.
 
-### 10. Retire the Fall 2026 class lists
+### 6. Retire the Fall 2026 class lists
 
 To Do still builds class lists from `lib/personalization/josh-courses.ts`, and for Joel and Arav from the class events in their profiles (`profile-courses.ts`). Ask for the spring classes or confirm there should be none. Tasks carry their list's marker, so never drop or rename a marker: lists that still have tasks must stay reachable.
 
@@ -77,7 +77,7 @@ To Do still builds class lists from `lib/personalization/josh-courses.ts`, and f
 
 ## Loose ends on GitHub and Josh's computer
 
-- **Finished branches.** Their work is all in `main`. Agents can't delete them from the cloud, so Josh deletes them from a computer and turns on Settings → General → **Automatically delete head branches**.
+- **Finished branches.** Check that each branch tip matches a merged pull request before deleting it. Preserve branches with new commits or open pull requests. Settings → General → **Automatically delete head branches** can keep future merged branches tidy.
 - **Commit `d4470172`** ("Highlight More in the dock while Gym or Campus hours is open") exists only in Josh's own `LifeOS` folder. The tab bar has been rebuilt since, so check whether it is still needed before updating that folder. Don't reset the folder first.
 
 ## Finishing any step

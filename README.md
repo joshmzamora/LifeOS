@@ -9,7 +9,7 @@ Pod (the repository, Worker and saved data keep its earlier name, LifeOS) is an 
 Pod is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav start with the same five customizable tabs:
 
 - **Events** — what is worth going to on campus and around Dallas, with I'm in for the suite and a tap to add it to your own calendar.
-- **Gym** — Rec Center West hours and the workout log (Simple next-workout home by default, or Detailed splits/routines/history/progress).
+- **Gym** — Choose a routine or an empty workout, edit weights and reps in the list, then check off each set. Focus mode shows one lift at a time. History, progress and Rec Center West hours are available from Gym.
 - **Chores** — Simple checklist or Detailed shared suite rotation, shared added chores and each roommate's private chores.
 - **Dining** — Dining Hall West menus and open status.
 - **Tide** — an orca the three roommates look after together: chores feed it, workouts train it, and its home grows with every weekly goal they meet (`docs/ORCA.md`).
@@ -46,14 +46,14 @@ The current To Do stack is intentionally split by responsibility. Mobile To Do u
 - `apps/web/src/lib/storage/shared-todos.ts` — validated operation format and deterministic projection.
 - `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — authoritative persistence, tombstones, WebSocket fan-out, and best-effort legacy Josh recovery.
 
-Josh’s To Do now uses the original global Cloudflare Durable Object across devices without login or pairing; the Worker automatically restores tasks from older device-specific workspaces. Joel and Arav each have the same kind of list of their own. **Anyone using a profile can read or change its list** until authentication is added. Old local cache and queue keys remain intact; other Calendar and preference data stay isolated by profile/workspace.
+Josh’s To Do now uses the original global Cloudflare Durable Object across devices without login or pairing; the Worker automatically restores tasks from older device-specific workspaces. Joel and Arav each have the same kind of list of their own. By default, anyone using a profile can read or change its list. The [optional To Do lock](docs/PROFILE_LOCK.md) protects a list independently of profile selection. Old local cache and queue keys remain intact; other Calendar and preference data stay isolated by profile/workspace.
 
 ## Local development
 
 Requirements: Node.js 22 and npm.
 
 ```bash
-npm install
+npm ci
 npm run dev
 ```
 
@@ -70,10 +70,10 @@ Cloudflare-bound API routes are intentionally unavailable in UI-only mode.
 Before merging or handing off a change:
 
 ```bash
+npm run docs:check
 npm run lint
 npm run typecheck
 npm test
-npm run build
 npm run build:worker
 ```
 

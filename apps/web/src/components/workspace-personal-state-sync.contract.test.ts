@@ -19,10 +19,10 @@ describe("workspace personal-state sync", () => {
     expect(source).toContain("return false;");
     expect(source).toContain("return true;");
     expect(source).toContain(
-      "fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : local));",
+      "fingerprints.current.set(namespace, applied && hydrated.payload !== local ? JSON.stringify(hydrated.payload) : localFingerprint);",
     );
     expect(source).toContain(
-      "fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : payload));",
+      "fingerprints.current.set(namespace, applied ? JSON.stringify(hydrated.payload) : nextFingerprint);",
     );
   });
 

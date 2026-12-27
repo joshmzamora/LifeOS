@@ -51,6 +51,24 @@ function nextRoutine(state: GymState, history: GymWorkoutLog[]): GymRoutine | un
   return rotation[(index + 1) % rotation.length];
 }
 
+// Gym previews need just an ID. Keep the first match on tied timestamps,
+// as the stable sort in the full recommendation does.
+export function nextGymRoutineId(state: GymState): string | undefined {
+  if (!state.routines.length) return undefined;
+  const rotation = gymRotation(state);
+  if (!rotation.length) return undefined;
+  const ids = new Set(rotation.map(day => day.id));
+  let latest = -Infinity;
+  let id: string | undefined;
+  for (const log of state.history) {
+    if (!log.routineId || !ids.has(log.routineId)) continue;
+    const time = timestamp(log.endedAt);
+    if (time > latest) { latest = time; id = log.routineId; }
+  }
+  const index = rotation.findIndex(day => day.id === id);
+  return rotation[(index + 1) % rotation.length].id;
+}
+
 export function recommendNextGymRoutine(
   state: GymState,
   now = new Date(),

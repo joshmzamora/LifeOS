@@ -285,7 +285,7 @@ export function useWorkspacePersonalStateSync() {
             return;
           }
 
-          await queuePersonalStateSync(namespace, payload, JSON.parse(previous));
+          await queuePersonalStateSync(namespace, payload, namespace === "gym" ? undefined : JSON.parse(previous));
           fingerprints.current.set(namespace, nextFingerprint);
           scannedBytes.set(namespace, raw);
           if (navigator.onLine !== false) await flushPersonalState(namespace);
@@ -324,7 +324,7 @@ export function useWorkspacePersonalStateSync() {
           const nextFingerprint = JSON.stringify(payload);
           const previous = fingerprints.current.get(namespace);
           if (persisted && previous !== undefined && previous !== nextFingerprint) {
-            await queuePersonalStateSync(namespace, payload, JSON.parse(previous));
+            await queuePersonalStateSync(namespace, payload, namespace === "gym" ? undefined : JSON.parse(previous));
             fingerprints.current.set(namespace, nextFingerprint);
             await flushPersonalState(namespace);
             return;

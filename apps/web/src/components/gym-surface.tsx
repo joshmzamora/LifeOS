@@ -22,7 +22,7 @@ import {
   createWorkoutFromHistory,
   exerciseRecords,
   latestExercisePerformance,
-  loadGymState,
+  readGymScreen,
   mergeGymStates,
   mergeLateGymEdits,
   completedSetCount,
@@ -108,7 +108,7 @@ export function GymSurface({
 }: GymSurfaceProps) {
   const [open, setOpen] = useState(false);
   const [view, setView] = useState<GymView>("workout");
-  const [state, setState] = useState<GymState>(loadGymState);
+  const [state, setState] = useState<GymState>(readGymScreen);
   const [prefs, setPrefs] = useState<NativeGymPrefs>(loadNativeGymPrefs);
   const [exerciseTarget, setExerciseTarget] = useState<ExerciseTarget | null>(null);
   const [exerciseQuery, setExerciseQuery] = useState("");
@@ -132,6 +132,7 @@ export function GymSurface({
   const [prToast, setPrToast] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<GymConfirmation | null>(null);
   /** Kept here, so closing Gym in the middle of a workout doesn't lose the place. */
+  const [focusedWorkout, setFocusedWorkout] = useState<string | null>(null);
   const [focusStop, setFocusStop] = useState<Stop | null>(null);
   const [recap, setRecap] = useState<{ log: GymWorkoutLog; xp: number | null } | null>(null);
   const finishingWorkoutIdRef = useRef<string | null>(null);
@@ -905,6 +906,8 @@ export function GymSurface({
     return (
       <>
         <GymFocus key={active.id} active={active} state={state} library={library} clock={clock} weightStep={weightStep} record={prToast}
+          listMode={simple && focusedWorkout !== active.id}
+          onToggleMode={simple ? () => setFocusedWorkout(current => current === active.id ? null : active.id) : undefined}
           stop={focusStop} onStop={setFocusStop}
           warning={undoRemoval ? null : sessionWarning ?? (saveFailed && !syncConflict ? "This isn’t saving. Your phone may be out of storage." : null)}
           offer={undoRemoval ? { text: `${sessionWarning ? `${sessionWarning} ` : ""}${undoRemoval.kind === "set" ? "Set" : undoRemoval.exercise.name} removed.`, action: "Undo", onAction: restoreRemoved }

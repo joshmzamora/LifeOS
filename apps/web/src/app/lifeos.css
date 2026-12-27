@@ -1966,6 +1966,47 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .gym-surface_weightChart small { font-size: var(--fs-micro); }
 
 /* --- Gym: active workout --- */
+/* Simple workout log: keep the header still while sets scroll. */
+.gym-log { background: var(--bg); }
+.log-head, .log-scroll { padding-inline: max(var(--gutter), (100% - 650px) / 2); }
+.log-head { padding-top: var(--page-t); border-bottom: 1px solid var(--line); }
+.log-head header, .log-tools, .log-lift header, .log-lift header button, .log-rest, .log-add, .gym-empty { display: flex; align-items: center; gap: 8px; }
+.log-head header > div, .log-lift header button:first-child { min-width: 0; flex: 1; text-align: left; }
+.log-head h2, .log-lift strong { overflow-wrap: anywhere; font-weight: 700; letter-spacing: -.02em; }
+.log-head h2 { font-size: var(--fs-h3); }
+.log-head button, .log-lift button, .gym-edit, .gym-empty { min-height: 44px; min-width: 44px; font-weight: 600; }
+.log-head header > button:first-child, .log-lift header > button:last-child { display: grid; place-items: center; background: var(--fill); border-radius: 50%; }
+.log-head .button-primary { border-radius: var(--r-full); padding-inline: 16px; background: var(--accent); color: var(--on-accent); }
+.log-head .gym-meter { background: var(--fill-2); height: 4px; margin-top: 12px; }
+.log-head .gym-meter b { background: var(--accent); }
+.log-tools { justify-content: space-between; font-size: var(--fs-note); }
+.log-rest { gap: 3px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.log-head p { color: var(--text); padding-bottom: 6px; overflow-wrap: anywhere; }
+.log-head p button, .log-add, .gym-edit, .gym-empty { color: var(--accent); }
+.log-scroll { overflow-y: auto; min-height: 0; overscroll-behavior: contain; scroll-padding-block: 14px; padding-block: 14px calc(var(--safe-b) + 32px); }
+.log-scroll > .lifeos-action { width: 100%; }
+.log-lift { border-radius: var(--r-lg); background: var(--fill); border: 1px solid var(--line); margin-bottom: 14px; padding: 10px 6px 2px; }
+.log-lift header { padding-inline: 6px; }
+.log-lift header span { display: grid; gap: 2px; }
+.log-lift header button:first-child { gap: 10px; }
+.log-lift header > button:last-child { background: none; color: var(--text-2); }
+.log-lift p { padding: 6px 8px; overflow-wrap: anywhere; font-size: var(--fs-sub); }
+.log-line { display: grid; grid-template-columns: 44px minmax(0, 1.35fr) repeat(2,minmax(0, 1fr)) 44px; align-items: center; gap: 4px; text-align: center; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.log-labels { font-size: var(--fs-note); color: var(--text-2); margin-block: 12px 6px; font-weight: 500; }
+.log-line small { overflow-wrap: anywhere; font-size: var(--fs-note); }
+.log-line input { min-width: 0; width: 100%; height: 44px; padding: 0; border-radius: var(--r-sm); text-align: center; font-size: 16px; font-weight: 600; color: var(--text); background: var(--fill-2); border: 1px solid transparent; }
+.log-line input:focus { border-color: var(--accent); }
+.log-line[data-logged] { background: var(--accent-soft); border-radius: var(--r-sm); }
+.log-line[data-logged] input { background: none; }
+.log-check { display: grid; place-items: center; position: relative; color: var(--text-2); }
+.log-check svg { width: 32px; height: 32px; padding: 6px; background: var(--fill-2); border-radius: var(--r-sm); }
+.log-check[aria-pressed="true"] svg { color: var(--on-accent); background: var(--accent); }
+.log-add { justify-content: center; width: 100%; font-size: var(--fs-sub); }
+.routine-strip { margin-bottom: -12px; }
+.routine-strip > .simple-check { width: auto; justify-content: center; white-space: nowrap; }
+.gym-empty { justify-content: center; margin-block: -16px; font-size: var(--fs-sub); }
+.gym-edit { margin-block: -8px; font-size: var(--fs-sub); }
+
 /* The workout, one exercise at a time (gym-focus.tsx). Deep ground, like the card it started from. */
 .gym-focus, .gym-recap { grid-template-rows: auto auto minmax(0, 1fr) auto; overflow: clip; padding: calc(var(--page-t) + 4px) var(--gutter) max(18px, var(--safe-b)); background: linear-gradient(170deg, var(--deep-1), var(--deep-2) 45%, var(--deep-3)); color: var(--on-deep); }
 :is(.gym-focus, .gym-recap)::before { display: none; }
@@ -2212,7 +2253,6 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 :is(.simple-check, .simple-person > summary):active { background: var(--fill-2); opacity: 1; }
 .simple-check > svg { color: var(--accent); transition: transform var(--t-press) var(--ease); }
 .simple-check:active > svg { transform: scale(.84); }
-.simple-routine[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
 .simple-copy { display: grid; flex: 1; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
 .simple-copy > strong { font-size: var(--fs-h3); font-weight: 500; line-height: 1.28; }
 .simple-row[data-done] strong { color: var(--text-2); text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -2646,8 +2686,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   :is(.rcw-plan-grid, .gym-surface_routineList, .gym-program-content) { grid-template-columns: repeat(auto-fill, minmax(min(100%, max(380px, 34%)), 1fr)); align-items: start; }
   .gym-surface_shell { inset: 0 0 auto var(--side); height: 100dvh; }
   /* The workout and its finish screen keep their own rows. */
-  .gym-surface_shell:not(.gym-focus, .gym-recap) { grid-template: "head" auto "tabs" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
-  .gym-surface_shell:not(.gym-focus, .gym-recap) { --page-t: calc(var(--safe-t) + 28px); }
+  .gym-surface_shell:not(.gym-focus, .gym-recap, .gym-log) { grid-template: "head" auto "tabs" auto "main" minmax(0, 1fr) / minmax(0, 1fr); }
+  .gym-surface_shell:not(.gym-focus, .gym-recap, .gym-log) { --page-t: calc(var(--safe-t) + 28px); }
   /* The workout keeps a phone's reach: the numbers, their buttons and Log set stay together in the middle. */
   :is(.gym-focus, .gym-recap) > :not(.focus-top, .focus-record, .recap-ring) { width: 100%; max-width: 640px; margin-inline: auto; }
   .focus-log { min-height: 52px; font-size: var(--fs-h2); }

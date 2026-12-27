@@ -39,10 +39,12 @@ async function chooseList(value: string) {
   const label = value === "personal" ? "Personal"
     : value === "academic:phys" ? "PHYS 2325"
     : value.startsWith("personal:") ? decodeURIComponent(value.slice("personal:".length)) : value;
-  await click("All lists");
-  const section = [...host.querySelectorAll("section[aria-label]")].find(element => element.getAttribute("aria-label") === `${label} list`);
-  expect(section).toBeTruthy();
-  await act(async () => section!.querySelector<HTMLButtonElement>("h2 button")!.click());
+  // The heading keeps the overview open on desktop. Use the explicit list
+  // picker for tests that require a single list, regardless of viewport.
+  const option = [...host.querySelectorAll<HTMLButtonElement>('nav[aria-label="To do lists"] button')]
+    .find(button => button.textContent === label);
+  expect(option).toBeTruthy();
+  await act(async () => option!.click());
 }
 
 async function newList(name: string, kind = "personal") {
@@ -459,6 +461,7 @@ describe("To Do list workflows", () => {
     await act(async () => host.querySelector<HTMLButtonElement>('button[aria-label="Edit Call home"]')!.click());
     const draft = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')!;
     await fill('textarea[aria-label="Task name"]', "Call home after work");
+    await act(async () => host.querySelector<HTMLInputElement>('input[aria-label="Search tasks"]')!.focus());
     await fill('input[aria-label="Search tasks"]', "mechanics");
     expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Task name"]')).toBe(draft);
     await chooseList("academic:phys");

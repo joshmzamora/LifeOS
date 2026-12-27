@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { exerciseStrengthTrend, type GymState, type GymWorkoutLog } from "./gym-model";
-import { cardioTrainingLoad, recommendNextGymRoutine } from "./gym-intelligence";
+import { cardioTrainingLoad, nextGymRoutineId, recommendNextGymRoutine } from "./gym-intelligence";
 
 function workout(patch: Partial<GymWorkoutLog> & Pick<GymWorkoutLog, "id" | "endedAt">): GymWorkoutLog {
   const { id, endedAt, ...rest } = patch;
@@ -112,4 +112,14 @@ describe("exerciseStrengthTrend", () => {
     expect(points.map((point) => point.totalVolume)).toEqual([1000, 1080]);
     expect(exerciseStrengthTrend([], "bench")).toEqual([]);
   });
+});
+
+it("chooses the same preview without sorting reordered, tied or unrelated history", () => {
+  const logs = ["lower-a", "upper-a", "lower-a", "other"].map((routineId, i) => workout({
+    id: String(i), routineId, endedAt: `2026-12-0${[1, 2, 2, 3][i]}T10:00:00Z`,
+  }));
+  for (const history of [[], logs, logs.slice().reverse(), logs.slice(3)]) {
+    const input = state(history);
+    expect(nextGymRoutineId(input)).toEqual(recommendNextGymRoutine(input)?.routineId);
+  }
 });

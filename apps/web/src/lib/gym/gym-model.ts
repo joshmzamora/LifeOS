@@ -394,6 +394,22 @@ export function gymSnapshotIsCurrent(state: GymState): boolean {
   catch { return false; }
 }
 
+// Only React readers share an immutable snapshot. Callers editing a copy
+// (including reconciliation) still get a fresh object from loadGymState.
+const screenSnapshots = new WeakMap<Storage, GymState>();
+export function readGymScreen(): GymState {
+  if (typeof window === "undefined") return defaultState();
+  try {
+    const storage = profileLocalStorage();
+    const cached = screenSnapshots.get(storage);
+    if (cached && gymSnapshotIsCurrent(cached)) return cached;
+    const state = loadGymState();
+    if (snapshotBytes.has(state)) screenSnapshots.set(storage, state);
+    else screenSnapshots.delete(storage);
+    return state;
+  } catch { return defaultState(); }
+}
+
 export function loadGymState(): GymState {
   if (typeof window === "undefined") return defaultState();
   try {
@@ -505,11 +521,12 @@ export function saveGymState(state: GymState, holds?: string): boolean {
 const GYM_UPDATED_EVENT = "lifeos:gym-updated";
 /** Tells the screens under a workout what was just saved, so they needn't read it all back. */
 export function announceGymSaved(state: GymState): void {
+  if (snapshotBytes.has(state)) screenSnapshots.set(profileLocalStorage(), state);
   window.dispatchEvent(new CustomEvent<GymState>(GYM_UPDATED_EVENT, { detail: state }));
 }
 /** The Gym an event brings along, or the saved one. */
 export function gymAfter(event?: Event | number): GymState {
-  return event instanceof CustomEvent && event.type === GYM_UPDATED_EVENT && isGymState(event.detail) ? event.detail : loadGymState();
+  return event instanceof CustomEvent && event.type === GYM_UPDATED_EVENT && isGymState(event.detail) ? event.detail : readGymScreen();
 }
 
 /** Convert one weight, rounded to 0.1. Kilograms are too coarse to tell
@@ -847,23 +864,28 @@ export function createWorkoutFromRoutine(
   const library = allGymExercises(state);
   // A recent routine may be only partly logged. Find a completed performance
   // separately for each exercise, including older sessions when necessary.
-  const routineHistory = [
-    ...(previousLog ? [previousLog] : []),
-    ...state.history.filter((log) => log.routineId === routine.id && log.id !== previousLog?.id),
-  ];
+  const wanted = new Set(routine.exerciseIds);
+  const previousById = new Map<string, GymWorkoutExercise>();
+  function include(log: GymWorkoutLog) {
+    for (const item of log.exercises) {
+      const id = item.exerciseId;
+      if (!wanted.has(id)) continue;
+      if (!item.sets.some(set => set.completed && (!routine.targets?.[id] || !set.type || set.type === "working"))) continue;
+      previousById.set(id, item);
+      wanted.delete(id);
+    }
+  }
+  if (previousLog) include(previousLog);
+  for (const log of state.history) {
+    if (!wanted.size) break;
+    if (log.routineId === routine.id && log.id !== previousLog?.id) include(log);
+  }
   const exercises = routine.exerciseIds
     .map((id) => library.find((exercise) => exercise.id === id))
     .filter((exercise): exercise is GymExerciseDefinition => Boolean(exercise))
     .map((exercise) => {
       const target = routine.targets?.[exercise.id];
-      let previous: GymWorkoutExercise | undefined;
-      for (const log of routineHistory) {
-        const item = log.exercises.find((lift) => lift.exerciseId === exercise.id);
-        if (item?.sets.some((set) => set.completed && (!target || !set.type || set.type === "working"))) {
-          previous = item;
-          break;
-        }
-      }
+      const previous = previousById.get(exercise.id);
       const created = createWorkoutExercise(exercise, previous);
       if (!target) return created;
       const count = Math.max(1, Math.min(12, target.sets));

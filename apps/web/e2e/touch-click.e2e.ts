@@ -106,6 +106,7 @@ test("logging a set clicks once, saves what is being typed and ignores a double 
   await page.goto("/", { waitUntil: "networkidle" });
   await openDockTab(page, "Gym");
   await page.getByRole("button", { name: /^Start / }).click();
+  await page.getByRole("button", { name: "Focus mode" }).click();
   const log = page.locator(".gym-surface_shell");
   const weight = log.getByRole("textbox", { name: / weight$/ });
   await weight.fill("95");
