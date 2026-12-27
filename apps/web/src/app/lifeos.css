@@ -2002,8 +2002,8 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .log-check svg { width: 32px; height: 32px; padding: 6px; background: var(--fill-2); border-radius: var(--r-sm); }
 .log-check[aria-pressed="true"] svg { color: var(--on-accent); background: var(--accent); }
 .log-add { justify-content: center; width: 100%; font-size: var(--fs-sub); }
-.routine-strip { margin-bottom: -12px; }
-.routine-strip > .simple-check { width: auto; justify-content: center; white-space: nowrap; }
+.routine-strip { --bleed: 0px; margin-bottom: -12px; }
+.routine-strip > .simple-check { flex: 1 1 0; width: auto; justify-content: center; padding-inline: 4px; overflow-wrap: anywhere; }
 .gym-empty { justify-content: center; margin-block: -16px; font-size: var(--fs-sub); }
 .gym-edit { margin-block: -8px; font-size: var(--fs-sub); }
 
