@@ -56,8 +56,14 @@ test("profiles personal-state hydration during focus and warm reload", async ({ 
   await page.waitForTimeout(5_500);
   expect(reads()).toHaveLength(6);
   const laterFocus = Date.now();
-  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await page.evaluate(() => {
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+  });
   await expect.poll(() => reads().filter(r => r.end !== undefined).length).toBe(12);
+  // Both signals describe the same return. Catch a second queued pass too.
+  await page.waitForTimeout(500);
+  expect(reads()).toHaveLength(12);
   expect(reads().slice(6).every(r => r.start >= laterFocus)).toBe(true);
   console.log("PERF_SYNC_FRESHNESS", JSON.stringify({ beforeLaterFocus: 6, afterLaterFocus: reads().length, snapshotReads: requests.filter(r => r.path === "/api/data" && r.method === "GET").length }));
   requests.length = 0;

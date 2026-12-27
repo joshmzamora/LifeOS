@@ -3,7 +3,7 @@ import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 import { useEffect, useRef } from "react";
 import { ACADEMIC_WORKSPACE_CHANGED_EVENT, loadAcademicWorkspace, type AcademicWorkspace } from "@/lib/academics/academic-workspace";
-import { isGymState, loadGymState, saveGymState, type GymState } from "@/lib/gym/gym-model";
+import { gymStateFromSnapshot, isGymState, loadGymState, saveGymState, type GymState } from "@/lib/gym/gym-model";
 import { preferencesFromSync, preferencesToSync } from "@/lib/preferences/preferences";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
@@ -53,9 +53,21 @@ function currentPayload(namespace: PersonalStateNamespace, raw: string | null): 
   return preferencesToSync(profileLocalStorage());
 }
 
-function hasPersistedLocalValue(namespace: PersonalStateNamespace, bytes?: string | null): boolean {
+// Validate and normalize the very same Gym snapshot. A year of sets can
+// otherwise be parsed twice on every launch, focus and changed local scan.
+function localSnapshot(namespace: PersonalStateNamespace, raw: string | null) {
+  if (namespace === "gym" && raw !== null) {
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); } catch { /* The recovery path handles damaged storage. */ }
+    if (isGymState(parsed)) return { persisted: true, payload: gymStateFromSnapshot(parsed) };
+    return { persisted: false, payload: loadGymState() };
+  }
+  return { persisted: raw !== null, payload: currentPayload(namespace, raw) };
+}
+
+function hasPersistedLocalValue(namespace: PersonalStateNamespace): boolean {
   try {
-    const raw = bytes === undefined ? profileLocalStorage().getItem(STORAGE_KEYS[namespace]) : bytes;
+    const raw = profileLocalStorage().getItem(STORAGE_KEYS[namespace]);
     if (raw === null) return false;
     // An unreadable Gym snapshot must not be treated as an authoritative new
     // default and pushed over the last valid workspace backup.
@@ -193,8 +205,7 @@ export function useWorkspacePersonalStateSync() {
         try {
           const beforeBytes = readBytes(namespace);
           // Loading preferences can write defaults, so look for a saved value first.
-          const persisted = hasPersistedLocalValue(namespace, beforeBytes);
-          const local = currentPayload(namespace, beforeBytes);
+          const { persisted, payload: local } = localSnapshot(namespace, beforeBytes);
           let remoteChecked = false;
           const hydrated = await hydratePersonalState(namespace, local, persisted, () => { remoteChecked = true; });
           if (cancelled) return;
@@ -220,7 +231,7 @@ export function useWorkspacePersonalStateSync() {
             return;
           }
           const applied = hydrated.changed ? applyRemote(namespace, hydrated.payload) : true;
-          fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : local));
+          fingerprints.current.set(namespace, applied && hydrated.payload !== local ? JSON.stringify(hydrated.payload) : localFingerprint);
           // Applying remote state dispatches synchronous events; a listener may
           // make a newer edit. Let the next scan inspect those bytes.
           if (!hydrated.changed) scannedBytes.set(namespace, afterBytes);
@@ -256,9 +267,12 @@ export function useWorkspacePersonalStateSync() {
           const raw = readBytes(namespace);
           if (scannedBytes.has(namespace) && scannedBytes.get(namespace) === raw) return;
           // Defaults standing in for a lost Gym are not an edit.
-          if (namespace === "gym" && !hasPersistedLocalValue(namespace, raw)) return await recoverGym();
-          if (raw === null) return;
-          const payload = currentPayload(namespace, raw);
+          if (raw === null) {
+            if (namespace === "gym") await recoverGym();
+            return;
+          }
+          const { payload, persisted } = localSnapshot(namespace, raw);
+          if (!persisted) return await recoverGym();
           const nextFingerprint = JSON.stringify(payload);
           const previous = fingerprints.current.get(namespace);
           if (previous === undefined) {
@@ -306,8 +320,7 @@ export function useWorkspacePersonalStateSync() {
           // the last local scan. Revalidate bytes on the next local scan.
           scannedBytes.delete(namespace);
           const raw = readBytes(namespace);
-          const persisted = hasPersistedLocalValue(namespace, raw);
-          const payload = currentPayload(namespace, raw);
+          const { persisted, payload } = localSnapshot(namespace, raw);
           const nextFingerprint = JSON.stringify(payload);
           const previous = fingerprints.current.get(namespace);
           if (persisted && previous !== undefined && previous !== nextFingerprint) {
@@ -326,14 +339,15 @@ export function useWorkspacePersonalStateSync() {
           if (hydrated.changed) {
             const latestBytes = readBytes(namespace);
             if (persisted && latestBytes === null) return;
-            const latest = currentPayload(namespace, latestBytes);
-            if (JSON.stringify(latest) !== nextFingerprint) {
+            const latest = raw === latestBytes ? payload : currentPayload(namespace, latestBytes);
+            const latestFingerprint = latest === payload ? nextFingerprint : JSON.stringify(latest);
+            if (latestFingerprint !== nextFingerprint) {
               await queuePersonalStateSync(namespace, latest, payload);
-              fingerprints.current.set(namespace, JSON.stringify(latest));
+              fingerprints.current.set(namespace, latestFingerprint);
               return;
             }
             const applied = applyRemote(namespace, hydrated.payload);
-            fingerprints.current.set(namespace, JSON.stringify(applied ? hydrated.payload : payload));
+            fingerprints.current.set(namespace, applied ? JSON.stringify(hydrated.payload) : nextFingerprint);
             if (applied) await hydrated.accept?.();
           } else if (previous === undefined) {
             fingerprints.current.set(namespace, nextFingerprint);
@@ -372,23 +386,35 @@ export function useWorkspacePersonalStateSync() {
       }, REMOTE_RECONCILE_MS);
     });
 
-    const onFocus = () => void reconcileRemote();
-    const onOnline = () => void reconcileRemote(true);
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") void reconcileRemote();
+    // One return commonly fires both events. Run immediately on the first and
+    // absorb only its counterpart, never an online event or a new foreground trip.
+    let lastResume: { type: string; at: number } | undefined;
+    const onResume = (event: Event) => {
+      if (document.visibilityState !== "visible") {
+        lastResume = undefined;
+        return;
+      }
+      const now = performance.now();
+      if (lastResume && lastResume.type !== event.type && now - lastResume.at < 250) {
+        lastResume = undefined;
+        return;
+      }
+      lastResume = { type: event.type, at: now };
+      void reconcileRemote();
     };
-    window.addEventListener("focus", onFocus);
+    const onOnline = () => void reconcileRemote(true);
+    window.addEventListener("focus", onResume);
     window.addEventListener("online", onOnline);
-    document.addEventListener("visibilitychange", onVisibility);
+    document.addEventListener("visibilitychange", onResume);
 
     return () => {
       cancelled = true;
       stopSending();
       if (localScanInterval) window.clearInterval(localScanInterval);
       if (remoteReconcileInterval) window.clearInterval(remoteReconcileInterval);
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", onResume);
       window.removeEventListener("online", onOnline);
-      document.removeEventListener("visibilitychange", onVisibility);
+      document.removeEventListener("visibilitychange", onResume);
     };
   }, []);
 

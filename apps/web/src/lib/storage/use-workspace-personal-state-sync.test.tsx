@@ -14,6 +14,7 @@ vi.mock("@/lib/storage/profile-storage", () => ({
 }));
 
 vi.mock("@/lib/gym/gym-model", () => ({
+  gymStateFromSnapshot: (state: unknown) => state,
   loadGymState: () => {
     const raw = window.localStorage.getItem("lifeos.gym.v1");
     return raw ? JSON.parse(raw) : {
@@ -545,4 +546,38 @@ describe("personal state read failures", () => {
     await settleMicrotasks();
     expect(io.queue).not.toHaveBeenCalled();
   });
+});
+
+it.each(["focus", "visibilitychange"])("runs one refresh for a foreground pair starting with %s", async (first) => {
+  await mount();
+  io.hydrate.mockClear();
+  const focus = () => window.dispatchEvent(new Event("focus"));
+  const visible = () => document.dispatchEvent(new Event("visibilitychange"));
+  const pair = first === "focus" ? [focus, visible] : [visible, focus];
+  for (const signal of pair) {
+    signal();
+    await act(async () => { await settleMicrotasks(); });
+  }
+  expect(io.hydrate).toHaveBeenCalledTimes(6);
+  setVisibility("hidden");
+  visible();
+  focus();
+  expect(io.hydrate).toHaveBeenCalledTimes(6);
+  setVisibility("visible");
+  visible();
+  await act(async () => { await settleMicrotasks(); });
+  expect(io.hydrate).toHaveBeenCalledTimes(12);
+});
+
+it("decodes a saved Gym once during startup sync", async () => {
+  const raw = JSON.stringify({ version: 1, history: [], name: "one read" });
+  localStorage.setItem("lifeos.gym.v1", raw);
+  const parse = vi.spyOn(JSON, "parse");
+  try {
+    await mount();
+    expect(parse.mock.calls.filter(([text]) => text === raw)).toHaveLength(1);
+    expect(hydrationCalls("gym")[0][2]).toBe(true);
+  } finally {
+    parse.mockRestore();
+  }
 });

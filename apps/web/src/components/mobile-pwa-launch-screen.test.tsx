@@ -81,8 +81,11 @@ describe("Mobile PWA launch screen", () => {
     expect(onOpened).toHaveBeenCalledTimes(1);
     expect(root_.dataset.lifeosLaunch).toBeUndefined();
 
+    root_.style.setProperty("--t-press", "120ms");
     splash = await open("again");
     expect(splash.hasAttribute("data-leaving"), "a reload only fades").toBe(true);
+    await act(async () => { vi.advanceTimersByTime(120); });
+    expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
 
     await open("first");
     await act(async () => { vi.advanceTimersByTime(1_900); });

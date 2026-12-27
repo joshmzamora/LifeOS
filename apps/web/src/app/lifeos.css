@@ -1080,7 +1080,7 @@ html[data-lifeos-standalone="true"] .lifeos-launch-screen[data-opening] { animat
 [data-opening] > .launch-mark { animation: launch-turn var(--t-launch) both; }
 [data-opening] > .launch-mark > svg { animation: launch-grow var(--t-launch) both, launch-fade var(--t-launch) var(--sway) both; }
 /* A reload is not a launch: the page's own ground covers it, and the word doesn't come back. */
-html[data-lifeos-launch="again"] .lifeos-launch-screen { background: var(--bg); }
+html[data-lifeos-launch="again"] .lifeos-launch-screen { background: var(--bg); transition-duration: var(--t-press); }
 html[data-lifeos-launch="again"] .launch-mark { visibility: hidden; }
 /* What a phone shows above a page that starts below the status bar. */
 html[data-lifeos-launch="first"] { background: var(--brand-ground); }

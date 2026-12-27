@@ -87,3 +87,31 @@ it("doesn't show a visitor who lives here until they say so", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("checks for an old subscription while choosing and leaves it alone on cancel", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const unsubscribe = vi.fn();
+  const getSubscription = vi.fn(async () => ({ unsubscribe }));
+  const getRegistration = vi.fn(async () => ({ pushManager: { getSubscription } }));
+  const saved = Object.getOwnPropertyDescriptor(navigator, "serviceWorker");
+  Object.defineProperty(navigator, "serviceWorker", { configurable: true, value: { getRegistration } });
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    setPersonalProfileOverride(localStorage, "joel");
+    await act(async () => root.render(<MobileProfilesSurface />));
+    await act(async () => { window.dispatchEvent(new Event("lifeos:open-profiles")); });
+    expect(getRegistration).not.toHaveBeenCalled();
+    await act(async () => host.querySelector<HTMLButtonElement>(".profile-switch")!.click());
+    expect(getSubscription).toHaveBeenCalledOnce();
+    await act(async () => { window.dispatchEvent(new Event("lifeos:close-profiles")); });
+    expect(unsubscribe).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    if (saved) Object.defineProperty(navigator, "serviceWorker", saved);
+    else Reflect.deleteProperty(navigator, "serviceWorker");
+    host.remove();
+    localStorage.clear();
+    vi.unstubAllGlobals();
+  }
+});
