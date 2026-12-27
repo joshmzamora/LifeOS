@@ -26,7 +26,7 @@ function Harness({ first }: { first: ActiveGymWorkout }) {
     stop={stop} onStop={setStop} offer={null} onClose={vi.fn()} onFinish={onFinish}
     onAddSet={(id) => setActive((current) => ({ ...current, exercises: current.exercises.map((exercise) => exercise.id === id ? { ...exercise, sets: [...exercise.sets, set("new", 100)] } : exercise) }))}
     edits={{
-      onUpdateSet: (_, id, patch, carry) => change(id, patch, carry), onRename: vi.fn(), onWorkoutNotes: vi.fn(), onAddExercise: vi.fn(), onDiscard: vi.fn(), onMoveExercise: vi.fn(),
+      onUpdateSet: (_, id, patch, carry) => change(id, patch, carry), onRename: vi.fn(), onWorkoutNotes: vi.fn(), onAddExercise: vi.fn(), onSwapExercise: vi.fn(), onDiscard: vi.fn(), onMoveExercise: vi.fn(),
       onToggleSuperset: vi.fn(), onRemoveExercise: vi.fn(), onExerciseNotes: vi.fn(), onRemoveSet: vi.fn(), onOpenPlate: vi.fn(),
     }}
     onCompleteSet={(_, id) => { const now = active.exercises.flatMap(({ sets }) => sets).find((item) => item.id === id)!; change(id, { completed: !now.completed }); return !now.completed; }} />;

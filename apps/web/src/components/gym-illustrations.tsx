@@ -1,3 +1,5 @@
+import type { GymUnit, GymWorkoutLog } from "@/lib/gym/gym-model";
+
 // Original paired front and back views. Mirror each side so the muscle
 // labels in a routine are the only source of the highlighted regions.
 export function MuscleMap({ muscles }: { muscles: string[] }) {
@@ -39,7 +41,31 @@ export function LiftIcon({ id, muscle }: { id: string; muscle?: string }) {
   let pose = "M15 10L15 20L10 29M15 20L21 29M15 12L21 18L25 12";
   let gear = "M22 9L28 15M20 11L24 7M26 17L30 13";
   let head = [15, 6];
-  if (muscle === "Chest" && !id.includes("pec")) {
+  if (id === "push-up" || id === "plank") {
+    head = [26, 13]; pose = "M22 15L4 23L3 26" + (id === "push-up" ? "M21 16L23 26H27" : "M21 16V26H29"); gear = "M2 28H30";
+  } else if (id === "incline-db-press") {
+    head = [7, 12]; pose = "M10 15L17 22L24 20L27 28M11 16L16 7"; gear = "M3 13L15 25H21M8 20V29M12 6H21M12 4V8M21 4V8";
+  } else if (id === "leg-press") {
+    head = [5, 16]; pose = "M8 19L14 24L18 13L25 10M9 20L15 18"; gear = "M2 18L13 29H20M22 4L30 14M16 28L30 17";
+  } else if (id === "walking-lunge" || id === "bulgarian-split-squat") {
+    head = [17, 5]; pose = "M17 10L16 18L25 19L26 29M16 18L11 26L3 23M17 11L15 20"; gear = "M11 21H19M11 19V23M19 19V23";
+  } else if (id === "hip-thrust") {
+    head = [5, 15]; pose = "M9 17H23L27 28M10 18L16 20"; gear = "M2 20H10V29M5 21V29M13 13H22M15 10V16M20 10V16";
+  } else if (id === "hip-abduction") {
+    head = [16, 5]; pose = "M16 10V18L7 20L5 28M16 18L25 20L27 28M10 15L16 11L22 15"; gear = "M10 22H22M16 22V30M3 17V22M29 17V22";
+  } else if (id === "leg-extension" || id === "seated-leg-curl" || id === "leg-curl") {
+    head = [8, 6]; pose = "M8 11L9 19H19" + (id === "leg-extension" ? "L29 15" : "L17 29") + "M9 12L14 17"; gear = "M4 10V22H16M9 22V30";
+  } else if (id === "lying-leg-curl") {
+    head = [5, 17]; pose = "M10 18H22L26 9M10 18L6 25"; gear = "M8 22H28M12 22V29M24 22V29M23 7H30";
+  } else if (id === "seated-cable-row") {
+    head = [6, 7]; pose = "M7 12L9 22L18 19L24 25M7 13L13 17L19 15"; gear = "M3 25H13M7 25V29M20 15H29V5M28 21L24 28";
+  } else if (id === "stationary-bike") {
+    head = [19, 5]; pose = "M16 9L9 16L18 19L15 26M16 10L24 15"; gear = "M4 17H11M8 17L14 26L23 17M27 12L21 24M5 29H28";
+  } else if (id.includes("overhead")) {
+    head = [17, 10]; pose = "M16 14V22L10 29M16 22L22 29M15 15L11 4L6 11"; gear = "M3 10L9 13M2 12L4 8M8 15L10 11";
+  } else if (id.includes("pullup") || id === "pull-ups" || id.startsWith("hanging-")) {
+    head = [16, 9]; pose = "M16 13V21M16 13L7 4M16 13L25 4" + (id.startsWith("hanging-") ? "M16 21L25 19L29 22" : "M16 21L13 29M16 21L19 29"); gear = "M3 3H29";
+  } else if (muscle === "Chest" && !id.includes("pec")) {
     head = [6, 18]; pose = "M10 18H21L26 21L27 28M12 18L16 8"; gear = "M3 22H21M6 22V28M19 22V28M8 7H24M10 4V10M22 4V10";
   } else if (muscle === "Quads" || muscle === "Glutes") {
     head = [19, 7]; pose = "M17 11L10 20L22 19L24 28H28M16 12L21 15L23 10"; gear = "M6 10H28M9 7V13M26 7V13";
@@ -63,4 +89,26 @@ export function LiftIcon({ id, muscle }: { id: string; muscle?: string }) {
   return <svg viewBox="0 0 32 32" className="lift-icon" aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
     <path d={gear} strokeWidth="2" opacity=".6" /><circle cx={head[0]} cy={head[1]} r="3" fill="currentColor" stroke="none" /><path d={pose} strokeWidth="3.2" />
   </svg>;
+}
+
+// Only mounted while the preview or history sheet is open.
+export function LiftTrend({ history, id, unit }: { history: GymWorkoutLog[]; id: string; unit: GymUnit }) {
+  const recent: number[] = [];
+  for (const log of history) {
+    let best = 0;
+    for (const exercise of log.exercises) {
+      if (exercise.exerciseId !== id) continue;
+      for (const set of exercise.sets) {
+        if (set.completed && set.type !== "warmup" && set.weight) best = Math.max(best, set.weight);
+      }
+    }
+    if (best) recent.unshift(best);
+    if (recent.length === 6) break;
+  }
+  if (recent.length < 2) return null;
+  const high = Math.max(...recent);
+  return <div className="lift-trend">
+    <small>Top weight · last {recent.length} sessions ({unit})</small>
+    <div>{recent.map((value, i) => <span key={i}><b style={{ height: Math.max(3, 32 * value / high) }} />{value}</span>)}</div>
+  </div>;
 }

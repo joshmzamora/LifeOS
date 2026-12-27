@@ -5,11 +5,11 @@
  * filled in by the coach (lib/gym/gym-coach.ts), so a set done as planned is a single tap. Everything fits
  * one screen. The whole workout, for doing it in any order, and the rarer edits are sheets (gym-workout-sheets.tsx).
  */
-import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Minus, Plus, Trophy, X } from "lucide-react";
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChartNoAxesColumn, Ellipsis, Minus, Plus, Trophy, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { GymExerciseOptions, GymWorkoutList, type WorkoutEdits } from "@/components/gym-workout-sheets";
+import { LiftIcon } from "./gym-illustrations";
+import { LiftHistory, GymExerciseOptions, GymWorkoutList, type WorkoutEdits } from "@/components/gym-workout-sheets";
 import { useHold } from "@/components/hold-menu";
-import { RollingNumber } from "@/components/rolling-number";
 import { TouchClick } from "@/components/touch-click";
 import { afterExercise, coachPlan, planFor, workingIndex, type Stop } from "@/lib/gym/gym-coach";
 import { formatWorkoutDuration, isCardioWorkoutExercise, workoutDurationMinutes, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymState } from "@/lib/gym/gym-model";
@@ -84,7 +84,7 @@ function Dial({ owner, disabled, needed, label, name, value, step, unit, onChang
     <div className="focus-dial" role="group" aria-label={label}>
       <button type="button" aria-label={`Less ${label.toLowerCase()}`} {...side(-1)}><Minus size={24} strokeWidth={2.6} aria-hidden="true" /></button>
       <label data-typing={typing === null ? undefined : typing === "" && value !== null ? "blank" : "on"} data-empty={value === null || undefined}>
-        <RollingNumber value={shown} />
+        <span className="focus-value" aria-hidden="true">{shown}</span>
         <input aria-label={name} inputMode="decimal" enterKeyHint="done" readOnly={disabled} value={typing ?? (value === null ? "" : shown)}
           onFocus={(event) => {
             // On a phone the first digit replaces the number, without selection handles over it.
@@ -107,7 +107,7 @@ const setText = (set: GymSet, cardio: boolean) => cardio ? `${cardioMinutesInput
 export function GymFocus({ active, state, library, clock, weightStep, record, warning, stop, onStop: setPicked, offer, edits, onClose, onFinish, onAddSet, onCompleteSet }: GymFocusProps) {
   const { exercises } = active;
   const { onUpdateSet } = edits;
-  const [sheet, setSheet] = useState<{ kind: "list"; suggested: Stop | null } | { kind: "options"; exerciseId: string; setId: string | null; fromList: boolean } | null>(null);
+  const [sheet, setSheet] = useState<{ kind: "history" } | { kind: "list"; suggested: Stop | null } | { kind: "options"; exerciseId: string; setId: string | null; fromList: boolean } | null>(null);
   const hold = useHold();
   const [landing, setLanding] = useState<string | null>(null);
   /** Still showing the exercise that was just finished. */
@@ -288,7 +288,7 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
   }
 
   const options = sheet?.kind === "options" && (
-    <GymExerciseOptions active={active} exerciseId={sheet.exerciseId} setId={sheet.setId} history={state.history} library={library} edits={{ ...edits, onRemoveSet: removeSet, onRemoveExercise: removeExercise }}
+    <GymExerciseOptions active={active} exerciseId={sheet.exerciseId} setId={sheet.setId} history={state.history} library={library} edits={{ ...edits, onRemoveSet: removeSet, onRemoveExercise: removeExercise, onSwapExercise: item => { setSheet(null); edits.onSwapExercise(item); } }}
       onClose={() => setSheet(sheet.fromList ? { kind: "list", suggested: null } : null)} />
   );
 
@@ -312,8 +312,12 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
         <div className="focus-title">
           <button type="button" className="focus-icon" disabled={index === 0} onClick={() => go(index - 1)} aria-label="Previous exercise"><ChevronLeft size={22} aria-hidden="true" /></button>
           <div>
-            <button type="button" className="focus-place" aria-label={`Exercise ${index + 1} of ${exercises.length}. All exercises`} onClick={() => setSheet({ kind: "list", suggested: null })}>{index + 1} of {exercises.length}{definition ? ` · ${definition.muscle}` : ""}<ChevronDown size={15} aria-hidden="true" /></button>
-            <h2 data-long={exercise.name.length > 18 || undefined}>{exercise.name}</h2>
+            <button type="button" className="focus-place" aria-label={`Exercise ${index + 1} of ${exercises.length}. All exercises`} onClick={() => setSheet({ kind: "list", suggested: null })}><LiftIcon id={exercise.exerciseId} muscle={definition?.muscle} />{index + 1} of {exercises.length}{definition ? ` · ${definition.muscle}` : ""}<ChevronDown size={15} aria-hidden="true" /></button>
+            <h2 data-long={exercise.name.length > 18 || undefined}>
+              <button type="button" aria-haspopup="dialog" title="Exercise history" onClick={() => { playHaptic("selection"); setSheet({ kind: "history" }); }}>
+                {exercise.name}<ChartNoAxesColumn size={17} aria-hidden="true" />
+              </button>
+            </h2>
           </div>
           <button type="button" className="focus-icon" disabled={index === exercises.length - 1} onClick={() => go(index + 1)} aria-label="Next exercise"><ChevronRight size={22} aria-hidden="true" /></button>
         </div>
@@ -368,6 +372,7 @@ export function GymFocus({ active, state, library, clock, weightStep, record, wa
       )}
       {list}
       {options}
+      {sheet?.kind === "history" && <LiftHistory exercise={exercise} lift={definition} history={state.history} unit={state.unit} onClose={() => setSheet(null)} />}
     </section>
   );
 }
