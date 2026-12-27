@@ -82,8 +82,9 @@ export function useAppNavigation() {
       }
       const requested = launch?.view ?? url.searchParams.get("view") ?? savedView;
       const view = requested === "utd" && url.hash === "#upcoming" ? "upcoming" : resolveView(requested);
-      // A deep link or reload has no pointer intent to start the nested Gym chunks.
-      if (view === "utd" && url.hash === "#gym") preloadLifeOSView("utd", "gym");
+      // A cold link has no pointer intent. Start the selected screen and
+      // its nested modules together, before React mounts the destination.
+      if (view !== "upcoming") preloadLifeOSView(view, view === "utd" ? resolveUtdTab(url.hash.slice(1)) : undefined);
       current.current = view;
       save(KEY, view);
       setActiveView(view);

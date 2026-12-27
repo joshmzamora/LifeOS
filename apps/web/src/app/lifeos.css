@@ -107,7 +107,7 @@
   --t-give-up: 12s;
   --t-record: 2.3s;
   --t-open: 1250ms;
-  --t-launch: 500ms; /* The whole opening of the installed app. */
+  --t-launch: 380ms; /* The whole opening of the installed app. */
   --ease: cubic-bezier(.32, .72, 0, 1);
   --t-wiggle: 165ms;
   --t-press: 120ms;
