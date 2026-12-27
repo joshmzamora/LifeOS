@@ -13,6 +13,8 @@ Reviewed December 27, 2026. The goal is to make Pod useful between sets while ke
 
 ## How the features work
 
+- In **Swap exercise**, similar movements come first. For a busy lat pulldown station, try **Any gear → Machine** to find other vertical pulls before rows. Equipment is selected manually and resets when you close the picker. You can also filter by equipment when adding exercises.
+
 - In a workout, enter the first working weight and open the exercise menu. Quick previews two steps at 50% and 75%. Standard previews three at 40%, 60% and 80%. These are editable defaults. The minimum and step define available loads. Adding warm-ups leaves working rows untouched. A lift that already has a warm-up or a logged set cannot receive another batch.
 - Choose **Remember for this lift** to reuse the minimum and step on this device. The dial goes to the next available load in either direction. Repeat suggestions round down when a lower matching weight exists. The coach checks the actual size of a jump before suggesting more weight. When no lower load fits, review the weight manually.
 - Tap a set number to record perceived effort from 1 to 10. Tap a lift’s name to review recent sets and expand personal bests. Each record uses an actual load at exactly that rep count. Ties retain the earliest date.

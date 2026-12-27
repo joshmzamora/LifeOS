@@ -45,11 +45,17 @@ export function LiftIcon({ id, muscle }: { id: string; muscle?: string }) {
     head = [26, 13]; pose = "M22 15L4 23L3 26" + (id === "push-up" ? "M21 16L23 26H27" : "M21 16V26H29"); gear = "M2 28H30";
   } else if (id === "incline-db-press") {
     head = [7, 12]; pose = "M10 15L17 22L24 20L27 28M11 16L16 7"; gear = "M3 13L15 25H21M8 20V29M12 6H21M12 4V8M21 4V8";
+  } else if (id === "machine-chest-press") {
+    head = [9, 6]; pose = "M9 10V19H21L24 28M9 12H23"; gear = "M5 6V23H19M11 23V30M24 7V17M27 3V29";
+  } else if (id === "cable-fly" || id === "db-reverse-fly") {
+    head = [16, 6]; pose = "M16 10V21L11 29M16 21L21 29M5 14L16 11L27 14"; gear = id === "cable-fly" ? "M2 27V6L5 14M30 27V6L27 14" : "M5 11V17M27 11V17";
+  } else if (id === "glute-bridge") {
+    head = [5, 24]; pose = "M9 24L22 13L27 25H30M9 24H17"; gear = "M2 28H30";
   } else if (id === "leg-press") {
     head = [5, 16]; pose = "M8 19L14 24L18 13L25 10M9 20L15 18"; gear = "M2 18L13 29H20M22 4L30 14M16 28L30 17";
-  } else if (id === "walking-lunge" || id === "bulgarian-split-squat") {
-    head = [17, 5]; pose = "M17 10L16 18L25 19L26 29M16 18L11 26L3 23M17 11L15 20"; gear = "M11 21H19M11 19V23M19 19V23";
-  } else if (id === "hip-thrust") {
+  } else if (id === "reverse-lunge" || id === "walking-lunge" || id === "bulgarian-split-squat") {
+    head = [17, 5]; pose = "M17 10L16 18L25 19L26 29M16 18L11 26L3 23M17 11L15 20"; gear = id === "reverse-lunge" ? "M2 30H30" : "M11 21H19M11 19V23M19 19V23";
+  } else if (id === "barbell-hip-thrust" || id === "hip-thrust") {
     head = [5, 15]; pose = "M9 17H23L27 28M10 18L16 20"; gear = "M2 20H10V29M5 21V29M13 13H22M15 10V16M20 10V16";
   } else if (id === "hip-abduction") {
     head = [16, 5]; pose = "M16 10V18L7 20L5 28M16 18L25 20L27 28M10 15L16 11L22 15"; gear = "M10 22H22M16 22V30M3 17V22M29 17V22";
@@ -68,7 +74,7 @@ export function LiftIcon({ id, muscle }: { id: string; muscle?: string }) {
   } else if (muscle === "Chest" && !id.includes("pec")) {
     head = [6, 18]; pose = "M10 18H21L26 21L27 28M12 18L16 8"; gear = "M3 22H21M6 22V28M19 22V28M8 7H24M10 4V10M22 4V10";
   } else if (muscle === "Quads" || muscle === "Glutes") {
-    head = [19, 7]; pose = "M17 11L10 20L22 19L24 28H28M16 12L21 15L23 10"; gear = "M6 10H28M9 7V13M26 7V13";
+    head = [19, 7]; pose = "M17 11L10 20L22 19L24 28H28M16 12L21 15L23 10"; gear = id === "bodyweight-squat" ? "M3 30H29" : "M6 10H28M9 7V13M26 7V13";
   } else if (muscle === "Hamstrings" || id.includes("row")) {
     head = [24, 10]; pose = "M20 12L9 16L13 22L9 29M18 13L21 23"; gear = "M14 24H29M16 21V27M27 21V27";
   } else if (id.includes("lateral") || id.includes("pec-deck")) {

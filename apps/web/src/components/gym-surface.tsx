@@ -959,7 +959,7 @@ export function GymSurface({
           onClose={() => { setFocusStop(null); setOpen(false); }} onFinish={completeWorkout} onAddSet={addSet} onCompleteSet={completeSet} />
         {exerciseTarget && (
           <GymExercisePicker query={exerciseQuery} exercises={filteredExercises} library={library} onQuery={setExerciseQuery}
-            swapName={swapping?.name} initialMuscle={swapping && library.find(lift => lift.id === swapping.exerciseId)?.muscle}
+            swapName={swapping?.name} source={swapping && library.find(lift => lift.id === swapping.exerciseId)}
             existingExerciseIds={swapping ? active.exercises.map(item => item.exerciseId) : undefined}
             onClose={() => setExerciseTarget(null)} onSelect={addExerciseToTarget} onCreate={createCustomExercise} />
         )}
