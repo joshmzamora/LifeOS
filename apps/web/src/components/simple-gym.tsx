@@ -38,8 +38,8 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
   }, []);
   // A look at another workout ends once something is logged, so the next one shows again.
   const latestLog = state.history[0]?.id;
-  const [picked, setPicked] = useState<{ id: string; after?: string } | null>(null);
-  const pickedId = picked && picked.after === latestLog ? picked.id : null;
+  const [picked, setPicked] = useState<{ id: string; after?: string; split?: GymState["split"] } | null>(null);
+  const pickedId = picked && picked.after === latestLog && picked.split === state.split ? picked.id : null;
   const { bind, sheet } = useHoldMenu();
   const active = state.activeWorkout;
   const shown = rotation.find((routine) => routine.id === (pickedId ?? nextRoutineId)) ?? rotation[0];
@@ -73,7 +73,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
             {...bind(menu(routine))} onClick={event => {
               playHaptic("selection");
               setExpanded(null);
-              setPicked({ id: routine.id, after: latestLog });
+              setPicked({ id: routine.id, after: latestLog, split: state.split });
               event.currentTarget.closest(".utd-hub_content")?.scrollTo({ top: 0, behavior: "instant" });
             }}>{routine.name}</button>)}
         </nav>}

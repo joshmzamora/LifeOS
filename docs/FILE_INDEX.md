@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 789 files in 44 sections (including this index).
+**Coverage:** 790 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -320,6 +320,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-routine-target-editing.test.tsx` — Interaction tests for editing Gym routine sets and rep targets on mobile.
 - `apps/web/src/components/gym-routines-view.tsx` — UI module: gym routines view; style in app/lifeos.css.
 - `apps/web/src/components/gym-set-list.tsx` — Simple Gym workout list, inline set edits, rest clock and exercise sheets.
+- `apps/web/src/components/gym-setup.tsx` — Simple Gym plan setup, weight units and next workout preview.
 - `apps/web/src/components/gym-split-picker.tsx` — Shared workout split selector on Gym and Workout log Home.
 - `apps/web/src/components/gym-surface-behavior.test.tsx` — Interaction tests for Gym surface: stepper holds, clock, undo, recovery and preferences.
 - `apps/web/src/components/gym-surface-xp.test.tsx` — Regression tests for Gym suite XP posting, reversals, restores and Simple-mode toast hiding.

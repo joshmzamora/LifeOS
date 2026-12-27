@@ -621,3 +621,38 @@ test("Gym filters swaps by equipment and keeps other moves available", async ({ 
   await picker.getByRole("button", { name: /Machine Pulldown/ }).click();
   await expect(log.getByRole("region", { name: "Machine Pulldown", exact: true })).toBeVisible();
 });
+
+test("Gym setup previews changes, saves the rotation and keeps the original workouts", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  const setup = page.getByRole("button", { name: "Set up Gym" });
+  const dialog = page.getByRole("dialog");
+  const choose = async () => {
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/intro.png", scale: "css" });
+    await setup.click();
+    await dialog.getByRole("button", { name: /3 days/ }).click();
+    await dialog.getByRole("button", { name: "kg" }).click();
+    if (process.env.SHOTS && page.viewportSize()!.width > 320) await page.screenshot({ path: process.env.SHOTS + "/plan.png", scale: "css" });
+    await dialog.getByText("Preview plan").click();
+    await expect(dialog.getByRole("heading", { name: "Push", exact: true })).toBeVisible();
+  };
+  await choose();
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/preview.png", scale: "css" });
+  await dialog.getByText("Back", { exact: true }).click();
+  await expect(dialog.getByText("kg", { exact: true })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByLabel("Close setup").click();
+  await expect(page.getByLabel("Start Upper A")).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await choose();
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  await dialog.getByText("Save plan").click();
+  await expect(page.getByLabel("Start Push")).toBeVisible();
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "My plan" }).click();
+  await expect(dialog.getByText("kg", { exact: true })).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByText(/Flexible/).click();
+  await dialog.getByText("Preview plan").click();
+  await expect(dialog.getByText(/Upper A.*Push/)).toBeVisible();
+  await dialog.getByLabel("Close setup").click();
+  await page.getByLabel("Start Push").click();
+  await expect(page.locator(".log-labels").first()).toContainText("kg");
+});

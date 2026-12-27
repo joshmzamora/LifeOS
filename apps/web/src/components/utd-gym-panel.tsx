@@ -2,13 +2,14 @@
 
 import { ArrowUpRight, ChevronRight, Dumbbell, ExternalLink, MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { GymSetup } from "./gym-setup";
 import { GymSplitPicker } from "./gym-split-picker";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import { ActivityQuest } from "./orca-bar";
 import { SimpleGym } from "./simple-gym";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { nextGymRoutineId } from "@/lib/gym/gym-intelligence";
-import { allGymExercises, completedSetCount, currentGymSplit, formatWorkoutDuration, gymAfter, gymRotation, latestExercisePerformance, loadGymState, readGymScreen, saveGymState, selectGymSplit, workoutDurationMinutes, type GymSplit, type GymState } from "@/lib/gym/gym-model";
+import { allGymExercises, completedSetCount, currentGymSplit, formatWorkoutDuration, gymAfter, gymStateInUnit, gymRotation, latestExercisePerformance, loadGymState, readGymScreen, saveGymState, selectGymSplit, workoutDurationMinutes, type GymSplit, type GymState } from "@/lib/gym/gym-model";
 import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import { campusStatusText as statusText, dallasDate } from "@/lib/integrations/utd/campus-presentation";
 import { markTrackerDoneForDate } from "@/lib/trackers/tracker-storage";
@@ -41,6 +42,7 @@ function markGymTrackerComplete(): void {
 
 export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading: boolean }) {
   const [gymState, setGymState] = useState<GymState>(readGymScreen);
+  const [setup, setSetup] = useState(false);
   const [splitError, setSplitError] = useState(false);
   const [conflict, setConflict] = useState(false);
   const { gymLayout } = usePreferences();
@@ -88,9 +90,31 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
   const hours = loading ? "Checking hours" : rcw ? statusText(rcw) : "Hours unavailable";
 
   if (gymLayout === "simple") {
+    const canPlan = !activeWorkout && !conflict;
+    const firstVisit = !gymState.history.length && !gymState.split && !gymState.recoveredActiveWorkouts?.length;
     return (
       <div className="rcw-panel">
-        <header className="lifeos-page-header"><h1 className="lifeos-page-title">Gym</h1></header>
+        <header className="lifeos-page-header"><h1 className="lifeos-page-title">Gym</h1>
+          {canPlan && !firstVisit && <button className="lifeos-action button-secondary" type="button" onClick={() => setSetup(true)}>
+            My plan
+          </button>}
+        </header>
+        {canPlan && firstVisit && <button className="gym-welcome" type="button" aria-label="Set up Gym" onClick={() => setSetup(true)}>
+          <Dumbbell size={22} aria-hidden="true" />
+          <span><strong>Set up Gym</strong><small>Pick a weekly plan and weight unit</small></span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </button>}
+        {setup && canPlan && <GymSetup state={gymState} library={library} close={() => setSetup(false)}
+          save={(split, unit) => {
+            const current = loadGymState();
+            if (current.activeWorkout) return false;
+            const plan = { ...selectGymSplit(current, split), split };
+            const next = unit === current.unit ? plan : gymStateInUnit(plan, unit);
+            if (!saveGymState(next)) return false;
+            setGymState(next);
+            window.dispatchEvent(new Event(GYM_UPDATED_EVENT));
+            return true;
+          }} />}
         <SimpleGym state={gymState} library={library} rotation={routines} nextRoutineId={nextRoutineId} hours={hours} conflict={conflict} />
       </div>
     );
