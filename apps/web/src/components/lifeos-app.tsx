@@ -108,14 +108,7 @@ export function LifeOSApp() {
     document.documentElement.dataset.lifeosMotion = preferences.motion;
   }, [preferencesReady, preferences.accent, preferences.corners, preferences.lettering, preferences.motion, preferences.textSize]);
   const [opened, setOpened] = useState(false);
-  const askWho = useCallback(() => {
-    if (!document.documentElement.hasAttribute("data-lifeos-new")) {
-      setOpened(true);
-      return;
-    }
-    document.documentElement.removeAttribute("data-lifeos-new");
-    window.dispatchEvent(new CustomEvent("lifeos:open-profiles", { detail: { ask: true } }));
-  }, []);
+  const onOpened = useCallback(() => setOpened(true), []);
   const [changeError, setChangeError] = useState<string | null>(null);
   const [detailTaskId, setDetailTaskId] = useState<string | null>(null);
   const [lastDetailTask, setLastDetailTask] = useState<Task | null>(null);
@@ -251,7 +244,7 @@ export function LifeOSApp() {
     <PreferencesProvider value={preferences}>
     <SharedSuiteProvider>
       <div className="app-shell" data-active-view={activeView}>
-        <MobilePwaLaunchScreen ready={navigationReady && preferencesReady} onOpened={askWho} />
+        <MobilePwaLaunchScreen ready={navigationReady && preferencesReady} onOpened={onOpened} />
         <MobileProfilesSurface />
         <LifeOSNavigationShell
           activeView={activeView}

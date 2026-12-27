@@ -216,8 +216,11 @@ test("the installed app opens in its icon's colors and vibe, and asks who it is 
   await expect(profiles.getByRole("heading", { name: "Who are you?" })).toBeVisible();
   // Only an answer closes it.
   await page.keyboard.press("Escape");
+  const documentStart = await page.evaluate(() => performance.timeOrigin);
   await profiles.getByRole("button", { name: "Joel" }).click();
   await expect(page.getByRole("button", { name: "Profile and more, current profile Joel" })).toBeVisible();
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentStart);
+  await expect(page.locator("html")).toHaveAttribute("data-lifeos-profile", "joel");
   // The icon was their choice, so its look is theirs too.
   await expect(page.locator("html")).toHaveAttribute("data-lifeos-accent", "purple");
   await page.reload();
@@ -225,6 +228,18 @@ test("the installed app opens in its icon's colors and vibe, and asks who it is 
   await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
   await page.waitForTimeout(2_500);
   await expect(profiles).toHaveCount(0);
+});
+
+test("first launch can enter guest mode in place without claiming a named workspace", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
+  const named = roommateRequests(page);
+  await page.goto("/?view=utd#gym");
+  const start = await page.evaluate(() => performance.timeOrigin);
+  await page.getByRole("button", { name: "Just looking around" }).click();
+  await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(start);
+  expect(await page.evaluate(() => localStorage.getItem("lifeos.personal-profile.v1"))).toBe("none");
+  expect(named).toEqual([]);
 });
 
 test("an interrupted install still asks before accepting a profile", async ({ page }) => {

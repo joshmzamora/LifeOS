@@ -35,15 +35,7 @@ afterEach(async () => {
 describe("Mobile PWA launch screen", () => {
   it("does not wait for the remote workspace before revealing navigation", () => {
     const app = readSource(import.meta.url, "./lifeos-app.tsx");
-    expect(app).toMatch(/<MobilePwaLaunchScreen ready=\{navigationReady && preferencesReady\} onOpened=\{askWho\} \/>/);
-  });
-
-  it("opens the first profile question without waiting for navigation or a splash timer", async () => {
-    document.documentElement.setAttribute("data-lifeos-new", "");
-    const onOpened = vi.fn();
-    await act(async () => root.render(createElement(MobilePwaLaunchScreen, { ready: false, onOpened })));
-    expect(onOpened).toHaveBeenCalledTimes(1);
-    expect(host.querySelector(".lifeos-launch-screen")).toBeNull();
+    expect(app).toMatch(/<MobilePwaLaunchScreen ready=\{navigationReady && preferencesReady\} onOpened=\{onOpened\} \/>/);
   });
 
   it("renders a branded startup status while the workspace is still loading", async () => {

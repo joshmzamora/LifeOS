@@ -70,9 +70,6 @@ export function useAppNavigation() {
   }, []);
 
   useLayoutEffect(() => {
-    // Choosing a profile reloads the document. Leave its URL intact so the selected
-    // profile gets its own start tab, and skip mounting a throwaway guest screen.
-    if (document.documentElement.hasAttribute("data-lifeos-new")) return;
     const restore = () => {
       const url = new URL(location.href);
       // Restore legacy calendar links and saved sessions to Upcoming.

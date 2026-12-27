@@ -34,15 +34,16 @@ function syncWorkspaceBridge(environment: WorkspaceEnvironment, workspaceId: str
 }
 
 export function resolveWorkspaceId(environment: WorkspaceEnvironment): string {
-  const handoff = readProfileWorkspaceBridge(environment.cookie);
-  if (environment.storage.getItem("lifeos.personal-profile.v1") === null && environment.storage.getItem(WORKSPACE_KEY) === null && handoff) {
-    environment.storage.setItem("lifeos.personal-profile.v1", handoff.profileId);
+  let bridge: ReturnType<typeof readProfileWorkspaceBridge> | undefined;
+  if (environment.storage.getItem("lifeos.personal-profile.v1") === null && environment.storage.getItem(WORKSPACE_KEY) === null) {
+    bridge = readProfileWorkspaceBridge(environment.cookie);
+    if (bridge) environment.storage.setItem("lifeos.personal-profile.v1", bridge.profileId);
   }
   const profile = resolvePersonalProfile(environment.storage)?.id ?? "none";
   const profileKey = `lifeos.profile-workspace.${profile}.v1`;
   const remembered = environment.storage.getItem(profileKey);
   if (remembered && WORKSPACE_ID_PATTERN.test(remembered)) {
-    environment.storage.setItem(WORKSPACE_KEY, remembered);
+    if (environment.storage.getItem(WORKSPACE_KEY) !== remembered) environment.storage.setItem(WORKSPACE_KEY, remembered);
     syncWorkspaceBridge(environment, remembered);
     return remembered;
   }
@@ -54,7 +55,8 @@ export function resolveWorkspaceId(environment: WorkspaceEnvironment): string {
     return existing;
   }
 
-  const bridged = handoff?.profileId === profile ? handoff.workspaceId : null;
+  if (bridge === undefined) bridge = readProfileWorkspaceBridge(environment.cookie);
+  const bridged = bridge?.profileId === profile ? bridge.workspaceId : null;
   if (bridged && WORKSPACE_ID_PATTERN.test(bridged)) {
     environment.storage.setItem(WORKSPACE_KEY, bridged);
     environment.storage.setItem(profileKey, bridged);
@@ -69,14 +71,20 @@ export function resolveWorkspaceId(environment: WorkspaceEnvironment): string {
   return created;
 }
 
+// Repeated reads during startup and foreground sync should not rewrite the same
+// seven-day install cookie. Only deduplicate the write, never the workspace lookup.
+let lastWrite: { document: Document; value: string; at: number } | undefined;
 function browserEnvironment(): WorkspaceEnvironment {
   return {
     storage: profileLocalStorage(),
-    cookie: document.cookie,
+    get cookie() { return document.cookie; },
     setCookie: (value) => {
+      const now = performance.now();
+      if (lastWrite?.document === document && lastWrite.value === value && now - lastWrite.at < 60_000) return;
       document.cookie = window.location.protocol === "https:"
         ? value
         : value.replace(/; Secure$/, "");
+      lastWrite = { document, value, at: now };
     },
     createId: () => crypto.randomUUID(),
   };

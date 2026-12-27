@@ -15,6 +15,25 @@ afterEach(() => {
 });
 
 describe("workspace installation handoff", () => {
+  it("reuses the install cookie during startup but follows workspace changes immediately", () => {
+    const storage = createStorage("original_workspace");
+    storage.setItem("lifeos.personal-profile.v1", "joel");
+    storage.setItem("lifeos.profile-workspace.joel.v1", "original_workspace");
+    const read = vi.fn(() => "");
+    const write = vi.fn();
+    vi.stubGlobal("document", Object.defineProperty({}, "cookie", { get: read, set: write }));
+    vi.stubGlobal("window", { localStorage: storage, location: { protocol: "https:" } });
+    expect(getWorkspaceId()).toBe("original_workspace");
+    read.mockClear();
+    for (let index = 0; index < 20; index++) expect(getWorkspaceId()).toBe("original_workspace");
+    expect(read).not.toHaveBeenCalled();
+    expect(write).toHaveBeenCalledTimes(1);
+    storage.setItem("lifeos.profile-workspace.joel.v1", "restored_workspace");
+    expect(getWorkspaceId()).toBe("restored_workspace");
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(write).toHaveBeenLastCalledWith(expect.stringContaining("joel%3Arestored_workspace"));
+  });
+
   it("uses the selected profile's remembered workspace without importing Josh's workspace", () => {
     const storage = createStorage("other_workspace_12345678901234567890");
     storage.setItem("lifeos.personal-profile.v1", "joel");
