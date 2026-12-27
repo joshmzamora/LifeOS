@@ -11,7 +11,7 @@
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PodMark } from "@/components/pod-mark";
 import { OPENED_KEY } from "@/lib/brand/front-door-keys";
 import { welcomeLate } from "@/lib/pwa/entrance";
@@ -57,25 +57,25 @@ export function MobilePwaLaunchScreen({ ready, onOpened }: { ready: boolean; onO
   useEffect(() => { opened.current = onOpened; }, [onOpened]);
   const leave = useCallback(() => setPhase((current) => current === "waiting" ? (firstOpening() ? "opening" : "fading") : current), []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (phase !== "waiting") return;
     const fallback = window.setTimeout(leave, STARTUP_TIMEOUT_MS);
-    let up: number | undefined;
     let observer: MutationObserver | undefined;
     if (ready) {
       const check = () => {
         if (!screenIsUp()) return false;
         observer?.disconnect();
-        // Its own task, so the screen below has been laid out before anything moves.
-        up = window.setTimeout(leave, 0);
+        // screenIsUp has already checked layout. Start the reveal before
+        // the next paint instead of queueing behind background startup tasks.
+        leave();
         return true;
       };
       if (!check()) {
         observer = new MutationObserver(check);
-        observer.observe(document.querySelector(".workspace")!, { childList: true, subtree: true });
+        observer.observe(document.querySelector(".workspace")!, { childList: true, subtree: true, characterData: true });
       }
     }
-    return () => { window.clearTimeout(fallback); window.clearTimeout(up); observer?.disconnect(); };
+    return () => { window.clearTimeout(fallback); observer?.disconnect(); };
   }, [leave, phase, ready]);
 
   useEffect(() => {

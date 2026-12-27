@@ -292,3 +292,30 @@ test(`profiles production Gym History virtualization with ${count} workouts`, as
   await expect(page.locator(".gym-surface_historyCard")).toHaveCount(1);
 });
 }
+
+test("profiles the first usable dock on installed launch", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
+    const check = () => {
+      const dock = document.querySelector(".mobile-nav-wrap");
+      const gym = dock?.querySelector<HTMLButtonElement>('button[data-index="1"]');
+      if (gym && document.documentElement.dataset.lifeosNavigationManaged === "true") {
+        const box = gym.getBoundingClientRect();
+        if (!performance.getEntriesByName("dock-ready").length) performance.mark("dock-ready");
+        if (box.width && gym.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))) {
+          performance.mark("dock-usable");
+          return;
+        }
+      }
+      requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  });
+  await page.goto("/");
+  await page.waitForFunction(() => performance.getEntriesByName("dock-usable").length > 0);
+  const timing = await page.evaluate(() => performance.getEntriesByType("mark")
+    .filter(mark => mark.name.startsWith("dock-")).map(mark => [mark.name, Math.round(mark.startTime)]));
+  console.log("PERF_FIRST_TAP", JSON.stringify(timing));
+  await openDockTab(page, "Gym");
+  await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+});

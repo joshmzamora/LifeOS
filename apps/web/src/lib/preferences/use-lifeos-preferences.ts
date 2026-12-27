@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useLayoutEffect, useState } from "react";
 import { lookOfIcon } from "@/lib/brand/first-launch";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
 import {
@@ -28,7 +28,7 @@ export function useLifeOSPreferences() {
   const [preferences, setPreferences] = useState<LifeOSPreferences>(DEFAULT_PREFERENCES);
   const [preferencesReady, setPreferencesReady] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onRemotePreferences = (event: Event) => {
       const detail = (event as CustomEvent<{ namespace: string; payload: unknown }>).detail;
       if (detail?.namespace === "preferences") setPreferences(normalizePreferences(withLook(detail.payload)));
@@ -41,7 +41,9 @@ export function useLifeOSPreferences() {
 
     window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, onRemotePreferences);
     window.addEventListener("storage", onStorage);
-    const frame = window.requestAnimationFrame(() => {
+    // Restore the saved dock in the same commit cycle as the first route.
+    // Waiting a frame here mounts the destination with the wrong layout first.
+    const restore = () => {
       const storage = profileLocalStorage();
       const saved = loadPreferences(storage);
       const look = lookOfIcon(window.localStorage, storage);
@@ -49,10 +51,10 @@ export function useLifeOSPreferences() {
       if (look) savePreferences(storage, next);
       setPreferences(next);
       setPreferencesReady(true);
-    });
+    };
+    restore();
 
     return () => {
-      window.cancelAnimationFrame(frame);
       window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, onRemotePreferences);
       window.removeEventListener("storage", onStorage);
     };
