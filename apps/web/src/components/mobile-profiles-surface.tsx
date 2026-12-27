@@ -22,8 +22,8 @@ const LABELS: Partial<Record<TabKey, string>> = { hours: "Campus hours" };
 
 const PROFILE_FOCUSABLE = 'button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
-export function MobileProfilesSurface() {
-  const { lookAround, open, asking, activeProfile, switching, selectProfile } = useMobileProfilesSurface();
+export function MobileProfilesSurface({ onFirstChoice }: { onFirstChoice?: () => void }) {
+  const { lookAround, open, asking, failed, activeProfile, switching, selectProfile } = useMobileProfilesSurface(onFirstChoice);
   const { tabs } = usePreferences();
   const [choosing, setChoosing] = useState(false);
   const surfaceRef = useRef<HTMLElement>(null);
@@ -84,6 +84,7 @@ export function MobileProfilesSurface() {
   return (
     <div className="sheet-backdrop" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) close(); }}>
       <section ref={surfaceRef} className={styles.surface} role="dialog" aria-modal="true" aria-label={asking || choosing ? "Who are you?" : "Profiles"} tabIndex={-1}>
+        {failed && <p role="alert">Couldn’t save this profile. Check device storage and try again.</p>}
         {asking ? <>
           <header className={styles.header}><h2>Who are you?</h2></header>
           {people}

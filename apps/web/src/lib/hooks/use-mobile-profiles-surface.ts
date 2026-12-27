@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { VIBES } from "@/lib/preferences/vibes";
+import { OPENED_KEY } from "@/lib/brand/front-door-keys";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { PERSONAL_PROFILE_STORAGE_KEY, resolvePersonalProfile, setPersonalProfileOverride } from "@/lib/personalization/personal-profile";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { getWorkspaceId, setWorkspaceId, WORKSPACE_ID_PATTERN } from "@/lib/storage/workspace";
@@ -66,14 +68,61 @@ export async function switchProfile(profileId: ProfileId | null): Promise<void> 
   if (nextWorkspace) setWorkspaceId(nextWorkspace);
 }
 
-export function useMobileProfilesSurface() {
-  const [open, setOpen] = useState(false);
+// Only the first choice can proceed in place. Never rebind an existing
+// adapter: an outstanding write belongs to the profile that started it.
+function startProfile(id: ProfileId | null, start: () => void) {
+  const raw = window.localStorage;
+  if (raw.getItem(PERSONAL_PROFILE_STORAGE_KEY) !== null) {
+    window.location.reload();
+    return;
+  }
+  // An interrupted install may have left a guest workspace. Allocate the
+  // selected person's mapping before the legacy Josh fallback can adopt it.
+  if (id && !WORKSPACE_ID_PATTERN.test(raw.getItem(workspaceKey(id)) ?? "")) {
+    raw.setItem(workspaceKey(id), crypto.randomUUID());
+  }
+  setPersonalProfileOverride(raw, id);
+  const profile = id ?? "none";
+  if (profileLocalStorage().getItem(PERSONAL_PROFILE_STORAGE_KEY) !== profile) {
+    window.location.reload();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.lifeosProfile = profile;
+  root.dataset.lifeosLaunch = "again";
+  root.removeAttribute("data-lifeos-new");
+  try {
+    raw.removeItem("pod.profile-pending.v1");
+    sessionStorage.setItem(OPENED_KEY, "1");
+  } catch { /* The saved profile also marks setup complete on the next launch. */ }
+  start();
+}
+
+export function useMobileProfilesSurface(onFirstChoice?: () => void) {
+  const initial = Boolean(onFirstChoice);
+  const [open, setOpen] = useState(initial);
   /** A new install, where nobody has said who it is for. */
-  const [asking, setAsking] = useState(false);
+  const [asking, setAsking] = useState(initial);
   const [activeProfile, setActiveProfile] = useState<ProfileId | null>(null);
   const [switching, setSwitching] = useState<ProfileId | null>(null);
 
+  const [failed, setFailed] = useState(false);
+  useLayoutEffect(() => {
+    if (!initial) return;
+    const root = document.documentElement;
+    const look = VIBES.find(({ id }) => id === root.dataset.lifeosIcon)?.look;
+    if (look) {
+      root.dataset.lifeosAccent = look.accent;
+      root.dataset.lifeosLettering = look.lettering;
+      root.dataset.lifeosCorners = look.corners;
+      root.dataset.lifeosMotion = look.motion;
+    }
+    root.dataset.lifeosProfilesView = "true";
+    return () => { delete root.dataset.lifeosProfilesView; };
+  }, [initial]);
+
   useEffect(() => {
+    if (initial) return;
     const root = document.documentElement;
     const syncProfile = () => {
       const active = currentProfileId();
@@ -97,7 +146,7 @@ export function useMobileProfilesSurface() {
       window.removeEventListener("lifeos:close-profiles", hide);
       delete root.dataset.lifeosProfilesView;
     };
-  }, []);
+  }, [initial]);
 
   async function selectProfile(profileId: ProfileId) {
     if (switching) return;
@@ -107,16 +156,21 @@ export function useMobileProfilesSurface() {
     }
     setSwitching(profileId);
     try {
+      if (onFirstChoice) return startProfile(profileId, onFirstChoice);
       await switchProfile(profileId);
       window.location.reload();
-    } catch { setSwitching(null); }
+    } catch { setSwitching(null); setFailed(true); }
   }
 
   /** Someone visiting: nobody's profile, and a private workspace of their own. */
   function lookAround() {
+    if (onFirstChoice) {
+      try { startProfile(null, onFirstChoice); } catch { setFailed(true); }
+      return;
+    }
     setPersonalProfileOverride(profileLocalStorage(), null);
     window.location.reload();
   }
 
-  return { lookAround, open, asking, activeProfile, switching, selectProfile };
+  return { lookAround, open, asking, failed, activeProfile, switching, selectProfile };
 }
