@@ -13,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { DEFAULT_PREFERENCES, MAX_TABS, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { createDockLens, type DockLens } from "@/lib/pwa/dock-lens";
-import { prefersStill } from "@/lib/pwa/motion-tokens";
+import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 import { HOLD_MS } from "@/components/hold-menu";
 import { playHaptic } from "@/lib/haptics";
 import { navigationSimpleStyles as styles } from "@/components/lifeos-style-classes";
@@ -81,6 +81,56 @@ export function tabFor(view: AppView, section: UtdSection): TabId {
 function currentUtdSection(): UtdSection {
   const hash = typeof window === "undefined" ? "" : window.location.hash.slice(1);
   return hash === "gym" || hash === "hours" ? hash : "dining";
+}
+
+// Keep the label and hit target still. Only the selected glyph moves, and only
+// on a deliberate choice (including a re-tap), never on startup or reordering.
+const gestures: Record<TabKey, string[]> = {
+  gym: ["translateY(2px) rotate(-12deg) scale(.9)", "translateY(-4px) rotate(38deg)", "translateY(1px) rotate(-5deg)"],
+  calendar: ["scaleY(.8) rotate(-10deg)", "translateY(-3px) rotate(9deg)", "rotate(-3deg)"],
+  chores: ["scale(.86)", "scale(1.1)"],
+  dining: ["translateY(1px) scale(.9)", "translateY(-2px) rotate(-6deg)", "rotate(3deg)"],
+  tide: ["translate(-2px, 1px) rotate(-12deg)", "translateY(-4px) rotate(12deg)", "translate(2px, 2px) rotate(24deg)"],
+  home: ["translateY(2px) scale(1.08, .8)", "translateY(-3px) scale(.94, 1.12)", "scale(1.04, .96)"],
+  hours: ["rotate(-20deg)", "rotate(24deg)", "rotate(-5deg)"],
+  todo: ["translateX(-2px) rotate(-9deg)", "translate(2px, -2px) rotate(7deg)", "translateX(-1px)"],
+  settings: ["rotate(-52deg)", "rotate(6deg)"],
+};
+
+function DockIcon({ tab, selected }: { tab: TabKey; selected: boolean }) {
+  const Icon = DESTINATIONS[tab].icon;
+  const strokeWidth = selected ? 2.25 : 1.9;
+  if (tab === "gym" || tab === "calendar" || tab === "settings") return <Icon size={19} strokeWidth={strokeWidth} />;
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round">
+      {tab === "home" && <>
+        <path d="M3 10 12 3l9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />
+        <path data-detail="door" d="M9 21v-8h6v8" />
+      </>}
+      {tab === "hours" && <>
+        <circle cx="12" cy="12" r="9.5" />
+        <path d="M12 12l4 2" />
+        <path data-detail="hand" d="M12 12V6" />
+      </>}
+      {tab === "todo" && <>
+        <path d="M16 6V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10M7 8h5M7 12h2" />
+        <path data-detail="pen" d="M20 7 11 16l-1 3 3-1 9-9Z" />
+      </>}
+      {tab === "chores" && <>
+        <path d="M11 6h10M11 17h10M2 17l2 2 4-5" />
+        <path data-detail="check" d="M2 6l2 2 4-5" />
+      </>}
+      {tab === "dining" && <>
+        <path d="M3 3v5a3 3 0 0 0 6 0V3M6 3v18" />
+        <path data-detail="knife" d="M19 21V3c-3 1-5 5-5 10h5" />
+      </>}
+      {tab === "tide" && <>
+        <path d="M6 15c4-2 5-10 12-8 4 1 5 6 2 9-4 4-10 3-14-1ZM11 10l-1-5q4 0 5 2.5" />
+        <path data-detail="tail" d="M6 15Q1 15 2 10q4 1 4 5Zm0 0q-3 0-4 4 4 0 4-4Z" />
+        <path d="M17.5 11.5h.1" />
+      </>}
+    </svg>
+  );
 }
 
 interface NavigationProps {
@@ -284,7 +334,31 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     document.documentElement.dataset.lifeosTab = accentTab;
   }, [accentTab]);
 
+  const feedback = useRef<Animation[]>([]);
+  function animateChoice(tab: TabKey) {
+    if (sidebar) return;
+    for (const animation of feedback.current) animation.cancel();
+    feedback.current = [];
+    const icon = navRef.current?.querySelector<SVGSVGElement>(`button[data-index="${tabs.indexOf(tab)}"] svg`);
+    if (!icon?.animate || prefersStill()) return;
+    const timing = motionToken(tab === "gym" || tab === "tide" ? "--t-sheet" : "--t-state");
+    const play = (target: SVGElement, poses: string[]) => {
+      feedback.current.push(target.animate([...poses, "none"].map(transform => ({ transform })), timing));
+    };
+    play(icon, gestures[tab]);
+    const detail = icon.querySelector<SVGElement>("[data-detail]");
+    if (detail) {
+      if (tab === "home") play(detail, ["scaleX(.25)", "scaleX(1.15)"]);
+      if (tab === "hours") play(detail, ["rotate(-90deg)", "rotate(10deg)"]);
+      if (tab === "todo") play(detail, ["translate(-2px, -2px)", "translateX(2px)"]);
+      if (tab === "chores") play(detail, ["scale(.1)", "scale(1.3)"]);
+      if (tab === "dining") play(detail, ["translateX(-1px)", "translateX(2px) rotate(18deg)"]);
+      if (tab === "tide") play(detail, ["rotate(28deg)", "rotate(-30deg)"]);
+    }
+  }
+
   function choose(tab: TabKey) {
+    animateChoice(tab);
     const item = DESTINATIONS[tab];
     playHaptic("selection");
     // Like an iOS tab bar, tapping the tab you're already on returns to the top.
@@ -472,7 +546,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
               onPointerEnter={preload} onFocus={preload} onTouchStart={preload}
               onClick={() => { if (!editing) choose(tab); }}>
               <span className={styles.glyph} aria-hidden="true">
-                <Icon size={19} strokeWidth={selected ? 2.25 : 1.9} />
+                {sidebar ? <Icon size={19} strokeWidth={selected ? 2.25 : 1.9} /> : <DockIcon tab={tab} selected={selected} />}
               </span>
               <span className={styles.label}>{item.label}</span>{sidebar && !editing && shortcut(tab)}
             </button>
