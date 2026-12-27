@@ -247,6 +247,7 @@ In Detailed Gym, **Workout log** sits in the Gym header. The recommended routine
 ### Profiles and routines
 
 - Sessions, logs, routines, split and targets are scoped to the selected profile.
+- In Simple Gym, **Set up Gym** (later **My plan**) previews a three-day, four-day or saved routine rotation and the weight unit. Close discards the draft. Save keeps existing routines, converts weights when needed and returns to the workout screen without starting a session. Setup is hidden during a workout or pending sync conflict.
 - Gym and Workout log Home share a split picker. Upper / Lower has four sessions. PPL uses the three published Push, Pull and Legs/Abs sessions with their prescribed sets and ranges. Switching adds missing days once and preserves edits, history and active sessions. All shows the complete library. Recommendations follow the selected rotation.
 - Joel's original Push/Pull/Legs program is a **read-only published reference** that every profile can view and copy, one routine or all three. Copies get fresh IDs and never link to Joel's data.
 - Rec Center West templates are published the same way (`lib/gym/rec-center-west-program.ts`): West Dumbbell Full-Body, West Push/Pull/Legs and West Cardio + Core use only dumbbells, bodyweight, RCW cardio machines and courts — never barbell-rack or plate-loaded-machine dependent. Court sports (badminton, volleyball, basketball) are library cardio exercises.

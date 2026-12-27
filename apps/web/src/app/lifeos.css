@@ -2297,6 +2297,26 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .simple-card > small { color: var(--on-deep-2); font-family: var(--font-voice); font-size: var(--fs-sub); font-weight: 600; }
 .simple-card > p { color: var(--on-deep-2); }
 .simple-card > h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.1; letter-spacing: -.026em; overflow-wrap: anywhere; }
+.gym-welcome { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 12px; background: var(--accent-soft); border-radius: var(--r-md); }
+.gym-welcome svg { flex: none; color: var(--accent); }
+.gym-welcome span { flex: 1; display: grid; gap: 2px; }
+.gym-welcome small { font-size: var(--fs-sub); color: var(--text-2); }
+.gym-setup header { position: sticky; top: -12px; z-index: 2; background: var(--sheet); padding-block: 6px; }
+.gym-setup > button { text-align: center; }
+.gym-setup { margin: auto; width: min(420px, 96vw); max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--sheet); color: var(--text); }
+.gym-setup[open], .gym-choices { display: grid; gap: 12px; }
+.gym-setup::backdrop { background: rgb(0 0 0 / 46%); }
+.gym-setup :is(header, .gym-units) { display: flex; align-items: center; justify-content: space-between; }
+.gym-setup button { min-width: 44px; min-height: 44px; }
+.gym-setup header button { display: grid; place-items: center; background: var(--fill); border-radius: 50%; }
+.gym-setup > h2 { font-size: var(--fs-title); line-height: 1.1; letter-spacing: -.035em; outline: none; }
+.gym-setup > p, .gym-setup small { font-size: var(--fs-sub); overflow-wrap: anywhere; line-height: 1.4; }
+.gym-setup > p, .gym-setup > small, .gym-choices small { color: var(--text-2); }
+.gym-setup header small { color: var(--accent); font-weight: 700; }
+.gym-choices > button { position: relative; display: grid; gap: 4px; padding: 13px 36px 13px 14px; text-align: left; border-radius: var(--r-md); border: 1px solid var(--line); }
+.gym-choices > [aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.gym-choices svg { position: absolute; right: 10px; top: 12px; color: var(--accent); }
+.gym-units .lifeos-segmented { width: 132px; }
 .gym-preview::before { display: none; }
 .gym-overview { display: grid; grid-template-columns: minmax(0, 1fr) 43%; align-items: center; gap: 8px; }
 .gym-overview small { color: var(--pop); font-size: var(--fs-note); font-weight: 750; letter-spacing: .06em; text-transform: uppercase; }
