@@ -4,19 +4,20 @@
  * Two sheets over the workout (gym-focus.tsx): the whole workout, to do things in any order, and everything
  * else you can change about one exercise and one set.
  */
-import { Sun, Calculator, Check, ChevronDown, ChevronUp, Ellipsis, History, Link2, Plus, Trash2, Unlink } from "lucide-react";
+import { ArrowLeftRight, Sun, Calculator, Check, ChevronDown, ChevronUp, Ellipsis, History, Link2, Plus, Trash2, Unlink } from "lucide-react";
 import { useEffect, useRef, type ChangeEvent } from "react";
-import { MuscleMap } from "./gym-illustrations";
+import { LiftTrend, MuscleMap } from "./gym-illustrations";
 import { ModalSheet } from "@/components/modal-sheet";
 import { sheetSaved } from "@/lib/pwa/sheet-motion";
-import { isCardioWorkoutExercise, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymSetType, type GymWorkoutLog } from "@/lib/gym/gym-model";
-import { numberFromInput, previousSet, previousSetDisplayLabel, setType, supersetLabel } from "@/lib/gym/gym-surface-helpers";
+import { formatGymDate, isCardioWorkoutExercise, type GymUnit, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymSetType, type GymWorkoutLog } from "@/lib/gym/gym-model";
+import { cardioMinutesInputValue, numberFromInput, previousSet, previousSetDisplayLabel, setType, supersetLabel } from "@/lib/gym/gym-surface-helpers";
 
 export interface WorkoutEdits {
   screen?: { enabled: boolean; status: "Requesting" | "Active" | "Unavailable" | "Paused"; toggle(): void; retry(): void };
   onRename(name: string): void;
   onWorkoutNotes(notes: string): void;
   onAddExercise(): void;
+  onSwapExercise(exercise: ActiveGymWorkout["exercises"][number]): void;
   onDiscard(): void;
   onMoveExercise(exerciseId: string, direction: -1 | 1): void;
   onToggleSuperset(exerciseId: string): void;
@@ -112,6 +113,7 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
         <div><h2>{exercise.name}</h2>{lift && <p>{lift.muscle} · {lift.equipment}</p>}</div>
         {lift && <MuscleMap muscles={[lift.muscle]} />}
       </header>
+      {!exercise.sets.some(item => item.completed) && <button type="button" className="lifeos-action button-secondary" onClick={() => edits.onSwapExercise(exercise)}><ArrowLeftRight size={18} aria-hidden="true" />Swap exercise</button>}
       {set && (
         <section aria-label={`Set ${setIndex + 1}`}>
           <h3>Set {setIndex + 1}</h3>
@@ -154,4 +156,40 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
       <button type="button" className="lifeos-action" onClick={onClose}>Done</button>
     </ModalSheet>
   );
+}
+
+export function LiftHistory({ exercise, history, unit, lift, onClose }: {
+  exercise: ActiveGymWorkout["exercises"][number]; history: GymWorkoutLog[]; unit: GymUnit;
+  lift?: GymExerciseDefinition; onClose(): void;
+}) {
+  const sessions = [];
+  for (const log of history) {
+    const entries = log.exercises.filter(item => item.exerciseId === exercise.exerciseId);
+    const sets = entries.flatMap(item => item.sets.filter(set => set.completed));
+    if (!sets.length) continue;
+    sessions.push({ log, sets, notes: entries.map(item => item.notes).filter(Boolean).join(" · ") });
+    if (sessions.length === 6) break;
+  }
+  const cardio = isCardioWorkoutExercise(exercise, lift);
+  return <ModalSheet label="Exercise history" className="hold-menu workout-options" calm onClose={onClose}>
+    <header className="lift-heading">
+      <div><h2>{exercise.name}</h2>{lift && <p>{lift.muscle} · {lift.equipment}</p>}</div>
+      {lift && <MuscleMap muscles={[lift.muscle]} />}
+    </header>
+    {!cardio && <LiftTrend history={history} unit={unit} id={exercise.exerciseId} />}
+    {!sessions.length && <p>Completed sets will appear here after you finish this workout.</p>}
+    <ol className="lift-sessions" aria-label="Recent sessions">
+      {sessions.map(({ log, sets, notes }) => <li key={log.id}>
+        <strong>{formatGymDate(log.endedAt)}</strong>
+        <div>{sets.map(set => <span key={set.id}>
+          {set.type === "warmup" ? "Warm-up · " : set.type === "drop" ? "Drop · " : set.type === "failure" ? "Failure · " : ""}
+          {cardio ? [set.cardio?.durationSeconds && `${cardioMinutesInputValue(set.cardio.durationSeconds)} min`,
+            set.cardio?.distanceKm && `${set.cardio.distanceKm} km`].filter(Boolean).join(" · ") || "Logged"
+            : set.weight ? `${set.weight} ${unit} × ${set.reps ?? "–"}` : `${set.reps ?? "–"} reps`}
+        </span>)}</div>
+        {notes && <small>{notes}</small>}
+      </li>)}
+    </ol>
+    <button type="button" className="lifeos-action button-secondary" onClick={onClose}>Back to workout</button>
+  </ModalSheet>;
 }

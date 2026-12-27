@@ -79,7 +79,8 @@ import { countUse } from "@/lib/stats/count";
 import { postGymXp } from "@/lib/suite/post-xp";
 
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
-type ExerciseTarget = { kind: "workout" } | { kind: "routine"; routineId: string };
+type WorkoutLift = ActiveGymWorkout["exercises"][number];
+type ExerciseTarget = { kind: "workout"; swap?: WorkoutLift } | { kind: "routine"; routineId: string };
 type PlateCalcState = { exerciseId: string; setId: string; target: number; bar: number };
 
 type GymSurfaceProps = {
@@ -125,6 +126,7 @@ export function GymSurface({
   const [recoveryStatus, setRecoveryStatus] = useState<string | null>(null);
   const [recovering, setRecovering] = useState(false);
   const [keptCopy, setKeptCopy] = useState(false);
+  const [swapUndo, setSwapUndo] = useState<{ before: WorkoutLift; after: WorkoutLift } | null>(null);
   const [removed, setRemoved] = useState<RemovedPart | null>(null);
   const [plateCalc, setPlateCalc] = useState<PlateCalcState | null>(null);
   const [prToast, setPrToast] = useState<string | null>(null);
@@ -263,6 +265,14 @@ export function GymSurface({
     const timer = window.setTimeout(() => setRemoved(null), 10_000);
     return () => window.clearTimeout(timer);
   }, [removed]);
+
+  // Any edit to the replacement (including logging a set) retires Undo.
+  const reversible = swapUndo && active?.exercises.includes(swapUndo.after) ? swapUndo : null;
+  useEffect(() => {
+    if (!swapUndo) return;
+    const timer = window.setTimeout(() => setSwapUndo(null), 10_000);
+    return () => window.clearTimeout(timer);
+  }, [swapUndo]);
 
   const updateActive = (change: (workout: ActiveGymWorkout) => ActiveGymWorkout) => {
     setState((current) => current.activeWorkout
@@ -607,6 +617,18 @@ export function GymSurface({
     if (!exerciseTarget) return;
     if (exerciseTarget.kind === "workout") {
       const added = planExercise(createWorkoutExercise(definition, latestExercisePerformance(state.history, definition.id)), state.history, state.unit, definition);
+      const before = exerciseTarget.swap;
+      if (before) {
+        setExerciseTarget(null);
+        if (!active?.exercises.includes(before) || before.sets.some(set => set.completed)
+          || active.exercises.some(item => item.exerciseId === definition.id)) return;
+        // Keep the position and pairing, but use a fresh ID so a second phone cannot merge the old lift’s sets into this one.
+        const after = { ...added, supersetGroup: before.supersetGroup };
+        updateActive(workout => ({ ...workout, exercises: workout.exercises.map(item => item === before ? after : item) }));
+        setSwapUndo({ before, after });
+        setFocusStop({ exerciseId: after.id, setId: "" });
+        return;
+      }
       setFocusStop({ exerciseId: added.id, setId: "" });
       setState((current) => {
         if (!current.activeWorkout) return current;
@@ -849,10 +871,14 @@ export function GymSurface({
   };
 
   const filteredExercises = useMemo(() => {
-    const query = exerciseQuery.trim().toLowerCase();
+    const normalize = (text: string) => text.toLowerCase().replace(/[-_]/g, " ").trim();
+    const query = normalize(exerciseQuery);
     if (!query) return library;
-    return library.filter((exercise) =>
-      `${exercise.name} ${exercise.muscle} ${exercise.equipment}`.toLowerCase().includes(query));
+    const words = query.split(/\s+/);
+    return library.filter(exercise => {
+      const terms = normalize(`${exercise.name} ${exercise.muscle} ${exercise.equipment} ${exercise.id.startsWith("custom-") ? "" : exercise.id}`);
+      return words.every(word => terms.includes(word));
+    });
   }, [exerciseQuery, library]);
 
   const tabs = active ? GYM_TABS.filter(tab => tab.id !== "routines") : GYM_TABS;
@@ -874,6 +900,7 @@ export function GymSurface({
   if (!open) return null;
 
   if (active && view !== "history" && view !== "progress") {
+    const swapping = exerciseTarget?.kind === "workout" ? exerciseTarget.swap : undefined;
     const undoRemoval = removed?.workoutId === active.id ? removed : null;
     return (
       <>
@@ -882,7 +909,13 @@ export function GymSurface({
           warning={undoRemoval ? null : sessionWarning ?? (saveFailed && !syncConflict ? "This isn’t saving. Your phone may be out of storage." : null)}
           offer={undoRemoval ? { text: `${sessionWarning ? `${sessionWarning} ` : ""}${undoRemoval.kind === "set" ? "Set" : undoRemoval.exercise.name} removed.`, action: "Undo", onAction: restoreRemoved }
             : syncConflict ? { text: recoveryStatus ?? (saveFailed ? "This isn’t saving, and another device changed this workout." : "Another device changed this workout."), action: recovering ? "Merging…" : "Merge", busy: recovering, onAction: () => void recoverCloudHistory() }
-              : keptCopy ? { text: `Merged. An unfinished copy with different sets is kept ${simple ? "on the Gym tab" : "in the workout log"}.`, action: "OK", onAction: () => setKeptCopy(false) } : null}
+              : keptCopy ? { text: `Merged. An unfinished copy with different sets is kept ${simple ? "on the Gym tab" : "in the workout log"}.`, action: "OK", onAction: () => setKeptCopy(false) } : reversible && !sessionWarning && !saveFailed ? {
+                text: "Swapped for today.", action: "Undo", onAction: () => {
+                  updateActive(workout => ({ ...workout, exercises: workout.exercises.map(item => item === reversible.after ? reversible.before : item) }));
+                  setSwapUndo(null);
+                  setFocusStop({ exerciseId: reversible.before.id, setId: "" });
+                },
+              } : null}
           edits={{
             screen: {
               enabled: prefs.keepAwake, status: wakeStatus, retry: retryWake,
@@ -894,6 +927,7 @@ export function GymSurface({
             onDiscard: discardWorkout,
             onMoveExercise: moveExercise,
             onToggleSuperset: toggleSupersetWithNext,
+            onSwapExercise: swap => { playHaptic("selection"); openExercisePicker({ kind: "workout", swap }); },
             onRemoveExercise: removeWorkoutExercise,
             onExerciseNotes: (exerciseId, notes) => updateActive((workout) => ({ ...workout, exercises: workout.exercises.map((item) => item.id === exerciseId ? { ...item, notes } : item) })),
             onRemoveSet: removeSet,
@@ -903,6 +937,8 @@ export function GymSurface({
           onClose={() => { setFocusStop(null); setOpen(false); }} onFinish={completeWorkout} onAddSet={addSet} onCompleteSet={completeSet} />
         {exerciseTarget && (
           <GymExercisePicker query={exerciseQuery} exercises={filteredExercises} library={library} onQuery={setExerciseQuery}
+            swapName={swapping?.name} initialMuscle={swapping && library.find(lift => lift.id === swapping.exerciseId)?.muscle}
+            existingExerciseIds={swapping ? active.exercises.map(item => item.exerciseId) : undefined}
             onClose={() => setExerciseTarget(null)} onSelect={addExerciseToTarget} onCreate={createCustomExercise} />
         )}
         {plateCalc && (

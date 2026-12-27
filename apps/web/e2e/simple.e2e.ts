@@ -349,3 +349,99 @@ test("Gym shortcuts allow review between sets without losing the workout", async
   await expect(log.getByRole("button", { name: "Log set 2" })).toBeVisible();
   await expect(log.getByRole("button", { name: "Set 1, 95 × 8, done" })).toBeVisible();
 });
+
+test("Gym swaps only an unlogged lift for today, supports undo and keeps the routine", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  const log = page.getByRole("region", { name: "Active workout" });
+  const more = log.getByRole("button", { name: "More", exact: true });
+  const swap = page.getByRole("button", { name: "Swap exercise" });
+  const picker = page.getByRole("dialog", { name: "Exercise library" });
+  const replace = async () => {
+    await more.click();
+    await swap.click();
+    await expect(picker.getByRole("button", { name: "Chest", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(picker.getByRole("button", { name: /Smith Bench Press/ })).toBeDisabled();
+    await expect(picker.getByRole("button", { name: /Lat Pulldown/ })).toHaveCount(0);
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/swap.png", scale: "css" });
+    await picker.getByLabel("Search exercises").fill("press incline");
+    await picker.getByRole("button", { name: /Incline Dumbbell Press/ }).click();
+    await expect(log.getByRole("heading", { name: "Incline Dumbbell Press" })).toBeVisible();
+  };
+  await log.getByLabel("Smith Bench Press weight").fill("95");
+  await log.getByLabel("Smith Bench Press weight").press("Enter");
+  await replace();
+  await expect(log.getByLabel("Incline Dumbbell Press weight")).not.toHaveValue("95");
+  const undo = log.getByRole("button", { name: "Undo", exact: true });
+  await undo.click();
+  await expect(log.getByLabel("Smith Bench Press weight")).toHaveValue("95");
+  await replace();
+  await log.getByLabel("Incline Dumbbell Press weight").fill("30");
+  await log.getByLabel("Incline Dumbbell Press weight").press("Enter");
+  await expect(undo).toHaveCount(0);
+  await log.getByRole("button", { name: "Log set 1" }).click();
+  await expect(log.getByRole("button", { name: "Log set 2" })).toBeVisible();
+  await more.click();
+  await expect(page.getByRole("dialog", { name: "Change Incline Dumbbell Press" })).toBeVisible();
+  await expect(swap).toHaveCount(0);
+  await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await expect(log.getByLabel("Incline Dumbbell Press weight")).toBeVisible();
+  await expect(log.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "1");
+  await log.getByRole("button", { name: "Finish early" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();
+  await expect(page.locator(".gym-recap")).toBeVisible();
+  await page.waitForTimeout(700);
+  await page.locator(".gym-recap").getByRole("button", { name: "Done" }).click();
+  await page.getByRole("button", { name: /^Upper A/ }).first().click();
+  await expect(page.locator(".lift-list")).toContainText("Smith Bench Press");
+  await expect(page.locator(".lift-list")).not.toContainText("Incline Dumbbell Press");
+});
+
+test("Gym lift history shows completed sets, ignores warm-ups in the trend and preserves edits", async ({ page }) => {
+  const routine = { id: "upper-a", name: "Upper A", restSeconds: 90, exerciseIds: ["smith-bench"] };
+  const history = [105, 95, 90].map((weight, index) => ({
+    id: "log-" + index, routineId: routine.id, name: routine.name, notes: "", restSeconds: 90,
+    startedAt: "2026-11-0" + (5 - index) + "T12:00:00Z", endedAt: "2026-11-0" + (5 - index) + "T13:00:00Z",
+    exercises: [{ id: "lift-" + index, exerciseId: "smith-bench", name: "Smith Bench Press", notes: "Seat 4",
+      sets: [125, weight, 155].map((value, i) => ({ id: "set-" + index + "-" + i, weight: value, reps: 8, rpe: null, type: i === 0 ? "warmup" : "working", completed: i !== 2 })) }],
+  }));
+  const payload = { version: 1, unit: "lb", routines: [routine], customExercises: [], activeWorkout: null, history, bodyweight: [], location: null };
+  await page.route("**/api/personal-state/gym**", route => route.fulfill({ json: { namespace: "gym", payload, revision: 1, updatedAt: "2026-11-05T13:00:00Z" } }));
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await expect(page.locator(".simple-plan").first()).toBeVisible();
+  await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  const log = page.getByRole("region", { name: "Active workout" });
+  const weight = log.getByLabel("Smith Bench Press weight");
+  await weight.fill("85");
+  await weight.press("Enter");
+  await expect(log.locator(".focus-value").first()).toHaveText("85");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/focus.png", scale: "css" });
+  await log.getByRole("heading").getByRole("button").click();
+  const details = page.getByRole("dialog", { name: "Exercise history" });
+  await expect(details.locator(".lift-trend span")).toHaveText(["90", "95", "105"]);
+  await expect(details.getByRole("listitem")).toHaveCount(3);
+  await expect(details).toContainText("105 lb × 8");
+  await expect(details).not.toContainText("155");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/history.png", scale: "css" });
+  await details.getByRole("button", { name: "Back to workout" }).click();
+  await expect(weight).toHaveValue("85");
+});
+
+test("Gym landscape controls leave space between the dials, sets and log button", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  await expect(page.locator(".focus-log")).toBeVisible();
+  for (const [width, height] of [[667, 375], [844, 390], [320, 568], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(() => page.locator(".gym-focus").evaluate(root => {
+      const box = (selector: string) => root.querySelector(selector)!.getBoundingClientRect();
+      const sets = box(".focus-sets button");
+      return box(".focus-title").bottom <= box(".focus-dial button").top + 1
+        && box(".focus-dial:last-child button").bottom <= sets.top + 1
+        && sets.bottom <= box(".focus-log").top + 1
+        && box(".focus-log").bottom <= innerHeight;
+    }), { message: `Separate controls at ${width} × ${height}` }).toBe(true);
+  }
+});

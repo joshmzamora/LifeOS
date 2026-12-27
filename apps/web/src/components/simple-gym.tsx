@@ -5,7 +5,7 @@
  * workout to look at it, hold one to change it. The Detailed layout in
  * utd-gym-panel.tsx adds splits, estimates, XP and the facility card.
  */
-import { LiftIcon, MuscleMap } from "./gym-illustrations";
+import { LiftIcon, LiftTrend, MuscleMap } from "./gym-illustrations";
 import { ArrowUp, Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, RotateCcw, TrendingUp } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocalDay } from "@/lib/dates/use-local-day";
@@ -215,22 +215,11 @@ function TrainingWeek({ history }: Pick<GymState, "history">) {
 }
 
 function ExercisePreview({ lift, plan, state }: { lift: GymExerciseDefinition; plan: CoachPlan; state: GymState }) {
-  const recent: number[] = [];
-  for (const log of state.history) {
-    const sets = log.exercises.find(exercise => exercise.exerciseId === lift.id)?.sets;
-    const weights = sets?.filter(set => set.completed && set.type !== "warmup" && set.weight).map(set => set.weight!) ?? [];
-    if (weights.length) recent.unshift(Math.max(...weights));
-    if (recent.length === 6) break;
-  }
-  const high = Math.max(1, ...recent);
   return <div className="lift-detail">
     <div>
       <strong>{lift.muscle} · {lift.equipment}</strong>
       {lift.muscle !== "Cardio" && <p>{plan.last && `Last time · ${plan.last}. `}{plan.line}</p>}
-      {recent.length > 1 && <div className="lift-trend">
-        <small>Top weight · last {recent.length} sessions ({state.unit})</small>
-        <div>{recent.map((value, i) => <span key={i}><b style={{ height: Math.max(3, 32 * value / high) }} />{value}</span>)}</div>
-      </div>}
+      <LiftTrend history={state.history} id={lift.id} unit={state.unit} />
     </div>
     <MuscleMap muscles={[lift.muscle]} />
   </div>;
