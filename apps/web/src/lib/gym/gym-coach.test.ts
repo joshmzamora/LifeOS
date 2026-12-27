@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { afterExercise, coachPlan, nextStop, withPlan, workoutGains, type CoachPlan, type Stop } from "./gym-coach";
+import { adjacentLoad, afterExercise, coachPlan, nextStop, withPlan, workoutGains, type CoachPlan, type Stop } from "./gym-coach";
 import type { ActiveGymWorkout, GymExerciseDefinition, GymSet, GymWorkoutExercise, GymWorkoutLog } from "./gym-model";
 
 let count = 0;
@@ -139,4 +139,40 @@ it("indexes a history once for the routine and refreshes when a past lift is edi
     expect(parse).toHaveBeenCalledTimes(3);
     expect(coachPlan(history.slice(0, 2), "bench", "lb", range, NOW).last).toBe("90 × 8");
   } finally { parse.mockRestore(); }
+});
+
+describe("available equipment", () => {
+  const stack = { minimum: 15, step: 10 };
+  it("moves from a typed value onto the stack and handles fractional plates", () => {
+    expect(adjacentLoad(100, 1, stack)).toBe(105);
+    expect(adjacentLoad(100, -1, stack)).toBe(95);
+    expect(adjacentLoad(105, 1, stack)).toBe(115);
+    expect(adjacentLoad(0, 1, stack)).toBe(15);
+    expect(adjacentLoad(15, -1, stack)).toBe(0);
+    expect(adjacentLoad(22.5, 1, { minimum: 20, step: 1.25 })).toBe(23.75);
+  });
+
+  it("uses the actual increase for the large jump guard and respects the minimum", () => {
+    const next = (weight: number, reps: number) =>
+      coachPlan([log(10, exercise("bench", [set(weight, reps)]))], "bench", "lb", range, NOW, stack);
+    expect(next(55, 10).kind).toBe("reps");
+    expect(next(55, 12).sets[0].weight).toBe(65);
+    expect(next(100, 8).sets[0].weight).toBe(95);
+    expect(next(100, 10).sets[0].weight).toBe(105);
+    expect(next(105, 4).sets[0].weight).toBe(85);
+    expect(next(10, 15).kind).toBe("again");
+  });
+
+  it("keeps a saved increment specific to a lift and a unit", () => {
+    const lifts = ["bench", "row"].map(id => exercise(id, [set(100, 12)]));
+    const workout = log(10, ...lifts.map(item => exercise(item.exerciseId, [set(null, null, { completed: false })])));
+    const equipment = { "lb:bench": { minimum: 0, step: 10 } };
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(NOW);
+      const weights = (unit: "lb" | "kg") => withPlan(workout, [log(10, ...lifts)], unit, [], equipment).exercises.map(item => item.sets[0].weight);
+      expect(weights("lb")).toEqual([110, 105]);
+      expect(weights("kg")).toEqual([102.5, 102.5]);
+    } finally { vi.useRealTimers(); }
+  });
 });

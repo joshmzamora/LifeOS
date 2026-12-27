@@ -1,8 +1,25 @@
+import type { LoadSettings } from "./gym-coach";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 
 const PREFS_KEY = "lifeos.gym.native-prefs.v1";
 
+export const GYM_PREFS_CHANGED = "lifeos:gym-prefs-changed";
+
+function readEquipment(raw: unknown): LoadSettings | undefined {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return;
+  const valid: LoadSettings = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (!/^(kg|lb):.+/.test(key) || !value) continue;
+    const { minimum, step } = value;
+    if ([minimum, step].every(n => Number.isFinite(n) && n >= 0 && n <= 10000 && Math.round(n * 100) / 100 === n) && step >= 0.01) {
+      valid[key] = { minimum, step };
+    }
+  }
+  return Object.keys(valid).length ? valid : undefined;
+}
+
 export type NativeGymPrefs = {
+  equipment?: LoadSettings;
   restAlerts: boolean;
   keepAwake: boolean;
 };
@@ -17,6 +34,7 @@ export function loadNativeGymPrefs(): NativeGymPrefs {
   try {
     const parsed = JSON.parse(profileLocalStorage().getItem(PREFS_KEY) ?? "null") as Partial<NativeGymPrefs> | null;
     return {
+      equipment: readEquipment(parsed?.equipment),
       restAlerts: false, // Legacy setting retained in stored shape; permission prompts are retired.
       keepAwake: parsed?.keepAwake !== false,
     };
@@ -25,11 +43,16 @@ export function loadNativeGymPrefs(): NativeGymPrefs {
   }
 }
 
-export function saveNativeGymPrefs(preferences: NativeGymPrefs): void {
+export function saveNativeGymPrefs(preferences: NativeGymPrefs): boolean {
   try {
-    profileLocalStorage().setItem(PREFS_KEY, JSON.stringify(preferences));
+    const storage = profileLocalStorage();
+    const raw = JSON.stringify(preferences);
+    if (storage.getItem(PREFS_KEY) === raw) return true;
+    storage.setItem(PREFS_KEY, raw);
+    window.dispatchEvent(new Event(GYM_PREFS_CHANGED));
+    return true;
   } catch {
-    // Preferences are non-critical if storage is unavailable.
+    return false;
   }
 }
 

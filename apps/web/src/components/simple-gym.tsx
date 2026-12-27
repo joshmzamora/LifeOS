@@ -7,7 +7,8 @@
  */
 import { LiftIcon, LiftTrend, MuscleMap } from "./gym-illustrations";
 import { ArrowUp, Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, RotateCcw, TrendingUp } from "lucide-react";
-import { useMemo, useState } from "react";
+import { GYM_PREFS_CHANGED, loadNativeGymPrefs } from "@/lib/gym/gym-native-preferences";
+import { useEffect, useMemo, useState } from "react";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import { toDateInputValue } from "@/lib/dates/calendar";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
@@ -29,6 +30,12 @@ interface SimpleGymProps {
 }
 
 export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conflict = false }: SimpleGymProps) {
+  const [preferences, setPreferences] = useState(loadNativeGymPrefs);
+  useEffect(() => {
+    const refresh = () => setPreferences(loadNativeGymPrefs());
+    window.addEventListener(GYM_PREFS_CHANGED, refresh);
+    return () => window.removeEventListener(GYM_PREFS_CHANGED, refresh);
+  }, []);
   // A look at another workout ends once something is logged, so the next one shows again.
   const latestLog = state.history[0]?.id;
   const [picked, setPicked] = useState<{ id: string; after?: string } | null>(null);
@@ -112,7 +119,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
               const key = `${shown.id}-${id}-${index}`;
               const target = shown.targets?.[id];
               const lift = library.find(item => item.id === id);
-              const plan = coachPlan(state.history, id, state.unit, target);
+              const plan = coachPlan(state.history, id, state.unit, target, undefined, preferences.equipment?.[`${state.unit}:${id}`]);
               const selected = expanded === key;
               return <li key={key}>
                 <button type="button" disabled={!lift} aria-expanded={selected} onClick={() => { playHaptic("selection"); setExpanded(selected ? null : key); }}>

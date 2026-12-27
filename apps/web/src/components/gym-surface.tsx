@@ -41,7 +41,7 @@ import {
   type GymUnit,
   type GymWorkoutLog,
 } from "@/lib/gym/gym-model";
-import { loadNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
+import { loadNativeGymPrefs, saveNativeGymPrefs, type NativeGymPrefs } from "@/lib/gym/gym-native-preferences";
 import { GymFocus } from "@/components/gym-focus";
 import { GymRecap } from "@/components/gym-recap";
 import { planExercise, withPlan, type Stop } from "@/lib/gym/gym-coach";
@@ -311,7 +311,7 @@ export function GymSurface({
   const startRoutine = (routine: GymRoutine) => {
     setState((current) => current.activeWorkout ? current : ({
       ...current,
-      activeWorkout: withPlan(createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)), current.history, current.unit, library),
+      activeWorkout: withPlan(createWorkoutFromRoutine(routine, current, previousRoutineLog(current, routine.id)), current.history, current.unit, library, prefs.equipment),
     }));
     setSessionWarning(null);
     setJustFinished(null);
@@ -616,7 +616,7 @@ export function GymSurface({
   const addExerciseToTarget = (definition: GymExerciseDefinition) => {
     if (!exerciseTarget) return;
     if (exerciseTarget.kind === "workout") {
-      const added = planExercise(createWorkoutExercise(definition, latestExercisePerformance(state.history, definition.id)), state.history, state.unit, definition);
+      const added = planExercise(createWorkoutExercise(definition, latestExercisePerformance(state.history, definition.id)), state.history, state.unit, definition, prefs.equipment);
       const before = exerciseTarget.swap;
       if (before) {
         setExerciseTarget(null);
@@ -788,7 +788,7 @@ export function GymSurface({
   const repeatWorkout = (log: GymWorkoutLog) => {
     setState((current) => current.activeWorkout ? current : {
       ...current,
-      activeWorkout: withPlan(createWorkoutFromHistory(log), current.history, current.unit, library),
+      activeWorkout: withPlan(createWorkoutFromHistory(log), current.history, current.unit, library, prefs.equipment),
     });
     setJustFinished(null);
     setView("workout");
@@ -933,6 +933,17 @@ export function GymSurface({
             onRemoveExercise: removeWorkoutExercise,
             onExerciseNotes: (exerciseId, notes) => updateActive((workout) => ({ ...workout, exercises: workout.exercises.map((item) => item.id === exerciseId ? { ...item, notes } : item) })),
             unit: state.unit,
+            equipment: prefs.equipment,
+            onEquipment: (id, grid) => {
+              const key = `${state.unit}:${id}`;
+              const equipment = { ...prefs.equipment };
+              if (grid) equipment[key] = grid;
+              else delete equipment[key];
+              const next = { ...prefs, equipment };
+              if (!saveNativeGymPrefs(next)) return false;
+              setPrefs(next);
+              return true;
+            },
             onWarmup: (exercise, plan) => {
               if (!active.exercises.includes(exercise) || !plan.length || exercise.sets.some(set => set.completed || set.type === "warmup")) return;
               const warmups = plan.map(row => ({ ...createGymSet(), ...row, type: "warmup" as const }));

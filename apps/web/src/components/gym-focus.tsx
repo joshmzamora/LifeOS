@@ -12,7 +12,7 @@ import { LiftIcon } from "./gym-illustrations";
 import { LiftHistory, GymExerciseOptions, GymWorkoutList, type WorkoutEdits } from "@/components/gym-workout-sheets";
 import { useHold } from "@/components/hold-menu";
 import { TouchClick } from "@/components/touch-click";
-import { afterExercise, coachPlan, planFor, workingIndex, type Stop } from "@/lib/gym/gym-coach";
+import { adjacentLoad, type LoadGrid, afterExercise, coachPlan, planFor, workingIndex, type Stop } from "@/lib/gym/gym-coach";
 import { formatWorkoutDuration, isCardioWorkoutExercise, workoutDurationMinutes, type ActiveGymWorkout, type GymExerciseDefinition, type GymSet, type GymState } from "@/lib/gym/gym-model";
 import { cardioMinutesInputValue, cardioSecondsFromMinutes, numberFromInput, setBadge, setsToCarryTo, setType } from "@/lib/gym/gym-surface-helpers";
 import { readWorkoutPlace, saveWorkoutPlace } from "@/lib/gym/gym-native-preferences";
@@ -47,10 +47,10 @@ const KINDS = { working: "", warmup: ", warm-up", drop: ", drop set", failure: "
 /** Keep the Logged confirmation up until the next tap can actually log a set. */
 const SAME_TAP_MS = 500;
 
-interface DialProps { /** The set being changed. A held button never carries over to the next one. */ owner: string; disabled?: boolean; /** A logged set can't do without this number, so a typed 0 waits: it may become 0.5. */ needed?: boolean; label: string; name: string; value: number | null; step: number; unit?: string; onChange(value: number): void }
+interface DialProps { grid?: LoadGrid; /** The set being changed. A held button never carries over to the next one. */ owner: string; disabled?: boolean; /** A logged set can't do without this number, so a typed 0 waits: it may become 0.5. */ needed?: boolean; label: string; name: string; value: number | null; step: number; unit?: string; onChange(value: number): void }
 
 /** Tap the sides, hold them to go on, or tap the number to type. */
-function Dial({ owner, disabled, needed, label, name, value, step, unit, onChange }: DialProps) {
+function Dial({ grid, owner, disabled, needed, label, name, value, step, unit, onChange }: DialProps) {
   const [typing, setTyping] = useState<string | null>(null);
   const repeat = useRef<number | null>(null);
   const typedZero = useRef<(() => void) | null>(null);
@@ -60,7 +60,7 @@ function Dial({ owner, disabled, needed, label, name, value, step, unit, onChang
   const stop = () => { if (repeat.current !== null) window.clearTimeout(repeat.current); repeat.current = null; };
   useLayoutEffect(() => stop, [owner, disabled]);
   const nudge = (direction: 1 | -1) => {
-    const next = Math.max(0, Math.round((latest.current + direction * step) * 100) / 100);
+    const next = grid ? adjacentLoad(latest.current, direction, grid) : Math.max(0, Math.round((latest.current + direction * step) * 100) / 100);
     if (next === latest.current && value !== null) return;
     latest.current = next;
     typedZero.current = null;
@@ -142,11 +142,12 @@ export function GymFocus({ listMode, onToggleMode, active, state, library, clock
   const definition = library.find((item) => item.id === exercise?.exerciseId);
   const cardio = !!exercise && isCardioWorkoutExercise(exercise, definition);
   const lift = exercise?.exerciseId;
+  const grid = lift ? edits.equipment?.[`${state.unit}:${lift}`] : undefined;
   const low = exercise?.targetReps?.min, high = exercise?.targetReps?.max;
   // Turning a weight dial should never scan years of training history.
   const plan = useMemo(() => listMode || !lift || cardio ? null : coachPlan(state.history, lift, state.unit,
-    low != null && high != null ? { minReps: low, maxReps: high } : undefined),
-  [state.history, lift, state.unit, cardio, low, high, listMode]);
+    low != null && high != null ? { minReps: low, maxReps: high } : undefined, undefined, grid),
+  [state.history, lift, state.unit, cardio, low, high, listMode, grid]);
   const set = exercise?.sets.find((item) => item.id === picked?.setId) ?? exercise?.sets.find((item) => !item.completed) ?? exercise?.sets[exercise.sets.length - 1];
   const setIndex = exercise?.sets.indexOf(set) ?? 0;
   const everything = exercises.length > 0 && exercises.every((item) => item.sets.every((entry) => entry.completed));
@@ -344,7 +345,7 @@ export function GymFocus({ listMode, onToggleMode, active, state, library, clock
             <Dial owner={set.id} disabled={leaving} label="Distance" name={`${exercise.name} distance`} value={set.cardio?.distanceKm ?? null} step={.25} unit="km"
               onChange={(distanceKm) => patch({ cardio: { durationSeconds: null, ...set.cardio, distanceKm } })} />
           </> : <>
-            <Dial owner={set.id} disabled={leaving} label="Weight" name={`${exercise.name} weight`} value={set.weight} step={weightStep} unit={state.unit} onChange={setWeight} />
+            <Dial owner={set.id} disabled={leaving} label="Weight" name={`${exercise.name} weight`} value={set.weight} step={weightStep} grid={grid} unit={state.unit} onChange={setWeight} />
             <Dial owner={set.id} disabled={leaving} needed={set.completed} label="Reps" name={`${exercise.name} reps`} value={set.reps} step={1} onChange={(reps) => patch({ reps: Math.round(reps) })} />
           </>}
         </div>
