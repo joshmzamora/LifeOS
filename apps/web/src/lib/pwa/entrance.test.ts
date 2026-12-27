@@ -35,7 +35,7 @@ afterEach(() => {
 it("brings what is on screen in block by block, opening up tall ones", () => {
   enterScreen("right");
   expect(played.map(({ on }) => on)).toEqual(["title", "views", "one", "two"]);
-  expect(played.every(({ from }) => from === "translateX(44px)")).toBe(true);
+  expect(played.every(({ from }) => from === "translateX(18px)")).toBe(true);
   expect(played[3].delay).toBeGreaterThan(played[0].delay);
 });
 

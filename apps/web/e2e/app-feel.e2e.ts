@@ -8,6 +8,31 @@ test.describe("iPhone app feel", () => {
     });
   });
 
+  test("center swipes follow the dock and ignore diagonal drags and controls", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    const swipe = (selector: string, dx: number, dy = 0) => page.locator(selector).first().evaluate((target, [x, y]) => {
+      const send = (type: string, point: { clientX: number; clientY: number }) => {
+        const event = new Event(type, { bubbles: true });
+        Object.defineProperties(event, {
+          touches: { value: type === "touchstart" ? [point] : [] },
+          changedTouches: { value: [point] },
+        });
+        target.dispatchEvent(event);
+      };
+      send("touchstart", { clientX: 180, clientY: 210 });
+      send("touchend", { clientX: 180 + x, clientY: 210 + y });
+    }, [dx, dy]);
+    const heading = (name: string) => page.getByRole("heading", { name, level: 1 });
+    await expect(heading("Events")).toBeVisible();
+    await swipe(".workspace", -120, 130);
+    await swipe(".event-search-toggle", -120);
+    await expect(heading("Events")).toBeVisible();
+    await swipe(".workspace", -120);
+    await expect(heading("Gym")).toBeVisible();
+    await swipe(".workspace", 120);
+    await expect(heading("Events")).toBeVisible();
+  });
+
   test("long-press doesn't select controls, but typed text stays selectable", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Search events" }).click();

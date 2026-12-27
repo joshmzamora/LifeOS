@@ -9,13 +9,13 @@ import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 export type From = "left" | "right" | "below";
 
 const START: Record<From, string> = {
-  left: "translateX(-44px)",
-  right: "translateX(44px)",
+  left: "translateX(-18px)",
+  right: "translateX(18px)",
   below: "translateY(22px)",
 };
 /** What the first frame shows. A new tab is never blank, not even for a moment. */
-const FIRST_SEEN: Record<From, number> = { left: .4, right: .4, below: 0 };
-const STEP_MS: Record<From, number> = { left: 22, right: 22, below: 30 };
+const FIRST_SEEN: Record<From, number> = { left: .82, right: .82, below: 0 };
+const STEP_MS: Record<From, number> = { left: 4, right: 4, below: 30 };
 const MOST_BLOCKS = 12;
 /** Content that loads this soon after a screen opens arrives too, instead of popping in. */
 const LATE_MS = 5_000;
@@ -51,7 +51,7 @@ export function blocksIn(root: Element, most = MOST_BLOCKS): HTMLElement[] {
 }
 
 function play(blocks: HTMLElement[], from: From, wait = 0): void {
-  const timing = motionToken("--t-spring", "--spring");
+  const timing = from !== "below" ? motionToken("--t-state") : motionToken("--t-spring", "--spring");
   blocks.forEach((block, index) => {
     playing.push(block.animate([{ opacity: FIRST_SEEN[from], transform: START[from] }, { opacity: 1, transform: "none" }],
       { ...timing, delay: wait + index * STEP_MS[from], fill: "backwards" }));
@@ -84,7 +84,7 @@ function watchLate(root: Element, from: From): void {
     window.clearTimeout(timer);
     window.removeEventListener("pointerdown", stop, { capture: true });
   };
-  const timer = window.setTimeout(stop, LATE_MS);
+  const timer = window.setTimeout(stop, from === "below" ? LATE_MS : 600);
   window.addEventListener("pointerdown", stop, { capture: true });
   late = { stop };
 }

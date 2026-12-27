@@ -30,7 +30,13 @@ import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { useFreeFinishedTime } from "@/lib/work-sessions/use-free-finished-time";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
 import { schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
-import { isDesktop } from "@/lib/hooks/use-desktop";
+import { ChevronRight, Dumbbell } from "lucide-react";
+import { requestGymOpen } from "@/lib/gym/gym-open-request";
+import { completedSetCount, gymAfter, GYM_STORAGE_KEY, type ActiveGymWorkout } from "@/lib/gym/gym-model";
+import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
+import { profileStorageEventKey } from "@/lib/storage/profile-storage";
+import { playHaptic } from "@/lib/haptics";
+import { isDesktop, useDesktop } from "@/lib/hooks/use-desktop";
 import { enterScreen } from "@/lib/pwa/entrance";
 import { moveScreen, setBackSource, settleScreenMotion } from "@/lib/pwa/screen-motion";
 import { useLifeOSEditors } from "@/lib/hooks/use-lifeos-editors";
@@ -257,6 +263,11 @@ export function LifeOSApp() {
           connection={store.connection}
         />
 
+        <WorkoutReturn key={profileId} inGym={activeView === "utd" && section === "gym"} onResume={() => {
+          playHaptic("selection");
+          changeActiveView("utd", "gym");
+          requestGymOpen();
+        }} />
         <div className="app-main">
           <OrcaBar visible={celebrates} strip={celebrates && !tabs.includes("tide")} onHide={() => updatePreferences({ tideBar: false })} />
           <ProfileCorner profileName={profileName} current={!tabs.includes(tabKeyFor(activeView, section))} />
@@ -348,4 +359,65 @@ export function LifeOSApp() {
     </SharedSuiteProvider>
     </PreferencesProvider>
   );
+}
+
+function WorkoutReturn({ inGym, onResume }: { inGym: boolean; onResume(): void }) {
+  const desktop = useDesktop();
+  const [workout, setWorkout] = useState<ActiveGymWorkout | null>(null);
+  useEffect(() => {
+    if (desktop) return;
+    const refresh = (event?: Event) => setWorkout(gymAfter(event).activeWorkout);
+    const applied = (event: Event) => {
+      if ((event as CustomEvent).detail?.namespace === "gym") refresh();
+    };
+    const stored = (event: StorageEvent) => {
+      if (profileStorageEventKey(event.key) === GYM_STORAGE_KEY) refresh();
+    };
+    const frame = requestAnimationFrame(() => refresh());
+    window.addEventListener("lifeos:gym-updated", refresh);
+    window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, applied);
+    window.addEventListener("storage", stored);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("lifeos:gym-updated", refresh);
+      window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, applied);
+      window.removeEventListener("storage", stored);
+    };
+  }, [desktop]);
+  if (!workout || desktop || inGym) return null;
+  const done = completedSetCount(workout);
+  const total = workout.exercises.reduce((sum, exercise) => sum + exercise.sets.length, 0);
+  return (
+    <button type="button" className="workout-return" data-lifeos-haptic="manual" onClick={onResume}>
+      <Dumbbell size={20} aria-hidden="true" />
+      <span><span className="lifeos-visually-hidden">Resume </span>{workout.name || "Workout"}</span>
+      {total > 0 && <small>{done}/{total} sets</small>}
+      <WorkoutClock started={workout.startedAt} until={workout.restEndsAt} />
+      <ChevronRight size={16} aria-hidden="true" />
+    </button>
+  );
+}
+
+// Keep clock ticks out of the workspace and use wall time across phone locks.
+function WorkoutClock({ started, until }: { started: string; until?: number }) {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    let timer: number | undefined;
+    const tick = () => setNow(Date.now());
+    const resume = () => {
+      window.clearInterval(timer);
+      if (document.hidden) return;
+      tick();
+      timer = window.setInterval(tick, 1000);
+    };
+    resume();
+    document.addEventListener("visibilitychange", resume);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", resume);
+    };
+  }, []);
+  const resting = until && until > now;
+  const seconds = resting ? Math.ceil((until - now) / 1000) : Math.max(0, Math.floor((now - Date.parse(started)) / 1000) || 0);
+  return <strong>{resting ? "Rest " : ""}{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</strong>;
 }
