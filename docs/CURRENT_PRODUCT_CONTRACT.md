@@ -288,7 +288,7 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
   - Finishing both a workout and the draft a merge kept of it logs the sets they share once. A set the two logged differently stays in both.
   - The saved workout can be undone from History.
   - **Suite XP:** finishing posts one XP summary to the shared suite ledger (40 base + 5 per completed working set capped at +30, cardio-only 25, +15 once for a new PR). The finish screen shows it, with Tide doing its newest trick. Undoing or deleting posts a matching reversal; restoring re-posts. Only the summary is shared — exercises, sets and weights stay in the private profile Gym.
-- **Removed:** there are no rest countdowns, rest dock, rest selection or rest vibration. Old `restSeconds`/`restEndsAt` fields stay readable.
+- On mobile, leaving Gym during a workout shows a return button above the dock with set progress and elapsed time. A logged strength set temporarily replaces elapsed time with a silent countdown using the routine’s rest duration. Undo cancels it. Tapping the button resumes Gym.
 - **Weights and clock** — Hold a dial to repeat a change or type a number. Coaching advice is reused as the numbers change. A weight adjustment updates linked sets together. Personal records compare prior sessions and the latest completed working sets in this workout. The current set number and exercise progress segment use the training accent. Elapsed time and completed sets appear in the header. Elapsed time refreshes on return from the background.
 
 ### History, progress and recovery
@@ -411,7 +411,7 @@ A page of Settings (`pod-stats.tsx`, view `stats`) for Josh, Joel and Arav alike
 
 ## Retired: do not restore without an explicit product decision
 
-Today, Inbox, Coordinator, Notes, Plan Day, the browser-assistant bridge or DOM relay, workspace-backup UI, alternate mobile navigation, the UTD shortcuts popup, notifications, Gym rest timers, the Google Doc–backed To Do, and the old `TodoView`/`TodoSurface` generations. Research documents in `docs/archive/` are background only.
+Today, Inbox, Coordinator, Notes, Plan Day, the browser-assistant bridge or DOM relay, workspace-backup UI, alternate mobile navigation, the UTD shortcuts popup, notifications, separate Gym rest controls and rest alerts, the Google Doc–backed To Do, and the old `TodoView`/`TodoSurface` generations. Research documents in `docs/archive/` are background only.
 
 ## UI review checklist
 

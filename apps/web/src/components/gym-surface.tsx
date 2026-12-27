@@ -415,6 +415,7 @@ export function GymSurface({
     if (sessionWarning) setSessionWarning(null);
     updateActive((workout) => ({
       ...workout,
+      ...(patch.completed === false ? { restEndsAt: undefined } : {}),
       exercises: workout.exercises.map((exercise) => exercise.id !== exerciseId ? exercise : {
         ...exercise,
         sets: exercise.sets.map((set) => set.id === setId || targets?.has(set.id) ? patchGymSet(set, patch, exerciseIsCardio(exercise)) : set),
@@ -447,6 +448,7 @@ export function GymSurface({
       setSessionWarning("Enter reps before completing this set.");
       return false;
     }
+    const restEndsAt = !isCardio && active.restSeconds > 0 ? Date.now() + active.restSeconds * 1000 : undefined;
     const message = historicalPr(active, exercise.exerciseId, resolvedWeight, resolvedReps, setType(currentSet));
 
     updateActive((workout) => ({
@@ -460,7 +462,7 @@ export function GymSurface({
           completed: true,
         } : set),
       }),
-      restEndsAt: undefined, // Rest timers are retired.
+      restEndsAt,
     }));
     setSessionWarning(null);
     // A removed exercise can hold several logged sets, so that offer keeps its full time.

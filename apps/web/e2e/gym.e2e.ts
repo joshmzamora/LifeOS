@@ -24,6 +24,25 @@ test.describe("Gym on iPhone", () => {
     await expect(page.getByRole("button", { name: /^Set 3, / })).toBeVisible();
   });
 
+  test("workout return keeps the rest deadline and resumes the same set count", async ({ page }) => {
+    await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+    await page.getByRole("button", { name: "Workout log" }).click();
+    await page.getByRole("button", { name: "Start Upper A workout" }).click();
+    const log = page.getByRole("region", { name: "Active workout" });
+    await log.getByLabel("Smith Bench Press weight").fill("95");
+    await log.getByLabel("Smith Bench Press reps").fill("8");
+    await log.getByRole("button", { name: "Log set 1" }).click();
+    await page.getByRole("button", { name: "Close Gym" }).click();
+    await openDockTab(page, "Chores");
+    const resume = page.getByRole("button", { name: /Resume Upper A/ });
+    await expect(resume).toContainText(/1\/\d+ setsRest/);
+    await openDockTab(page, "Dining");
+    await expect(resume).toBeVisible();
+    await resume.click();
+    await expect(log.getByRole("progressbar", { name: "Workout progress" })).toHaveAttribute("aria-valuenow", "1");
+    await expect(resume).toHaveCount(0);
+  });
+
   test("logs a set in a routine workout and finds it in History", async ({ page }) => {
     await page.goto("/");
     await openDockTab(page, "Gym");

@@ -536,6 +536,7 @@ export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations
             <div className="utd-campus-empty"><Search size={24} aria-hidden /><strong>No dishes match</strong><button type="button" onClick={clearFilters}>Show the full menu</button></div>
           ) : (
             <div className="dhw-menu-grid" ref={grid}
+              data-no-tab-swipe=""
               onTouchStart={({ touches }) => {
                 const touch = touches[0];
                 swipe.current = touches.length === 1 && touch.clientX > 32 && touch.clientX < window.innerWidth - 32 ? { x: touch.clientX, y: touch.clientY } : null;

@@ -9,7 +9,7 @@
  * The dock commits taps on touch release so it feels immediate in Safari.
  */
 import { ArrowLeftRight, Clock3, Dumbbell, Fish, House, ListChecks, Minus, NotebookPen, Plus, Settings, Ticket, UtensilsCrossed } from "lucide-react";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { DEFAULT_PREFERENCES, MAX_TABS, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { createDockLens, type DockLens } from "@/lib/pwa/dock-lens";
@@ -356,6 +356,49 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
       if (tab === "tide") play(detail, ["rotate(28deg)", "rotate(-30deg)"]);
     }
   }
+
+  const stepTab = useEffectEvent((direction: number) => {
+    if (active === "profile" || editing) return;
+    const next = tabs[tabs.indexOf(active) + direction];
+    if (next) choose(next);
+  });
+
+  useEffect(() => {
+    if (sidebar || editing || active === "profile") return;
+    let start: { x: number; y: number; time: number; target: Element } | null = null;
+    const cancel = () => { start = null; };
+    const begin = (event: TouchEvent) => {
+      cancel();
+      const target = event.target;
+      if (event.touches.length !== 1 || document.documentElement.dataset.lifeosStandalone !== "true"
+        || !(target instanceof Element) || !target.closest(".workspace")
+        || target.closest("button, a, input, textarea, select, summary, label, [contenteditable], [role=button], [data-lifeos-task-row], [data-no-tab-swipe], .tide-stage, .gym-surface_shell, .sheet-backdrop, dialog")) return;
+      const { clientX: x, clientY: y } = event.touches[0];
+      if (x > 36 && x < innerWidth - 36) start = { x, y, time: event.timeStamp, target };
+    };
+    const end = (event: TouchEvent) => {
+      const origin = start;
+      cancel();
+      if (!origin || event.touches.length || event.timeStamp - origin.time > 600 || !event.changedTouches.length) return;
+      const dx = event.changedTouches[0].clientX - origin.x;
+      const dy = event.changedTouches[0].clientY - origin.y;
+      if (Math.abs(dx) < Math.max(64, innerWidth * .18, Math.abs(dy) * 2)
+        || document.documentElement.dataset.lifeosKeyboard === "true" || !navRef.current?.offsetWidth
+        || document.querySelector('[aria-modal="true"], dialog[open], .sheet-backdrop')) return;
+      for (let node: Element | null = origin.target; node && !node.matches(".workspace"); node = node.parentElement) {
+        if (node.scrollWidth > node.clientWidth && /auto|scroll/.test(getComputedStyle(node).overflowX)) return;
+      }
+      stepTab(dx < 0 ? 1 : -1);
+    };
+    document.addEventListener("touchstart", begin, { passive: true });
+    document.addEventListener("touchend", end, { passive: true });
+    document.addEventListener("touchcancel", cancel);
+    return () => {
+      document.removeEventListener("touchstart", begin);
+      document.removeEventListener("touchend", end);
+      document.removeEventListener("touchcancel", cancel);
+    };
+  }, [active, editing, sidebar]);
 
   function choose(tab: TabKey) {
     animateChoice(tab);

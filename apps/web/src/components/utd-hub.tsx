@@ -91,19 +91,28 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
       profileSessionStorage().setItem("lifeos.utd-tab.v1", activeTab);
     } catch {}
 
+    const savedTop = scrollByTab.current[activeTab] ?? 0;
+    let interacted = false;
+    const stop = () => { interacted = true; };
     const restoreScroll = () => {
+      if (interacted) return;
       const content = contentRef.current;
-      if (content) content.scrollTop = scrollByTab.current[activeTab] ?? 0;
+      if (content) content.scrollTop = savedTop;
       scrolledTab.current = activeTab;
     };
+    restoreScroll();
+    const inputs = ["pointerdown", "touchstart", "wheel", "keydown"];
+    for (const input of inputs) window.addEventListener(input, stop, { passive: true });
     let secondFrame: number | undefined;
     const firstFrame = window.requestAnimationFrame(() => {
       restoreScroll();
       secondFrame = window.requestAnimationFrame(restoreScroll);
     });
-    const settleTimer = window.setTimeout(restoreScroll, 120);
+    const detach = () => inputs.forEach(input => window.removeEventListener(input, stop));
+    const settleTimer = window.setTimeout(() => { detach(); restoreScroll(); }, 120);
 
     return () => {
+      detach();
       window.cancelAnimationFrame(firstFrame);
       if (secondFrame !== undefined) window.cancelAnimationFrame(secondFrame);
       window.clearTimeout(settleTimer);
