@@ -535,3 +535,62 @@ test("Gym calculator inserts lighter sets and the training report counts only wo
   await page.setViewportSize({ width: 320, height: 568 });
   await expect.poll(() => report.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
 });
+
+test("Gym remembers each machine's weights and snaps the dial without changing entered sets", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  const bench = page.getByRole("region", { name: "Smith Bench Press" });
+  const weight = bench.getByLabel("Smith Bench Press set 1 weight");
+  await weight.fill("100");
+  await bench.getByLabel("Options for Smith Bench Press").click();
+  const dialog = page.getByRole("dialog", { name: "Change Smith Bench Press" });
+  await dialog.getByText("Warm-up calculator", { exact: false }).click();
+  await dialog.getByLabel("Minimum (lb)").fill("15");
+  const step = dialog.getByLabel("Step (lb)");
+  await step.fill("0");
+  await expect(dialog.getByText("Remember for this lift")).toBeDisabled();
+  await step.fill("10");
+  await dialog.getByText("Remember for this lift").click();
+  await expect(dialog.getByText("Reset saved weights")).toBeVisible();
+  await expect(dialog).toContainText("45 lb × 8");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/equipment.png", scale: "css" });
+  await dialog.getByRole("button", { name: "Done", exact: true }).click();
+  await expect(weight).toHaveValue("100");
+  await page.reload({ waitUntil: "networkidle" });
+  if (await page.getByRole("button", { name: "Continue", exact: true }).isVisible()) {
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+  }
+  await page.getByRole("button", { name: "Focus mode" }).click();
+  await page.getByRole("button", { name: "More weight" }).click();
+  await expect(page.getByLabel("Smith Bench Press weight")).toHaveValue("105");
+  await page.getByRole("button", { name: "More weight" }).click();
+  await expect(page.getByLabel("Smith Bench Press weight")).toHaveValue("115");
+  await page.getByRole("button", { name: "Workout list" }).click();
+  await bench.getByLabel("Options for Smith Bench Press").click();
+  await dialog.getByText("Warm-up calculator", { exact: false }).click();
+  await expect(step).toHaveValue("10");
+  await dialog.getByText("Reset saved weights").click();
+  await expect(step).toHaveValue("5");
+});
+
+test("Gym uses saved steps for both the preview and the next workout", async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem("lifeos.profile-state.josh.v1:lifeos.gym.native-prefs.v1", JSON.stringify({
+      equipment: { "lb:smith-bench": { minimum: 0, step: 10 }, "lb:lat-pulldown": { minimum: 0, step: 0 } },
+    }));
+  });
+  const routine = { id: "upper-a", name: "Upper A", restSeconds: 90, exerciseIds: ["smith-bench", "lat-pulldown"] };
+  const now = new Date().toISOString();
+  const history = [{ id: "previous", routineId: routine.id, name: routine.name, notes: "", restSeconds: 90,
+    startedAt: now, endedAt: now, exercises: routine.exerciseIds.map((exerciseId, i) => ({
+      id: "lift-" + i, exerciseId, name: i ? "Lat Pulldown" : "Smith Bench Press", notes: "",
+      sets: [{ id: "set-" + i, weight: 100, reps: 12, rpe: null, completed: true }],
+    })) }];
+  const payload = { version: 1, unit: "lb", routines: [routine], customExercises: [], activeWorkout: null, history, bodyweight: [], location: null };
+  await page.route("**/api/personal-state/gym**", route => route.fulfill({ json: { namespace: "gym", payload, revision: 1, updatedAt: now } }));
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await expect(page.locator(".simple-plan").first()).toContainText("110 lb");
+  await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
+  await expect(page.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("110");
+  await expect(page.getByLabel("Lat Pulldown set 1 weight")).toHaveValue("105");
+});

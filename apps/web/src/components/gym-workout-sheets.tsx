@@ -6,6 +6,7 @@
  */
 import { ArrowLeftRight, Sun, Calculator, Check, ChevronDown, ChevronUp, Ellipsis, History, Link2, Plus, Trash2, Unlink } from "lucide-react";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
+import type { LoadGrid, LoadSettings } from "@/lib/gym/gym-coach";
 import { repRecords, warmupPlan } from "@/lib/gym/gym-training";
 import { LiftTrend, MuscleMap } from "./gym-illustrations";
 import { ModalSheet } from "@/components/modal-sheet";
@@ -15,6 +16,8 @@ import { cardioMinutesInputValue, numberFromInput, previousSet, previousSetDispl
 
 export interface WorkoutEdits {
   unit?: GymUnit;
+  equipment?: LoadSettings;
+  onEquipment?(id: string, grid: LoadGrid | null): boolean;
   onWarmup?(exercise: GymWorkoutExercise, plan: ReturnType<typeof warmupPlan>): void;
   screen?: { enabled: boolean; status: "Requesting" | "Active" | "Unavailable" | "Paused"; toggle(): void; retry(): void };
   onRename(name: string): void;
@@ -117,8 +120,11 @@ export function GymExerciseOptions({ active, exerciseId, setId, history, library
         {lift && <MuscleMap muscles={[lift.muscle]} />}
       </header>
       {!exercise.sets.some(item => item.completed) && <button type="button" className="lifeos-action button-secondary" onClick={() => edits.onSwapExercise(exercise)}><ArrowLeftRight size={18} aria-hidden="true" />Swap exercise</button>}
-      {!cardio && edits.onWarmup && !exercise.sets.some(item => item.completed || item.type === "warmup") &&
-        <Warmup key={exercise.id} unit={edits.unit ?? "lb"} equipment={lift?.equipment}
+      {!cardio && edits.onWarmup &&
+        <Warmup key={exercise.id + edits.unit} canInsert={!exercise.sets.some(item => item.completed || item.type === "warmup")}
+          grid={edits.equipment?.[`${edits.unit}:${exercise.exerciseId}`]}
+          remember={grid => edits.onEquipment?.(exercise.exerciseId, grid) ?? false}
+          unit={edits.unit ?? "lb"} equipment={lift?.equipment}
           weight={exercise.sets.find(item => !item.type || item.type === "working")?.weight ?? 0}
           insert={rows => { edits.onWarmup?.(exercise, rows); onClose(); }} />}
       {set && (
@@ -221,29 +227,44 @@ function RepBests({ history, exerciseId, unit }: { history: GymWorkoutLog[]; exe
   </details>;
 }
 
-function Warmup({ weight, unit, equipment, insert }: {
+function Warmup({ weight, unit, equipment, insert, grid, remember, canInsert }: {
+  grid?: LoadGrid; canInsert: boolean; remember(grid: LoadGrid | null): boolean;
   weight: number; unit: GymUnit; equipment?: string; insert(rows: ReturnType<typeof warmupPlan>): void;
 }) {
   const [quick, setQuick] = useState(false);
-  const [minimum, setMinimum] = useState(equipment === "Barbell" ? (unit === "lb" ? "45" : "20") : "0");
-  const [step, setStep] = useState(unit === "lb" ? "5" : "2.5");
-  const rows = warmupPlan(weight, numberFromInput(minimum) ?? -1, numberFromInput(step) ?? 0, quick);
+  const base = equipment === "Barbell" ? (unit === "lb" ? 45 : 20) : 0;
+  const increment = unit === "lb" ? 5 : 2.5;
+  const [minimum, setMinimum] = useState(String(grid?.minimum ?? base));
+  const [step, setStep] = useState(String(grid?.step ?? increment));
+  const [failed, setFailed] = useState(false);
+  const min = numberFromInput(minimum) ?? -1, by = numberFromInput(step) ?? 0;
+  const valid = min >= 0 && by > 0 && [min, by].every(n => n <= 10000 && Math.round(n * 100) / 100 === n);
+  const saved = grid && grid.minimum === min && grid.step === by;
+  const rows = valid ? warmupPlan(weight, min, by, quick) : [];
   return <details className="gym-warmup">
-    <summary>Warm-up calculator<ChevronDown size={17} aria-hidden="true" /></summary>
-    {weight > 0 ? <>
+    <summary>{canInsert ? "Warm-up calculator & weights" : "Equipment weights"}<ChevronDown size={17} aria-hidden="true" /></summary>
+    <p>Match the weights available for this lift. Saved settings apply to the dial and future workouts on this device.</p>
+    <div className="workout-options_fields">
+      <label>Minimum ({unit})<input className="lifeos-field" inputMode="decimal" value={minimum} onChange={e => setMinimum(e.target.value)} /></label>
+      <label>Step ({unit})<input className="lifeos-field" inputMode="decimal" value={step} onChange={e => setStep(e.target.value)} /></label>
+    </div>
+    <button type="button" className="lifeos-action button-secondary" disabled={!valid} onClick={() => {
+      const ok = remember(saved ? null : { minimum: min, step: by });
+      setFailed(!ok);
+      if (ok && saved) { setMinimum(String(base)); setStep(String(increment)); }
+    }}>{saved ? "Reset saved weights" : "Remember for this lift"}</button>
+    {failed && <p role="alert">Couldn’t save on this device.</p>}
+    {!valid && <p>Use a positive step and up to two decimal places.</p>}
+    {canInsert && (weight > 0 ? <>
       <p>Before {weight} {unit} · Edit any set after adding it.</p>
       <div className="lifeos-segmented" role="group" aria-label="Warm-up length">
         <button type="button" aria-pressed={quick} onClick={() => setQuick(true)}>Quick</button>
         <button type="button" aria-pressed={!quick} onClick={() => setQuick(false)}>Standard</button>
       </div>
-      <div className="workout-options_fields">
-        <label>Minimum ({unit})<input className="lifeos-field" inputMode="decimal" value={minimum} onChange={e => setMinimum(e.target.value)} /></label>
-        <label>Step ({unit})<input className="lifeos-field" inputMode="decimal" value={step} onChange={e => setStep(e.target.value)} /></label>
-      </div>
       {rows.length ? <>
         <p aria-live="polite">{rows.map(row => row.weight + " " + unit + " × " + row.reps).join(" · ")}</p>
         <button type="button" className="lifeos-action button-primary" onClick={() => insert(rows)}>Add {rows.length} warm-up {rows.length === 1 ? "set" : "sets"}</button>
       </> : <p>No lighter steps available. Check the minimum and step.</p>}
-    </> : <p>Enter your first working weight in the workout, then open this calculator.</p>}
+    </> : <p>Enter your first working weight in the workout, then open this calculator.</p>)}
   </details>;
 }

@@ -5,6 +5,18 @@
 import { createGymSet, isCardioWorkoutExercise } from "./gym-model";
 import type { ActiveGymWorkout, GymExerciseDefinition, GymExerciseTarget, GymSet, GymUnit, GymWorkoutExercise, GymWorkoutLog } from "./gym-model";
 
+export type LoadGrid = { minimum: number; step: number };
+export type LoadSettings = Record<string, LoadGrid>;
+
+/** Use hundredths so a 1.25 kg dial never sticks on its own rounding error. */
+export function adjacentLoad(value: number, direction: 1 | -1, grid: LoadGrid) {
+  const base = Math.round(grid.minimum * 100), step = Math.round(grid.step * 100);
+  const position = (Math.round(value * 100) - base) / step;
+  const index = direction > 0 ? Math.floor(position) + 1 : Math.ceil(position) - 1;
+  if (index < 0) return direction > 0 ? grid.minimum : 0;
+  return (base + index * step) / 100;
+}
+
 export interface CoachPlan {
   /** up: more weight. reps: same weight, more reps. down: lighter. again: the same. first: nothing to go by. */
   kind: "up" | "reps" | "down" | "again" | "first";
@@ -50,7 +62,29 @@ function lastTime(history: GymWorkoutLog[], exerciseId: string): Performance | u
   return latest.get(exerciseId);
 }
 
-export function coachPlan(history: GymWorkoutLog[], exerciseId: string, unit: GymUnit, target?: Pick<GymExerciseTarget, "minReps" | "maxReps">, now = Date.now()): CoachPlan {
+export function coachPlan(history: GymWorkoutLog[], exerciseId: string, unit: GymUnit, target?: Pick<GymExerciseTarget, "minReps" | "maxReps">, now = Date.now(), grid?: LoadGrid): CoachPlan {
+  const plan = suggest(history, exerciseId, unit, target, now, grid);
+  if (!grid || plan.kind === "first" || plan.kind === "up" || plan.kind === "down") return plan;
+  // Changing machines can make yesterday's number unavailable. Never round a
+  // repeat or a failed set up. Leave manual loads alone if nothing fits below.
+  let adjusted = false;
+  const sets = plan.sets.map(set => {
+    if (!set.weight) return set;
+    const available = loadAtMost(set.weight, grid);
+    if (!available || available === set.weight) return set;
+    adjusted = true;
+    return { ...set, weight: available };
+  });
+  return adjusted ? { ...plan, sets, line: "Rounded down to match your equipment." } : plan;
+}
+
+function loadAtMost(value: number, grid: LoadGrid) {
+  const base = Math.round(grid.minimum * 100), step = Math.round(grid.step * 100);
+  const level = Math.floor((Math.floor(value * 100 + 1e-7) - base) / step);
+  return level < 0 ? 0 : (base + level * step) / 100;
+}
+
+function suggest(history: GymWorkoutLog[], exerciseId: string, unit: GymUnit, target: Pick<GymExerciseTarget, "minReps" | "maxReps"> | undefined, now: number, grid?: LoadGrid): CoachPlan {
   const range = target ? { min: target.minReps, max: target.maxReps } : USUAL;
   const previous = lastTime(history, exerciseId);
   if (!previous) return { kind: "first", sets: [{ weight: null, reps: range.min }], line: "First time. Pick a weight you could lift twice more.", last: null };
@@ -65,17 +99,21 @@ export function coachPlan(history: GymWorkoutLog[], exerciseId: string, unit: Gy
   if (now - previous.at > LONG_BREAK_MS) return { kind: "again", sets: same, line: "It’s been a while. Start where you were.", last };
   if (sets.some(({ failed }) => failed)) return { kind: "again", sets: same, line: "You gave it everything last time. Same again, cleaner.", last };
 
-  const step = unit === "kg" ? 2.5 : 5;
+  const step = grid?.step ?? (unit === "kg" ? 2.5 : 5);
   if (weight && steady) {
     if (reps.every((count) => count < range.min - 2) && weight > step * 2) {
-      const lighter = Math.max(step, Math.floor(weight * .9 / step) * step);
+      const lighter = grid ? loadAtMost(weight * .9, grid) : Math.max(step, Math.floor(weight * .9 / step) * step);
+      if (!lighter) return { kind: "again", sets: same, line: "No lower load available. Check your equipment settings.", last };
       return { kind: "down", sets: reps.map(() => ({ weight: lighter, reps: range.min })), line: `Down ${number(weight - lighter)} ${unit}, so you can get to ${range.min}.`, last };
     }
-    const top = step / weight > BIG_JUMP ? range.max + 2 : range.max;
+    const heavier = grid ? adjacentLoad(weight, 1, grid) : weight + step;
+    const jump = Math.round((heavier - weight) * 100) / 100;
+    if (grid && weight < grid.minimum) return { kind: "again", sets: same, line: "Last weight was below your minimum. Check the load.", last };
+    const top = jump / weight > BIG_JUMP ? range.max + 2 : range.max;
     // A set left out says nothing about being ready for more.
     const all = previous.exercise.sets.every((set) => set.completed || !isWorkingType(set));
     if (all && reps.every((count) => count >= top)) {
-      return { kind: "up", sets: reps.map(() => ({ weight: weight + step, reps: range.min })), line: `Up ${number(step)} ${unit}. You hit ${Math.min(...reps)} on every set.`, last };
+      return { kind: "up", sets: reps.map(() => ({ weight: heavier, reps: range.min })), line: `Up ${number(jump)} ${unit}. You hit ${Math.min(...reps)} on every set.`, last };
     }
     return { kind: "reps", sets: reps.map((count) => ({ weight, reps: count >= top ? count : count + 1 })), line: reps.every((count) => count >= top) ? "Same weight. Do every set this time." : "Same weight. One more rep than last time.", last };
   }
@@ -91,9 +129,9 @@ export function workingIndex(exercise: GymWorkoutExercise, setId: string): numbe
   return working.findIndex((set) => set.id === setId);
 }
 
-export function planExercise(exercise: GymWorkoutExercise, history: GymWorkoutLog[], unit: GymUnit, definition?: GymExerciseDefinition): GymWorkoutExercise {
+export function planExercise(exercise: GymWorkoutExercise, history: GymWorkoutLog[], unit: GymUnit, definition?: GymExerciseDefinition, equipment?: LoadSettings): GymWorkoutExercise {
   if (isCardioWorkoutExercise(exercise, definition)) return exercise;
-  const plan = coachPlan(history, exercise.exerciseId, unit, exercise.targetReps && { minReps: exercise.targetReps.min, maxReps: exercise.targetReps.max });
+  const plan = coachPlan(history, exercise.exerciseId, unit, exercise.targetReps && { minReps: exercise.targetReps.min, maxReps: exercise.targetReps.max }, undefined, equipment?.[`${unit}:${exercise.exerciseId}`]);
   // A routine that doesn't say how many sets gets as many as last time, wherever that was, or three.
   const count = plan.last ? plan.sets.length : 3;
   const sets = !exercise.targetReps && exercise.sets.length === 1 && !exercise.sets[0].completed
@@ -111,8 +149,8 @@ export function planExercise(exercise: GymWorkoutExercise, history: GymWorkoutLo
 }
 
 /** Fills a new workout with the plan, so a set done as planned is one tap. */
-export function withPlan(workout: ActiveGymWorkout, history: GymWorkoutLog[], unit: GymUnit, library: GymExerciseDefinition[]): ActiveGymWorkout {
-  return { ...workout, exercises: workout.exercises.map((exercise) => planExercise(exercise, history, unit, library.find(({ id }) => id === exercise.exerciseId))) };
+export function withPlan(workout: ActiveGymWorkout, history: GymWorkoutLog[], unit: GymUnit, library: GymExerciseDefinition[], equipment?: LoadSettings): ActiveGymWorkout {
+  return { ...workout, exercises: workout.exercises.map((exercise) => planExercise(exercise, history, unit, library.find(({ id }) => id === exercise.exerciseId), equipment)) };
 }
 
 export interface Stop { exerciseId: string; setId: string }

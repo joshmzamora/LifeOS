@@ -178,7 +178,7 @@ export function useGymRuntime({
           nextState,
           previousRoutineLog(nextState, requestedRoutine.id),
         );
-        nextState = { ...nextState, activeWorkout: withPlan(workout, nextState.history, nextState.unit, allGymExercises(nextState)) };
+        nextState = { ...nextState, activeWorkout: withPlan(workout, nextState.history, nextState.unit, allGymExercises(nextState), prefs.equipment) };
       }
       if (quick && !nextState.activeWorkout) nextState = { ...nextState, activeWorkout: createQuickWorkout() };
       if (draftId) nextState = resumeGymDraft(nextState, draftId);
@@ -198,7 +198,7 @@ export function useGymRuntime({
       window.removeEventListener(OPEN_GYM_EVENT, openGym);
       window.removeEventListener(CLOSE_GYM_EVENT, closeGym);
     };
-  }, [setEditingRoutineId, setOpen, setState, setView]);
+  }, [prefs.equipment, setEditingRoutineId, setOpen, setState, setView]);
 
   const activeWorkoutId = active?.id;
   const activeStartedAt = active?.startedAt;
