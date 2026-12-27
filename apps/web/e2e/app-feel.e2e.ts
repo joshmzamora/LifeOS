@@ -79,6 +79,41 @@ test.describe("iPhone app feel", () => {
     expect(response.headers()["content-type"]).toBe("image/png");
   });
 
+  test("dock icon feedback replays, cancels on the next tap and respects both motion settings", async ({ page }) => {
+    await page.goto("/", { waitUntil: "networkidle" });
+    await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
+    const dock = page.locator(".mobile-nav-wrap");
+    // Inspect immediately, in the tap task, so this works even on a slow renderer.
+    const result = await dock.evaluate((bar) => {
+      const tap = (name: string) => {
+        const button = bar.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`)!;
+        button.click();
+        return button.querySelector("svg")!.getAnimations({ subtree: true });
+      };
+      const first = tap("Events");
+      const repeat = tap("Events");
+      const chores = tap("Chores");
+      const dining = tap("Dining");
+      return {
+        counts: [first.length, repeat.length, chores.length, dining.length],
+        cancelled: [...first, ...repeat, ...chores].every(animation => animation.playState === "idle"),
+      };
+    });
+    expect(result).toEqual({ counts: [1, 1, 2, 2], cancelled: true });
+    await expect(page.getByRole("heading", { name: "Dining", level: 1 })).toBeVisible();
+    const tapGym = () => dock.getByRole("button", { name: "Gym", exact: true }).evaluate(button => {
+      if (!(button instanceof HTMLButtonElement)) throw new Error("Missing Gym button");
+      button.click();
+      return button.querySelector("svg")!.getAnimations({ subtree: true }).length;
+    });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await tapGym()).toBe(0);
+    await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.evaluate(() => { document.documentElement.dataset.lifeosMotion = "off"; });
+    expect(await tapGym()).toBe(0);
+  });
+
   test("the highlight of the tab bar follows a finger and opens the tab it is let go on", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
