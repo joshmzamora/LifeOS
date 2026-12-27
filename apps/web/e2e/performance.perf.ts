@@ -319,3 +319,51 @@ test("profiles the first usable dock on installed launch", async ({ page }) => {
   await openDockTab(page, "Gym");
   await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
 });
+
+test("profiles starting and logging the first set with 1,000 workouts", async ({ page }) => {
+  const routine = { id: "upper-a", name: "Upper A", restSeconds: 90,
+    exerciseIds: ["smith-bench", "lat-pulldown", "seated-cable-row", "machine-shoulder-press", "lateral-raise", "triceps-pressdown", "db-curl"] };
+  const history = Array.from({ length: 1000 }, (_, i) => ({
+    id: "log-" + i, routineId: routine.id, name: routine.name, notes: "", restSeconds: 90,
+    startedAt: "2026-11-01T12:00:00Z", endedAt: "2026-11-01T13:00:00Z",
+    exercises: [{ id: "lift-" + i, exerciseId: "smith-bench", name: "Smith Bench Press", notes: "",
+      sets: Array.from({ length: 3 }, (_, j) => ({ id: "set-" + i + "-" + j, weight: 95, reps: 8, rpe: null, completed: true })) }],
+  }));
+  const payload = { version: 1, unit: "lb", routines: [routine], customExercises: [], activeWorkout: null, history, bodyweight: [], location: null };
+  await page.route("**/api/personal-state/gym**", route => route.fulfill({ json: { namespace: "gym", payload, revision: 1, updatedAt: "2026-11-01T13:00:00Z" } }));
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  const start = page.getByRole("button", { name: "Start Upper A", exact: true });
+  await expect(start).toBeVisible();
+  await expect(page.locator(".simple-plan").first()).toContainText("95");
+  await page.evaluate(() => {
+    let dates = 0;
+    const parse = Date.parse;
+    Date.parse = value => {
+      if (value === "2026-11-01T13:00:00Z") dates++;
+      return parse(value);
+    };
+    document.addEventListener("click", event => {
+      const button = (event.target as Element).closest("button");
+      const label = button?.getAttribute("aria-label") ?? button?.textContent?.trim();
+      if (label !== "Start Upper A" && label !== "Log set 1") return;
+      const name = label === "Start Upper A" ? "start" : "log";
+      performance.mark(name);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        performance.measure(name + "-frames", name);
+        performance.mark(name + "-dates", { detail: dates });
+        dates = 0;
+      }));
+    }, true);
+  });
+  await start.click();
+  const log = page.getByRole("region", { name: "Active workout" });
+  await expect(log.getByLabel("Smith Bench Press weight")).toHaveValue("95");
+  await page.waitForFunction(() => performance.getEntriesByName("start-dates").length);
+  await log.getByRole("button", { name: "Log set 1" }).click();
+  await expect(log.getByRole("progressbar", { name: "Workout progress" })).toHaveAttribute("aria-valuenow", "1");
+  await page.waitForFunction(() => performance.getEntriesByName("log-dates").length);
+  console.log("PERF_GYM_SET", await page.evaluate(() => ["start", "log"].map(name => ({
+    name, framesMs: Math.round(performance.getEntriesByName(name + "-frames")[0].duration),
+    dates: (performance.getEntriesByName(name + "-dates")[0] as PerformanceMark).detail,
+  }))));
+});

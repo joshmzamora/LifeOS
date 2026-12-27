@@ -484,7 +484,7 @@ export function GymHistoryView({
                         </div>
                       ))}
                       <div className={styles.historyActions}>
-                        <button type="button" onClick={() => onRepeatWorkout(workout)}><RotateCcw size={15} aria-hidden="true" />Repeat</button>
+                        {!state.activeWorkout && <button type="button" onClick={() => onRepeatWorkout(workout)}><RotateCcw size={15} aria-hidden="true" />Repeat</button>}
                         <button type="button" onClick={() => onDeleteHistory(workout.id)}><Trash2 size={15} aria-hidden="true" />Delete</button>
                       </div>
                     </>
@@ -508,7 +508,7 @@ export function GymHistoryView({
               if (file) void onImportGymBackup(file);
               event.currentTarget.value = "";
             }} />
-            <button type="button" onClick={() => importRef.current?.click()}>Import backup</button>
+            {!state.activeWorkout && <button type="button" onClick={() => importRef.current?.click()}>Import backup</button>}
           </div>
         </div>
       </details>
@@ -516,7 +516,7 @@ export function GymHistoryView({
         title: held.name,
         detail: formatGymDate(held.endedAt, currentYear),
         actions: [
-          { label: "Do it again", icon: RotateCcw, onSelect: () => onRepeatWorkout(held) },
+          ...(state.activeWorkout ? [] : [{ label: "Do it again", icon: RotateCcw, onSelect: () => onRepeatWorkout(held) }]),
           { label: "Edit", icon: Pencil, onSelect: () => beginEditing(held) },
           { label: "Delete", icon: Trash2, destructive: true, onSelect: () => onDeleteHistory(held.id) },
         ],

@@ -9,6 +9,7 @@ import { useGymRuntime } from "./use-gym-runtime";
 
 vi.mock("@/lib/gym/gym-model", () => ({
   announceGymSaved: vi.fn(),
+  gymSnapshotIsCurrent: vi.fn(() => false),
   createWorkoutFromRoutine: vi.fn(),
   distanceMeters: vi.fn((coords: GeolocationCoordinates) => coords.latitude === 1 ? 0 : 1_000),
   loadGymState: vi.fn(),

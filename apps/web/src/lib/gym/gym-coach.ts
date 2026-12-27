@@ -26,15 +26,28 @@ const isWorkingType = (set: GymSet) => !set.cardio && (!set.type || set.type ===
 const isWorking = (set: GymSet) => set.completed && isWorkingType(set) && (set.reps ?? 0) > 0;
 const number = (value: number) => `${Math.round(value * 100) / 100}`;
 
-function lastTime(history: GymWorkoutLog[], exerciseId: string): { exercise: GymWorkoutExercise; at: number } | undefined {
-  let found: { exercise: GymWorkoutExercise; at: number } | undefined;
-  for (const log of history) {
-    const at = Date.parse(log.endedAt);
-    if (!(at > (found?.at ?? -Infinity))) continue;
-    const exercise = log.exercises.find((item) => item.exerciseId === exerciseId && item.sets.some(isWorking));
-    if (exercise) found = { exercise, at };
+// Preview, Start and the active lift ask the same question for different lifts.
+// History edits replace the array. Keep only the latest usable entry per lift,
+// never the advice itself, which depends on today's date, unit and rep target.
+type Performance = { exercise: GymWorkoutExercise; at: number };
+const latestByHistory = new WeakMap<GymWorkoutLog[], Map<string, Performance>>();
+
+function lastTime(history: GymWorkoutLog[], exerciseId: string): Performance | undefined {
+  let latest = latestByHistory.get(history);
+  if (!latest) {
+    latest = new Map<string, Performance>();
+    for (const log of history) {
+      const at = Date.parse(log.endedAt);
+      if (!Number.isFinite(at)) continue;
+      for (const exercise of log.exercises) {
+        const previous = latest.get(exercise.exerciseId);
+        if (previous && previous.at >= at) continue;
+        if (exercise.sets.some(isWorking)) latest.set(exercise.exerciseId, { exercise, at });
+      }
+    }
+    latestByHistory.set(history, latest);
   }
-  return found;
+  return latest.get(exerciseId);
 }
 
 export function coachPlan(history: GymWorkoutLog[], exerciseId: string, unit: GymUnit, target?: Pick<GymExerciseTarget, "minReps" | "maxReps">, now = Date.now()): CoachPlan {

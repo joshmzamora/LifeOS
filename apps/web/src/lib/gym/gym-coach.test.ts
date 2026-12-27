@@ -128,3 +128,15 @@ it("says what went up, records first, and leaves the rest alone", () => {
   const now = log(12, exercise("row", [set(65, 8)]), exercise("bench", [set(105, 8)]), exercise("curl", [set(30, 9)]), exercise("new", [set(10, 10)]));
   expect(workoutGains(now, [now, ...history])).toEqual([{ name: "bench", from: "100 × 8", to: "105 × 8", record: true }, { name: "row", from: "60 × 8", to: "65 × 8", record: false }]);
 });
+
+it("indexes a history once for the routine and refreshes when a past lift is edited", () => {
+  const history = [log(10, exercise("bench", [set(90, 8)])), log(12, exercise("row", [set(70, 9)])), log(11, exercise("bench", [set(100, 9)]))];
+  const parse = vi.spyOn(Date, "parse");
+  try {
+    expect(coachPlan(history, "bench", "lb", range, NOW).last).toBe("100 × 9");
+    expect(coachPlan(history, "row", "lb", range, NOW).last).toBe("70 × 9");
+    expect(coachPlan(history, "squat", "lb", range, NOW).last).toBeNull();
+    expect(parse).toHaveBeenCalledTimes(3);
+    expect(coachPlan(history.slice(0, 2), "bench", "lb", range, NOW).last).toBe("90 × 8");
+  } finally { parse.mockRestore(); }
+});

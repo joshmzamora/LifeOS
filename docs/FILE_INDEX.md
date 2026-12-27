@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 782 files in 44 sections (including this index).
+**Coverage:** 783 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -311,6 +311,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-history-number-editing.test.tsx` — Interaction tests for editing Gym History numeric fields with mobile keyboards.
 - `apps/web/src/components/gym-history-view.tsx` — UI module: gym history view; style in app/lifeos.css.
 - `apps/web/src/components/gym-home-view.tsx` — UI module: gym home view; style in app/lifeos.css.
+- `apps/web/src/components/gym-illustrations.tsx` — Shared Gym muscle maps and exercise sketches for workout previews and exercise settings.
 - `apps/web/src/components/gym-location-auto-find-disabled.test.ts` — Regression tests for gym location auto find disabled.
 - `apps/web/src/components/gym-overlays.tsx` — UI module: gym overlays; style in app/lifeos.css.
 - `apps/web/src/components/gym-plate-calculator.test.tsx` — Interaction tests for fractional plate weights and mobile keyboard editing in Gym.
@@ -378,7 +379,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/settings-routines.test.tsx` — Regression tests for settings routines.
 - `apps/web/src/components/settings-view.tsx` — Settings screen: sticky section nav, SettingsCustomize, calendar/device settings, routines and preference reset.
 - `apps/web/src/components/simple-chores.tsx` — Simple Chores checklist (Yours, Anyone, Roommates) and shared-chore add/edit/reassign form and hold menu.
-- `apps/web/src/components/simple-gym.tsx` — Simple Gym home: next workout card, routine switcher, empty/history/progress links and hold menu.
+- `apps/web/src/components/simple-gym.tsx` — Simple Gym workout preview, training week, exercise details, routine switcher and hold menu.
 - `apps/web/src/components/simple-screens.test.tsx` — Component and preference tests for Simple Gym, Simple Chores, Settings customization, hold menus and tab editing.
 - `apps/web/src/components/simple-todo-task-document.tsx` — UI module: simple todo task document; style in app/lifeos.css.
 - `apps/web/src/components/simple-todo-task-list-date.test.tsx` — Mounted and retained To Do due-label rollover, DST, and shared midnight subscription tests.
