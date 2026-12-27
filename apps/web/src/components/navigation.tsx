@@ -359,6 +359,10 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
 
   function choose(tab: TabKey) {
     animateChoice(tab);
+    openTab(tab);
+  }
+
+  function openTab(tab: TabKey) {
     const item = DESTINATIONS[tab];
     playHaptic("selection");
     // Like an iOS tab bar, tapping the tab you're already on returns to the top.
@@ -493,7 +497,7 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     const selected = tab === active;
     return (
       <button key={tab} type="button" className={styles.item + " nav-item"} data-active={selected} aria-current={selected ? "page" : undefined} aria-label={label}
-        onPointerEnter={() => { if (view) preloadLifeOSView(view, part); }} onClick={() => choose(tab)}>
+        onPointerEnter={() => { if (view) preloadLifeOSView(view, part); }} onClick={() => openTab(tab)}>
         <span className={styles.glyph} aria-hidden="true"><Icon size={19} strokeWidth={selected ? 2.25 : 1.9} /></span>
         <span className={styles.label}>{label}</span>{shortcut(tab)}
       </button>
