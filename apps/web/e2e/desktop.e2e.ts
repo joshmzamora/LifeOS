@@ -91,6 +91,7 @@ test.describe("LifeOS on a computer", () => {
     await page.goto("/?view=home", { waitUntil: "networkidle" });
     await page.getByRole("region", { name: "Next workout" }).getByRole("button", { name: /^Start / }).click();
     const log = page.getByRole("region", { name: "Active workout" });
+    await log.getByRole("button", { name: "Focus mode" }).click();
     /** What a click in the middle of each control lands on. */
     const covered = (controls: string) => page.evaluate((selector) => [...document.querySelectorAll<HTMLElement>(selector)].filter((control) => {
       const box = control.getBoundingClientRect();

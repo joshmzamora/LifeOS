@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { adjacentLoad, afterExercise, coachPlan, nextStop, withPlan, workoutGains, type CoachPlan, type Stop } from "./gym-coach";
+import { adjacentLoad, afterExercise, coachPlan, recapTargets, nextStop, withPlan, workoutGains, type CoachPlan, type Stop } from "./gym-coach";
 import type { ActiveGymWorkout, GymExerciseDefinition, GymSet, GymWorkoutExercise, GymWorkoutLog } from "./gym-model";
 
 let count = 0;
@@ -174,5 +174,46 @@ describe("available equipment", () => {
       expect(weights("lb")).toEqual([110, 105]);
       expect(weights("kg")).toEqual([102.5, 102.5]);
     } finally { vi.useRealTimers(); }
+  });
+});
+
+describe("recap targets", () => {
+  it("shows the first working set that changes and respects custom ranges", () => {
+    const result = recapTargets(log(10, exercise("bench", [
+      set(50, 6, { type: "warmup" }), set(100, 10), set(100, 8),
+    ], { targetReps: { min: 6, max: 10 } })), "lb");
+    expect(result[0].index).toBe(1);
+    expect(result[0].rows).toEqual([
+      { position: 1, today: "100 lb × 10", next: "100 lb × 10" },
+      { position: 2, today: "100 lb × 8", next: "100 lb × 9" },
+    ]);
+  });
+
+  it("uses the saved load grid and avoids increasing a missed or failed lift", () => {
+    const result = recapTargets(log(10,
+      exercise("press", [set(50, 12)]),
+      exercise("row", [set(50, 12), set(50, 12, { completed: false })]),
+      exercise("curl", [set(50, 12, { rpe: 10 })]),
+    ), "kg", { "kg:press": { minimum: 0, step: 5 } });
+    expect(result.map(lift => lift.rows[0].next)).toEqual(["55 kg × 8", "50 kg × 12", "50 kg × 12"]);
+  });
+
+  it("keeps the working set number when an earlier set is skipped", () => {
+    const [lift] = recapTargets(log(10, exercise("press", [
+      set(30, 8, { type: "warmup" }), set(60, 10, { completed: false }), set(60, 9),
+    ])), "lb");
+    expect(lift.partial).toBe(true);
+    expect(lift.rows[0]).toEqual({ position: 2, today: "60 lb × 9", next: "60 lb × 10" });
+  });
+
+  it("omits unlogged exercises, warm-ups and cardio and keeps bodyweight in reps", () => {
+    const result = recapTargets(log(10,
+      exercise("skipped", [set(50, 10, { completed: false })]),
+      exercise("warm", [set(20, 8, { type: "warmup" })]),
+      exercise("bike", [set(null, null, { cardio: { durationSeconds: 120, distanceKm: 1 } })]),
+      exercise("push-up", [set(null, 8)]),
+    ), "lb");
+    expect(result).toHaveLength(1);
+    expect(result[0].rows[0]).toEqual({ position: 1, today: "8 reps", next: "9 reps" });
   });
 });

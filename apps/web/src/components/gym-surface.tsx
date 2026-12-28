@@ -981,7 +981,7 @@ export function GymSurface({
   }
 
   if (recap && !active) {
-    return <GymRecap log={recap.log} history={state.history} unit={state.unit} xp={recap.xp} onUndo={undoFinish}
+    return <GymRecap log={recap.log} state={state} library={library} equipment={prefs.equipment} xp={recap.xp} onUndo={undoFinish}
       warning={saveFailed ? "This workout isn’t saved yet. Your phone may be out of storage. Export a backup from Past workouts." : null}
       onDone={() => { setRecap(null); if (simple && !saveFailed) setOpen(false); }} />;
   }
