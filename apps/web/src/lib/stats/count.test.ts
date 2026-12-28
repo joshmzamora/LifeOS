@@ -95,6 +95,14 @@ describe("before the note", () => {
 
 describe("visits", () => {
   beforeEach(told);
+  it("counts added favorites only while listening", () => {
+    const dish = (added: boolean) => window.dispatchEvent(new CustomEvent("pod-dishes", { detail: { added } }));
+    dish(true);
+    dish(false);
+    stop();
+    dish(true);
+    expect(waiting()).toEqual({ "dish-heart": 1 });
+  });
   it("counts screens that are opened, not ones passed on the way", async () => {
     await open("gym");
     await open("tide", 300);

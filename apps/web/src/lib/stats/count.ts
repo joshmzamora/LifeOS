@@ -299,6 +299,11 @@ export function startCounting(): () => void {
     settle();
     if (!countingState().told) void learn().catch(() => undefined);
   };
+  // Listen in the shell so Dining needn't load the stats and workspace modules.
+  const onDishes = (event: Event) => {
+    if (event instanceof CustomEvent && event.detail?.added === true) countUse("dish-heart");
+  };
+  window.addEventListener("pod-dishes", onDishes);
   document.addEventListener("visibilitychange", onVisibility);
   window.addEventListener("pagehide", leave);
   const first = setTimeout(catchUp, FIRST_SEND_MS);
@@ -308,6 +313,7 @@ export function startCounting(): () => void {
     clearTimeout(first);
     clearInterval(often);
     document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("pod-dishes", onDishes);
     window.removeEventListener("pagehide", leave);
   };
 }

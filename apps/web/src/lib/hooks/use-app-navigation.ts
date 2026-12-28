@@ -58,6 +58,8 @@ export function useAppNavigation() {
     const isSameView = view === current.current;
     // UTD shortcuts can switch its inner tab even while UTD is already active.
     if (isSameView && (view !== "utd" || !utdSection || url.hash === `#${utdSection}`)) return;
+    // Swipes, keyboard shortcuts and Home cards may have no pointer preload.
+    if (section) preloadLifeOSView("utd", section);
     if (!isSameView) saveScroll(current.current);
     url.searchParams.set("view", view);
     url.hash = section ?? "";

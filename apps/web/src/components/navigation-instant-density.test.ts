@@ -30,13 +30,14 @@ describe("instant navigation and compact shared layout", () => {
       expect(preload).toHaveBeenCalledTimes(2);
       expect(preload).toHaveBeenLastCalledWith("roommates");
       vi.runAllTimers();
-      expect(preload).toHaveBeenCalledTimes(2);
+      expect(preload).toHaveBeenCalledTimes(3);
+      expect(preload).toHaveBeenLastCalledWith("utd", "dining");
       cancel();
 
       const custom = vi.fn();
       const stopCustom = schedulePrimaryViewPreloads(["todo", "dining"], custom);
       vi.runAllTimers();
-      expect(custom.mock.calls).toEqual([["todo"], ["utd"]]);
+      expect(custom.mock.calls).toEqual([["todo"], ["utd", "dining"]]);
       stopCustom();
 
       const neverPreload = vi.fn();
@@ -45,6 +46,34 @@ describe("instant navigation and compact shared layout", () => {
       vi.runAllTimers();
       expect(neverPreload).not.toHaveBeenCalled();
     } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("waits through nested momentum scrolling and preserves the gap after a tap", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const preload = vi.fn();
+    const stop = schedulePrimaryViewPreloads(["dining", "gym"], preload);
+    try {
+      for (let frame = 0; frame < 8; frame++) {
+        vi.advanceTimersByTime(125);
+        document.body.dispatchEvent(new Event("scroll"));
+      }
+      vi.advanceTimersByTime(499);
+      expect(preload).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(preload.mock.calls).toEqual([["utd", "dining"]]);
+      window.dispatchEvent(new Event("pointerdown"));
+      vi.advanceTimersByTime(849);
+      expect(preload).toHaveBeenCalledTimes(1);
+      vi.advanceTimersByTime(1);
+      expect(preload).toHaveBeenLastCalledWith("utd", "gym");
+      window.dispatchEvent(new Event("pointerdown"));
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      stop();
       vi.unstubAllGlobals();
       vi.useRealTimers();
     }

@@ -2,8 +2,17 @@ import type { UtdFacilityStatus } from "@/lib/integrations/utd/campus-status";
 import type {
   UtdDiningDayId,
   UtdDiningLocation,
+  UtdDiningMenuCategory,
   UtdDiningScheduleItem,
 } from "@/lib/integrations/utd/dining";
+
+/** What goes on or beside a meal. One row for all of them, under the food. */
+export const isSideStation = (name: string) => /condiments?|toppings?|dressings?|sauces?|fixings|salad bar|beverages?|drinks?/i.test(name);
+
+// Put meals before condiment counters. Keep original relative order inside each group.
+export function orderedDiningCategories(categories: UtdDiningMenuCategory[]): UtdDiningMenuCategory[] {
+  return [...categories].sort((a, b) => Number(isSideStation(a.name)) - Number(isSideStation(b.name)));
+}
 
 export function campusStatusText(status: UtdFacilityStatus | null | undefined): string {
   if (!status || status.open === null) return "Status unavailable";
