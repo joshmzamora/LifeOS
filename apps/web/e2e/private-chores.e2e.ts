@@ -119,3 +119,14 @@ test("Detailed saves two chores checked in quick succession, and says they are o
   for (const title of titles) await page.getByRole("button", { name: `Complete ${title}` }).click();
   for (const title of titles) await expect.poll(() => saved(page, title), { timeout: 15_000 }).toEqual(["done", "open"]);
 });
+
+test("Home keeps the next private round under Later", async ({ page }) => {
+  const title = uniqueTitle("Water basil");
+  await add(page, title);
+  await chore(page, title).click();
+  await expect.poll(() => saved(page, title)).toEqual(["done", "open"]);
+  await page.goto("/?view=home");
+  const mine = page.locator('[data-card="chores"]').getByRole("region", { name: "Just you" });
+  await mine.locator("summary").click();
+  await expect(mine.getByRole("list", { name: "Private chores for later" })).toContainText(title);
+});

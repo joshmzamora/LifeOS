@@ -7,9 +7,9 @@
  * app shell routes (components/lifeos-app.tsx).
  */
 import { CometLinks } from "@/components/comet-links";
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { DESTINATIONS, openDestination } from "@/components/navigation";
+import { DESTINATIONS, OPEN_COMMANDS_EVENT, openDestination } from "@/components/navigation";
 import { PROFILES, useMobileProfilesSurface } from "@/lib/hooks/use-mobile-profiles-surface";
 import { mobileProfilesSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
@@ -100,6 +100,10 @@ export function MobileProfilesSurface({ onFirstChoice }: { onFirstChoice?: () =>
             <button type="button" aria-label="Close profiles" onClick={close}><X size={18} aria-hidden="true" /></button>
           </header>
           {choosing && people}
+          {!choosing && <button type="button" className="profile-search" onClick={() => {
+            close();
+            window.dispatchEvent(new Event(OPEN_COMMANDS_EVENT));
+          }}><Search size={18} aria-hidden="true" /> Search Pod</button>}
           {screens.length > 0 && (
             <nav className="lifeos-profile-links" aria-label="More screens">
               {screens.map((tab) => {

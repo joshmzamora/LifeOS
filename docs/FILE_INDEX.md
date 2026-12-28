@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 795 files in 44 sections (including this index).
+**Coverage:** 796 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -537,6 +537,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/hooks/use-app-navigation.test.ts` — Regression tests for use app navigation.
 - `apps/web/src/lib/hooks/use-app-navigation.ts` — History, URL, tab restoration and scroll state; `resolveView` redirects retired view IDs.
 - `apps/web/src/lib/hooks/use-desktop.ts` — The layout breakpoint for TypeScript; keep equal to section 6 of lifeos.css.
+- `apps/web/src/lib/hooks/use-favorite-dishes.ts` — Dining owns per-profile favorite names and change notifications shared with Home.
 - `apps/web/src/lib/hooks/use-lifeos-calendar-session.test.tsx` — The day a new item starts on follows midnight and nights in the background.
 - `apps/web/src/lib/hooks/use-lifeos-calendar-session.ts` — Reusable hooks module: use lifeos calendar session.
 - `apps/web/src/lib/hooks/use-lifeos-editors.ts` — Reusable hooks module: use lifeos editors.

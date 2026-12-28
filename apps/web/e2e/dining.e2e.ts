@@ -78,6 +78,9 @@ test("a favorite opens the right meal and station even when sides are hidden", a
   await page.getByRole("button", { name: /^Condiments/ }).click();
   const heart = meal("Favorite E2E Ketchup");
   await heart.click();
+  await page.goto("/?view=home");
+  await expect(page.locator('[data-card="dining"] .dhw-loved')).toHaveText("♥ E2E Ketchup");
+  await page.goto("/?view=utd#dining");
   await page.reload();
   await meal("Breakfast").click();
   await expect(heart).toHaveCount(0);

@@ -297,15 +297,25 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
     return <div className="suite-skeleton" role="status" aria-label="Loading chores"><span /><span /><span /></div>;
   }
 
+  const laterList = waiting.length > 0 && (
+    <div className="simple-list">
+      <details className="simple-person">
+        <summary><strong>Later</strong><span>{waiting.length}</span><ChevronRight size={17} aria-hidden="true" /></summary>
+        {list(waiting, "Private chores for later")}
+      </details>
+    </div>
+  );
+
   if (show === "mine") {
     return (
       <div className="home-chores" data-lifeos-haptic="manual">
         {message && <p className="chore-board_message" role="alert">{message}</p>}
-        {mine.length > 0 ? list(mine, "Your chores") : personal.length === 0 && <p className="home-note">Nothing to do this week.</p>}
-        {personal.length > 0 && (
+        {mine.length > 0 ? list(mine, "Your chores") : personal.length + waiting.length === 0 && <p className="home-note">Nothing to do this week.</p>}
+        {personal.length + waiting.length > 0 && (
           <section aria-label="Just you">
             <h3><Lock size={13} aria-hidden="true" /> Just you</h3>
-            {list(personal, "Private chores for today")}
+            {personal.length > 0 && list(personal, "Private chores for today")}
+            {laterList}
           </section>
         )}
         {addButton}
@@ -342,14 +352,7 @@ export function SimpleChores({ privateTasks, onTogglePrivate, onDeletePrivate, o
         <section className="simple-group" aria-label="Just you">
           <header><h2>Just you</h2><span data-done={left(personal) === 0 || undefined}>{personal.length ? progress(personal) : "Nothing today"}</span></header>
           {personal.length > 0 && list(personal, "Private chores for today")}
-          {waiting.length > 0 && (
-            <div className="simple-list">
-              <details className="simple-person">
-                <summary><strong>Later</strong><span>{waiting.length}</span><ChevronRight size={17} aria-hidden="true" /></summary>
-                {list(waiting, "Private chores for later")}
-              </details>
-            </div>
-          )}
+          {laterList}
         </section>
       )}
 

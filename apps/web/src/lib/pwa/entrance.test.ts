@@ -34,9 +34,9 @@ afterEach(() => {
 
 it("brings what is on screen in block by block, opening up tall ones", () => {
   enterScreen("right");
-  expect(played.map(({ on }) => on)).toEqual(["title", "views", "one", "two"]);
+  expect(played.map(({ on }) => on)).toEqual(["views", "one", "two"]);
   expect(played.every(({ from }) => from === "translateX(18px)")).toBe(true);
-  expect(played[3].delay).toBeGreaterThan(played[0].delay);
+  expect(played[2].delay).toBeGreaterThan(played[0].delay);
 });
 
 it("waits for a screen that is still on its way, and never moves the old one", async () => {
@@ -45,7 +45,20 @@ it("waits for a screen that is still on its way, and never moves the old one", a
   expect(played).toEqual([]);
   main.dataset.activeView = "gym";
   await settle();
-  expect(played).toHaveLength(4);
+  expect(played).toHaveLength(3);
+});
+
+it("keeps the whole title row still on tab changes and preserves launch motion", () => {
+  const title = document.getElementById("title")!;
+  const row = document.createElement("header");
+  row.id = "header";
+  size(row, 0, 40);
+  title.replaceWith(row);
+  row.append(title);
+  enterScreen("left");
+  expect(played.map(({ on }) => on)).toEqual(["views", "one", "two"]);
+  enterScreen("below");
+  expect(played).toContainEqual(expect.objectContaining({ on: "header", from: "translateY(22px)" }));
 });
 
 it("moves only what a control switches", () => {

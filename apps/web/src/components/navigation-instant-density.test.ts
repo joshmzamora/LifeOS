@@ -8,6 +8,23 @@ describe("instant navigation and compact shared layout", () => {
     await expect(settleViewPreload(Promise.resolve({ default: "loaded" }))).resolves.toBeUndefined();
     await expect(settleViewPreload(Promise.reject(new Error("offline chunk unavailable")))).resolves.toBeUndefined();
   });
+  it("uses the first idle slot for a different section when Gym is already open", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestIdleCallback", undefined);
+    const preload = vi.fn();
+    try {
+      const cancel = schedulePrimaryViewPreloads(["gym", "dining"], preload,
+        (view, section) => view === "utd" && section === "gym");
+      vi.advanceTimersByTime(500);
+      expect(preload).toHaveBeenCalledWith("utd", "dining");
+      vi.runAllTimers();
+      expect(preload).toHaveBeenCalledTimes(1);
+      cancel();
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
+  });
   it("defers optional chunks until a real idle window and cancels startup work on interaction", () => {
     vi.useFakeTimers();
     vi.stubGlobal("requestIdleCallback", undefined);
