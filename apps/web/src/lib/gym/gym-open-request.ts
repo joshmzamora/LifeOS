@@ -32,6 +32,10 @@ export function requestGymOpen(request: string | GymOpenRequest = {}): void {
   window.dispatchEvent(new CustomEvent<GymOpenRequest>(OPEN_GYM_EVENT, { detail: pending }));
 }
 
+export function hasPendingGymOpen(): boolean {
+  return pending !== null;
+}
+
 export function takePendingGymOpen(): GymOpenRequest | null {
   const request = pending;
   clearPendingGymOpen();

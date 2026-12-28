@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 796 files in 44 sections (including this index).
+**Coverage:** 797 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -298,6 +298,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/confirm-action-sheet.tsx` — UI module: confirm action sheet; style in app/lifeos.css.
 - `apps/web/src/components/css-contract.test.ts` — Enforces the single stylesheet: tokens only, no `!important`, one breakpoint, no dead classes.
 - `apps/web/src/components/device-link-settings.tsx` — Creates and accepts device invitations in Settings and restores the original workspace.
+- `apps/web/src/components/embedded-gym-surface.test.tsx` — Gym logger loading, queued actions, retries and cancellation.
 - `apps/web/src/components/embedded-gym-surface.tsx` — UI module: embedded gym surface; style in app/lifeos.css.
 - `apps/web/src/components/events-view.tsx` — Events tab: the lead poster, tonight, the weekend rail, days, plans and an event's sheet.
 - `apps/web/src/components/front-door-demo.test.ts` — Every screen has something to try, and the hints move on.

@@ -29,7 +29,7 @@ export const viewLoaders = {
   DhwMenuPanel: shareViewLoad(() => import("@/components/utd-dining-panel")),
   UtdHub: shareViewLoad(() => import("@/components/utd-hub")),
   RcwGymPanel: shareViewLoad(() => import("@/components/utd-gym-panel")),
-  EmbeddedGymSurface: shareViewLoad(() => import("@/components/embedded-gym-surface")),
+  GymSurface: shareViewLoad(() => import("@/components/gym-surface")),
   UtdHoursPanel: shareViewLoad(() => import("@/components/utd-hours-panel")),
   TodoWorkspace: shareViewLoad(() => import("@/components/todo-workspace")),
   TideOcean: shareViewLoad(() => import("@/components/tide-ocean")),
@@ -53,7 +53,6 @@ export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
       // for the parent to download, mount and discover its lazy children.
       if (section === "gym") {
         void settleViewPreload(viewLoaders.RcwGymPanel());
-        void settleViewPreload(viewLoaders.EmbeddedGymSurface());
       } else if (section === "hours") {
         void settleViewPreload(viewLoaders.UtdHoursPanel());
       } else {
