@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { EmbeddedGymSurface } from "@/components/embedded-gym-surface";
 import { viewLoaders } from "@/lib/navigation/view-preload";
 import {
   CAMPUS_STATUS_CACHE,
@@ -23,7 +24,6 @@ import type { CampusStatusResponse, DiningResponse } from "@/components/utd-camp
 const DhwMenuPanel = dynamic(() => viewLoaders.DhwMenuPanel().then((m) => m.DhwMenuPanel), {
   loading: UtdCampusLoadingRows,
 });
-const EmbeddedGymSurface = dynamic(() => viewLoaders.EmbeddedGymSurface().then((m) => m.EmbeddedGymSurface));
 const RcwGymPanel = dynamic(() => viewLoaders.RcwGymPanel().then((m) => m.RcwGymPanel));
 const UtdHoursPanel = dynamic(() => viewLoaders.UtdHoursPanel().then((m) => m.UtdHoursPanel));
 

@@ -402,3 +402,19 @@ test("profiles first visits and returns from dock release to visible title", asy
   }
   console.log("PERF_DOCK_TITLES", JSON.stringify(results));
 });
+
+test("profiles the Gym plan separately from the first workout log", async ({ page }) => {
+  const scripts = () => page.evaluate(() => performance.getEntriesByType("resource")
+    .filter(entry => new URL(entry.name).pathname.endsWith(".js"))
+    .reduce((bytes, entry) => bytes + (entry as PerformanceResourceTiming).decodedBodySize, 0));
+  const start = Date.now();
+  await page.goto("/?view=utd#gym");
+  const button = page.getByRole("button", { name: /^Past workouts/ });
+  await expect(button).toBeVisible();
+  const planMs = Date.now() - start;
+  const planBytes = await scripts();
+  const tap = Date.now();
+  await button.tap();
+  await expect(page.getByRole("searchbox", { name: "Search workout history" })).toBeVisible();
+  console.log("PERF_GYM_OPEN", { planMs, planBytes, logMs: Date.now() - tap, extraBytes: await scripts() - planBytes });
+});
