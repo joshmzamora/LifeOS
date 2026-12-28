@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, webkit, type BrowserContext, type Page } from "@playwright/test";
-import { expect, openDockTab, startInApp, test } from "./fixtures";
+import { expect, openDockTab, openDocument, openMoreScreen, startInApp, test } from "./fixtures";
 
 /**
  * Pod's real app and service worker across several releases. A small server in front of the local
@@ -143,6 +143,18 @@ for (const [name, engine] of [["Chromium, cut connections", chromium], ["WebKit,
       const preview = page.getByRole("region", { name: "Exercise preview" });
       await preview.getByRole("button", { name: /Smith Bench Press/ }).click();
       await expect(preview.locator(".form-frames")).toBeVisible();
+
+      // Neither tool has been opened on this release. Both must work with
+      // just the scripts saved before the interruption.
+      await page.getByRole("button", { name: /^Past workouts/ }).click();
+      await expect(page.getByRole("searchbox", { name: "Search workout history" })).toBeVisible();
+      await page.getByRole("button", { name: "Close Gym" }).click();
+      // The exercise preview scrolled the profile button off screen.
+      await openDockTab(page, "Gym");
+      await expect(page.locator("html")).toHaveAttribute("data-lifeos-scrolled", "false");
+      await openMoreScreen(page, "To Do");
+      await openDocument(page);
+      await expect(page.getByRole("textbox", { name: "Document body" })).toBeVisible();
 
       Object.assign(server.site, { down: false, downloads: 0, filesBeforeFailure: Infinity });
       await (await launch(2)).close();

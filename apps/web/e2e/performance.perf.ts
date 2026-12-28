@@ -418,3 +418,45 @@ test("profiles the Gym plan separately from the first workout log", async ({ pag
   await expect(page.getByRole("searchbox", { name: "Search workout history" })).toBeVisible();
   console.log("PERF_GYM_OPEN", { planMs, planBytes, logMs: Date.now() - tap, extraBytes: await scripts() - planBytes });
 });
+
+for (const tool of [
+  { name: "History", url: "/?view=utd#gym", button: /^Past workouts/, target: ".gym-history-search input" },
+  { name: "Document", url: "/?view=todo", button: /^Open document$/, target: '[aria-label="Document body"]' },
+]) {
+  test(`profiles first ${tool.name} from release on a delayed connection`, async ({ page }) => {
+    await page.goto(tool.url);
+    const button = page.getByRole("button", { name: tool.button });
+    await expect(button).toBeVisible();
+    await button.scrollIntoViewIfNeeded();
+    const rect = await button.boundingBox();
+    if (!rect) throw new Error(`${tool.name} is missing`);
+    // A cold chunk fetch with 120 ms of latency and a 90 ms press. Playwright's
+    // tap releases immediately, so use separate pointer events for this sample.
+    await page.route("**/_next/static/chunks/*.js", async route => {
+      await new Promise(resolve => setTimeout(resolve, 120));
+      await route.continue();
+    });
+    await button.evaluate((node, selector) => {
+      node.addEventListener("pointerdown", () => performance.mark("press"), { once: true });
+      node.addEventListener("pointerup", () => {
+        performance.mark("release");
+        const check = () => {
+          if (document.querySelector(selector)?.getClientRects().length) {
+            performance.measure("release-to-tool", "release");
+          } else requestAnimationFrame(check);
+        };
+        requestAnimationFrame(check);
+      }, { once: true });
+    }, tool.target);
+    await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(90);
+    await page.mouse.up();
+    await expect(page.locator(tool.target)).toBeVisible();
+    await page.waitForFunction(() => performance.getEntriesByName("release-to-tool").length > 0);
+    console.log("PERF_TOOL_RELEASE", tool.name, await page.evaluate(() => ({
+      pressMs: Math.round(performance.measure("press-duration", "press", "release").duration),
+      releaseMs: Math.round(performance.getEntriesByName("release-to-tool")[0].duration),
+    })));
+  });
+}

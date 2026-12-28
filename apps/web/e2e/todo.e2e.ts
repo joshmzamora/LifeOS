@@ -110,6 +110,38 @@ test.describe("To Do on iPhone", () => {
     await device.close();
   });
 
+  test("a failed editor download can be retried without losing a task draft", async ({ page }) => {
+    await page.goto("/?view=todo");
+    await openTaskLists(page);
+    const entry = page.getByRole("textbox", { name: "Add task to Personal" });
+    await entry.fill("Keep this draft");
+    await entry.blur();
+    const scripts = "**/_next/static/chunks/*.js";
+    await page.route(scripts, route => route.abort());
+    await page.getByRole("button", { name: "Open document" }).tap();
+    await expect(page.getByText("Couldn’t open the document.")).toBeVisible();
+    await page.unroute(scripts);
+    await page.getByRole("button", { name: "Try again", exact: true }).tap();
+    await expect(page.getByRole("textbox", { name: "Document body" })).toBeVisible();
+    await page.locator("summary", { hasText: "File" }).click();
+    await page.getByRole("button", { name: "Open task lists" }).click();
+    await expect(entry).toHaveValue("Keep this draft");
+  });
+
+  test("the Track shortcut returns to the same draft in one tap", async ({ page }) => {
+    await page.goto("/?view=todo");
+    await openTaskLists(page);
+    const entry = page.getByRole("textbox", { name: "Add task to Personal" });
+    await entry.fill("Unsent draft");
+    await entry.blur();
+    await page.evaluate(() => window.dispatchEvent(new Event("lifeos:open-track")));
+    await expect(page.getByRole("region", { name: "Daily tracking" })).toBeVisible();
+    await page.getByRole("button", { name: "Back to tasks" }).tap();
+    await expect(entry).toBeVisible();
+    await expect(entry).toHaveValue("Unsent draft");
+    await expect(page.getByRole("region", { name: "Daily tracking" })).toHaveCount(0);
+  });
+
   test("keeps an unsent draft while the document is open", async ({ page }) => {
     await page.goto("/?view=todo");
     await openTaskLists(page);

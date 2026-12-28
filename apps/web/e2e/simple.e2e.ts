@@ -328,6 +328,24 @@ test("Gym preview shows the selected muscles and opens one exercise at a time", 
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/lower.png", scale: "css" });
 });
 
+test("leaving Start before release never starts a workout or hijacks History", async ({ page }) => {
+  await page.goto("/?view=utd#gym");
+  const start = page.getByRole("button", { name: "Start Upper A" });
+  await expect(start).toBeVisible();
+  await start.scrollIntoViewIfNeeded();
+  const rect = await start.boundingBox();
+  if (!rect) throw new Error("Start is missing");
+  await page.mouse.move(rect.x + rect.width / 2, rect.y + rect.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(2, rect.y);
+  await page.mouse.up();
+  await page.getByRole("button", { name: /^Past workouts/ }).tap();
+  await expect(page.getByRole("searchbox", { name: "Search workout history" })).toBeVisible();
+  await page.getByRole("button", { name: "Close Gym" }).tap();
+  await expect(start).toBeVisible();
+  await expect(page.getByRole("region", { name: "Current workout" })).toHaveCount(0);
+});
+
 test("Gym shortcuts allow review between sets without losing the workout", async ({ page }) => {
   await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
   const shortcuts = page.getByRole("navigation", { name: "Gym screens" });

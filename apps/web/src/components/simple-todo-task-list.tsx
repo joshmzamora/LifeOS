@@ -1,5 +1,6 @@
 "use client";
 
+import { pressFor } from "@/lib/navigation/view-preload";
 import type { Task } from "@lifeos/core";
 import type { CSSProperties, Ref } from "react";
 import { Check, Ellipsis } from "lucide-react";
@@ -230,7 +231,7 @@ const TodoTaskRow = memo(function TodoTaskRow({
               </div>
 
 
-              <button className={styles.rowOptions} type="button" aria-label={`Options for ${task.title}`} onClick={() => onSelectTask(task)}>
+              <button className={styles.rowOptions} type="button" aria-label={`Options for ${task.title}`} {...pressFor.task} onClick={() => onSelectTask(task)}>
                 <Ellipsis aria-hidden="true" size={18} />
               </button>
 
