@@ -7,20 +7,35 @@ export function settleViewPreload(preload: Promise<unknown>): Promise<void> {
   return preload.then(() => undefined, () => undefined);
 }
 
+/** Touch, focus, routing, and React can all request the same screen in a
+ * single gesture. Share the module promise, never a mounted view or its data.
+ * A missing chunk offline must be retried once the connection comes back. */
+export function shareViewLoad<T>(load: () => Promise<T>) {
+  let pending: Promise<T> | undefined;
+  return () => {
+    if (!pending) {
+      pending = load();
+      void pending.catch(() => { pending = undefined; });
+    }
+    return pending;
+  };
+}
+
 // Keep exactly one import site per screen. Separate imports in the preloader
 // and next/dynamic can produce different chunks for the same view in production.
 export const viewLoaders = {
-  HomeView: () => import("@/components/home-view"),
-  RoommatesView: () => import("@/components/roommates-view"),
-  DhwMenuPanel: () => import("@/components/utd-dining-panel"),
-  UtdHub: () => import("@/components/utd-hub"),
-  RcwGymPanel: () => import("@/components/utd-gym-panel"),
-  EmbeddedGymSurface: () => import("@/components/embedded-gym-surface"),
-  UtdHoursPanel: () => import("@/components/utd-hours-panel"),
-  TodoWorkspace: () => import("@/components/todo-workspace"),
-  TideView: () => import("@/components/tide-view"),
-  SettingsView: () => import("@/components/settings-view"),
-  PodStatsView: () => import("@/components/pod-stats"),
+  HomeView: shareViewLoad(() => import("@/components/home-view")),
+  RoommatesView: shareViewLoad(() => import("@/components/roommates-view")),
+  DhwMenuPanel: shareViewLoad(() => import("@/components/utd-dining-panel")),
+  UtdHub: shareViewLoad(() => import("@/components/utd-hub")),
+  RcwGymPanel: shareViewLoad(() => import("@/components/utd-gym-panel")),
+  EmbeddedGymSurface: shareViewLoad(() => import("@/components/embedded-gym-surface")),
+  UtdHoursPanel: shareViewLoad(() => import("@/components/utd-hours-panel")),
+  TodoWorkspace: shareViewLoad(() => import("@/components/todo-workspace")),
+  TideOcean: shareViewLoad(() => import("@/components/tide-ocean")),
+  TideView: shareViewLoad(() => import("@/components/tide-view")),
+  SettingsView: shareViewLoad(() => import("@/components/settings-view")),
+  PodStatsView: shareViewLoad(() => import("@/components/pod-stats")),
 };
 
 export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
@@ -28,7 +43,7 @@ export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
     case "home": void settleViewPreload(viewLoaders.HomeView()); break;
     case "tide":
       void settleViewPreload(viewLoaders.TideView());
-      void settleViewPreload(import("@/components/tide-ocean"));
+      void settleViewPreload(viewLoaders.TideOcean());
       break;
     case "todo": void settleViewPreload(viewLoaders.TodoWorkspace()); break;
     case "roommates": void settleViewPreload(viewLoaders.RoommatesView()); break;
@@ -68,6 +83,9 @@ export function schedulePrimaryViewPreloads(
   // the campus import between Gym and Dining. Never mount a screen or fetch data.
   const views: [AppView, UtdSection?][] = [];
   for (const tab of tabs) {
+    if (tab === "home") views.push(["home"]);
+    if (tab === "hours") views.push(["utd", "hours"]);
+    if (tab === "settings") views.push(["settings"]);
     if (tab === "gym") views.push(["utd", "gym"]);
     if (tab === "dining") views.push(["utd", "dining"]);
     if (tab === "chores") views.push(["roommates"]);

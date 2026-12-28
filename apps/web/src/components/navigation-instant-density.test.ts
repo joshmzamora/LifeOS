@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { readSource } from "@/test/read-source";
-import { settleViewPreload, schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
+import { shareViewLoad, settleViewPreload, schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 
 describe("instant navigation and compact shared layout", () => {
   it("treats successful and failed background view preloads as best-effort", async () => {
@@ -121,4 +121,33 @@ describe("instant navigation and compact shared layout", () => {
     const hook = readSource(import.meta.url, "../lib/hooks/use-app-navigation.ts");
     expect(hook).toContain('behavior: "instant" as ScrollBehavior');
   });
+});
+
+it("shares a chunk between intent and render and retries after offline failure", async () => {
+  const chunk = { default: "view" };
+  const fetchModule = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(chunk);
+  const load = shareViewLoad(fetchModule);
+  const first = load();
+  expect(load()).toBe(first);
+  await settleViewPreload(first);
+  expect(fetchModule).toHaveBeenCalledTimes(1);
+  const retry = load();
+  expect(await retry).toBe(chunk);
+  expect(load()).toBe(retry);
+  expect(fetchModule).toHaveBeenCalledTimes(2);
+});
+
+it("warms custom dock screens in order without loading the ocean in the background", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("requestIdleCallback", undefined);
+  const preload = vi.fn();
+  const stop = schedulePrimaryViewPreloads(["hours", "tide", "home", "settings"], preload);
+  try {
+    vi.runAllTimers();
+    expect(preload.mock.calls).toEqual([["utd", "hours"], ["home"], ["settings"]]);
+  } finally {
+    stop();
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
 });

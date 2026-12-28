@@ -5,6 +5,7 @@ import { useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore,
 import { OrcaScene, useOceanMotion, type OrcaAct } from "@/components/orca-scene";
 import { TideWorld } from "@/components/tide-world";
 import type { Ocean, OceanOptions } from "@/components/tide-ocean";
+import { viewLoaders } from "@/lib/navigation/view-preload";
 import { onStillChange, prefersStill } from "@/lib/pwa/motion-tokens";
 import type { WorldThingId } from "@/lib/suite/orca";
 import type { TideSound } from "@/lib/suite/tide-sounds";
@@ -68,7 +69,7 @@ export function TideWater({ daytime, asleep, scale, top, bottom, act, replay, wo
       renew();
       document.addEventListener("visibilitychange", renew, { signal });
     };
-    void import("@/components/tide-ocean")
+    void viewLoaders.TideOcean()
       .then(({ mountOcean }) => signal.aborted ? null : mountOcean(water.current!, tide.current!, options.current, signal, revive, (sound) => hear.current?.(sound)))
       .then((mounted) => {
         if (signal.aborted) return;

@@ -140,3 +140,25 @@ it("writes once after a swipe and flushes an interrupted swipe on pagehide", asy
   expect(saves).toHaveBeenCalledTimes(2);
   expect(JSON.parse(session.get("lifeos.utd-scroll.v1")!).dining).toBe(650);
 });
+
+it("returns to a section left at the top without a delayed scroll reset", async () => {
+  await act(async () => { nextFrame(); nextFrame(); vi.advanceTimersByTime(150); });
+  await act(async () => {
+    window.history.replaceState({}, "", "#gym");
+    window.dispatchEvent(new Event("lifeos:utd-route"));
+  });
+  const content = host.querySelector('[role="region"]')!;
+  content.scrollTop = 0;
+  content.dispatchEvent(new Event("scroll"));
+  await act(async () => {
+    window.history.replaceState({}, "", "#dining");
+    window.dispatchEvent(new Event("lifeos:utd-route"));
+  });
+  writes.length = 0;
+  await act(async () => {
+    window.history.replaceState({}, "", "#gym");
+    window.dispatchEvent(new Event("lifeos:utd-route"));
+  });
+  await act(async () => { nextFrame(); nextFrame(); vi.advanceTimersByTime(150); });
+  expect(writes).toEqual([0]);
+});

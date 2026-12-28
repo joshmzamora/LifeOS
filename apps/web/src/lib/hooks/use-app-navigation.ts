@@ -59,7 +59,7 @@ export function useAppNavigation() {
     // UTD shortcuts can switch its inner tab even while UTD is already active.
     if (isSameView && (view !== "utd" || !utdSection || url.hash === `#${utdSection}`)) return;
     // Swipes, keyboard shortcuts and Home cards may have no pointer preload.
-    if (section) preloadLifeOSView("utd", section);
+    if (view !== "upcoming") preloadLifeOSView(view, section ?? undefined);
     if (!isSameView) saveScroll(current.current);
     url.searchParams.set("view", view);
     url.hash = section ?? "";
@@ -126,20 +126,37 @@ export function useAppNavigation() {
     if (!ready) return;
     document.documentElement.dataset.lifeosActiveView = activeView;
     window.dispatchEvent(new CustomEvent(LIFEOS_CORE_VIEW_CHANGED_EVENT, { detail: activeView }));
-    // Restore position without inheriting smooth scroll from page or system CSS.
+    // Read once. A tab already at the top needs no post-paint correction.
+    const initial = untouched.current;
+    untouched.current = false;
+    let page = 0;
+    let top = 0;
+    try {
+      const saved = JSON.parse(stored(`lifeos.scroll:${activeView}`) ?? "[0,0]");
+      if (Array.isArray(saved)) {
+        page = Number.isFinite(saved[0]) ? saved[0] : 0;
+        top = Number.isFinite(saved[1]) ? saved[1] : 0;
+      }
+    } catch { /* An invalid saved position opens at the top. */ }
+    if (initial && !page && !top) return;
     const restore = () => {
-      try {
-        const [page, workspace] = JSON.parse(stored(`lifeos.scroll:${activeView}`) ?? "[0,0]");
-        // A page that just loaded is at the top already. Scrolling there would lay it all out early.
-        if (untouched.current && !Number(page) && !Number(workspace)) return;
-        window.scrollTo({ top: Number(page) || 0, behavior: "instant" as ScrollBehavior });
-        document.querySelector(".workspace")?.scrollTo({ top: Number(workspace) || 0, behavior: "instant" as ScrollBehavior });
-      } catch { /* Ignore invalid saved positions. */ }
+      window.scrollTo({ top: page, behavior: "instant" as ScrollBehavior });
+      document.querySelector(".workspace")?.scrollTo({ top, behavior: "instant" as ScrollBehavior });
     };
-    // At once, so a screen sliding into view is already in place; again once it has its height.
     restore();
-    const frame = requestAnimationFrame(() => { restore(); untouched.current = false; });
-    return () => { cancelAnimationFrame(frame); untouched.current = false; };
+    if (!page && !top) return;
+
+    // A retained screen may need a frame to regain its height. Never rewind
+    // a wheel, keyboard or touch gesture that began in the meantime.
+    const inputs = ["pointerdown", "touchstart", "wheel", "keydown"];
+    const detach = () => inputs.forEach(input => window.removeEventListener(input, stop, true));
+    const frame = requestAnimationFrame(() => { detach(); restore(); });
+    function stop() {
+      cancelAnimationFrame(frame);
+      detach();
+    }
+    for (const input of inputs) window.addEventListener(input, stop, { capture: true, passive: true });
+    return stop;
   }, [activeView, ready]);
   return { activeView, ready, navigate };
 }

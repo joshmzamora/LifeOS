@@ -101,6 +101,7 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
       scrolledTab.current = activeTab;
     };
     restoreScroll();
+    if (savedTop === 0) return;
     const inputs = ["pointerdown", "touchstart", "wheel", "keydown"];
     for (const input of inputs) window.addEventListener(input, stop, { passive: true });
     let secondFrame: number | undefined;
