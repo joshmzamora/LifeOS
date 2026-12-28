@@ -258,16 +258,6 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     if (sliding.current) playHaptic("selection");
     sliding.current = { over };
   }
-  function endSlide(open: boolean) {
-    const over = sliding.current?.over;
-    over?.removeAttribute("data-under");
-    sliding.current = null;
-    const index = over ? slots().indexOf(over) : -1;
-    restLens();
-    if (!open || index < 0) return;
-    if (tabs[index] !== active) choose(tabs[index]);
-  }
-
   function changeTabs(next: TabKey[], message: string) {
     setIncoming(null);
     if (next.join() === tabs.join()) return;
@@ -357,6 +347,36 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     }
   }
 
+  function isCurrentTab(tab: TabKey) {
+    if (tab !== active || activeView === "stats") return false;
+    // History changes synchronously. During a lazy load React can still show
+    // the previous screen, and tapping it again should take us back there.
+    const route = new URLSearchParams(window.location.search).get("view");
+    const item = DESTINATIONS[tab];
+    return (!route || route === item.view) && (!item.section || item.section === currentUtdSection());
+  }
+
+  function openTab(tab: TabKey) {
+    const item = DESTINATIONS[tab];
+    playHaptic("selection");
+    // Like an iOS tab bar, tapping the tab you're already on returns to the top.
+    if (isCurrentTab(tab)) {
+      scrollActiveToTop();
+      return;
+    }
+    if (item.section) {
+      setSection(item.section);
+      onUtdShortcut(item.section);
+    } else onChange(item.view);
+  }
+
+  function choose(tab: TabKey) {
+    // Give feedback in the input task, even if React suspends on a cold tab.
+    if (!sidebar) lens.current?.moveTo(slots()[tabs.indexOf(tab)] ?? null);
+    animateChoice(tab);
+    openTab(tab);
+  }
+
   const stepTab = useEffectEvent((direction: number) => {
     if (active === "profile" || editing) return;
     const next = tabs[tabs.indexOf(active) + direction];
@@ -400,23 +420,13 @@ export function Navigation({ activeView, onChange, onUtdShortcut, profileName, t
     };
   }, [active, editing, sidebar]);
 
-  function choose(tab: TabKey) {
-    animateChoice(tab);
-    openTab(tab);
-  }
-
-  function openTab(tab: TabKey) {
-    const item = DESTINATIONS[tab];
-    playHaptic("selection");
-    // Like an iOS tab bar, tapping the tab you're already on returns to the top.
-    if (tab === active && activeView !== "stats") {
-      scrollActiveToTop();
-      return;
-    }
-    if (item.section) {
-      setSection(item.section);
-      onUtdShortcut(item.section);
-    } else onChange(item.view);
+  function endSlide(open: boolean) {
+    const over = sliding.current?.over;
+    over?.removeAttribute("data-under");
+    sliding.current = null;
+    const index = over ? slots().indexOf(over) : -1;
+    if (open && index >= 0 && !isCurrentTab(tabs[index])) choose(tabs[index]);
+    else restLens();
   }
 
   function openProfiles() {

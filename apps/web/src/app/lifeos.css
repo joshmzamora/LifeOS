@@ -1988,7 +1988,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 
 /* --- Gym: active workout --- */
 /* Simple workout log: keep the header still while sets scroll. */
-.gym-log { background: var(--bg); grid-template-rows: auto minmax(0, 1fr) auto; }
+.gym-log { container: workout-log / size; background: var(--bg); grid-template-rows: auto minmax(0, 1fr) auto; }
 .log-next { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px max(var(--gutter), (100% - 650px) / 2) calc(10px + var(--safe-b)); background: var(--deep-2); color: var(--on-deep); min-height: 48px; }
 .log-next span { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .log-next strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1998,7 +1998,7 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 .log-line .log-copy { color: var(--accent); text-align: center; font-size: var(--fs-note); overflow-wrap: anywhere; }
 .focus-top .log-rest { display: inline-flex; color: var(--pop); vertical-align: middle; white-space: nowrap; }
 html[data-lifeos-keyboard="true"] .log-next { display: none; }
-@media (max-height: 430px) { .log-next { display: none; } }
+@container workout-log (max-height: 430px) { .log-next { display: none; } }
 .log-head, .log-scroll { padding-inline: max(var(--gutter), (100% - 650px) / 2); }
 .log-head { padding-top: var(--page-t); border-bottom: 1px solid var(--line); }
 .log-head header, .log-tools, .log-lift header, .log-lift header button, .log-rest, .log-add, .gym-empty { display: flex; align-items: center; gap: 8px; }
@@ -2335,7 +2335,7 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .gym-setup > button { text-align: center; }
 .gym-setup { margin: auto; width: min(420px, 96vw); max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; padding: 12px 20px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--sheet); color: var(--text); }
 .gym-setup[open], .gym-choices { display: grid; gap: 12px; }
-.gym-setup::backdrop { background: rgb(0 0 0 / 46%); }
+.gym-setup::backdrop { background: var(--scrim); }
 .gym-setup :is(header, .gym-units) { display: flex; align-items: center; justify-content: space-between; }
 .gym-setup button { min-width: 44px; min-height: 44px; }
 .gym-setup header button { display: grid; place-items: center; background: var(--fill); border-radius: 50%; }
