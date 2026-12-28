@@ -367,3 +367,38 @@ test("profiles starting and logging the first set with 1,000 workouts", async ({
     dates: (performance.getEntriesByName(name + "-dates")[0] as PerformanceMark).detail,
   }))));
 });
+
+// Measure inside the page so Playwright's actionability waits and polling do
+// not count as tab latency. A visible heading measures the screen shell only.
+test("profiles first visits and returns from dock release to visible title", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
+  });
+  await page.goto("/?view=upcoming");
+  await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
+  const results = [];
+  for (const pass of ["first", "return"]) {
+    for (const name of ["Gym", "Chores", "Dining", "Tide", "Events"]) {
+      const button = page.locator(".mobile-nav-wrap").getByRole("button", { name, exact: true });
+      const mark = `tab-${pass}-${name}`;
+      await button.evaluate((tab, { name, mark }) => {
+        window.addEventListener("pointerup", () => {
+          const start = performance.now();
+          const check = () => {
+            const titles = document.querySelectorAll(name === "Tide" ? ".tide-view h1" : ".workspace h1");
+            if (tab.getAttribute("aria-current") === "page" && [...titles].some(title =>
+              (name === "Tide" || title.textContent?.trim() === name) && title.getClientRects().length)) {
+              performance.measure(mark, { start, end: performance.now() });
+            } else if (performance.now() - start < 10000) requestAnimationFrame(check);
+          };
+          requestAnimationFrame(check);
+        }, { once: true, capture: true });
+      }, { name, mark });
+      await button.tap();
+      await page.waitForFunction(key => performance.getEntriesByName(key).length > 0, mark, { timeout: 11000 });
+      const ms = await page.evaluate(key => Math.round(performance.getEntriesByName(key)[0].duration), mark);
+      results.push({ pass, name, ms });
+    }
+  }
+  console.log("PERF_DOCK_TITLES", JSON.stringify(results));
+});

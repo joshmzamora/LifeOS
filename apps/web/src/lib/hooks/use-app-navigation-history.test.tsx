@@ -7,6 +7,7 @@ import { Navigation } from "@/components/navigation";
 import { UtdHub } from "@/components/utd-hub";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { useAppNavigation } from "./use-app-navigation";
+import { profileSessionStorage } from "@/lib/storage/profile-storage";
 
 vi.mock("@/lib/navigation/view-preload", () => ({ preloadLifeOSView: vi.fn() }));
 vi.mock("@/components/utd-campus-panel", () => ({
@@ -106,4 +107,21 @@ it("stays on Gym when a keyboard user skips to the content", async () => {
   await act(async () => { window.dispatchEvent(new PopStateEvent("popstate")); });
   expect(host.querySelector("[data-utd-active-section]")?.getAttribute("data-utd-active-section")).toBe("gym");
   expect(document.activeElement?.id).toBe("lifeos-main-content");
+});
+
+it.each(["wheel", "touchstart", "keydown", "pointerdown"])("does not rewind a new %s gesture on the next frame", async input => {
+  vi.useFakeTimers();
+  try {
+    window.history.replaceState({}, "", "/?view=roommates");
+    profileSessionStorage().setItem("lifeos.scroll:roommates", "[0,460]");
+    await act(async () => root.render(<><div className="workspace" /><Shell /></>));
+    const scroll = vi.mocked(Element.prototype.scrollTo);
+    expect(scroll).toHaveBeenCalledWith({ top: 460, behavior: "instant" });
+    scroll.mockClear();
+    window.dispatchEvent(new Event(input));
+    await act(async () => vi.advanceTimersByTimeAsync(50));
+    expect(scroll).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
 });
