@@ -1,7 +1,9 @@
 "use client";
 
 /** Ctrl+K (or ⌘K): go anywhere, add a task or start a workout from the keyboard. Number keys switch screens. */
-import { CornerDownLeft, Dumbbell, Moon, Plus, Users, type LucideIcon } from "lucide-react";
+import type { Task } from "@lifeos/core";
+import { isChore } from "@/lib/todos/chore-model";
+import { NotebookPen, X, CornerDownLeft, Dumbbell, Moon, Plus, Users, type LucideIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { COMET_LINKS } from "@/components/comet-links";
 import { ModalSheet } from "@/components/modal-sheet";
@@ -16,8 +18,15 @@ interface Command { href?: string; label: string; /** Another name it is found b
 interface CommandPaletteProps {
   /** Sidebar order, so 1 is the first screen listed there. */
   destinations: TabKey[];
+  tasks: readonly Task[];
+  onOpenTask(id: string): void;
   onAddTask(title: string): Promise<void>;
 }
+
+const aliases: Partial<Record<TabKey, string>> = {
+  todo: "todo tasks homework assignments", dining: "food meals menu breakfast lunch dinner",
+  gym: "workout exercise", chores: "roommates cleaning", calendar: "calendar", settings: "preferences",
+};
 
 function typing(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName));
@@ -33,7 +42,8 @@ function workoutCommands(): Command[] {
   return gym.activeWorkout ? [command(`Continue ${gym.activeWorkout.name}`)] : gymRotation(gym).map((routine) => command(`Start ${routine.name}`, routine.id));
 }
 
-export function CommandPalette({ destinations, onAddTask }: CommandPaletteProps) {
+export function CommandPalette(props: CommandPaletteProps) {
+  const { destinations } = props;
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
@@ -46,8 +56,8 @@ export function CommandPalette({ destinations, onAddTask }: CommandPaletteProps)
         if (!covered()) setOpen(true);
         return;
       }
-      if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || typing(event.target) || covered()) return;
-      const tab = /^[1-9]$/.test(event.key) ? destinations[Number(event.key) - 1] : undefined;
+      if (!/^[1-9]$/.test(event.key) || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || typing(event.target) || covered()) return;
+      const tab = destinations[Number(event.key) - 1];
       if (tab) {
         event.preventDefault();
         openDestination(tab);
@@ -61,30 +71,45 @@ export function CommandPalette({ destinations, onAddTask }: CommandPaletteProps)
     };
   }, [destinations]);
 
-  return open ? <Palette destinations={destinations} onAddTask={onAddTask} onClose={() => setOpen(false)} /> : null;
+  return open ? <Palette {...props} onClose={() => setOpen(false)} /> : null;
 }
 
-function Palette({ destinations, onAddTask, onClose }: CommandPaletteProps & { onClose(): void }) {
+function Palette({ destinations, tasks, onOpenTask, onAddTask, onClose }: CommandPaletteProps & { onClose(): void }) {
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const searching = !!query.trim();
+  const workouts = useMemo(() => searching ? workoutCommands() : [], [searching]);
   const commands = useMemo<Command[]>(() => [
     ...destinations.map((tab, index) => ({
-      label: DESTINATIONS[tab].label, also: DESTINATIONS[tab].title, hint: index < 9 ? String(index + 1) : "", icon: DESTINATIONS[tab].icon, run: () => openDestination(tab),
+      label: DESTINATIONS[tab].label, also: [DESTINATIONS[tab].title, aliases[tab]].join(" "), hint: index < 9 ? String(index + 1) : "", icon: DESTINATIONS[tab].icon, run: () => openDestination(tab),
     })),
     ...COMET_LINKS.map(({ label, hint, icon, href }) => ({
       label, hint, icon, href, run: () => window.open(href, "_blank", "noopener,noreferrer"),
     })),
-    ...workoutCommands(),
+    ...workouts,
     { label: "Switch profile", hint: "", icon: Users, run: () => window.dispatchEvent(new Event("lifeos:open-profiles")) },
     {
       label: "Switch light or dark", hint: "", icon: Moon,
       run: () => saveAppearance(document.documentElement.dataset.lifeosTheme === "light" ? "dark" : "light"),
     },
-  ], [destinations]);
+  ], [destinations, workouts]);
   const task = query.trim();
-  const words = task.toLocaleLowerCase().split(/\s+/);
-  const matches = commands.filter((command) => words.every((word) => [command.label, command.also, command.href && command.hint].join(" ").toLocaleLowerCase().includes(word)));
+  const matches = useMemo(() => {
+    const words = task.toLocaleLowerCase().split(/\s+/);
+    const results = commands.filter((command) => words.every((word) => [command.label, command.also, command.href && command.hint].join(" ").toLocaleLowerCase().includes(word)));
+    if (task) {
+      let remaining = 6;
+      for (const item of tasks) {
+        if (item.completed || isChore(item)) continue;
+        const title = item.title.toLocaleLowerCase();
+        if (!words.every(word => title.includes(word))) continue;
+        results.push({ label: item.title, hint: "Task", icon: NotebookPen, run: () => onOpenTask(item.id) });
+        if (--remaining === 0) break;
+      }
+    }
+    return results;
+  }, [commands, task, tasks, onOpenTask]);
   const shown = [...matches.map(({ label, hint, icon }) => ({ label, hint, icon })), ...(task ? [{ label: `Add task “${task}”`, hint: "To Do", icon: Plus }] : [])];
   const selected = Math.max(0, Math.min(at, shown.length - 1));
 
@@ -107,28 +132,31 @@ function Palette({ destinations, onAddTask, onClose }: CommandPaletteProps & { o
 
   return (
     <ModalSheet label="Go to or add" className="commands" onClose={onClose}>
-      <input className="lifeos-field" autoFocus role="combobox" aria-expanded="true" aria-controls="lifeos-commands"
-        aria-activedescendant={shown.length ? `lifeos-command-${selected}` : undefined}
-        aria-label="Go to or add" placeholder="Go to a screen, or type a task to add" value={query} maxLength={500}
-        onChange={(event) => { setQuery(event.target.value); setAt(0); setError(null); }}
-        onKeyDown={(event) => {
-          const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
-          if (step && shown.length) {
-            event.preventDefault();
-            const next = (selected + step + shown.length) % shown.length;
-            setAt(next);
-            document.getElementById(`lifeos-command-${next}`)?.scrollIntoView?.({ block: "nearest" });
-          } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            void choose(selected);
-          }
-        }} />
+      <div className="commands-search">
+        <input className="lifeos-field" autoFocus role="combobox" aria-expanded="true" aria-controls="lifeos-commands"
+          aria-activedescendant={shown.length ? `lifeos-command-${selected}` : undefined}
+          aria-label="Go to or add" placeholder="Find a screen or task, or add one" value={query} maxLength={500}
+          onChange={(event) => { document.getElementById("lifeos-commands")?.scrollTo(0, 0); setQuery(event.target.value); setAt(0); setError(null); }}
+          onKeyDown={(event) => {
+            const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0;
+            if (step && shown.length) {
+              event.preventDefault();
+              const next = (selected + step + shown.length) % shown.length;
+              setAt(next);
+              document.getElementById(`lifeos-command-${next}`)?.scrollIntoView?.({ block: "nearest" });
+            } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              void choose(selected);
+            }
+          }} />
+        <button type="button" aria-label="Close search" onClick={onClose}><X size={18} aria-hidden="true" /></button>
+      </div>
       {error && <p className="home-note" role="alert">{error}</p>}
       <ul id="lifeos-commands" role="listbox" aria-label="Results">
         {shown.map(({ label, hint, icon: Icon }, index) => (
-          <li key={label} id={`lifeos-command-${index}`} role="option" aria-selected={index === selected}
+          <li key={`${index}-${label}`} id={`lifeos-command-${index}`} role="option" aria-selected={index === selected}
             onPointerMove={() => { if (index !== selected) setAt(index); }} onClick={() => void choose(index)}>
-            <Icon size={17} aria-hidden="true" /><span>{label}</span>{hint && <kbd>{hint}</kbd>}
+            <Icon size={17} aria-hidden="true" /><span>{label}</span>{hint && <kbd data-shortcut={/^[1-9]$/.test(hint) || undefined}>{hint}</kbd>}
             {index === selected && <CornerDownLeft size={14} aria-hidden="true" />}
           </li>
         ))}

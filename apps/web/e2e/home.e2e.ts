@@ -161,3 +161,24 @@ test("Home keeps Customize on a narrow phone with larger text", async ({ page })
   await page.goto("/?view=home");
   await expect(page.getByRole("button", { name: "Customize", exact: true })).toBeInViewport({ ratio: 1 });
 });
+
+test("phone search opens a task from another screen and finds Dining by meal", async ({ page }) => {
+  const title = uniqueTitle("Submit circuits report");
+  await page.goto("/?view=roommates", { waitUntil: "networkidle" });
+  const search = async () => {
+    await page.getByRole("button", { name: /Profile and more/ }).first().click();
+    await page.getByRole("button", { name: "Search Pod" }).click();
+    const field = page.getByRole("combobox", { name: "Go to or add" });
+    await expect(field).toBeFocused();
+    return field;
+  };
+  await (await search()).fill(title);
+  await page.getByRole("option", { name: /Add task/ }).click();
+  await expect(page.getByRole("dialog", { name: "Go to or add" })).toHaveCount(0);
+  const input = await search();
+  await input.fill("lunch");
+  await expect(page.getByRole("option", { name: /Dining/ })).toBeVisible();
+  await input.fill("report CIRCUITS");
+  await page.getByRole("option", { name: title }).click();
+  await expect(page.getByRole("dialog", { name: "Task", exact: true }).getByLabel("Title")).toHaveValue(title);
+});

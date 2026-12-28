@@ -60,6 +60,7 @@ const PRELOAD_GAP_MS = 850;
 export function schedulePrimaryViewPreloads(
   tabs: readonly TabKey[],
   preload: (view: AppView, section?: UtdSection) => void = preloadLifeOSView,
+  isCurrent?: (view: AppView, section?: UtdSection) => boolean,
 ): () => void {
   const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
   if (connection?.saveData) return () => {};
@@ -107,6 +108,10 @@ export function schedulePrimaryViewPreloads(
           schedule(remainingQuiet);
           return;
         }
+        // A screen opened while we waited is already loading. Spend this slot
+        // on the next configured destination, including a different UTD section.
+        while (nextView < views.length && isCurrent?.(...views[nextView])) nextView++;
+        if (nextView === views.length) return cancel();
         preload(...views[nextView++]);
         nextAllowed = Date.now() + PRELOAD_GAP_MS;
         if (nextView < views.length) schedule(PRELOAD_GAP_MS);

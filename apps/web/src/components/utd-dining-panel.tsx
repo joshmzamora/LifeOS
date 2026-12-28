@@ -7,9 +7,9 @@
 
 import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { playHaptic } from "@/lib/haptics";
-import { storedProfileId } from "@/lib/storage/profile-storage";
+import { dishKey, toggleFavoriteDish, useFavoriteDishes } from "@/lib/hooks/use-favorite-dishes";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Heart, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   diningMenuCache,
   isCacheableDiningMenu,
@@ -101,44 +101,13 @@ function isCurrentStatus(fetchedAt: string | undefined, now: Date): boolean {
 }
 
 const isExtra = (name: string) => /^(?:(?:dinner|bread|wheat|white) rolls?|ketchup|mustard|mayonnaise|salt|pepper|butter|ranch dressing|soy sauce|hot sauce)$/i.test(name.trim());
-// The provider changes IDs between menus. Only exact normalized dish names carry over.
-const dishKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
-function favoriteKey() {
-  return "pod.dining.favorites.v1." + storedProfileId(localStorage);
-}
-function savedDishes() {
-  try { return localStorage.getItem(favoriteKey()) || "[]"; } catch { return "[]"; }
-}
-function subscribeDishes(update: () => void) {
-  window.addEventListener("storage", update);
-  window.addEventListener("pod-dishes", update);
-  return () => {
-    window.removeEventListener("storage", update);
-    window.removeEventListener("pod-dishes", update);
-  };
-}
-function readDishes(raw: string): Set<string> {
-  try {
-    const names: unknown = JSON.parse(raw);
-    if (Array.isArray(names)) return new Set(names.filter(name => typeof name === "string"));
-  } catch { /* Ignore a damaged device preference. */ }
-  return new Set();
-}
-
 export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations }: { location?: UtdDiningLocation; /** Every place on campus, for a day the hall is closed. */ places?: UtdDiningLocation[]; /** When the status was read. */ statusAt?: string; loadingLocations: boolean }) {
-  const stored = useSyncExternalStore(subscribeDishes, savedDishes, () => "[]");
-  const favorites = useMemo(() => readDishes(stored), [stored]);
+  const favorites = useFavoriteDishes();
   const [favoriteError, setFavoriteError] = useState(false);
   const swipe = useRef<{ x: number; y: number } | null>(null);
   function toggleDish(name: string) {
-    const next = readDishes(savedDishes());
-    const key = dishKey(name);
-    if (!next.delete(key)) next.add(key);
-    try {
-      localStorage.setItem(favoriteKey(), JSON.stringify([...next]));
-    } catch { setFavoriteError(true); return; }
+    try { toggleFavoriteDish(name); } catch { setFavoriteError(true); return; }
     setFavoriteError(false);
-    window.dispatchEvent(new CustomEvent("pod-dishes", { detail: { added: next.has(key) } }));
     playHaptic("selection");
   }
   const [date, setDate] = useState(() => dallasDate());

@@ -2284,13 +2284,17 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .home-chores { display: grid; gap: 10px; }
 .home-chores > section { display: grid; gap: 6px; }
 .home-chores h3 { display: flex; align-items: center; gap: 6px; font-size: var(--fs-sub); }
-.home-chores .simple-list { margin-inline: -16px; border-width: 1px 0; border-radius: 0; background: none; box-shadow: none; }
+.home-chores > .simple-list, .home-chores > section > .simple-list { margin-inline: -16px; border-width: 1px 0; border-radius: 0; background: none; box-shadow: none; }
 .home-tide { --press: none; display: grid; gap: 10px; width: 100%; }
 .home-tide > .orca-scene { aspect-ratio: 360 / 170; border-radius: var(--r-md); }
 .home-tide > span { display: grid; gap: 1px; }
 
 /* Ctrl+K */
-.commands > ul { display: grid; max-height: 380px; margin-top: 12px; overflow-y: auto; }
+.profile-search { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 14px; background: var(--fill); border-radius: var(--r-md); color: var(--text-2); }
+.commands-search { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 4px; }
+.commands-search button { display: grid; place-items: center; min-height: 44px; }
+.commands [data-shortcut] { display: none; }
+.commands > ul { display: grid; max-height: min(380px, max(88px, calc(var(--app-h) - var(--safe-t) - 154px))); margin-top: 12px; overflow-y: auto; }
 .commands li { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: var(--r-md); font-size: var(--fs-sub); cursor: pointer; }
 .commands li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .commands li > svg { color: var(--text-2); }
@@ -2694,7 +2698,8 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
   .sidebar .nav-editor { position: fixed; inset: 0 auto 0 calc(var(--side) + 14px); z-index: 42; width: 350px; height: fit-content; max-height: calc(100dvh - 32px); margin-block: auto; }
   .sidebar .nav-home-space { height: 36px; flex: none; }
   .sidebar .nav-remove { top: -4px; right: -3px; left: auto; }
-  .lifeos-profile-links { display: none; }
+  .profile-search, .lifeos-profile-links { display: none; }
+  .commands [data-shortcut] { display: inline-flex; }
   .profile-corner { display: none; }
   .workspace > :is(.error-banner, .connection-banner):first-child { margin-right: 0; }
   .app-shell .app-main > .lifeos-workspace-banner.lifeos-workspace-banner { margin-inline: max(var(--gutter), calc((100% - var(--page-w)) / 2)); } /* As wide as the screen under it. */

@@ -28,6 +28,7 @@ import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-e
 import { isGuest } from "@/lib/personalization/profile-access";
 import { UnlockList } from "./profile-lock-notice";
 import { FISH_GOAL, HOOP_GOAL, orcaState } from "@/lib/suite/orca";
+import { dishKey, useFavoriteDishes } from "@/lib/hooks/use-favorite-dishes";
 import { isChore } from "@/lib/todos/chore-model";
 import { privateChores } from "@/lib/todos/private-chores";
 import { todoDueState, todoDueTime } from "@/lib/todos/simple-todo-model";
@@ -43,15 +44,19 @@ function useLive<T>(load: () => Promise<T>, key = ""): { value: T | null; failed
     let active = true;
     let timer: number | undefined;
     let failures = 0;
+    let pending = false;
     const run = () => {
       window.clearTimeout(timer);
-      if (document.visibilityState === "hidden") return;
+      if (pending || document.visibilityState === "hidden") return;
+      pending = true;
       load().then((value) => {
+        pending = false;
         if (!active) return;
         failures = 0;
         setState({ key, value, failed: false });
         timer = window.setTimeout(run, REFRESH_MS);
       }, () => {
+        pending = false;
         if (!active) return;
         setState((current) => ({ key, value: current.key === key ? current.value : null, failed: true }));
         timer = window.setTimeout(run, RETRY_MS[Math.min(failures++, RETRY_MS.length - 1)]);
@@ -73,37 +78,40 @@ interface TodoCardProps {
 export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   useLocalDay();
   const open = useMemo(() => shared.tasks.filter((task) => !task.completed && !isChore(task))
-    .sort((left, right) => (todoDueTime(left) ?? Number.MAX_SAFE_INTEGER) - (todoDueTime(right) ?? Number.MAX_SAFE_INTEGER)
-      || left.createdAt.localeCompare(right.createdAt)), [shared.tasks]);
+    .map(task => ({ task, due: todoDueTime(task) }))
+    .sort((left, right) => (left.due ?? Infinity) - (right.due ?? Infinity)
+      || left.task.createdAt.localeCompare(right.task.createdAt)), [shared.tasks]);
 
   async function add() {
-    if (!title.trim()) return;
+    if (saving || !title.trim()) return;
+    setSaving(true);
     try {
       await shared.mutate("create", crypto.randomUUID(), { title: title.trim(), priority: "normal", schedulingType: "flexible", completed: false });
-      setTitle("");
+      setTitle(current => current === title ? "" : current);
       setError(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "That task could not be saved.");
-    }
+    } finally { setSaving(false); }
   }
 
   return (
     <>
       <form className="home-add" onSubmit={(event) => { event.preventDefault(); void add(); }}>
         <input className="lifeos-field" value={title} maxLength={500} placeholder="Add a task" aria-label="Add a task" onChange={(event) => setTitle(event.target.value)} />
-        <button type="submit" aria-label="Save task" disabled={!title.trim()}><Plus size={18} aria-hidden="true" /></button>
+        <button type="submit" aria-label="Save task" disabled={saving || !title.trim()}><Plus size={18} aria-hidden="true" /></button>
       </form>
       {error && <p className="home-note" role="alert">{error}</p>}
       {shared.locked && !shared.tasks.length ? <UnlockList /> : open.length === 0 ? <p className="home-note">Nothing to do.</p> : (
         <ul className="home-rows">
-          {open.slice(0, 8).map((task) => {
-            const due = todoDueTime(task);
+          {open.slice(0, 8).map(({ task, due }) => {
             return (
               <li key={task.id} data-due-state={todoDueState(task)}>
                 <button type="button" className="home-check" aria-label={`Complete ${task.title}`}
-                  onClick={() => { playHaptic("success"); void shared.mutate("update", task.id, { completed: true }); }}><Check size={13} strokeWidth={3} aria-hidden="true" /><TouchClick /></button>
+                  onClick={() => { setError(null); playHaptic("success"); void shared.mutate("update", task.id, { completed: true })
+                    .catch(() => setError("Couldn’t complete that task. Try again.")); }}><Check size={13} strokeWidth={3} aria-hidden="true" /><TouchClick /></button>
                 <button type="button" className="home-row-main" onClick={() => onOpenTask(task.id)}>
                   <strong>{task.title}</strong>{due !== null && <small className="todo-task-due">{displayDate(new Date(due))}</small>}
                 </button>
@@ -215,17 +223,31 @@ async function loadMenu(): Promise<UtdDiningMenuPeriod[]> {
 }
 
 export function DiningCard() {
+  const favorites = useFavoriteDishes();
   const { now } = useSuite();
   const { value, failed } = useLive(loadMenu, dallasDate());
   if (!value) return <p className="home-note" role="status">{failed ? "The menu couldn’t load. Pod will try again by itself." : "Loading the menu…"}</p>;
   const periodId = preferredDiningMenuPeriodId(value, dallasDate(), now);
   const period = value.find((item) => item.id === periodId);
   if (!period) return <p className="home-note">No menu is posted for today.</p>;
+  const categories = orderedDiningCategories(period.categories);
+  const liked = new Map<string, string>();
+  if (favorites.size) {
+    for (const category of categories) {
+      for (const item of category.items) {
+        const key = dishKey(item.name);
+        if (favorites.has(key) && !liked.has(key)) liked.set(key, item.name);
+      }
+    }
+  }
   return (
     <>
       <p className="home-lead">{period.name}</p>
+      {liked.size > 0 && <p className="dhw-loved" aria-label="Favorites on the menu">
+        ♥ {[...liked.values()].slice(0, 3).join(", ")}{liked.size > 3 && ` and ${liked.size - 3} more`}
+      </p>}
       <div className="home-menu">
-        {orderedDiningCategories(period.categories).slice(0, 4).map((category) => (
+        {categories.slice(0, 4).map((category) => (
           <section key={category.id}>
             <h3>{category.name}</h3>
             <p>{category.items.slice(0, 5).map((item) => item.name).join(", ")}{category.items.length > 5 && ` and ${category.items.length - 5} more`}</p>

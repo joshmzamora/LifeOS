@@ -29,7 +29,7 @@ import { SharedSuiteProvider } from "@/lib/hooks/use-shared-suite";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { useFreeFinishedTime } from "@/lib/work-sessions/use-free-finished-time";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
-import { schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
+import { preloadLifeOSView, schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 import { ChevronRight, Dumbbell } from "lucide-react";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { completedSetCount, gymAfter, GYM_STORAGE_KEY, type ActiveGymWorkout } from "@/lib/gym/gym-model";
@@ -206,7 +206,8 @@ export function LifeOSApp() {
 
   useEffect(() => {
     if (!opened || !navigationReady) return;
-    return schedulePrimaryViewPreloads(tabs);
+    return schedulePrimaryViewPreloads(tabs, preloadLifeOSView, (view, section) =>
+      sameScreen(currentScreen(activeViewRef.current), { view, section }));
   }, [opened, navigationReady, tabs]);
 
   useEffect(() => {
@@ -236,7 +237,7 @@ export function LifeOSApp() {
   }, [applyTrackedMutation]);
 
   const addDetailedTask = useCallback(() => openAdd("task"), [openAdd]);
-  const liveDetailTask = sharedTodos.tasks.find(task => task.id === detailTaskId);
+  const liveDetailTask = detailTaskId ? sharedTodos.tasks.find(task => task.id === detailTaskId) : undefined;
   if (liveDetailTask && liveDetailTask !== lastDetailTask) setLastDetailTask(liveDetailTask);
   // Deleted here or on another device, the open sheet stays: it can restore the task and may hold unsaved text.
   const detailTask = liveDetailTask ?? (lastDetailTask?.id === detailTaskId ? lastDetailTask : undefined);
@@ -314,7 +315,7 @@ export function LifeOSApp() {
           </main>
         </div>
 
-        <CommandPalette destinations={destinations}
+        <CommandPalette destinations={destinations} tasks={sharedTodos.locked ? [] : sharedTodos.tasks} onOpenTask={setDetailTaskId}
           onAddTask={(title) => sharedTodos.mutate("create", crypto.randomUUID(), { title, priority: "normal", schedulingType: "flexible", completed: false })} />
 
         {detailTaskId && detailTask && <TodoTaskActions key={detailTaskId} task={detailTask} tasks={sharedTodos.tasks} sessions={store.data.workSessions} timeFormat={preferences.timeFormat}
