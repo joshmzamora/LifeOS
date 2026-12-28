@@ -2,6 +2,7 @@
 
 import { ArrowUpRight, ChevronRight, Dumbbell, ExternalLink, MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
+import { buildPlan } from "@/lib/gym/gym-plan";
 import { GymSetup } from "./gym-setup";
 import { GymSplitPicker } from "./gym-split-picker";
 import { PERSONAL_STATE_APPLIED_EVENT } from "@/lib/preferences/personal-state-events";
@@ -101,14 +102,14 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
         </header>
         {canPlan && firstVisit && <button className="gym-welcome" type="button" aria-label="Set up Gym" onClick={() => setSetup(true)}>
           <Dumbbell size={22} aria-hidden="true" />
-          <span><strong>Set up Gym</strong><small>Pick a weekly plan and weight unit</small></span>
+          <span><strong>Set up Gym</strong><small>Choose your goal, days and equipment</small></span>
           <ChevronRight size={18} aria-hidden="true" />
         </button>}
         {setup && canPlan && <GymSetup state={gymState} library={library} close={() => setSetup(false)}
-          save={(split, unit) => {
+          save={(split, unit, personal) => {
             const current = loadGymState();
             if (current.activeWorkout) return false;
-            const plan = { ...selectGymSplit(current, split), split };
+            const plan = personal ? buildPlan(current, personal) : { ...selectGymSplit(current, split), split };
             const next = unit === current.unit ? plan : gymStateInUnit(plan, unit);
             if (!saveGymState(next)) return false;
             setGymState(next);

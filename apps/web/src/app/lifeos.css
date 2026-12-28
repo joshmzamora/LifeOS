@@ -2297,6 +2297,14 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .simple-card > small { color: var(--on-deep-2); font-family: var(--font-voice); font-size: var(--fs-sub); font-weight: 600; }
 .simple-card > p { color: var(--on-deep-2); }
 .simple-card > h2 { font-size: var(--fs-title); font-weight: 800; line-height: 1.1; letter-spacing: -.026em; overflow-wrap: anywhere; }
+.gym-setup > .gym-welcome { margin: 0; text-align: left; }
+.gym-setup .plan-field { display: grid; gap: 6px; min-width: 0; }
+.gym-setup .plan-field button { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; padding: 5px; font-size: var(--fs-sub); }
+.plan-days summary { cursor: pointer; padding-block: 13px; font-weight: 650; min-height: 44px; }
+.plan-days details { border-top: 1px solid var(--line); }
+.plan-days p { display: flex; justify-content: space-between; gap: 6px; padding-bottom: 10px; font-size: var(--fs-sub); overflow-wrap: anywhere; }
+.plan-days b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.plan-days small { display: block; color: var(--text-2); margin-block: 6px; }
 .gym-welcome { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 12px; background: var(--accent-soft); border-radius: var(--r-md); }
 .gym-welcome svg { flex: none; color: var(--accent); }
 .gym-welcome span { flex: 1; display: grid; gap: 2px; }

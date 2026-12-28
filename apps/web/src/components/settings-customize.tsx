@@ -193,7 +193,7 @@ export function SettingsCustomize({ preferences, onChange: save, children }: Set
           <Choice label="Chores layout" value={preferences.choresLayout} options={LAYOUTS} onChange={(choresLayout) => onChange({ choresLayout })} />
           {gym && <>
             <Choice<GymSplit> label="Workout split" value={currentGymSplit(gym)} onChange={(split) => update((state) => selectGymSplit(state, split))}
-              options={[{ id: "upper-lower", label: "Upper/Lower" }, { id: "ppl", label: "Push/Pull/Legs" }, { id: "all", label: "All my workouts" }]} />
+              options={[...(gym.personalPlan ? [{ id: "personal" as const, label: "Personal plan" }] : []), { id: "upper-lower", label: "Upper/Lower" }, { id: "ppl", label: "Push/Pull/Legs" }, { id: "all", label: "All my workouts" }]} />
             <Choice<GymUnit> label="Weights in" value={gym.unit} onChange={(unit) => update((state) => gymStateInUnit(state, unit))}
               options={[{ id: "lb", label: "Pounds" }, { id: "kg", label: "Kilograms" }]} />
           </>}

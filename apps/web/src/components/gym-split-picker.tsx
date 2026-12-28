@@ -16,7 +16,7 @@ export function GymSplitPicker({ value, onChange }: { value: GymSplit; onChange(
           </button>
         ))}
       </div>
-      <small aria-live="polite">{plans.find(([id]) => id === value)?.[2]}</small>
+      <small aria-live="polite">{value === "personal" ? "Personal plan · Edit in Simple Gym" : plans.find(([id]) => id === value)?.[2]}</small>
     </div>
   );
 }

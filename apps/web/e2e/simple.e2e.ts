@@ -656,3 +656,32 @@ test("Gym setup previews changes, saves the rotation and keeps the original work
   await page.getByLabel("Start Push").click();
   await expect(page.locator(".log-labels").first()).toContainText("kg");
 });
+
+test("Gym builds a two-day dumbbell plan, remembers it and starts the previewed workout", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Set up Gym" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByText("Build my plan").click();
+  await dialog.getByText("2 days").click();
+  await dialog.getByText("Get stronger").click();
+  await dialog.getByText("Dumbbells + bench").click();
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/builder.png", scale: "css" });
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  await dialog.getByText("Preview plan").click();
+  await expect(dialog.getByText("Dumbbell Bench Press")).toBeVisible();
+  await expect(dialog.getByText("2 × 6–8").first()).toBeVisible();
+  await dialog.getByText(/Full body B ·/).click();
+  await expect(dialog.getByText("Walking Lunge", { exact: true })).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/review.png", scale: "css" });
+  await dialog.getByText("Save plan").click();
+  await expect(page.getByLabel("Start Full body A")).toBeVisible();
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "My plan" }).click();
+  await expect(dialog.getByText("2 days")).toHaveAttribute("aria-pressed", "true");
+  await expect(dialog.getByText("Dumbbells + bench")).toHaveAttribute("aria-pressed", "true");
+  await dialog.getByLabel("Close setup").click();
+  await page.getByLabel("Start Full body A").click();
+  await expect(page.getByLabel("Dumbbell Bench Press set 2 reps")).toHaveValue("6");
+  await expect(page.getByLabel("Dumbbell Bench Press set 3 reps")).toHaveCount(0);
+});
