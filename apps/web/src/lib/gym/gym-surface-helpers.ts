@@ -166,12 +166,17 @@ export function roundWeight(value: number): number {
   return Math.max(0, Math.round(value * 100) / 100);
 }
 
+export const plateSizes = {
+  lb: [45, 35, 25, 10, 5, 2.5],
+  kg: [25, 20, 15, 10, 5, 2.5, 1.25],
+} as const;
+
 export function plateBreakdown(
   target: number,
   bar: number,
   unit: GymUnit,
 ): { plates: Array<{ weight: number; count: number }>; remainder: number } {
-  const available = unit === "lb" ? [45, 35, 25, 10, 5, 2.5] : [25, 20, 15, 10, 5, 2.5, 1.25];
+  const available = plateSizes[unit];
   let perSide = Math.max(0, (target - bar) / 2);
   const plates: Array<{ weight: number; count: number }> = [];
   for (const weight of available) {

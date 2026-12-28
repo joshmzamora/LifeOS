@@ -16,6 +16,7 @@ import type {
 import {
   numberFromInput,
   plateBreakdown,
+  plateSizes,
   roundWeight,
 } from "@/lib/gym/gym-surface-helpers";
 import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
@@ -172,14 +173,17 @@ export function GymExercisePicker({
 // Otherwise entering "2.5" briefly turns "2." into "2" and moves the caret.
 function GymPlateNumberInput({ value, onValueChange }: { value: number; onValueChange(value: number): void }) {
   const [draft, setDraft] = useState<string | null>(null);
+  // A rack tap can change the number without blurring the field in Safari.
+  if (draft !== null && (numberFromInput(draft) ?? 0) !== value) setDraft(null);
   return (
     <input
       inputMode="decimal"
       enterKeyHint="done"
       value={draft ?? value}
-      onFocus={(event) => setDraft(event.currentTarget.value)}
+      onFocus={(event) => { setDraft(event.currentTarget.value); event.currentTarget.select(); }}
       onChange={(event) => {
         const text = event.currentTarget.value;
+        if (!/^\d{0,6}([.,]\d{0,2})?$/.test(text)) return;
         setDraft(text);
         onValueChange(numberFromInput(text) ?? 0);
       }}
@@ -189,46 +193,95 @@ function GymPlateNumberInput({ value, onValueChange }: { value: number; onValueC
   );
 }
 
-interface GymPlateCalculatorProps {
-  value: {
-    exerciseId: string;
-    setId: string;
-    target: number;
-    bar: number;
-  };
-  unit: GymUnit;
-  onTarget(value: number): void;
-  onBar(value: number): void;
-  onClose(): void;
-  onUse(): void;
+type Stack = ReturnType<typeof plateBreakdown>["plates"];
+const plateColors = ["var(--swatch-pink)", "var(--swatch-blue)", "var(--swatch-orange)", "var(--swatch-green)", "var(--swatch-purple)", "var(--swatch-teal)", "var(--ink-gray)"];
+const plateColor = (unit: GymUnit, weight: number) => plateColors[plateSizes[unit].findIndex(size => size === weight)];
+
+// Draw a mirrored pair of sleeves. Keep the illustration bounded even while typing a large total.
+function LoadedBar({ plates, unit }: { plates: Stack; unit: GymUnit }) {
+  const count = plates.reduce((n, plate) => n + plate.count, 0);
+  const width = Math.min(14, 82 / Math.max(1, count));
+  const stack: number[] = [];
+  for (const plate of plates) {
+    for (let i = 0; i < plate.count && stack.length < 16; i++) stack.push(plate.weight);
+  }
+  return <svg className="plate-bar" viewBox="0 0 320 78" aria-hidden="true">
+    <rect x="8" y="36" width="304" height="6" rx="3" fill="var(--ink-gray)" />
+    {[-1, 1].map(side => <g key={side} transform={`translate(160 39) scale(${side} 1)`}>
+      <rect x="48" y="-6" width="106" height="12" rx="3" fill="var(--ink-light)" />
+      <rect x="48" y="-11" width="6" height="22" rx="2" fill="var(--ink-gray)" />
+      {count > 16 ? <text x="92" y="-14" textAnchor="middle" fill="currentColor" transform={side < 0 ? "translate(184 0) scale(-1 1)" : undefined}>×{count}</text> : stack.map((weight, i) => {
+        const height = 22 + 48 * Math.sqrt(weight / plateSizes[unit][0]);
+        return <rect key={i} x={55 + i * width} y={-height / 2} width={width - 1} height={height}
+          rx="3" fill={plateColor(unit, weight)} stroke="var(--deep-3)" />;
+      })}
+    </g>)}
+  </svg>;
 }
 
-export function GymPlateCalculator({
-  value,
-  unit,
-  onTarget,
-  onBar,
-  onClose,
-  onUse,
-}: GymPlateCalculatorProps) {
+interface GymPlateCalculatorProps {
+  initialTarget: number | null;
+  unit: GymUnit;
+  onClose(): void;
+  onUse(weight: number): void;
+}
+
+export function GymPlateCalculator({ initialTarget, unit, onClose, onUse }: GymPlateCalculatorProps) {
   const dialogRef = useGymDialog(onClose);
-  const breakdown = plateBreakdown(value.target, value.bar, unit);
-  const roundedTarget = roundWeight(value.target);
+  // Only Use needs to re-render the workout and its set list.
+  const [barWeight, setBar] = useState(unit === "lb" ? 45 : 20);
+  const [target, setTotal] = useState(initialTarget || barWeight);
+  // Preserve the actual plates tapped, even when a shorter combination exists.
+  const [picked, setPicked] = useState<Stack | null>(null);
+  const roundedTarget = roundWeight(target);
+  const bar = roundWeight(barWeight);
+  const rack = plateSizes[unit];
+  const plates = picked ?? plateBreakdown(roundedTarget, bar, unit).plates;
+  const total = (stack: Stack) => roundWeight(bar + stack.reduce((sum, p) => sum + 2 * p.weight * p.count, 0));
+  const loaded = total(plates);
+  const below = roundedTarget < bar;
+  const unmatched = loaded !== roundedTarget;
+  const setLoad = (stack: Stack) => {
+    setPicked(stack);
+    setTotal(total(stack));
+  };
+  const pair = (weight: number, delta: 1 | -1) => {
+    const stack = rack.map(size => ({
+      weight: size, count: (plates.find(p => p.weight === size)?.count ?? 0) + (size === weight ? delta : 0),
+    })).filter(p => p.count > 0);
+    setLoad(stack);
+  };
+  const setTarget = (weight: number) => { setPicked(null); setTotal(weight); };
 
   return (
     <div className={styles.actionBackdrop} role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section ref={dialogRef} className={styles.plateSheet} role="dialog" aria-modal="true" aria-label="Plate calculator">
-        <div className={styles.actionTitle}><strong>Plates</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
+        <div className={styles.actionTitle}><strong>Plates · {unit}</strong><button type="button" onClick={onClose} aria-label="Close"><X size={19} /></button></div>
         <div className={styles.plateFields}>
-          <label><span>Total</span><GymPlateNumberInput value={value.target} onValueChange={onTarget} /></label>
-          <label><span>Bar</span><GymPlateNumberInput value={value.bar} onValueChange={onBar} /></label>
+          <label><span>Total</span><GymPlateNumberInput value={target} onValueChange={setTarget} /></label>
+          <label><span>Bar</span><GymPlateNumberInput value={barWeight} onValueChange={weight => { setPicked(null); setBar(weight); }} /></label>
         </div>
         <div className={styles.plateResult}>
-          <span>Per side</span>
-          <div>{breakdown.plates.length === 0 ? <strong>No plates</strong> : breakdown.plates.map((plate) => <strong key={plate.weight}>{plate.count}×{plate.weight}</strong>)}</div>
-          {breakdown.remainder > 0 && <small>+ {breakdown.remainder} {unit} per side unmatched</small>}
+          <LoadedBar plates={plates} unit={unit} />
+          <span aria-live="polite">{loaded} {unit} total · {plates.length ? "Plates per side" : "Empty bar"}</span>
+          {plates.length > 0 && <div>{plates.map(({ weight, count }) =>
+            <button type="button" key={weight} onClick={() => pair(weight, -1)}
+              aria-label={`Remove one ${weight} ${unit} plate per side`}>
+              <i style={{ background: plateColor(unit, weight) }} />{count} × {weight}<X size={14} aria-hidden="true" />
+            </button>)}</div>}
         </div>
-        <button type="button" className={styles.useWeight} onClick={onUse}>Use {roundedTarget} {unit}</button>
+        {unmatched && <div className="plate-match">
+          <small>{below ? "Total is lighter than the bar." : "Custom load. Closest matches"}</small>
+          {(below ? [loaded] : [loaded, roundWeight(loaded + 2 * rack[rack.length - 1])]).map(weight =>
+            <button type="button" key={weight} onClick={() => setTarget(weight)}>{weight} {unit}</button>)}
+        </div>}
+        <div className="plate-rack" data-unit={unit} role="group" aria-label="Add one plate to each side">
+          <span>{unmatched ? `Add to ${loaded} ${unit}` : "Add a pair"}</span>
+          <button type="button" onClick={() => setLoad([])}>Clear plates</button>
+          <div>{rack.map(weight => <button type="button" key={weight} onClick={() => pair(weight, 1)}
+            aria-label={`Add ${weight} ${unit} per side`}><i style={{ background: plateColor(unit, weight) }} />{weight}</button>)}</div>
+        </div>
+        <button type="button" className={styles.useWeight} disabled={below || !roundedTarget || !Number.isFinite(roundedTarget)} onClick={() => onUse(roundedTarget)}>Use {roundedTarget} {unit}</button>
       </section>
     </div>
   );

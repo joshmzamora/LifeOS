@@ -2234,9 +2234,22 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .lift-sessions li > div { display: flex; flex-wrap: wrap; gap: 5px; }
 .lift-sessions span { padding: 6px 9px; border-radius: var(--r-sm); background: var(--fill); font-variant-numeric: tabular-nums; }
 .gym-surface_exerciseLibrary svg { color: var(--accent); }
-.gym-surface_plateResult { display: grid; gap: 6px; padding: 16px; border-radius: var(--r-md); }
-.gym-surface_plateResult > span { color: var(--text-2); font-size: var(--fs-note); }
-.gym-surface_plateResult > div { display: flex; flex-wrap: wrap; gap: 8px; font-size: var(--fs-h2); }
+.gym-surface_plateSheet { gap: 12px; font-variant-numeric: tabular-nums; }
+.gym-surface_plateResult { display: grid; justify-items: center; gap: 6px; padding: 12px 8px; border-radius: var(--r-md); color: var(--on-deep); background: var(--deep-3); }
+.plate-bar { width: 100%; max-width: 360px; }
+.gym-surface_plateResult > span { font-size: var(--fs-note); font-weight: 650; }
+.gym-surface_plateResult > div, .plate-match { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+:is(.gym-surface_plateResult, .plate-rack, .plate-match) button { min-height: 44px; display: flex; gap: 5px; padding: 0 8px; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--fill); font-size: var(--fs-sub); font-weight: 650; }
+.gym-surface_plateResult button { background: var(--sheet); color: var(--text); }
+:is(.gym-surface_plateResult, .plate-rack) i { width: 6px; height: 21px; border-radius: var(--r-full); }
+.plate-rack { display: grid; grid-template-columns: 1fr auto; align-items: center; font-weight: 650; }
+.plate-rack > button { background: none; color: var(--accent); }
+.plate-rack > div { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.plate-rack[data-unit="kg"] > div { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.plate-rack[data-unit="kg"] > div button:last-child { grid-column: span 2; }
+.plate-rack > div button { padding-inline: 2px; }
+.plate-match { align-items: center; }
+.plate-match small { flex: 1 1 105px; }
 .gym-surface_useWeight { min-height: 50px; }
 
 /* --- Home --- */

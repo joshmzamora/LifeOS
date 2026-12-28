@@ -793,3 +793,37 @@ test("Gym guides show matching positions in preview, list and Focus without chan
   await sheet.getByText("Back to workout").click();
   await expect(log.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
 });
+
+test("Gym builds a bar from pairs and only applies it on Use", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByLabel("Start Upper A", { exact: true }).click();
+  const weight = page.getByLabel("Smith Bench Press set 1 weight");
+  await weight.fill("135");
+  const sheet = page.getByRole("dialog", { name: "Plate calculator" });
+  const open = async () => {
+    await page.getByLabel("Smith Bench Press set 1 options").click();
+    await page.getByRole("button", { name: "Plate calculator" }).click();
+    await expect(sheet).toBeVisible();
+  };
+  await open();
+  await sheet.getByRole("button", { name: "Clear plates" }).click();
+  const add = (size: number) => sheet.getByRole("button", { name: `Add ${size} lb per side` }).click();
+  await add(25);
+  await add(25);
+  await add(5);
+  await expect(sheet.getByText("2 × 25")).toBeVisible();
+  await expect(sheet.getByText("155 lb total", { exact: false })).toBeVisible();
+  await expect.poll(() => sheet.evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/plates.png", scale: "css" });
+  await sheet.getByRole("button", { name: "Close" }).click();
+  await expect(weight).toHaveValue("135");
+  await open();
+  await sheet.getByLabel("Total", { exact: true }).fill("158");
+  await sheet.getByRole("button", { name: "160 lb", exact: true }).click();
+  await expect(sheet.getByLabel("Total", { exact: true })).toHaveValue("160");
+  await sheet.getByRole("button", { name: "Use 160 lb" }).click();
+  await expect(weight).toHaveValue("160");
+  await expect(page.getByLabel("Smith Bench Press set 2 weight")).toHaveValue("160");
+  await expect(page.getByRole("progressbar", { name: "Workout progress" })).toHaveAttribute("aria-valuenow", "0");
+});
