@@ -36,3 +36,13 @@ Walking through a routine exposed three breaks in the default list. Completing t
 | [W3C focus visibility](https://www.w3.org/WAI/WCAG22/Techniques/failures/F110.html) | Reserve layout space for navigation. Keep the list scrollable and hide the shortcut when the keyboard or a short viewport needs the space. |
 
 The next-set shortcut is in the app only. It does not depend on native widgets, network calls or an additional storage key. For a device check, log a set, lock the phone, reopen, switch modes and confirm the remaining time and next row still agree.
+
+## Exercise demonstrations
+
+Pod uses original two-position diagrams, with the moving segment highlighted. Each pair illustrates a movement pattern. The diagrams simplify machine geometry and grip, and are not a real-time form assessment. Exercise-specific cues cover variations such as Smith machine safety stops, the assisted pull-up pad and hammer grip. The guide data is loaded on demand and included in the offline release manifest. No third-party images, tracking scripts or video players are embedded.
+
+- [StrengthLog exercise directory](https://www.strengthlog.com/exercise-directory/) provides technique references and demonstrations. Individual links are stored alongside the movement mapping.
+- [Muscle & Strength Smith machine bent-over row](https://www.muscleandstrength.com/exercises/smith-machine-bent-over-row.html) covers the two-arm variation.
+- [Mayo Clinic strength training videos](https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/strength-training/art-20046031) and [ACE exercise library](https://www.acefitness.org/resources/everyone/exercise-library/) offer additional examples.
+
+When adding a built-in strength exercise, verify the linked equipment and movement, check both poses at phone size, then run the catalog test. Keep custom exercises independent of name-based guesses.

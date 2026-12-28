@@ -8,6 +8,7 @@ import { ArrowLeftRight, Sun, Calculator, Check, ChevronDown, ChevronUp, Ellipsi
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { LoadGrid, LoadSettings } from "@/lib/gym/gym-coach";
 import { repRecords, warmupPlan } from "@/lib/gym/gym-training";
+import { GymFormGuide } from "./gym-form-guide";
 import { LiftTrend, MuscleMap } from "./gym-illustrations";
 import { ModalSheet } from "@/components/modal-sheet";
 import { sheetSaved } from "@/lib/pwa/sheet-motion";
@@ -195,6 +196,7 @@ export function LiftHistory({ exercise, history, unit, lift, onClose }: {
       <div><h2>{exercise.name}</h2>{lift && <p>{lift.muscle} · {lift.equipment}</p>}</div>
       {lift && <MuscleMap muscles={[lift.muscle]} />}
     </header>
+    {!cardio && lift && !lift.id.startsWith("custom-") && <GymFormGuide id={lift.id} />}
     {!cardio && <LiftTrend history={history} unit={unit} id={exercise.exerciseId} />}
     {!cardio && sessions.length > 0 && <RepBests history={history} exerciseId={exercise.exerciseId} unit={unit} />}
     {!sessions.length && <p>Completed sets will appear here after you finish this workout.</p>}

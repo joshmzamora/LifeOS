@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 792 files in 44 sections (including this index).
+**Coverage:** 795 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -308,6 +308,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/components/gym-dashboard-views.tsx` — UI module: gym dashboard views; style in app/lifeos.css.
 - `apps/web/src/components/gym-focus.test.tsx` — Tests logging in the one-at-a-time workout: double taps, held buttons, carried weights, added sets.
 - `apps/web/src/components/gym-focus.tsx` — Optional Focus mode shows one exercise at a time, advice, dials, set chips, one Log button, the record moment.
+- `apps/web/src/components/gym-form-guide.tsx` — On-demand strength illustrations in the Gym preview and workout sheets.
 - `apps/web/src/components/gym-history-number-editing.test.tsx` — Interaction tests for editing Gym History numeric fields with mobile keyboards.
 - `apps/web/src/components/gym-history-view.tsx` — UI module: gym history view; style in app/lifeos.css.
 - `apps/web/src/components/gym-home-view.tsx` — UI module: gym home view; style in app/lifeos.css.
@@ -496,6 +497,8 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `apps/web/src/lib/gym/gym-coach.test.ts` — Tests every rule for the next weight, the filled-in plan, the order of sets and what went up.
 - `apps/web/src/lib/gym/gym-coach.ts` — The next weight and reps (double progression), filling a workout with them, the next set, gains since last time.
 - `apps/web/src/lib/gym/gym-damaged-history.test.ts` — Tests for repairing one damaged past workout without losing the others or its raw text.
+- `apps/web/src/lib/gym/gym-form.test.ts` — Coverage and mapping checks for built-in strength exercises.
+- `apps/web/src/lib/gym/gym-form.ts` — Original two-position Gym diagrams, movement cues and exercise references.
 - `apps/web/src/lib/gym/gym-history-repeat.test.ts` — Regression tests for repeating saved Gym workouts without relying on edited routines.
 - `apps/web/src/lib/gym/gym-intelligence.test.ts` — Regression tests for gym intelligence.
 - `apps/web/src/lib/gym/gym-intelligence.ts` — Reusable gym module: gym intelligence.

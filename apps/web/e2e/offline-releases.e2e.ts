@@ -140,6 +140,9 @@ for (const [name, engine] of [["Chromium, cut connections", chromium], ["WebKit,
       server.site.down = true;
       for (let count = 0; count < 3; count += 1) { await page.reload(); await expectApp(page); }
       await expectGym(page);
+      const preview = page.getByRole("region", { name: "Exercise preview" });
+      await preview.getByRole("button", { name: /Smith Bench Press/ }).click();
+      await expect(preview.locator(".form-frames")).toBeVisible();
 
       Object.assign(server.site, { down: false, downloads: 0, filesBeforeFailure: Infinity });
       await (await launch(2)).close();
