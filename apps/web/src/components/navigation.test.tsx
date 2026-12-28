@@ -3,6 +3,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { createDockLens } from "@/lib/pwa/dock-lens";
 import type { TabKey } from "@/lib/preferences/preferences";
 import { Navigation, ProfileCorner, tabFor, type AppView, type UtdSection } from "./navigation";
 
@@ -56,8 +57,58 @@ describe("navigation", () => {
     } finally { nav.cleanup(); }
   });
 
+  it("targets the chosen tab before the route handler can suspend", () => {
+    const nav = mount("upcoming");
+    const lens = nav.host.querySelector<HTMLElement>(".nav-lens")!;
+    const dining = nav.button("Dining");
+    Object.defineProperties(dining.closest("[data-slot]")!, { offsetLeft: { value: 210 }, offsetWidth: { value: 70 } });
+    const positions: string[] = [];
+    nav.onUtdShortcut.mockImplementation(() => { positions.push(lens.style.transform); });
+    try {
+      touch(dining, "pointerdown", 240, 600);
+      expect(positions).toEqual([]);
+      touch(dining, "pointerup", 240, 600);
+      expect(positions).toEqual(["translateX(210px)"]);
+    } finally { nav.cleanup(); }
+  });
+
+  it("keeps a glide through route confirmation and retargets from the rendered position", () => {
+    const bar = document.createElement("nav");
+    const lens = document.createElement("span");
+    const slot = (left: number) => Object.defineProperties(document.createElement("span"), {
+      offsetLeft: { value: left }, offsetWidth: { value: 70 },
+    });
+    const cancel = vi.fn();
+    const animate = vi.fn(() => ({ cancel, playState: "running" }));
+    Object.defineProperties(lens, { animate: { value: animate }, offsetWidth: { value: 70 } });
+    const rect = vi.spyOn(lens, "getBoundingClientRect").mockReturnValue(new DOMRect(34, 0, 70, 40));
+    const dock = createDockLens(bar, lens);
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    try {
+      dock.moveTo(slot(0));
+      dock.moveTo(slot(210));
+      dock.moveTo(slot(210), false);
+      dock.moveTo(slot(210));
+      expect(animate).toHaveBeenCalledOnce();
+      expect(cancel).not.toHaveBeenCalled();
+      expect(rect).not.toHaveBeenCalled();
+      dock.moveTo(slot(70));
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(rect).toHaveBeenCalledOnce();
+      expect(animate).toHaveBeenLastCalledWith(expect.arrayContaining([
+        expect.objectContaining({ transform: "translateX(34px) scale(1)" }),
+      ]), expect.anything());
+      vi.stubGlobal("matchMedia", () => ({ matches: true }));
+      dock.follow(130, [slot(70)]);
+      dock.moveTo(slot(140));
+      expect(animate).toHaveBeenCalledTimes(2);
+      expect(lens.style.transform).toBe("translateX(140px)");
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it("opens the tab under a finger that slides along the bar, and nothing on a vertical or cancelled one", () => {
     const nav = mount("upcoming");
+    vi.stubGlobal("matchMedia", () => ({ matches: false }));
     // Slots of 80px, as laid out on a phone.
     const slots = [...nav.host.querySelectorAll<HTMLElement>("[data-slot]")];
     slots.forEach((slot, index) => Object.defineProperties(slot, { offsetLeft: { value: index * 80 }, offsetWidth: { value: 80 } }));
@@ -81,7 +132,7 @@ describe("navigation", () => {
       slide(440);
       expect(nav.onChange).toHaveBeenLastCalledWith("tide");
       expect(nav.host.querySelector("[data-under]")).toBeNull();
-    } finally { nav.cleanup(); }
+    } finally { nav.cleanup(); vi.unstubAllGlobals(); }
   });
 
   it("opens Profiles from the corner of the screen and sets the tab accent", () => {

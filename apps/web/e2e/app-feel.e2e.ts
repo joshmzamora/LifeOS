@@ -230,3 +230,20 @@ test("a chosen look is there from the first paint and never makes way for Pod's 
   await page.waitForTimeout(500);
   expect([...new Set(await page.evaluate(() => (window as unknown as { looks: string[] }).looks))]).toEqual(["pink large"]);
 });
+
+test("a second tap can return to Events while Dining is still loading", async ({ page }) => {
+  await page.goto("/?view=upcoming");
+  const dock = page.locator(".mobile-nav-wrap");
+  await expect(dock.getByRole("button", { name: "Events" })).toBeVisible();
+  await expect(page.locator(".lifeos-launch-screen")).toHaveCount(0);
+  const route = await dock.evaluate((bar) => {
+    const tap = (label: string) => bar.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)!.click();
+    tap("Dining");
+    const first = location.hash;
+    tap("Events");
+    return [first, new URL(location.href).searchParams.get("view")];
+  });
+  expect(route).toEqual(["#dining", "upcoming"]);
+  await expect(dock.getByRole("button", { name: "Events" })).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
+});

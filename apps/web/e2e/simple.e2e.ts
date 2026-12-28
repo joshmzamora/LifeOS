@@ -704,6 +704,11 @@ test("Gym follows open sets, jumps on request and resumes the next lift in Focus
   await bench.getByRole("button", { name: "Log set 1" }).click();
   await expect(next).toContainText("Set 2 of 3");
   await expect(next).toContainText("95 lb");
+  await expect(next).toBeVisible();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(next).toBeHidden();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(next).toBeVisible();
   await bench.getByRole("button", { name: "Log set 2" }).click();
   await bench.getByRole("button", { name: "Log set 3" }).click();
   await expect(next).toContainText("Lat Pulldown");

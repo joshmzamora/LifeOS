@@ -14,29 +14,39 @@ export interface DockLens {
 export function createDockLens(bar: HTMLElement, lens: HTMLElement): DockLens {
   let motion: Animation | null = null;
   let held = false;
+  let destination: { left: number; width: number } | null = null;
   const place = (x: number) => { lens.style.transform = `translateX(${x}px)`; };
   /** Where it is right now, which may be halfway. */
-  const now = () => lens.getBoundingClientRect().left + lens.getBoundingClientRect().width / 2
-    - bar.getBoundingClientRect().left - lens.offsetWidth / 2;
+  const now = () => {
+    if (!held && destination && (!motion || motion.playState === "finished")) return destination.left;
+    const box = lens.getBoundingClientRect();
+    return box.left + box.width / 2 - bar.getBoundingClientRect().left - lens.offsetWidth / 2;
+  };
 
   return {
     moveTo(tab, flow = true) {
-      const from = lens.style.opacity === "1" ? now() : null;
+      const width = tab?.offsetWidth ?? 0;
+      const to = tab?.offsetLeft ?? 0;
+      // Route commits and the first ResizeObserver report can confirm a tap
+      // mid-flight. Only retarget if layout changed or a drag took over.
+      if (!held && destination?.left === to && destination.width === width) return;
+      const from = flow && width && destination ? now() : null;
       motion?.cancel();
+      motion = null;
       held = false;
       delete lens.dataset.held;
-      if (!tab?.offsetWidth) { lens.style.opacity = "0"; return; }
-      const to = tab.offsetLeft;
-      lens.style.width = `${tab.offsetWidth}px`;
+      if (!width) { destination = null; lens.style.opacity = "0"; return; }
+      destination = { left: to, width };
+      lens.style.width = `${width}px`;
       lens.style.opacity = "1";
       place(to);
-      if (!flow || from === null || Math.abs(from - to) < 1 || !lens.animate || prefersStill()) return;
+      if (from === null || Math.abs(from - to) < 1 || !lens.animate || prefersStill()) return;
       // Like a drop: it stretches along the way and is thinner while it is fast.
-      const stretch = Math.min(.55, Math.abs(to - from) / (tab.offsetWidth * 4) + .18);
+      const stretch = Math.min(.55, Math.abs(to - from) / (width * 4) + .18);
       const timing = motionToken("--t-spring", "--spring");
       motion = lens.animate([
         { transform: `translateX(${from}px) scale(1)`, easing: "linear" },
-        { transform: `translateX(${from + (to - from) * .62}px) scale(${1 + stretch}, ${1 - stretch * .42})`, offset: .42, easing: timing.easing },
+        { transform: `translateX(${from + (to - from) * .72}px) scale(${1 + stretch}, ${1 - stretch * .42})`, offset: .62, easing: timing.easing },
         { transform: `translateX(${to}px) scale(1)` },
       ], { duration: timing.duration });
     },
@@ -50,7 +60,7 @@ export function createDockLens(bar: HTMLElement, lens: HTMLElement): DockLens {
         held = true;
         lens.dataset.held = "";
         // It catches up with a finger that lands elsewhere, instead of jumping to it.
-        motion = lens.animate?.([{ transform: `translateX(${from}px)` }, {}], motionToken("--t-state")) ?? null;
+        motion = !lens.animate || prefersStill() ? null : lens.animate([{ transform: `translateX(${from}px)` }, {}], motionToken("--t-state"));
       }
       place(at);
       const center = at + width / 2;
