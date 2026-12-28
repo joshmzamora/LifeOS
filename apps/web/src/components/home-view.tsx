@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } fro
 import { flushSync } from "react-dom";
 import { MoreButton, useHoldMenu, type HoldMenu } from "@/components/hold-menu";
 import { ChoresCard, DiningCard, EventsCard, GymCard, TideCard, TodoCard } from "@/components/home-cards";
-import { openDestination } from "@/components/navigation";
+import { openDestination, pressForDestination } from "@/components/navigation";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import { useSuite } from "@/lib/hooks/use-shared-suite";
 import type { useLifeOSStore } from "@/lib/hooks/use-lifeos-store";
@@ -162,7 +162,10 @@ export function HomeView({ profileName, preferences, store, shared, onChange, on
             onDragEnd={() => setDrag(null)}>
             <header>
               {/* While arranging, holding a card starts a drag. */}
-              <button type="button" className="home-card_title" {...(editing ? { onContextMenu: bind(menu(card)).onContextMenu } : bind(menu(card)))} onClick={() => openDestination(card)}>{LABELS[card]}</button>
+              <button type="button" className="home-card_title"
+                {...(editing ? { onContextMenu: bind(menu(card)).onContextMenu } : bind(menu(card)))}
+                {...(!editing && pressForDestination(card))}
+                onClick={() => openDestination(card)}>{LABELS[card]}</button>
               <MoreButton label={LABELS[card]} onClick={(at) => open(menu(card)(), at)} />
             </header>
             {/* Nothing inside reacts while cards are being arranged. */}

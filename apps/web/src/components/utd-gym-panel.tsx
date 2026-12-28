@@ -1,5 +1,6 @@
 "use client";
 
+import { pressFor } from "@/lib/navigation/view-preload";
 import { ArrowUpRight, ChevronRight, Dumbbell, ExternalLink, MapPin } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { buildPlan } from "@/lib/gym/gym-plan";
@@ -133,7 +134,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
       <header className="lifeos-page-header">
         <h1 className="lifeos-page-title">Gym</h1>
         {!activeWorkout && (
-          <button type="button" className="lifeos-action rcw-log" onClick={() => openWorkoutLog()}>
+          <button type="button" {...pressFor.gymLog} className="lifeos-action rcw-log" onClick={() => openWorkoutLog()}>
             <Dumbbell size={17} aria-hidden /> Workout log
           </button>
         )}
@@ -145,7 +146,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
             <strong>{activeWorkout.name}</strong>
             <span>{completed} of {total} sets done</span>
           </div>
-          <button type="button" onClick={() => openWorkoutLog()}>Resume <ChevronRight size={16} aria-hidden /></button>
+          <button type="button" {...pressFor.gymLog} onClick={() => openWorkoutLog()}>Resume <ChevronRight size={16} aria-hidden /></button>
         </section>
       )}
 
@@ -188,7 +189,7 @@ export function RcwGymPanel({ rcw, loading }: { rcw?: UtdFacilityStatus; loading
                   })}</ol>
                 </details>
               )}
-              {!activeWorkout && <button type="button" aria-label={`Start ${routine.name}`} onClick={() => openWorkoutLog(routine.id)}>Start <ChevronRight size={15} aria-hidden /></button>}
+              {!activeWorkout && <button type="button" aria-label={`Start ${routine.name}`} {...pressFor.gymLog} onClick={() => openWorkoutLog(routine.id)}>Start <ChevronRight size={15} aria-hidden /></button>}
             </article>;
           })}
         </div>

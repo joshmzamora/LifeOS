@@ -5,6 +5,7 @@
  * workout to look at it, hold one to change it. The Detailed layout in
  * utd-gym-panel.tsx adds splits, estimates, XP and the facility card.
  */
+import { pressFor } from "@/lib/navigation/view-preload";
 import { GymFormGuide } from "./gym-form-guide";
 import { LiftIcon, LiftTrend, MuscleMap } from "./gym-illustrations";
 import { ArrowUp, Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, RotateCcw, TrendingUp } from "lucide-react";
@@ -96,7 +97,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
             </div>
             {active && sets.length > 0 && <div className="gym-meter" aria-hidden="true"><b style={{ transform: `scaleX(${done / sets.length})` }} /></div>}
             <button type="button" className="lifeos-action button-primary simple-start" aria-label={active ? "Continue" : `Start ${shown.name}`}
-              onClick={() => { playHaptic("selection"); requestGymOpen(active ? undefined : shown.id); }}>
+              {...pressFor.gymLog} onClick={() => { playHaptic("selection"); requestGymOpen(active ? undefined : shown.id); }}>
               <Play size={18} fill="currentColor" aria-hidden="true" />{active ? "Continue" : "Start workout"}
             </button>
           </section>
@@ -104,17 +105,17 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
           <section className="simple-card" aria-label="Next workout">
             <h2>No workouts yet</h2>
             <p>Make one, or just start and add exercises as you go.</p>
-            <button type="button" className="lifeos-action button-primary simple-start" onClick={() => requestGymOpen({ view: "routines" })}>Make a workout</button>
+            <button type="button" className="lifeos-action button-primary simple-start" {...pressFor.gymLog} onClick={() => requestGymOpen({ view: "routines" })}>Make a workout</button>
           </section>
         )}
-        {!active && <button type="button" className="gym-empty" onClick={() => { playHaptic("selection"); requestGymOpen({ quick: true }); }}><Plus size={17} aria-hidden="true" />Empty workout</button>}
+        {!active && <button type="button" className="gym-empty" {...pressFor.gymLog} onClick={() => { playHaptic("selection"); requestGymOpen({ quick: true }); }}><Plus size={17} aria-hidden="true" />Empty workout</button>}
         <nav className="simple-list gym-shortcuts" aria-label="Gym screens">
-          {!active && <button type="button" onClick={() => { playHaptic("selection"); requestGymOpen({ view: "routines" }); }}><Dumbbell size={19} aria-hidden="true" />Routines</button>}
-          <button type="button" aria-label="Past workouts, History" onClick={() => { playHaptic("selection"); requestGymOpen({ view: "history" }); }}><History size={19} aria-hidden="true" />History</button>
-          <button type="button" onClick={() => { playHaptic("selection"); requestGymOpen({ view: "progress" }); }}><TrendingUp size={19} aria-hidden="true" />Progress</button>
+          {!active && <button type="button" {...pressFor.gymLog} onClick={() => { playHaptic("selection"); requestGymOpen({ view: "routines" }); }}><Dumbbell size={19} aria-hidden="true" />Routines</button>}
+          <button type="button" aria-label="Past workouts, History" {...pressFor.gymLog} onClick={() => { playHaptic("selection"); requestGymOpen({ view: "history" }); }}><History size={19} aria-hidden="true" />History</button>
+          <button type="button" {...pressFor.gymLog} onClick={() => { playHaptic("selection"); requestGymOpen({ view: "progress" }); }}><TrendingUp size={19} aria-hidden="true" />Progress</button>
         </nav>
         {!active && shown && ids.length > 0 && <section className="simple-group" aria-label="Exercise preview">
-          <header><h2>Exercises</h2><button type="button" className="gym-edit" onClick={() => requestGymOpen({ editRoutineId: shown.id })}>Edit routine</button></header>
+          <header><h2>Exercises</h2><button type="button" className="gym-edit" {...pressFor.gymLog} onClick={() => requestGymOpen({ editRoutineId: shown.id })}>Edit routine</button></header>
           <ol className="simple-list lift-list">
             {ids.map((id, index) => {
               const key = `${shown.id}-${id}-${index}`;
@@ -142,7 +143,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
       {conflict && !active && (
         <section className="simple-group" aria-label="Workouts to merge">
           <nav className="simple-list simple-links">
-            <button type="button" onClick={() => requestGymOpen({ view: "history" })}><RotateCcw size={18} aria-hidden="true" /><span className="simple-copy"><strong>Merge your workouts</strong><small>Another device changed Gym too</small></span><ChevronRight size={17} aria-hidden="true" /></button>
+            <button type="button" {...pressFor.gymLog} onClick={() => requestGymOpen({ view: "history" })}><RotateCcw size={18} aria-hidden="true" /><span className="simple-copy"><strong>Merge your workouts</strong><small>Another device changed Gym too</small></span><ChevronRight size={17} aria-hidden="true" /></button>
           </nav>
         </section>
       )}
@@ -154,7 +155,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
               const logged = completedSetCount(draft);
               return (
                 <li key={draft.id} className="simple-row">
-                  <button type="button" className="simple-check" disabled={Boolean(active)} onClick={() => requestGymOpen({ draftId: draft.id })}>
+                  <button type="button" className="simple-check" disabled={Boolean(active)} {...pressFor.gymLog} onClick={() => requestGymOpen({ draftId: draft.id })}>
                     <span className="simple-copy"><strong>{draft.name}</strong><small>{logged} {logged === 1 ? "set" : "sets"} logged · {active ? "Finish the current workout first" : "Resume"}</small></span>
                     {!active && <ChevronRight size={17} aria-hidden="true" />}
                   </button>
@@ -192,7 +193,7 @@ function TrainingWeek({ history }: Pick<GymState, "history">) {
     });
   }, [today, history, weekStartsOn]);
   const total = days.filter(day => day.trained).length;
-  return <button type="button" className="gym-week" onClick={() => { playHaptic("selection"); requestGymOpen({ view: "history" }); }}
+  return <button type="button" className="gym-week" {...pressFor.gymLog} onClick={() => { playHaptic("selection"); requestGymOpen({ view: "history" }); }}
     aria-label={`This week, ${total} training ${total === 1 ? "day" : "days"}. Open history`}>
     {days.map(day => <span key={day.key} data-today={day.key === today || undefined} data-trained={day.trained || undefined}>
       {day.name}<b>{day.trained ? <Check size={17} strokeWidth={3} /> : day.date}</b>

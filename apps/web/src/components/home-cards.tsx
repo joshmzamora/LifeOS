@@ -1,9 +1,10 @@
 "use client";
 
 /** What each Home card shows. Cards read the same sources as their full screens and never keep their own copy. */
+import { pressFor } from "@/lib/navigation/view-preload";
 import { ArrowUpRight, Check, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { openDestination } from "@/components/navigation";
+import { openDestination, pressForDestination } from "@/components/navigation";
 import { OrcaScene } from "@/components/orca-scene";
 import { SimpleChores } from "@/components/simple-chores";
 import { TouchClick } from "@/components/touch-click";
@@ -112,7 +113,7 @@ export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
                 <button type="button" className="home-check" aria-label={`Complete ${task.title}`}
                   onClick={() => { setError(null); playHaptic("success"); void shared.mutate("update", task.id, { completed: true })
                     .catch(() => setError("Couldn’t complete that task. Try again.")); }}><Check size={13} strokeWidth={3} aria-hidden="true" /><TouchClick /></button>
-                <button type="button" className="home-row-main" onClick={() => onOpenTask(task.id)}>
+                <button type="button" className="home-row-main" {...pressFor.task} onClick={() => onOpenTask(task.id)}>
                   <strong>{task.title}</strong>{due !== null && <small className="todo-task-due">{displayDate(new Date(due))}</small>}
                 </button>
               </li>
@@ -120,7 +121,7 @@ export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
           })}
         </ul>
       )}
-      {open.length > 8 && <button type="button" className="home-more" onClick={() => openDestination("todo")}>{open.length - 8} more</button>}
+      {open.length > 8 && <button type="button" className="home-more" {...pressForDestination("todo")} onClick={() => openDestination("todo")}>{open.length - 8} more</button>}
     </>
   );
 }
@@ -159,7 +160,7 @@ export function GymCard() {
       <>
         <p className="home-lead">{state.activeWorkout.name}</p>
         <p className="home-note">{sets.filter((set) => set.completed).length} of {sets.length} sets done</p>
-        <button type="button" className="lifeos-action button-primary" onClick={() => start()}>Continue</button>
+        <button type="button" className="lifeos-action button-primary" {...pressFor.workout} onClick={() => start()}>Continue</button>
       </>
     );
   }
@@ -167,7 +168,7 @@ export function GymCard() {
     return (
       <>
         <p className="home-note">No workouts yet.</p>
-        <button type="button" className="lifeos-action" onClick={() => openDestination("gym")}>Open Gym</button>
+        <button type="button" className="lifeos-action" {...pressForDestination("gym")} onClick={() => openDestination("gym")}>Open Gym</button>
       </>
     );
   }
@@ -186,7 +187,7 @@ export function GymCard() {
         })}
         {next.exerciseIds.length > 6 && <li><small>{next.exerciseIds.length - 6} more</small></li>}
       </ul>
-      <button type="button" className="lifeos-action button-primary" aria-label={`Start ${next.name}`} onClick={() => start(next.id)}>Start</button>
+      <button type="button" className="lifeos-action button-primary" aria-label={`Start ${next.name}`} {...pressFor.workout} onClick={() => start(next.id)}>Start</button>
     </>
   );
 }
@@ -262,7 +263,7 @@ export function TideCard() {
   const { snapshot, now } = useSuite();
   const state = useMemo(() => orcaState(snapshot, now), [snapshot, now]);
   return (
-    <button type="button" className="home-tide" aria-label={`Open ${state.name}`} onClick={() => openDestination("tide")}>
+    <button type="button" className="home-tide" aria-label={`Open ${state.name}`} {...pressForDestination("tide")} onClick={() => openDestination("tide")}>
       <OrcaScene act={null} scale={state.stage.scale} />
       <span><strong>{state.name}</strong><small>{state.fish} of {FISH_GOAL} chores · {state.hoops} of {HOOP_GOAL} workouts this week</small></span>
     </button>

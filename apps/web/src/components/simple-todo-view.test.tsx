@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import type { TodoTaskPatch } from "@/lib/storage/shared-todos";
 import type { Task } from "@lifeos/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { viewLoaders } from "@/lib/navigation/view-preload";
 import { SimpleTodoView } from "./simple-todo-view";
 import { personalTodoList, todoListMarker } from "@/lib/todos/simple-todo-model";
 
@@ -641,6 +642,21 @@ describe("To Do list workflows", () => {
 
 describe("document checklist editing", () => {
   const base = { id: "detail", title: "Assignment", completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
+
+  it("only prepares task details on an options press and leaves activation to click", async () => {
+    const load = vi.spyOn(viewLoaders, "TodoTaskActions").mockRejectedValue(new Error("offline"));
+    await render([base]);
+    const options = host.querySelector<HTMLButtonElement>('button[aria-label="Options for Assignment"]')!;
+    expect(load).not.toHaveBeenCalled();
+    await act(async () => {
+      options.dispatchEvent(new KeyboardEvent("keydown", { key: " ", bubbles: true }));
+    });
+    expect(load).toHaveBeenCalledOnce();
+    expect(openTask).not.toHaveBeenCalled();
+    expect(mutate).not.toHaveBeenCalled();
+    await act(async () => options.click());
+    expect(openTask).toHaveBeenCalledExactlyOnceWith("detail");
+  });
 
   it("edits text directly and saves once on Enter without changing other fields", async () => {
     await render([{ ...base, notes: todoListMarker("academic:phys"), due: "2027-01-01T12:00:00Z" }]);

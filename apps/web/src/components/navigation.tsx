@@ -11,7 +11,7 @@
 import { ArrowLeftRight, Clock3, Dumbbell, Fish, House, ListChecks, Minus, NotebookPen, Plus, Settings, Ticket, UtensilsCrossed } from "lucide-react";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { DEFAULT_PREFERENCES, MAX_TABS, TAB_KEYS, type TabKey } from "@/lib/preferences/preferences";
-import { preloadLifeOSView } from "@/lib/navigation/view-preload";
+import { preloadLifeOSView, prepareOnPress } from "@/lib/navigation/view-preload";
 import { createDockLens, type DockLens } from "@/lib/pwa/dock-lens";
 import { motionToken, prefersStill } from "@/lib/pwa/motion-tokens";
 import { HOLD_MS } from "@/components/hold-menu";
@@ -62,6 +62,11 @@ export function tabKeyFor(view: AppView, section: UtdSection): TabKey {
 export function sidebarOrder(tabs: TabKey[]): { main: TabKey[]; rest: TabKey[] } {
   const main: TabKey[] = tabs.includes("home") ? tabs : ["home", ...tabs];
   return { main, rest: TAB_KEYS.filter((tab) => !main.includes(tab)) };
+}
+
+export function pressForDestination(tab: TabKey) {
+  const { view, section } = DESTINATIONS[tab];
+  return prepareOnPress(() => preloadLifeOSView(view, section));
 }
 
 export function openDestination(tab: TabKey): void {

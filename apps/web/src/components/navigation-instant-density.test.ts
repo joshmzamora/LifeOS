@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { readSource } from "@/test/read-source";
-import { shareViewLoad, settleViewPreload, schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
+import { prepareOnPress, shareViewLoad, settleViewPreload, schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 
 describe("instant navigation and compact shared layout", () => {
   it("treats successful and failed background view preloads as best-effort", async () => {
@@ -150,4 +150,31 @@ it("warms custom dock screens in order without loading the ocean in the backgrou
     vi.unstubAllGlobals();
     vi.useRealTimers();
   }
+});
+
+it("only prepares enabled primary presses and activation keys, and respects Data Saver", () => {
+  const prepare = vi.fn();
+  const { onPointerDownCapture: press, onKeyDownCapture: key } = prepareOnPress(prepare);
+  const currentTarget = document.createElement("button");
+  const primary = { button: 0, isPrimary: true, currentTarget };
+  press({ ...primary, button: 2 });
+  press({ ...primary, isPrimary: false });
+  currentTarget.disabled = true;
+  press(primary);
+  currentTarget.disabled = false;
+  key({ key: "Tab", repeat: false });
+  key({ key: " ", repeat: true });
+  expect(prepare).not.toHaveBeenCalled();
+  try {
+    vi.stubGlobal("navigator", { connection: { saveData: true } });
+    press(primary);
+    key({ key: "Enter", repeat: false });
+    expect(prepare).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+  press(primary);
+  key({ key: "Enter", repeat: false });
+  key({ key: " ", repeat: false });
+  expect(prepare).toHaveBeenCalledTimes(3);
 });

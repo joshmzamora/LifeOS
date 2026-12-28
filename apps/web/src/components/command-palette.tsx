@@ -7,13 +7,14 @@ import { NotebookPen, X, CornerDownLeft, Dumbbell, Moon, Plus, Users, type Lucid
 import { useEffect, useMemo, useState } from "react";
 import { COMET_LINKS } from "@/components/comet-links";
 import { ModalSheet } from "@/components/modal-sheet";
-import { DESTINATIONS, OPEN_COMMANDS_EVENT, openDestination } from "@/components/navigation";
+import { DESTINATIONS, OPEN_COMMANDS_EVENT, openDestination, pressForDestination } from "@/components/navigation";
 import { gymRotation, readGymScreen } from "@/lib/gym/gym-model";
+import { pressFor } from "@/lib/navigation/view-preload";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { saveAppearance } from "@/lib/preferences/appearance";
 import type { TabKey } from "@/lib/preferences/preferences";
 
-interface Command { href?: string; label: string; /** Another name it is found by. */ also?: string; hint: string; icon: LucideIcon; run(): void }
+interface Command { href?: string; label: string; /** Another name it is found by. */ also?: string; hint: string; icon: LucideIcon; press?: ReturnType<typeof pressForDestination>; run(): void }
 
 interface CommandPaletteProps {
   /** Sidebar order, so 1 is the first screen listed there. */
@@ -38,7 +39,7 @@ const covered = () => [...document.querySelectorAll('dialog[open], [aria-modal="
 function workoutCommands(): Command[] {
   const gym = readGymScreen();
   const command = (label: string, routineId?: string): Command =>
-    ({ label, hint: "Workout", icon: Dumbbell, run: () => { openDestination("gym"); requestGymOpen(routineId ?? {}); } });
+    ({ label, hint: "Workout", icon: Dumbbell, press: pressFor.workout, run: () => { openDestination("gym"); requestGymOpen(routineId ?? {}); } });
   return gym.activeWorkout ? [command(`Continue ${gym.activeWorkout.name}`)] : gymRotation(gym).map((routine) => command(`Start ${routine.name}`, routine.id));
 }
 
@@ -82,7 +83,7 @@ function Palette({ destinations, tasks, onOpenTask, onAddTask, onClose }: Comman
   const workouts = useMemo(() => searching ? workoutCommands() : [], [searching]);
   const commands = useMemo<Command[]>(() => [
     ...destinations.map((tab, index) => ({
-      label: DESTINATIONS[tab].label, also: [DESTINATIONS[tab].title, aliases[tab]].join(" "), hint: index < 9 ? String(index + 1) : "", icon: DESTINATIONS[tab].icon, run: () => openDestination(tab),
+      label: DESTINATIONS[tab].label, also: [DESTINATIONS[tab].title, aliases[tab]].join(" "), hint: index < 9 ? String(index + 1) : "", icon: DESTINATIONS[tab].icon, press: pressForDestination(tab), run: () => openDestination(tab),
     })),
     ...COMET_LINKS.map(({ label, hint, icon, href }) => ({
       label, hint, icon, href, run: () => window.open(href, "_blank", "noopener,noreferrer"),
@@ -104,7 +105,7 @@ function Palette({ destinations, tasks, onOpenTask, onAddTask, onClose }: Comman
         if (item.completed || isChore(item)) continue;
         const title = item.title.toLocaleLowerCase();
         if (!words.every(word => title.includes(word))) continue;
-        results.push({ label: item.title, hint: "Task", icon: NotebookPen, run: () => onOpenTask(item.id) });
+        results.push({ label: item.title, hint: "Task", icon: NotebookPen, press: pressFor.task, run: () => onOpenTask(item.id) });
         if (--remaining === 0) break;
       }
     }
@@ -146,6 +147,7 @@ function Palette({ destinations, tasks, onOpenTask, onAddTask, onClose }: Comman
               document.getElementById(`lifeos-command-${next}`)?.scrollIntoView?.({ block: "nearest" });
             } else if (event.key === "Enter" && !event.nativeEvent.isComposing) {
               event.preventDefault();
+              matches[selected]?.press?.onKeyDownCapture(event);
               void choose(selected);
             }
           }} />
@@ -155,7 +157,7 @@ function Palette({ destinations, tasks, onOpenTask, onAddTask, onClose }: Comman
       <ul id="lifeos-commands" role="listbox" aria-label="Results">
         {shown.map(({ label, hint, icon: Icon }, index) => (
           <li key={`${index}-${label}`} id={`lifeos-command-${index}`} role="option" aria-selected={index === selected}
-            onPointerMove={() => { if (index !== selected) setAt(index); }} onClick={() => void choose(index)}>
+            {...matches[index]?.press} onPointerMove={() => { if (index !== selected) setAt(index); }} onClick={() => void choose(index)}>
             <Icon size={17} aria-hidden="true" /><span>{label}</span>{hint && <kbd data-shortcut={/^[1-9]$/.test(hint) || undefined}>{hint}</kbd>}
             {index === selected && <CornerDownLeft size={14} aria-hidden="true" />}
           </li>

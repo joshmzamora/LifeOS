@@ -32,6 +32,10 @@ export const viewLoaders = {
   GymSurface: shareViewLoad(() => import("@/components/gym-surface")),
   UtdHoursPanel: shareViewLoad(() => import("@/components/utd-hours-panel")),
   TodoWorkspace: shareViewLoad(() => import("@/components/todo-workspace")),
+  TodoTaskActions: shareViewLoad(() => import("@/components/todo-task-actions")),
+  TodoDocumentEditor: shareViewLoad(() => import("@/components/todo-document-editor")),
+  TrackerDashboardV2: shareViewLoad(() => import("@/components/tracker-dashboard-v2")),
+  AddItemSheet: shareViewLoad(() => import("@/components/add-item-sheet")),
   TideOcean: shareViewLoad(() => import("@/components/tide-ocean")),
   TideView: shareViewLoad(() => import("@/components/tide-view")),
   SettingsView: shareViewLoad(() => import("@/components/settings-view")),
@@ -65,6 +69,37 @@ export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
   }
 }
 
+function savingData() {
+  return (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+}
+
+/** Start code loading during the press. Click still owns navigation, haptics
+ * and edits, so a scroll, drag away or long press cannot activate a tool. */
+export function prepareOnPress(prepare: () => void) {
+  return {
+    onPointerDownCapture(event: { button: number; isPrimary: boolean; currentTarget: Element }) {
+      if (event.button === 0 && event.isPrimary && !event.currentTarget.matches(":disabled") && !savingData()) prepare();
+    },
+    onKeyDownCapture(event: { key: string; repeat: boolean }) {
+      if (!event.repeat && (event.key === "Enter" || event.key === " ") && !savingData()) prepare();
+    },
+  };
+}
+
+// These tools are never part of the idle tab queue. A shortcut to a workout
+// can load the parent screen and the log in parallel.
+export const pressFor = {
+  gymLog: prepareOnPress(() => { void settleViewPreload(viewLoaders.GymSurface()); }),
+  workout: prepareOnPress(() => {
+    preloadLifeOSView("utd", "gym");
+    void settleViewPreload(viewLoaders.GymSurface());
+  }),
+  task: prepareOnPress(() => { void settleViewPreload(viewLoaders.TodoTaskActions()); }),
+  add: prepareOnPress(() => { void settleViewPreload(viewLoaders.AddItemSheet()); }),
+  document: prepareOnPress(() => { void settleViewPreload(viewLoaders.TodoDocumentEditor()); }),
+  track: prepareOnPress(() => { void settleViewPreload(viewLoaders.TrackerDashboardV2()); }),
+};
+
 // Optional chunks can parse/evaluate during an urgent tab switch. Wait until
 // the user has stopped interacting, then warm one destination at a time.
 // Never place a forced idle deadline on low-end phones.
@@ -76,8 +111,7 @@ export function schedulePrimaryViewPreloads(
   preload: (view: AppView, section?: UtdSection) => void = preloadLifeOSView,
   isCurrent?: (view: AppView, section?: UtdSection) => boolean,
 ): () => void {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-  if (connection?.saveData) return () => {};
+  if (savingData()) return () => {};
   // The dock is already usable. Prepare only configured destinations and share
   // the campus import between Gym and Dining. Never mount a screen or fetch data.
   const views: [AppView, UtdSection?][] = [];
