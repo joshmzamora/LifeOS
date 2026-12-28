@@ -8,7 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import { COMET_LINKS } from "@/components/comet-links";
 import { ModalSheet } from "@/components/modal-sheet";
 import { DESTINATIONS, OPEN_COMMANDS_EVENT, openDestination } from "@/components/navigation";
-import { gymRotation, loadGymState } from "@/lib/gym/gym-model";
+import { gymRotation, readGymScreen } from "@/lib/gym/gym-model";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { saveAppearance } from "@/lib/preferences/appearance";
 import type { TabKey } from "@/lib/preferences/preferences";
@@ -36,7 +36,7 @@ const covered = () => [...document.querySelectorAll('dialog[open], [aria-modal="
 
 /** An open workout is the only one that can be opened, so nothing offers to start another. */
 function workoutCommands(): Command[] {
-  const gym = loadGymState();
+  const gym = readGymScreen();
   const command = (label: string, routineId?: string): Command =>
     ({ label, hint: "Workout", icon: Dumbbell, run: () => { openDestination("gym"); requestGymOpen(routineId ?? {}); } });
   return gym.activeWorkout ? [command(`Continue ${gym.activeWorkout.name}`)] : gymRotation(gym).map((routine) => command(`Start ${routine.name}`, routine.id));

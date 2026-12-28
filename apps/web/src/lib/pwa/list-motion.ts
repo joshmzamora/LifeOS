@@ -116,7 +116,12 @@ export function installListMotion(): () => void {
   const observer = new MutationObserver((records) => {
     const changed = new Set<HTMLElement>();
     for (const { target, addedNodes, removedNodes } of records) {
-      if (target instanceof HTMLElement && target.matches(LISTS)) changed.add(target);
+      if (target instanceof HTMLElement) {
+        if (target.matches(LISTS)) changed.add(target);
+        // These two containers only replace virtual rows. A task still needs
+        // the list-level glide above, but neither row contains another list.
+        if (target.matches(".simple-todo-view_list, .gym-surface_historyList")) continue;
+      }
       for (const node of addedNodes) if (node instanceof HTMLElement) { if (node.matches(LISTS)) sizes.observe(node); watch(node); }
       for (const node of removedNodes) {
         if (!(node instanceof HTMLElement) || node.isConnected) continue;

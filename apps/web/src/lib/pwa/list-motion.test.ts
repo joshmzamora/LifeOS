@@ -97,3 +97,16 @@ it("skips layout reads during a fling and resumes motion from the final rows", a
   await settle();
   expect(played.some(move => move.on === "c")).toBe(true);
 });
+
+it.each(["simple-todo-view_list", "gym-surface_historyList"])("does not scan rows entering or leaving %s", async className => {
+  list.className = className;
+  const incoming = row("incoming");
+  const outgoing = list.firstElementChild!;
+  const scanIn = vi.spyOn(incoming, "querySelectorAll");
+  const scanOut = vi.spyOn(outgoing, "querySelectorAll");
+  document.dispatchEvent(new Event("scroll"));
+  outgoing.replaceWith(incoming);
+  await settle();
+  expect(scanIn).not.toHaveBeenCalled();
+  expect(scanOut).not.toHaveBeenCalled();
+});

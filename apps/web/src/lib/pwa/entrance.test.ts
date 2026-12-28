@@ -101,3 +101,18 @@ it("leaves the screen under the opening alone and brings in only what loads late
   await settle();
   expect(played.map(({ on }) => on)).toEqual(["loaded"]);
 });
+
+it.each(["simple-todo-view_list", "gym-surface_historyList"])("leaves %s row transforms to the virtualizer, including late arrivals", async className => {
+  const list = document.getElementById("list")!;
+  list.className = className;
+  list.firstElementChild!.setAttribute("data-index", "0");
+  enterScreen("right");
+  expect(played.map(({ on }) => on)).toEqual(["views", "two"]);
+  const late = document.createElement("div");
+  late.dataset.index = "2";
+  late.id = "late";
+  size(late, 120, 80);
+  list.append(late);
+  await settle();
+  expect(played.map(({ on }) => on)).toEqual(["views", "two"]);
+});

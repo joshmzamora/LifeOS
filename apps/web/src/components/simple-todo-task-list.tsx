@@ -11,7 +11,7 @@ import { toDateInputValue } from "@/lib/dates/calendar";
 import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import {
-  todoDueState,
+  todoDueStateAt,
   todoDueTime,
   type TodoList,
 } from "@/lib/todos/simple-todo-model";
@@ -20,8 +20,7 @@ import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classe
 const VIRTUAL_INITIAL_RECT = { width: 420, height: 640 };
 const estimateTodoRowSize = () => 48;
 
-function dueLabel(task: Task, dueState: ReturnType<typeof todoDueState>, today: Date): string | null {
-  const dueAt = todoDueTime(task);
+function dueLabel(dueAt: number | null, dueState: ReturnType<typeof todoDueStateAt>, today: Date): string | null {
   if (dueAt === null) return null;
   const due = new Date(dueAt);
   if (dueState === "overdue") return `Overdue · ${displayDate(due, today)}`;
@@ -174,9 +173,10 @@ const TodoTaskRow = memo(function TodoTaskRow({
   virtualIndex,
   totalCount,
 }: Omit<SimpleTodoTaskListProps, "items" | "completingIds"> & { task: Task; completing: boolean; currentDay: string; rowRef?: Ref<HTMLLIElement>; style?: CSSProperties; virtualIndex: number; totalCount: number }) {
-  const today = new Date(`${currentDay}T00:00:00`);
-  const dueState = todoDueState(task, today.getTime());
-  const due = task.completed ? null : dueLabel(task, dueState, today);
+  const dueAt = todoDueTime(task);
+  const today = dueAt === null ? null : new Date(`${currentDay}T00:00:00`);
+  const dueState = today ? todoDueStateAt(dueAt, today.getTime()) : "none";
+  const due = task.completed || !today ? null : dueLabel(dueAt, dueState, today);
   return (
           <li
             ref={rowRef}

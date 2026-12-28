@@ -367,19 +367,34 @@ function WorkoutReturn({ inGym, onResume }: { inGym: boolean; onResume(): void }
   const [workout, setWorkout] = useState<ActiveGymWorkout | null>(null);
   useEffect(() => {
     if (desktop) return;
-    const refresh = (event?: Event) => setWorkout(gymAfter(event).activeWorkout);
+    // The first frame belongs to the current screen. A live change before
+    // the idle read already supplies the current workout.
+    let refreshed = false;
+    const refresh = (event?: Event) => {
+      refreshed = true;
+      setWorkout(gymAfter(event).activeWorkout);
+    };
     const applied = (event: Event) => {
       if ((event as CustomEvent).detail?.namespace === "gym") refresh();
     };
     const stored = (event: StorageEvent) => {
       if (profileStorageEventKey(event.key) === GYM_STORAGE_KEY) refresh();
     };
-    const frame = requestAnimationFrame(() => refresh());
+    let idle: number | undefined;
+    let timer: number | undefined;
+    const initial = () => { if (!refreshed) refresh(); };
+    const frame = requestAnimationFrame(() => {
+      if (refreshed) return;
+      if (typeof window.requestIdleCallback === "function") idle = window.requestIdleCallback(initial, { timeout: 300 });
+      else timer = window.setTimeout(initial, 0);
+    });
     window.addEventListener("lifeos:gym-updated", refresh);
     window.addEventListener(PERSONAL_STATE_APPLIED_EVENT, applied);
     window.addEventListener("storage", stored);
     return () => {
       cancelAnimationFrame(frame);
+      if (idle !== undefined) window.cancelIdleCallback(idle);
+      window.clearTimeout(timer);
       window.removeEventListener("lifeos:gym-updated", refresh);
       window.removeEventListener(PERSONAL_STATE_APPLIED_EVENT, applied);
       window.removeEventListener("storage", stored);

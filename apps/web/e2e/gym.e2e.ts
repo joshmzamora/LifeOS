@@ -38,6 +38,8 @@ test.describe("Gym on iPhone", () => {
     await expect(resume).toContainText(/1\/\d+ setsRest/);
     await openDockTab(page, "Dining");
     await expect(resume).toBeVisible();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(resume).toContainText(/1\/\d+ setsRest/);
     await resume.click();
     await expect(log.getByRole("progressbar", { name: "Workout progress" })).toHaveAttribute("aria-valuenow", "1");
     await expect(resume).toHaveCount(0);

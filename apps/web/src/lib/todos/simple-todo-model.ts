@@ -183,7 +183,11 @@ export function todoDueTime(task: Pick<Task, "due">): number | null {
 }
 
 export function todoDueState(task: Task, now = Date.now()): TodoDueState {
-  const due = todoDueTime(task);
+  return todoDueStateAt(todoDueTime(task), now);
+}
+
+/** Reuse the local deadline already computed for sorting or display. */
+export function todoDueStateAt(due: number | null, now = Date.now()): TodoDueState {
   if (due === null) return "none";
 
   const today = startOfDay(now);
