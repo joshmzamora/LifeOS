@@ -1988,7 +1988,17 @@ html[data-lifeos-theme="light"] .gym-surface_switch[data-on="true"] { background
 
 /* --- Gym: active workout --- */
 /* Simple workout log: keep the header still while sets scroll. */
-.gym-log { background: var(--bg); }
+.gym-log { background: var(--bg); grid-template-rows: auto minmax(0, 1fr) auto; }
+.log-next { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px max(var(--gutter), (100% - 650px) / 2) calc(10px + var(--safe-b)); background: var(--deep-2); color: var(--on-deep); min-height: 48px; }
+.log-next span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.log-next strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-next small, .log-next svg { color: var(--pop); font-size: var(--fs-note); }
+.log-next b { font-size: var(--fs-sub); font-variant-numeric: tabular-nums; max-width: 43%; overflow-wrap: anywhere; }
+.log-line[data-next] .log-check svg { outline: 2px solid var(--accent); }
+.log-line .log-copy { color: var(--accent); text-align: center; font-size: var(--fs-note); overflow-wrap: anywhere; }
+.focus-top .log-rest { display: inline-flex; color: var(--pop); vertical-align: middle; white-space: nowrap; }
+html[data-lifeos-keyboard="true"] .log-next { display: none; }
+@media (max-height: 430px) { .log-next { display: none; } }
 .log-head, .log-scroll { padding-inline: max(var(--gutter), (100% - 650px) / 2); }
 .log-head { padding-top: var(--page-t); border-bottom: 1px solid var(--line); }
 .log-head header, .log-tools, .log-lift header, .log-lift header button, .log-rest, .log-add, .gym-empty { display: flex; align-items: center; gap: 8px; }

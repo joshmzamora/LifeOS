@@ -7,7 +7,7 @@
  */
 import { ArrowLeftRight, Check, ChevronDown, ChevronLeft, ChevronRight, ChartNoAxesColumn, Ellipsis, Minus, Plus, Trophy, X } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { GymSetList } from "./gym-set-list";
+import { GymSetList, Rest } from "./gym-set-list";
 import { LiftIcon } from "./gym-illustrations";
 import { LiftHistory, GymExerciseOptions, GymWorkoutList, type WorkoutEdits } from "@/components/gym-workout-sheets";
 import { useHold } from "@/components/hold-menu";
@@ -187,10 +187,11 @@ export function GymFocus({ listMode, onToggleMode, active, state, library, clock
   );
   const count = exercises.reduce((sum, item) => sum + item.sets.length, 0);
   const logged = exercises.reduce((sum, item) => sum + item.sets.filter(entry => entry.completed).length, 0);
+  const elapsed = formatWorkoutDuration(workoutDurationMinutes(active, clock)) + (count ? ` · ${logged}/${count} sets` : "");
   const top = (
     <header className="focus-top">
       <button type="button" className="focus-icon" onClick={onClose} aria-label="Close Gym"><X size={20} aria-hidden="true" /></button>
-      <p><strong>{active.name}</strong><small>{formatWorkoutDuration(workoutDurationMinutes(active, clock))}{count > 0 && ` · ${logged}/${count} sets`}</small></p>
+      <p><strong>{active.name}</strong><small>{active.restEndsAt && logged < count ? <Rest end={active.restEndsAt} fallback={elapsed} /> : elapsed}</small></p>
       {onToggleMode && exercise && <button type="button" className="focus-icon" onClick={onToggleMode} aria-label="Workout list"><ArrowLeftRight size={20} /></button>}
       <button type="button" className="focus-icon" onClick={() => setSheet(exercise && set ? { kind: "options", exerciseId: exercise.id, setId: set.id, fromList: false } : { kind: "list", suggested: null })} aria-label="More"><Ellipsis size={20} aria-hidden="true" /></button>
     </header>

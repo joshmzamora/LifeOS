@@ -593,6 +593,13 @@ test("Gym uses saved steps for both the preview and the next workout", async ({ 
   await page.getByRole("button", { name: "Start Upper A", exact: true }).click();
   await expect(page.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("110");
   await expect(page.getByLabel("Lat Pulldown set 1 weight")).toHaveValue("105");
+  await page.getByRole("button", { name: /Copy last .* to Smith Bench Press set 1/ }).click();
+  await expect(page.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("100");
+  await expect(page.getByLabel("Smith Bench Press set 1 reps")).toHaveValue("12");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+  await page.getByRole("button", { name: "Undo copy for Smith Bench Press set 1" }).click();
+  await expect(page.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("110");
+  await expect(page.getByLabel("Lat Pulldown set 1 weight")).toHaveValue("105");
 });
 
 test("Gym filters swaps by equipment and keeps other moves available", async ({ page }) => {
@@ -684,4 +691,34 @@ test("Gym builds a two-day dumbbell plan, remembers it and starts the previewed 
   await page.getByLabel("Start Full body A").click();
   await expect(page.getByLabel("Dumbbell Bench Press set 2 reps")).toHaveValue("6");
   await expect(page.getByLabel("Dumbbell Bench Press set 3 reps")).toHaveCount(0);
+});
+
+test("Gym follows open sets, jumps on request and resumes the next lift in Focus", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByLabel("Start Upper A", { exact: true }).click();
+  const log = page.getByRole("region", { name: "Active workout" });
+  const bench = log.getByRole("region", { name: "Smith Bench Press" });
+  const next = log.locator(".log-next");
+  await bench.getByLabel("Smith Bench Press set 1 weight").fill("95");
+  await bench.getByRole("button", { name: "Log set 1" }).click();
+  await expect(next).toContainText("Set 2 of 3");
+  await expect(next).toContainText("95 lb");
+  await bench.getByRole("button", { name: "Log set 2" }).click();
+  await bench.getByRole("button", { name: "Log set 3" }).click();
+  await expect(next).toContainText("Lat Pulldown");
+  await next.click();
+  await expect(log.locator("[data-next] .log-check")).toBeFocused();
+  await expect(log.locator("[data-next]")).toBeInViewport();
+  await expect(log.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "3");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/next.png", scale: "css" });
+  await log.getByRole("button", { name: "Focus mode" }).click();
+  await expect(log.getByRole("heading", { name: "Lat Pulldown" })).toBeVisible();
+  await expect(log.locator(".log-rest")).toBeVisible();
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/focus.png", scale: "css" });
+  await log.getByLabel("Workout list").click();
+  await log.getByLabel("Close Gym").click();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(log.locator("[data-next]")).toBeInViewport();
+  await expect(next).toContainText("Lat Pulldown");
 });

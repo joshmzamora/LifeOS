@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown, Ellipsis, Plus, Timer } from "lucide-react";
+import { ArrowDownToLine, Check, ChevronDown, Ellipsis, Plus, Timer } from "lucide-react";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ActiveGymWorkout, GymExerciseDefinition, GymSet, GymState, GymWorkoutExercise } from "@/lib/gym/gym-model";
 import { completedSetCount, formatWorkoutDuration, isCardioWorkoutExercise, workoutDurationMinutes } from "@/lib/gym/gym-model";
@@ -9,7 +9,7 @@ import { matchingSet } from "@/lib/gym/gym-training";
 import { LiftIcon } from "./gym-illustrations";
 import { GymExerciseOptions, GymWorkoutList, LiftHistory, type WorkoutEdits } from "./gym-workout-sheets";
 import { TouchClick } from "./touch-click";
-import type { Stop } from "@/lib/gym/gym-coach";
+import { nextStop, type Stop } from "@/lib/gym/gym-coach";
 
 interface Props {
   active: ActiveGymWorkout;
@@ -28,7 +28,7 @@ interface Props {
   onFocusMode(): void;
 }
 
-function Rest({ end }: { end: number }) {
+export function Rest({ end, fallback = null }: { end: number; fallback?: ReactNode }) {
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     let timer = 0;
@@ -43,7 +43,7 @@ function Rest({ end }: { end: number }) {
     return () => { clearTimeout(timer); document.removeEventListener("visibilitychange", resume); };
   }, [end]);
   const seconds = Math.ceil((end - now) / 1000);
-  return seconds > 0 ? <span className="log-rest"><Timer size={14} aria-hidden="true" />Rest {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span> : null;
+  return seconds > 0 ? <span className="log-rest"><Timer size={14} aria-hidden="true" />Rest {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</span> : fallback;
 }
 
 function Field({ name, value, whole, change }: { name: string; value: number | null; whole?: boolean; change(value: number | null): void }) {
@@ -61,15 +61,16 @@ function Field({ name, value, whole, change }: { name: string; value: number | n
 }
 
 type Sheet = { kind: "all" } | { kind: "history"; id: string } | { kind: "edit"; id: string; set: string | null };
-type Actions = Pick<Props, "edits" | "onAddSet" | "onCompleteSet" | "onStop"> & { open(sheet: Sheet): void };
+type Actions = Pick<Props, "edits" | "onAddSet" | "onCompleteSet" | "onStop"> & { advance(here: Stop): void; open(sheet: Sheet): void };
 
 // Keep edits local to one exercise. Read the latest controller only inside events.
-const LiftRows = memo(function LiftRows({ exercise, definition, unit, last, group, controller }: {
-  exercise: GymWorkoutExercise; definition?: GymExerciseDefinition; unit: string;
+const LiftRows = memo(function LiftRows({ exercise, upcoming, definition, unit, last, group, controller }: {
+  exercise: GymWorkoutExercise; upcoming?: string; definition?: GymExerciseDefinition; unit: string;
   last?: GymWorkoutExercise; group: string | null; controller: { current: Actions };
 }) {
   const cardio = isCardioWorkoutExercise(exercise, definition);
   const lastTap = useRef({ id: "", at: 0 });
+  const [copy, setCopy] = useState<{ id: string; weight: number | null; reps: number | null } | null>(null);
   const carry = useRef<{ id: string; sets: string[] } | null>(null);
   return <section className="log-lift" aria-label={exercise.name} data-exercise={exercise.id}>
     <header>
@@ -84,11 +85,23 @@ const LiftRows = memo(function LiftRows({ exercise, definition, unit, last, grou
     {exercise.sets.map((set, i) => {
       const index = i + 1;
       const prior = last && matchingSet(last.sets, exercise.sets, i);
-      const patch = (change: Partial<GymSet>, following?: string[]) => controller.current.edits.onUpdateSet(exercise.id, set.id, change, following);
+      const patch = (change: Partial<GymSet>, following?: string[]) => {
+        setCopy(null);
+        controller.current.edits.onUpdateSet(exercise.id, set.id, change, following);
+      };
       const name = `${exercise.name} set ${index}`;
-      return <div className="log-line" key={set.id} data-logged={set.completed || undefined}>
+      const copied = copy?.id === set.id && set.weight === prior?.weight && set.reps === prior?.reps;
+      return <div className="log-line" data-set={set.id} data-next={upcoming === set.id || undefined} key={set.id} data-logged={set.completed || undefined}>
         <button type="button" aria-label={`${name} options`} onClick={() => controller.current.open({ kind: "edit", id: exercise.id, set: set.id })}>{setBadge(set, i)}</button>
-        <small>{cardio && prior?.cardio?.durationSeconds ? cardioDurationLabel(prior.cardio.durationSeconds) : previousSetDisplayLabel(prior)}</small>
+        {!cardio && !set.completed && prior?.reps && (copied || prior.weight !== set.weight || prior.reps !== set.reps) ?
+          <button type="button" className="log-copy" aria-label={copied ? "Undo copy for " + name : "Copy last " + previousSetDisplayLabel(prior) + " to " + name}
+            onClick={() => {
+              carry.current = null;
+              const source = copied ? copy : prior;
+              setCopy(copied ? null : { id: set.id, weight: set.weight, reps: set.reps });
+              controller.current.edits.onUpdateSet(exercise.id, set.id, { weight: source.weight, reps: source.reps });
+            }}>{copied ? "Undo" : previousSetDisplayLabel(prior)}</button> :
+        <small>{cardio && prior?.cardio?.durationSeconds ? cardioDurationLabel(prior.cardio.durationSeconds) : previousSetDisplayLabel(prior)}</small>}
         {cardio ? <>
           <Field name={name + " minutes"} value={cardioMinutesInputValue(set.cardio?.durationSeconds)} change={minutes => patch({ cardio: { distanceKm: null, ...set.cardio, durationSeconds: cardioSecondsFromMinutes(minutes) } })} />
           <Field name={name + " distance"} value={set.cardio?.distanceKm ?? null} change={distanceKm => patch({ cardio: { durationSeconds: null, ...set.cardio, distanceKm } })} />
@@ -108,8 +121,10 @@ const LiftRows = memo(function LiftRows({ exercise, definition, unit, last, grou
             const actions = controller.current;
             if (actions.onCompleteSet(exercise.id, set.id, i) || set.completed) {
               lastTap.current = { id: set.id, at };
-              const next = exercise.sets.find(item => item.id !== set.id && !item.completed);
-              actions.onStop({ exerciseId: exercise.id, setId: set.completed ? set.id : next?.id ?? set.id });
+              setCopy(null);
+              const here = { exerciseId: exercise.id, setId: set.id };
+              if (set.completed) actions.onStop(here);
+              else actions.advance(here);
             }
           }}><Check size={19} strokeWidth={3} aria-hidden="true" /><TouchClick /></button>
       </div>;
@@ -120,17 +135,31 @@ const LiftRows = memo(function LiftRows({ exercise, definition, unit, last, grou
 
 export function GymSetList({ active, state, library, clock, notice, record, onFocusMode, onFinish, onClose, stop, ...actions }: Props) {
   const [sheet, open] = useState<Sheet | null>(null);
-  const controller = useRef({ ...actions, open });
-  useLayoutEffect(() => { controller.current = { ...actions, open }; }, [actions]);
+  const controller = useRef<Actions>({ ...actions, open, advance: actions.onStop });
+  useLayoutEffect(() => {
+    controller.current = { ...actions, open, advance(here) {
+      // The click still sees the pre-log snapshot. Route using the just-checked set.
+      const exercises = active.exercises.map(item => item.id !== here.exerciseId ? item : {
+        ...item, sets: item.sets.map(set => set.id === here.setId ? { ...set, completed: true } : set),
+      });
+      actions.onStop(nextStop({ exercises }, here) ?? here);
+    } };
+  }, [actions, active]);
   const body = useRef<HTMLDivElement>(null);
   const reveal = (id: string) => {
     const target = Array.from(body.current?.querySelectorAll<HTMLElement>("[data-exercise]") ?? []).find(node => node.dataset.exercise === id);
     target?.scrollIntoView?.({ block: "start" });
   };
+  function revealSet(id: string, focus = false) {
+    const row = Array.from(body.current?.querySelectorAll<HTMLElement>("[data-set]") ?? []).find(node => node.dataset.set === id);
+    row?.scrollIntoView?.({ block: "center" });
+    if (focus) row?.querySelector<HTMLButtonElement>(".log-check")?.focus({ preventScroll: true });
+  }
   const jump = stop?.exerciseId;
-  const previousJump = useRef<string | undefined>(undefined);
+  const previousJump = useRef<string | undefined | null>(null);
   useLayoutEffect(() => {
-    if (jump && jump !== previousJump.current && !stop?.setId) reveal(jump);
+    if (previousJump.current === null && stop?.setId) revealSet(stop.setId);
+    else if (jump && jump !== previousJump.current && !stop?.setId) reveal(jump);
     previousJump.current = jump;
   }, [jump, stop?.setId]);
   const previous = useMemo(() => {
@@ -142,6 +171,9 @@ export function GymSetList({ active, state, library, clock, notice, record, onFo
   }, [state.history]);
   const count = active.exercises.reduce((n, exercise) => n + exercise.sets.length, 0);
   const done = completedSetCount(active);
+  const chosen = active.exercises.find(item => item.id === jump);
+  const upcoming = chosen?.sets.some(set => !set.completed) ? chosen : active.exercises.find(item => item.sets.some(set => !set.completed));
+  const target = upcoming?.sets.find(set => set.id === stop?.setId && !set.completed) ?? upcoming?.sets.find(set => !set.completed);
   const selected = sheet && sheet.kind !== "all" ? active.exercises.find(item => item.id === sheet.id) : undefined;
   const close = () => open(null);
   const edits = { ...actions.edits, onAddExercise: () => { close(); actions.edits.onAddExercise(); },
@@ -157,16 +189,24 @@ export function GymSetList({ active, state, library, clock, notice, record, onFo
       <div className="gym-meter" role="progressbar" aria-label="Workout progress" aria-valuenow={done} aria-valuemin={0} aria-valuemax={count || 1}><b style={{ transform: `scaleX(${done / (count || 1)})` }} /></div>
       <div className="log-tools">
         <button type="button" onClick={() => open({ kind: "all" })}>Edit workout</button>
-        {active.restEndsAt && <Rest end={active.restEndsAt} />}
+        {active.restEndsAt && done < count && <Rest end={active.restEndsAt} />}
         <button type="button" onClick={onFocusMode}>Focus mode</button>
       </div>
       {notice || (record && <p role="status">{record}</p>)}
     </div>
     <div ref={body} className="log-scroll">
       {active.exercises.map(exercise => <LiftRows key={exercise.id} exercise={exercise} definition={library.find(item => item.id === exercise.exerciseId)}
-        unit={state.unit} group={supersetLabel(active, exercise.supersetGroup)} last={previous.get(exercise.exerciseId)} controller={controller} />)}
+        unit={state.unit} upcoming={exercise === upcoming ? target?.id : undefined} group={supersetLabel(active, exercise.supersetGroup)} last={previous.get(exercise.exerciseId)} controller={controller} />)}
       <button type="button" className="lifeos-action button-secondary" onClick={edits.onAddExercise}><Plus size={18} />Add exercise</button>
     </div>
+    {done > 0 && upcoming && target && <button type="button" className="log-next" onClick={() => {
+      actions.onStop({ exerciseId: upcoming.id, setId: target.id });
+      revealSet(target.id, true);
+    }}>
+      <span><small>Next · Set {upcoming.sets.indexOf(target) + 1} of {upcoming.sets.length}</small><strong>{upcoming.name}</strong></span>
+      <b>{target.cardio ? target.cardio.durationSeconds ? cardioDurationLabel(target.cardio.durationSeconds) : "View interval" : target.reps ? target.weight ? target.weight + " " + state.unit + " × " + target.reps : target.reps + " reps" : "View set"}</b>
+      <ArrowDownToLine size={18} aria-hidden="true" />
+    </button>}
     {sheet?.kind === "all" && <GymWorkoutList active={active} currentId={jump ?? null} suggested={null} edits={edits}
       onPick={id => { close(); reveal(id); actions.onStop({ exerciseId: id, setId: "" }); }}
       onOptions={id => open({ kind: "edit", id, set: null })} onClose={close} />}
