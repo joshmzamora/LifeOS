@@ -65,3 +65,23 @@ it("stays open when a text selection ends outside the sheet", async () => {
   await fire(host.querySelector("dialog")!, "click", 20);
   expect(onClose).not.toHaveBeenCalled();
 });
+
+it("accepts a quick result tap after typing while still guarding the backdrop", async () => {
+  const choose = vi.fn();
+  await act(async () => root.render(<ModalSheet label="Event" onClose={onClose}>
+    <input /><button onClick={choose}>Result</button>
+  </ModalSheet>));
+  now -= 900;
+  const tap = () => act(async () => {
+    host.querySelector("button")!.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
+  });
+  await tap();
+  expect(choose).not.toHaveBeenCalled();
+  await act(async () => { host.querySelector("input")!.dispatchEvent(new Event("input", { bubbles: true })); });
+  await tap();
+  expect(choose).toHaveBeenCalledOnce();
+  const dialog = host.querySelector("dialog")!;
+  await fire(dialog, "pointerdown", 20);
+  await fire(dialog, "click", 20);
+  expect(onClose).not.toHaveBeenCalled();
+});
