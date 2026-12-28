@@ -64,7 +64,6 @@ import {
   patchGymSet,
   previousRoutineLog,
   previousSet,
-  roundWeight,
   recordFinishedWorkout,
   createRecordCheck,
   setType,
@@ -81,7 +80,7 @@ import { postGymXp } from "@/lib/suite/post-xp";
 const GYM_COMPLETED_EVENT = "lifeos:gym-workout-completed";
 type WorkoutLift = ActiveGymWorkout["exercises"][number];
 type ExerciseTarget = { kind: "workout"; swap?: WorkoutLift } | { kind: "routine"; routineId: string };
-type PlateCalcState = { exerciseId: string; setId: string; target: number; bar: number };
+type PlateCalcState = { workoutId: string; exerciseId: string; setId: string };
 
 type GymSurfaceProps = {
   locationSettingsEnabled?: boolean;
@@ -594,20 +593,6 @@ export function GymSurface({
     playHaptic("confirm");
   };
 
-
-
-  const openPlateCalculator = (exerciseId: string, setId: string) => {
-    const exercise = active?.exercises.find((item) => item.id === exerciseId);
-    const set = exercise?.sets.find((item) => item.id === setId);
-    const target = set?.weight ?? (state.unit === "lb" ? 135 : 60);
-    setPlateCalc({
-      exerciseId,
-      setId,
-      target,
-      bar: state.unit === "lb" ? 45 : 20,
-    });
-  };
-
   const openExercisePicker = (target: ExerciseTarget) => {
     setExerciseTarget(target);
     setExerciseQuery("");
@@ -900,6 +885,9 @@ export function GymSurface({
   if (!open) return null;
 
   if (active && view !== "history" && view !== "progress") {
+    const plateExercise = plateCalc?.workoutId === active.id
+      ? active.exercises.find(item => item.id === plateCalc.exerciseId) : undefined;
+    const plateSet = plateExercise?.sets.find(set => set.id === plateCalc?.setId);
     const swapping = exerciseTarget?.kind === "workout" ? exerciseTarget.swap : undefined;
     const undoRemoval = removed?.workoutId === active.id ? removed : null;
     return (
@@ -953,7 +941,7 @@ export function GymSurface({
               playHaptic("selection");
             },
             onRemoveSet: removeSet,
-            onOpenPlate: openPlateCalculator,
+            onOpenPlate: (exerciseId, setId) => setPlateCalc({ workoutId: active.id, exerciseId, setId }),
             onUpdateSet: updateSet,
           }}
           onClose={() => { setFocusStop(null); setOpen(false); }} onFinish={completeWorkout} onAddSet={addSet} onCompleteSet={completeSet} />
@@ -963,15 +951,11 @@ export function GymSurface({
             existingExerciseIds={swapping ? active.exercises.map(item => item.exerciseId) : undefined}
             onClose={() => setExerciseTarget(null)} onSelect={addExerciseToTarget} onCreate={createCustomExercise} />
         )}
-        {plateCalc && (
-          <GymPlateCalculator value={plateCalc} unit={state.unit}
-            onTarget={(target) => setPlateCalc((current) => current ? { ...current, target } : current)}
-            onBar={(bar) => setPlateCalc((current) => current ? { ...current, bar } : current)}
+        {plateExercise && plateSet && (
+          <GymPlateCalculator key={plateSet.id + state.unit} initialTarget={plateSet.weight} unit={state.unit}
             onClose={() => setPlateCalc(null)}
-            onUse={() => {
-              const exercise = active.exercises.find(({ id }) => id === plateCalc.exerciseId);
-              const weight = roundWeight(plateCalc.target);
-              updateSet(plateCalc.exerciseId, plateCalc.setId, { weight }, exercise && setsToCarryTo(exercise, plateCalc.setId));
+            onUse={weight => {
+              updateSet(plateExercise.id, plateSet.id, { weight }, setsToCarryTo(plateExercise, plateSet.id));
               setPlateCalc(null);
             }} />
         )}

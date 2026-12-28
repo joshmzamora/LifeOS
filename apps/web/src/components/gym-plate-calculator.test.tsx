@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, createElement, useState, type ReactElement } from "react";
+import { act, createElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vitest";
 import { GymExercisePicker, GymPlateCalculator } from "./gym-overlays";
@@ -7,24 +7,15 @@ import { EXERCISE_LIBRARY } from "@/lib/gym/gym-model";
 
 vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 
-function mountPlateCalculator() {
+function mountPlateCalculator(unit: "lb" | "kg" = "lb") {
   const host = document.createElement("div");
   document.body.appendChild(host);
   const root = createRoot(host);
   const onUse = vi.fn();
-  function Harness() {
-    const [target, setTarget] = useState(135);
-    const [bar, setBar] = useState(45);
-    return createElement(GymPlateCalculator, {
-      value: { exerciseId: "bench", setId: "set-1", target, bar },
-      unit: "lb",
-      onTarget: setTarget,
-      onBar: setBar,
-      onClose: vi.fn(),
-      onUse,
-    });
-  }
-  act(() => root.render(createElement(Harness)));
+  act(() => root.render(createElement(GymPlateCalculator, {
+    initialTarget: unit === "kg" ? 60 : 135,
+    unit, onClose: vi.fn(), onUse,
+  })));
   const input = (label: string) => {
     const element = [...host.querySelectorAll("label")].find((node) => node.textContent === label);
     const found = element?.querySelector("input");
@@ -40,12 +31,57 @@ function mountPlateCalculator() {
     });
   };
   return {
-    host, input, type,
+    host, input, type, onUse,
+    tap: (name: string) => {
+      const button = [...host.querySelectorAll("button")].find(item => (item.getAttribute("aria-label") ?? item.textContent) === name);
+      if (!button) throw new Error("Missing plate button " + name);
+      act(() => button.click());
+    },
     cleanup: () => { act(() => root.unmount()); host.remove(); },
   };
 }
 
 describe("Gym plate calculator mobile decimal entry", () => {
+  it("keeps the chosen pairs and removes one at a time", () => {
+    const view = mountPlateCalculator();
+    try {
+      view.tap("Clear plates");
+      expect(view.input("Total").value).toBe("45");
+      view.tap("Add 25 lb per side");
+      view.tap("Add 25 lb per side");
+      expect(view.input("Total").value).toBe("145");
+      expect(view.host.textContent).toContain("2 × 25");
+      view.tap("Remove one 25 lb plate per side");
+      expect(view.input("Total").value).toBe("95");
+      view.type(view.input("Total"), "145");
+      expect(view.host.textContent).toContain("1 × 45");
+      expect(view.onUse).not.toHaveBeenCalled();
+      view.tap("Use 145 lb");
+      expect(view.onUse).toHaveBeenCalledExactlyOnceWith(145);
+    } finally { view.cleanup(); }
+  });
+
+  it("loads fractional kilogram pairs, suggests both neighbors and rejects totals below the bar", () => {
+    const view = mountPlateCalculator("kg");
+    try {
+      const total = view.input("Total");
+      view.tap("Add 1.25 kg per side");
+      expect(total.value).toBe("62.5");
+      view.type(total, "63");
+      expect(view.host.textContent).toContain("62.5 kg total");
+      view.tap("65 kg");
+      expect(total.value).toBe("65");
+      view.type(total, "63");
+      view.tap("62.5 kg");
+      expect(total.value).toBe("62.5");
+      view.type(view.input("Bar"), "70");
+      expect(view.host.querySelector("button:disabled")?.textContent).toBe("Use 62.5 kg");
+      view.tap("70 kg");
+      expect(total.value).toBe("70");
+      expect(view.host.textContent).toContain("Empty bar");
+    } finally { view.cleanup(); }
+  });
+
   it("keeps partial decimal text while updating the total and bar values", () => {
     const view = mountPlateCalculator();
     try {
@@ -120,8 +156,7 @@ describe("Gym overlays on touch devices", () => {
 
   it("dismisses the plate calculator with a backdrop tap", () => {
     checkTouchBackdropDismissal((onClose) => createElement(GymPlateCalculator, {
-      value: { exerciseId: "squat", setId: "set-1", target: 135, bar: 45 },
-      unit: "lb", onTarget: vi.fn(), onBar: vi.fn(), onClose, onUse: vi.fn(),
+      initialTarget: 135, unit: "lb", onClose, onUse: vi.fn(),
     }));
   });
 });
