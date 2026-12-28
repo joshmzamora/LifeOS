@@ -22,3 +22,17 @@ Reviewed December 27, 2026. The goal is to make Pod useful between sets while ke
 - The report reads existing local history only when Progress is open. Rep records are calculated when expanded. No analytics service, additional dependency or storage migration is required.
 
 Avoid adding a social feed, subscription screens or recovery forecasts to the workout list. The best next test on a real phone is whether the keyboard stays out of the way while changing loads, adding warm-ups and checking the first working set.
+
+## Between sets · December 27, 2026
+
+Walking through a routine exposed three breaks in the default list. Completing the final set of a lift could leave the bookmark on that lift, reopening a long list started at the top, and switching to Focus hid the countdown. The comparison below uses published product behavior. It is not a user study.
+
+| Evidence | Decision |
+| --- | --- |
+| [Hevy live workout details](https://help.hevyapp.com/hc/en-us/articles/35649846517399) and [superset navigation](https://help.hevyapp.com/hc/en-us/articles/35650286563095) | Put the next lift, set number and planned numbers together. Use the existing superset order. Let the lifter choose when to jump so the last set stays available for corrections. |
+| [Hevy previous performance](https://help.hevyapp.com/hc/en-us/articles/36011896355479) and [Strong logging](https://help.strongapp.io/article/229-my-first-workout) | Keep the last result beside editable fields. Tapping a different previous result fills one strength row. Completion stays a separate action and the copy can be undone. |
+| [Strong timers](https://help.strongapp.io/article/231-rest-timer), [StrongLifts timers](https://support.stronglifts.com/article/39-timer) and [Fitbod workout tools](https://help.fitbod.me/hc/en-us/sections/31812780318743) | Carry the existing automatic countdown into Focus. Read the stored deadline after a mode change or app suspension. Keep it silent and avoid a second timer or settings panel. |
+| [Liftin’](https://liftinapp.co/) and [Fitbod editing](https://help.fitbod.me/hc/en-us/articles/360006335593) | Keep automatic progression as the editable starting point. A lifter can choose the last performance on a single row without changing the whole plan. |
+| [W3C focus visibility](https://www.w3.org/WAI/WCAG22/Techniques/failures/F110.html) | Reserve layout space for navigation. Keep the list scrollable and hide the shortcut when the keyboard or a short viewport needs the space. |
+
+The next-set shortcut is in the app only. It does not depend on native widgets, network calls or an additional storage key. For a device check, log a set, lock the phone, reopen, switch modes and confirm the remaining time and next row still agree.
