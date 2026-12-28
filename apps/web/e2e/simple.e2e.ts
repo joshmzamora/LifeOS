@@ -722,3 +722,36 @@ test("Gym follows open sets, jumps on request and resumes the next lift in Focus
   await expect(log.locator("[data-next]")).toBeInViewport();
   await expect(next).toContainText("Lat Pulldown");
 });
+
+test("Gym recap shows logged muscles, an expandable target and the next workout", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  await page.getByLabel("Start Upper A", { exact: true }).click();
+  const bench = page.getByRole("region", { name: "Smith Bench Press" });
+  await bench.getByLabel("Smith Bench Press set 1 weight").fill("100");
+  for (let i = 1; i <= 3; i++) {
+    await bench.getByLabel("Smith Bench Press set " + i + " reps").fill("12");
+    await bench.getByRole("button", { name: "Log set " + i }).click();
+  }
+  await page.getByRole("button", { name: "Finish workout" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Finish workout" }).click();
+  const recap = page.locator(".gym-recap");
+  const target = recap.getByRole("region", { name: "Next time" });
+  await expect(recap.getByRole("img", { name: "Target muscles: Chest", exact: true })).toBeVisible();
+  await expect(target.locator("summary")).toHaveCount(1);
+  await expect(target).toContainText("105 lb × 8");
+  await expect(recap.locator(".recap-upcoming")).toContainText("Lower A");
+  await page.waitForTimeout(1600);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/recap.png", scale: "css" });
+  await target.locator("summary").click();
+  await expect(target.getByRole("listitem")).toHaveCount(3);
+  await expect(target).toContainText("Up 5 lb");
+  for (const [width, height] of [[320, 568], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect(recap.getByText("Undo finish")).toBeInViewport();
+    await expect(recap.getByText("Done", { exact: true })).toBeInViewport();
+    await expect.poll(() => recap.locator(".recap-body").evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+  }
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/detail.png", scale: "css" });
+  await recap.getByText("Undo finish").click();
+  await expect(bench.getByLabel("Smith Bench Press set 3 weight")).toHaveValue("100");
+});

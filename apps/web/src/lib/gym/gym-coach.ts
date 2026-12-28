@@ -209,3 +209,29 @@ export function workoutGains(log: Pick<GymWorkoutLog, "id" | "exercises">, histo
     return [{ name: exercise.name, from: label(then), to: label(now), record: Boolean(ever && (now.weight ?? 0) > (ever.weight ?? 0)) }];
   }).sort((left, right) => Number(right.record) - Number(left.record));
 }
+
+/** Use the same per-set plan as the logger. Show the first change, even when
+ * the first set is already at the top of the range. Never count a warm-up. */
+export function recapTargets(log: GymWorkoutLog, unit: GymUnit, equipment?: LoadSettings) {
+  const session = [log];
+  return log.exercises.flatMap(exercise => {
+    const completed = exercise.sets.filter(isWorking);
+    if (!completed.length) return [];
+    const target = exercise.targetReps;
+    const plan = coachPlan(session, exercise.exerciseId, unit,
+      target && { minReps: target.min, maxReps: target.max }, Date.parse(log.endedAt),
+      equipment?.[`${unit}:${exercise.exerciseId}`]);
+    if (plan.kind === "first") return [];
+    const working = exercise.sets.filter(isWorkingType);
+    const rows = completed.map((set, index) => {
+      const next = planFor(plan, index);
+      const value = (weight: number | null, reps: number) => weight ? `${number(weight)} ${unit} × ${reps}` : `${reps} reps`;
+      return { position: working.indexOf(set) + 1, today: value(set.weight, set.reps!), next: value(next.weight, next.reps) };
+    });
+    const changed = rows.findIndex(row => row.today !== row.next);
+    const index = Math.max(changed, 0);
+    const reason = plan.kind === "reps" && changed < 0 && working.length === completed.length
+      ? "Repeat these sets." : plan.line;
+    return [{ id: exercise.id, name: exercise.name, rows, index, reason, partial: working.length !== completed.length }];
+  });
+}
