@@ -5,6 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { LifeOSNavigationShell } from "@/components/lifeos-navigation-shell";
 import { Navigation } from "@/components/navigation";
 import { UtdHub } from "@/components/utd-hub";
+import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { useAppNavigation } from "./use-app-navigation";
 
 vi.mock("@/lib/navigation/view-preload", () => ({ preloadLifeOSView: vi.fn() }));
@@ -49,6 +50,16 @@ afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
   vi.unstubAllGlobals();
+});
+
+it("starts the campus panel on navigation without pointer intent", async () => {
+  window.history.replaceState({}, "", "/?view=upcoming");
+  await act(async () => root.render(<Shell />));
+  vi.mocked(preloadLifeOSView).mockClear();
+  await act(async () => host.querySelector<HTMLButtonElement>("button[aria-label='Gym']")!.click());
+  expect(preloadLifeOSView).toHaveBeenCalledWith("utd", "gym");
+  await act(async () => host.querySelector<HTMLButtonElement>("button[aria-label='Dining']")!.click());
+  expect(preloadLifeOSView).toHaveBeenCalledWith("utd", "dining");
 });
 
 it("selects the tab that browser Back returns to", async () => {

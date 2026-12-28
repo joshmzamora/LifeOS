@@ -7,7 +7,7 @@ import { openDestination } from "@/components/navigation";
 import { OrcaScene } from "@/components/orca-scene";
 import { SimpleChores } from "@/components/simple-chores";
 import { TouchClick } from "@/components/touch-click";
-import { orderedDiningCategories } from "@/components/utd-dining-panel";
+import { orderedDiningCategories } from "@/lib/integrations/utd/campus-presentation";
 import { displayDate } from "@/lib/dates/display-date";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import { metaText, whenText } from "@/lib/events/event-text";

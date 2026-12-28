@@ -88,6 +88,11 @@ export function removeEverywhere(key: string, storage: Storage = window.localSto
   if (profileId === "josh" && legacyLifeOSKey(key)) storage.removeItem(key);
 }
 
+/** Read the current choice for device preferences, independent of the mounted workspace. */
+export function storedProfileId(raw: Storage): string {
+  return resolvePersonalProfile(raw)?.id ?? "none";
+}
+
 const localContexts = new WeakMap<Storage, { id: string; linked: string | null; local: Storage; session?: Storage }>();
 function context() {
   const raw = window.localStorage;
@@ -95,7 +100,7 @@ function context() {
   if (!current) {
     // app/layout.tsx has normally done this already, before the first paint.
     try { adoptProfileBridge(raw, readProfileWorkspaceBridge(document.cookie)); } catch { /* Browser persistence is optional. */ }
-    const id = resolvePersonalProfile(raw)?.id ?? "none";
+    const id = storedProfileId(raw);
     const saved = raw.getItem(deviceLinkKey(id));
     const linked = saved && WORKSPACE_ID_PATTERN.test(saved) ? saved : null;
     current = { id, linked, local: createProfileStorage(raw, id, linked) };

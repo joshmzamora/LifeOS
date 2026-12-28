@@ -7,8 +7,7 @@
 
 import { prefersStill } from "@/lib/pwa/motion-tokens";
 import { playHaptic } from "@/lib/haptics";
-import { countUse } from "@/lib/stats/count";
-import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
+import { storedProfileId } from "@/lib/storage/profile-storage";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, Heart, Search, SlidersHorizontal, UtensilsCrossed } from "lucide-react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -31,6 +30,8 @@ import {
 } from "@/lib/integrations/utd/dining";
 import {
   campusDateLabel as dateLabel,
+  isSideStation,
+  orderedDiningCategories,
   dallasDate,
   shiftCampusDate as shiftDate,
 } from "@/lib/integrations/utd/campus-presentation";
@@ -60,14 +61,6 @@ function readDiningMenuSnapshot(locationId: string, day: string, maxAgeMs: numbe
   // Old persisted snapshots were not date-validated. Never render a menu for a
   // different date, even if it lives under today's key in browser storage.
   return isCacheableDiningMenu(snapshot, day) ? snapshot : null;
-}
-
-/** What goes on or beside a meal. One row for all of them, under the food. */
-const isSideStation = (name: string) => /condiments?|toppings?|dressings?|sauces?|fixings|salad bar|beverages?|drinks?/i.test(name);
-
-// Put meals before condiment counters. Keep original relative order inside each group.
-export function orderedDiningCategories(categories: UtdDiningMenuCategory[]): UtdDiningMenuCategory[] {
-  return [...categories].sort((a, b) => Number(isSideStation(a.name)) - Number(isSideStation(b.name)));
 }
 
 /** The first dishes of a closed station, so the menu reads without opening anything. */
@@ -111,7 +104,7 @@ const isExtra = (name: string) => /^(?:(?:dinner|bread|wheat|white) rolls?|ketch
 // The provider changes IDs between menus. Only exact normalized dish names carry over.
 const dishKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 function favoriteKey() {
-  return "pod.dining.favorites.v1." + (resolvePersonalProfile(localStorage)?.id ?? "none");
+  return "pod.dining.favorites.v1." + storedProfileId(localStorage);
 }
 function savedDishes() {
   try { return localStorage.getItem(favoriteKey()) || "[]"; } catch { return "[]"; }
@@ -145,8 +138,7 @@ export function DhwMenuPanel({ location, places = [], statusAt, loadingLocations
       localStorage.setItem(favoriteKey(), JSON.stringify([...next]));
     } catch { setFavoriteError(true); return; }
     setFavoriteError(false);
-    window.dispatchEvent(new Event("pod-dishes"));
-    if (next.has(key)) countUse("dish-heart");
+    window.dispatchEvent(new CustomEvent("pod-dishes", { detail: { added: next.has(key) } }));
     playHaptic("selection");
   }
   const [date, setDate] = useState(() => dallasDate());

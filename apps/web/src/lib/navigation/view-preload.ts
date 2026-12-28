@@ -12,6 +12,7 @@ export function settleViewPreload(preload: Promise<unknown>): Promise<void> {
 export const viewLoaders = {
   HomeView: () => import("@/components/home-view"),
   RoommatesView: () => import("@/components/roommates-view"),
+  DhwMenuPanel: () => import("@/components/utd-dining-panel"),
   UtdHub: () => import("@/components/utd-hub"),
   RcwGymPanel: () => import("@/components/utd-gym-panel"),
   EmbeddedGymSurface: () => import("@/components/embedded-gym-surface"),
@@ -33,13 +34,15 @@ export function preloadLifeOSView(view: AppView, section?: UtdSection): void {
     case "roommates": void settleViewPreload(viewLoaders.RoommatesView()); break;
     case "utd":
       void settleViewPreload(viewLoaders.UtdHub());
-      // Start both levels together on Gym/Hours intent rather than waiting
+      // Start both levels together on campus intent rather than waiting
       // for the parent to download, mount and discover its lazy children.
       if (section === "gym") {
         void settleViewPreload(viewLoaders.RcwGymPanel());
         void settleViewPreload(viewLoaders.EmbeddedGymSurface());
       } else if (section === "hours") {
         void settleViewPreload(viewLoaders.UtdHoursPanel());
+      } else {
+        void settleViewPreload(viewLoaders.DhwMenuPanel());
       }
       break;
     case "settings": void settleViewPreload(viewLoaders.SettingsView()); break;
@@ -65,13 +68,14 @@ export function schedulePrimaryViewPreloads(
   const views: [AppView, UtdSection?][] = [];
   for (const tab of tabs) {
     if (tab === "gym") views.push(["utd", "gym"]);
-    if (tab === "dining" && !tabs.includes("gym")) views.push(["utd"]);
+    if (tab === "dining") views.push(["utd", "dining"]);
     if (tab === "chores") views.push(["roommates"]);
     if (tab === "todo") views.push(["todo"]);
   }
   if (!views.length) return () => {};
   let nextView = 0;
   let lastInteraction = Date.now();
+  let nextAllowed = 0;
   let timer: number | null = null;
   let idle: number | null = null;
   let cancelled = false;
@@ -83,13 +87,14 @@ export function schedulePrimaryViewPreloads(
     idle = null;
   };
 
+  const remainingDelay = () => Math.max(nextAllowed, lastInteraction + STARTUP_QUIET_MS) - Date.now();
   const schedule = (delayMs: number) => {
     if (cancelled || nextView >= views.length || document.visibilityState !== "visible") return;
     clearPending();
     timer = window.setTimeout(() => {
       timer = null;
       if (cancelled || document.visibilityState !== "visible") return;
-      const remaining = STARTUP_QUIET_MS - (Date.now() - lastInteraction);
+      const remaining = remainingDelay();
       if (remaining > 0) {
         schedule(remaining);
         return;
@@ -97,13 +102,15 @@ export function schedulePrimaryViewPreloads(
       const warm = () => {
         idle = null;
         if (cancelled || document.visibilityState !== "visible") return;
-        const remainingQuiet = STARTUP_QUIET_MS - (Date.now() - lastInteraction);
+        const remainingQuiet = remainingDelay();
         if (remainingQuiet > 0) {
           schedule(remainingQuiet);
           return;
         }
         preload(...views[nextView++]);
+        nextAllowed = Date.now() + PRELOAD_GAP_MS;
         if (nextView < views.length) schedule(PRELOAD_GAP_MS);
+        else cancel();
       };
       if (typeof window.requestIdleCallback === "function") {
         idle = window.requestIdleCallback(warm);
@@ -113,8 +120,10 @@ export function schedulePrimaryViewPreloads(
     }, delayMs);
   };
 
+  // Capture nested scrollers and momentum without allocating a timer per frame.
+  const markActivity = () => { lastInteraction = Date.now(); };
   const onInteraction = () => {
-    lastInteraction = Date.now();
+    markActivity();
     schedule(STARTUP_QUIET_MS);
   };
   const onVisibility = () => {
@@ -124,18 +133,21 @@ export function schedulePrimaryViewPreloads(
 
   // The app's initial navigation effect has already resolved before this
   // scheduling hook runs. Subsequent tab changes reset the quiet window.
+  window.addEventListener("scroll", markActivity, { passive: true, capture: true });
   window.addEventListener("pointerdown", onInteraction, { passive: true });
   window.addEventListener("keydown", onInteraction);
   window.addEventListener("lifeos:core-view-changed", onInteraction);
   document.addEventListener("visibilitychange", onVisibility);
   schedule(STARTUP_QUIET_MS);
 
-  return () => {
+  function cancel() {
     cancelled = true;
+    window.removeEventListener("scroll", markActivity, true);
     clearPending();
     window.removeEventListener("pointerdown", onInteraction);
     window.removeEventListener("keydown", onInteraction);
     window.removeEventListener("lifeos:core-view-changed", onInteraction);
     document.removeEventListener("visibilitychange", onVisibility);
-  };
+  }
+  return cancel;
 }

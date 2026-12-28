@@ -1,6 +1,6 @@
 import { readSource } from "@/test/read-source";
 import { describe, expect, it } from "vitest";
-import { orderedDiningCategories } from "./utd-dining-panel";
+import { orderedDiningCategories } from "@/lib/integrations/utd/campus-presentation";
 
 describe("Dining Hall West instant mobile menu", () => {
   it("shows actual food stations before condiment-only stations without mutating the server order", () => {

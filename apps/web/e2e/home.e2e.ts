@@ -28,7 +28,7 @@ test.describe("Home on a computer", () => {
   test("cards can be dragged, widened, removed and added, and stay that way", async ({ page }) => {
     await page.goto("/?view=home", { waitUntil: "networkidle" });
     const order = () => page.locator(".home-card").evaluateAll((cards) => cards.map((card) => (card as HTMLElement).dataset.card));
-    expect(await order()).toEqual(["todo", "chores", "gym", "calendar", "dining", "tide"]);
+    await expect.poll(order).toEqual(["todo", "chores", "gym", "calendar", "dining", "tide"]);
     await page.getByRole("button", { name: "Customize" }).click();
     await page.locator('[data-card="gym"]').dragTo(page.locator('[data-card="todo"]'));
     await expect.poll(order).toEqual(["gym", "todo", "chores", "calendar", "dining", "tide"]);

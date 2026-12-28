@@ -22,8 +22,9 @@ vi.mock("@/components/utd-dining-panel", async () => {
 });
 vi.mock("next/dynamic", async () => {
   const { createElement } = await import("react");
+  const { DhwMenuPanel } = await import("@/components/utd-dining-panel");
   return {
-    default: (loader: () => unknown) => String(loader).includes("UtdHoursPanel")
+    default: (loader: () => unknown) => String(loader).includes("DhwMenuPanel") ? DhwMenuPanel : String(loader).includes("UtdHoursPanel")
       ? ({ campus, dining, loading }: { campus: CampusStatusResponse | null; dining: DiningResponse | null; loading: boolean }) =>
         createElement("output", { "data-testid": "hours-status" },
           `${campus?.recreation[0]?.name ?? "no campus"}|${dining?.locations[0]?.venue ?? "no dining"}|${loading ? "loading" : "ready"}`)

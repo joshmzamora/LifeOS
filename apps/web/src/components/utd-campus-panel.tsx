@@ -16,10 +16,13 @@ import {
   DHW_LOCATION_ID,
 } from "@/lib/integrations/utd/client-view-cache";
 import type { UtdDiningLocation } from "@/lib/integrations/utd/dining";
-import { DhwMenuPanel } from "@/components/utd-dining-panel";
+import { UtdCampusLoadingRows } from "@/components/utd-campus-loading";
 import type { CampusStatusResponse, DiningResponse } from "@/components/utd-campus-types";
 
-// Menu is the default destination. Defer gym and hours code until those tabs open.
+// Each shortcut warms only its own panel alongside the shared hub.
+const DhwMenuPanel = dynamic(() => viewLoaders.DhwMenuPanel().then((m) => m.DhwMenuPanel), {
+  loading: UtdCampusLoadingRows,
+});
 const EmbeddedGymSurface = dynamic(() => viewLoaders.EmbeddedGymSurface().then((m) => m.EmbeddedGymSurface));
 const RcwGymPanel = dynamic(() => viewLoaders.RcwGymPanel().then((m) => m.RcwGymPanel));
 const UtdHoursPanel = dynamic(() => viewLoaders.UtdHoursPanel().then((m) => m.UtdHoursPanel));
