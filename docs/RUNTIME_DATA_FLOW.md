@@ -113,6 +113,8 @@ Gym ignores storage and cloud refreshes while the displayed workout has unsaved 
 ## Client rendering and cache performance
 
 - Gym builds a personal record index on the first eligible set and replaces it when history or units change. Active sets are checked live. History search reuses normalized text until search clears or its inputs change.
+- The mobile workout return button waits for a paint and an idle opportunity (300 ms timeout or a timer fallback). A live refresh supersedes that initial read. Search reuses the same validated Gym screen snapshot.
+- Virtual task and workout rows own their positioning transforms. Entrance animations leave them alone, and list and sheet observers skip scanning replacements inside the two virtual containers.
 - List motion waits until scrolling stops before measuring replacement rows for animations. Virtualizers still measure visible rows. Campus tab positions stay in memory during a swipe and flush to session storage after 150 ms idle, on hide or on unmount.
 
 - Initial cached workspace data is usable during background refresh; show an offline state only when the network fails or the device is offline.

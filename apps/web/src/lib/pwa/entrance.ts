@@ -20,7 +20,9 @@ const MOST_BLOCKS = 12;
 /** Content that loads this soon after a screen opens arrives too, instead of popping in. */
 const LATE_MS = 5_000;
 /** These move by themselves, or hold their own scrolling. */
-const LEAVE_ALONE = "dialog, [role='dialog'], .sheet-backdrop, .tide-water, .tide-stage, .lifeos-visually-hidden, .lifeos-toast";
+// Virtualizers own each row's transform. An entrance on the same element
+// would briefly paint the row at the top of the list during a fast jump.
+const LEAVE_ALONE = ".gym-surface_historyList > [data-index], .simple-todo-view_list > [data-index], dialog, [role='dialog'], .sheet-backdrop, .tide-water, .tide-stage, .lifeos-visually-hidden, .lifeos-toast";
 const SCREENS = ".workspace, .utd-hub_content";
 
 let playing: Animation[] = [];

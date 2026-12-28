@@ -169,6 +169,9 @@ export function installSheetMotion(): () => void {
     const removed = new Set<HTMLElement>();
     const added = new Set<HTMLElement>();
     for (const record of records) {
+      // Row replacement during a fling never mounts a sheet. Sheet portals
+      // and editors inside a row still produce their own records.
+      if (record.target instanceof HTMLElement && record.target.matches(".simple-todo-view_list, .gym-surface_historyList")) continue;
       for (const node of record.removedNodes) { const sheet = sheetIn(node); if (sheet) removed.add(sheet); }
       for (const node of record.addedNodes) { const sheet = sheetIn(node); if (sheet) added.add(sheet); }
     }

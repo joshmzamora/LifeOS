@@ -31,7 +31,7 @@ import { FISH_GOAL, HOOP_GOAL, orcaState } from "@/lib/suite/orca";
 import { dishKey, useFavoriteDishes } from "@/lib/hooks/use-favorite-dishes";
 import { isChore } from "@/lib/todos/chore-model";
 import { privateChores } from "@/lib/todos/private-chores";
-import { todoDueState, todoDueTime } from "@/lib/todos/simple-todo-model";
+import { todoDueStateAt, todoDueTime } from "@/lib/todos/simple-todo-model";
 
 const REFRESH_MS = 5 * 60_000;
 /** Wait longer after each failure in a row: a source that refuses us shouldn't be asked every minute. */
@@ -108,7 +108,7 @@ export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
         <ul className="home-rows">
           {open.slice(0, 8).map(({ task, due }) => {
             return (
-              <li key={task.id} data-due-state={todoDueState(task)}>
+              <li key={task.id} data-due-state={todoDueStateAt(due)}>
                 <button type="button" className="home-check" aria-label={`Complete ${task.title}`}
                   onClick={() => { setError(null); playHaptic("success"); void shared.mutate("update", task.id, { completed: true })
                     .catch(() => setError("Couldn’t complete that task. Try again.")); }}><Check size={13} strokeWidth={3} aria-hidden="true" /><TouchClick /></button>
