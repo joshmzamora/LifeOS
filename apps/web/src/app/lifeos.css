@@ -2375,6 +2375,17 @@ html[data-lifeos-keyboard="true"] .focus-dial input { inset: 0 0 calc(var(--fs-n
 .lift-icon { flex: none; width: 38px; height: 38px; padding: 4px; border-radius: var(--r-sm); color: var(--accent); background: var(--accent-soft); }
 .lift-detail { display: grid; grid-template-columns: minmax(0, 1fr) 30%; gap: 12px; align-items: center; padding: 6px 16px 16px; font-size: var(--fs-sub); }
 .lift-detail p { margin-top: 5px; overflow-wrap: anywhere; }
+.gym-form { grid-column: 1 / -1; min-width: 0; font-size: var(--fs-sub); text-align: left; }
+.gym-form summary, .gym-form a { display: flex; min-height: 44px; align-items: center; gap: 8px; color: var(--accent); font-weight: 650; cursor: pointer; }
+.gym-form summary { justify-content: space-between; list-style: none; border-top: 1px solid var(--line); }
+.gym-form summary::-webkit-details-marker { display: none; }
+.gym-form[open] summary svg { transform: rotate(180deg); }
+.gym-form p { margin-top: 10px; line-height: 1.45; color: var(--text-2); overflow-wrap: anywhere; }
+.gym-form p strong { color: var(--text); margin-right: 4px; }
+.form-frames { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; justify-items: center; padding: 12px; border-radius: var(--r-md); background: var(--deep-2); color: var(--on-deep); }
+.form-frames > div { width: 100%; max-width: 132px; text-align: center; font-size: var(--fs-note); font-weight: 650; }
+.form-frames > div svg { display: block; width: 100%; margin-bottom: 4px; }
+.form-frames > svg { color: var(--pop); }
 .lift-heading { grid-template-columns: minmax(0, 1fr) 70px; align-items: center; }
 .lift-heading p { margin-top: 4px; }
 :is(.lift-heading, .lift-detail) .gym-map { padding: 5px; border-radius: var(--r-md); background: var(--deep-2); }

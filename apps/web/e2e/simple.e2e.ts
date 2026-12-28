@@ -755,3 +755,36 @@ test("Gym recap shows logged muscles, an expandable target and the next workout"
   await recap.getByText("Undo finish").click();
   await expect(bench.getByLabel("Smith Bench Press set 3 weight")).toHaveValue("100");
 });
+
+test("Gym guides show matching positions in preview, list and Focus without changing a set", async ({ page }) => {
+  await page.goto("/?view=utd#gym", { waitUntil: "networkidle" });
+  const preview = page.getByRole("region", { name: "Exercise preview" });
+  await preview.getByRole("button", { name: /Smith Bench Press/ }).click();
+  await expect(preview.locator(".form-frames div svg")).toHaveCount(2);
+  await expect(preview.locator(".gym-form")).toContainText("safety stops");
+  await expect(preview.getByRole("link", { name: /View demo/ })).toHaveAttribute("href", "https://www.strengthlog.com/smith-machine-bench-press/");
+  await preview.getByRole("button", { name: /Lat Pulldown/ }).click();
+  await expect(preview.locator(".gym-form")).toContainText("thighs");
+  await page.getByLabel("Start Upper A", { exact: true }).click();
+  const log = page.getByRole("region", { name: "Active workout" });
+  const bench = log.getByRole("region", { name: "Smith Bench Press" });
+  await bench.getByLabel("Smith Bench Press set 1 weight").fill("95");
+  await bench.getByRole("button", { name: /Smith Bench Press/ }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Exercise history" });
+  await sheet.getByText("How to do it").click();
+  await expect(sheet.locator(".form-frames")).toBeVisible();
+  await expect(sheet.locator(".gym-form")).toContainText("safety stops");
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/bench.png", scale: "css" });
+  await sheet.getByText("Back to workout").click();
+  await expect(bench.getByLabel("Smith Bench Press set 1 weight")).toHaveValue("95");
+  await log.getByText("Focus mode").click();
+  await log.getByLabel("Next exercise").click();
+  await log.getByRole("heading").getByRole("button").click();
+  await sheet.getByText("How to do it").click();
+  await expect(sheet.locator(".gym-form")).toContainText("thighs");
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect.poll(() => sheet.evaluate(n => n.scrollWidth <= n.clientWidth + 1)).toBe(true);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/lat.png", scale: "css" });
+  await sheet.getByText("Back to workout").click();
+  await expect(log.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "0");
+});

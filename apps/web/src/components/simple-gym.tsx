@@ -5,6 +5,7 @@
  * workout to look at it, hold one to change it. The Detailed layout in
  * utd-gym-panel.tsx adds splits, estimates, XP and the facility card.
  */
+import { GymFormGuide } from "./gym-form-guide";
 import { LiftIcon, LiftTrend, MuscleMap } from "./gym-illustrations";
 import { ArrowUp, Check, ChevronRight, Dumbbell, History, Pencil, Play, Plus, RotateCcw, TrendingUp } from "lucide-react";
 import { GYM_PREFS_CHANGED, loadNativeGymPrefs } from "@/lib/gym/gym-native-preferences";
@@ -207,5 +208,6 @@ function ExercisePreview({ lift, plan, state }: { lift: GymExerciseDefinition; p
       <LiftTrend history={state.history} id={lift.id} unit={state.unit} />
     </div>
     <MuscleMap muscles={[lift.muscle]} />
+    {lift.muscle !== "Cardio" && !lift.id.startsWith("custom-") && <GymFormGuide id={lift.id} preview />}
   </div>;
 }
