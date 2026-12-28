@@ -1,3 +1,4 @@
+import { planPrefix, savedPlan, type GymPlan } from "./gym-plan";
 import { mergeState } from "@/lib/storage/merge-state";
 import { profileLocalStorage } from "@/lib/storage/profile-storage";
 import { resolvePersonalProfile } from "@/lib/personalization/personal-profile";
@@ -82,11 +83,12 @@ export interface GymLocation {
   autoOpen: boolean;
 }
 
-export type GymSplit = "upper-lower" | "ppl" | "all";
+export type GymSplit = "upper-lower" | "ppl" | "all" | "personal";
 
 export interface GymState {
   /** A view of the routine library, independent of past and active sessions. */
   split?: GymSplit;
+  personalPlan?: GymPlan;
   version: 1;
   unit: GymUnit;
   routines: GymRoutine[];
@@ -275,6 +277,10 @@ export const JOEL_PROGRAM: GymRoutine[] = [
 const splits = { "upper-lower": DEFAULT_ROUTINES, ppl: JOEL_PROGRAM };
 
 export function currentGymSplit(state: GymState): GymSplit {
+  if (state.split === "personal") {
+    const plan = savedPlan(state);
+    if (plan && state.routines.some(day => day.id.startsWith(planPrefix(plan)))) return "personal";
+  }
   // Only infer a split for an unmixed, complete legacy library.
   for (const id of ["upper-lower", "ppl"] as const) {
     const plan = splits[id];
@@ -287,12 +293,16 @@ export function currentGymSplit(state: GymState): GymSplit {
 export function gymRotation(state: GymState): GymRoutine[] {
   const split = currentGymSplit(state);
   if (split === "all") return state.routines;
+  if (split === "personal") {
+    const prefix = planPrefix(state.personalPlan!);
+    return state.routines.filter(day => day.id.startsWith(prefix));
+  }
   return state.routines.filter(routine => splits[split].some(day => day.id === routine.id));
 }
 
 export function selectGymSplit(state: GymState, split: GymSplit): GymState {
   if (currentGymSplit(state) === split) return state;
-  if (split === "all") return { ...state, split };
+  if (split === "all" || split === "personal") return { ...state, split };
   // Stable day IDs preserve exercise edits and workout history across switches.
   const missing = splits[split].filter(day => !state.routines.some(routine => routine.id === day.id));
   return { ...state, split, routines: [...state.routines, ...missing.map(cloneRoutine)] };
