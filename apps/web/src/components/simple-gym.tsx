@@ -127,7 +127,7 @@ export function SimpleGym({ state, library, rotation, nextRoutineId, hours, conf
                 <button type="button" disabled={!lift} aria-expanded={selected} onClick={() => { playHaptic("selection"); setExpanded(selected ? null : key); }}>
                   <LiftIcon id={id} muscle={lift?.muscle} />
                   <span>{lift?.name ?? "Exercise"}</span>
-                  {plan.sets[0].weight ? <small className="simple-plan" data-kind={plan.kind}>{plan.kind === "up" && <ArrowUp size={14} strokeWidth={3} aria-label="Heavier than last time" />}{plan.sets[0].weight} {state.unit} × {planFor(plan, 0).reps}</small>
+                  {plan.sets[0]?.weight ? <small className="simple-plan" data-kind={plan.kind}>{plan.kind === "up" && <ArrowUp size={14} strokeWidth={3} aria-label="Heavier than last time" />}{plan.sets[0].weight} {state.unit} × {planFor(plan, 0).reps}</small>
                     : target && <small>{target.sets} × {target.minReps}{target.maxReps !== target.minReps && `–${target.maxReps}`}</small>}
                   <ChevronRight size={16} aria-hidden="true" />
                 </button>

@@ -112,8 +112,9 @@ export function currentWeeklyStreak(qualifiedWeeks: ReadonlySet<string>, now: Da
 
 export function longestWeeklyStreak(qualifiedWeeks: ReadonlySet<string>): number {
   // Same one-miss rule as the current streak, so a streak that was reached stays reached.
+  // Midday UTC stays on that Monday in America/Chicago (midnight UTC is Sunday evening).
   return Math.max(0, ...[...qualifiedWeeks].map((week) =>
-    currentWeeklyStreak(qualifiedWeeks, new Date(`${week}T00:00:00Z`))));
+    currentWeeklyStreak(qualifiedWeeks, new Date(`${week}T12:00:00Z`))));
 }
 
 export interface ActorStreaks {

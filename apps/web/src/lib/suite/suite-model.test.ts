@@ -14,11 +14,23 @@ import {
 } from "./suite-model";
 
 describe("suite rotation model", () => {
-  it("stays on the epoch Monday and advances by whole weeks", () => {
+  it("stays on the epoch Monday and advances by whole weeks in America/Chicago", () => {
     expect(new Date(`${SUITE_EPOCH_MONDAY}T00:00:00Z`).getUTCDay()).toBe(1);
     expect(mondayKeyOf(new Date("2026-12-10T12:00:00Z"))).toBe("2026-12-07");
-    expect(mondayKeyOf(new Date("2026-12-13T23:00:00Z"))).toBe("2026-12-07");
-    expect(mondayKeyOf(new Date("2026-12-14T00:00:00Z"))).toBe("2026-12-14");
+    // Winter (CST, UTC-6): Sunday 6:00 PM and 11:59 PM stay in the outgoing week.
+    expect(mondayKeyOf(new Date("2026-12-14T00:00:00Z"))).toBe("2026-12-07");
+    expect(mondayKeyOf(new Date("2026-12-14T05:59:59Z"))).toBe("2026-12-07");
+    expect(mondayKeyOf(new Date("2026-12-14T06:00:00Z"))).toBe("2026-12-14");
+    // Summer (CDT, UTC-5): Sunday 7:00 PM and 11:59 PM stay in the outgoing week.
+    expect(mondayKeyOf(new Date("2026-07-13T00:00:00Z"))).toBe("2026-07-06");
+    expect(mondayKeyOf(new Date("2026-07-13T04:59:59Z"))).toBe("2026-07-06");
+    expect(mondayKeyOf(new Date("2026-07-13T05:00:00Z"))).toBe("2026-07-13");
+    // Spring-forward weekend (Mar 8, 2026): Sunday 11:59 PM CDT -> Monday 12:00 AM CDT.
+    expect(mondayKeyOf(new Date("2026-03-09T04:59:59Z"))).toBe("2026-03-02");
+    expect(mondayKeyOf(new Date("2026-03-09T05:00:00Z"))).toBe("2026-03-09");
+    // Fall-back weekend (Nov 1, 2026): Sunday 11:59 PM CST -> Monday 12:00 AM CST.
+    expect(mondayKeyOf(new Date("2026-11-02T05:59:59Z"))).toBe("2026-10-26");
+    expect(mondayKeyOf(new Date("2026-11-02T06:00:00Z"))).toBe("2026-11-02");
     expect(addWeekKey("2026-12-07", 3)).toBe("2026-12-28");
     expect(weekIndexForMonday("2026-12-07")).toBe(0);
     expect(weekIndexForMonday("2026-11-30")).toBe(-1);

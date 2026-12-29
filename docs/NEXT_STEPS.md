@@ -2,18 +2,11 @@
 
 Use this list for unfinished work. [Current product behavior](CURRENT_PRODUCT_CONTRACT.md) and [decision history](DECISIONS.md) live separately. Scheduled runs still need an issue labeled `agent-ready` under the [coordination rules](AGENT_COORDINATION.md).
 
-**Time-sensitive** — Check Rec Center West’s January 4–10 hours before January 4, 2027 (step 5).
-
 Paths are relative to `apps/web/src/` unless they start with `docs/`.
 
 ## Known limits
 
-- The browser suite uses fixtures for campus services, so a changed feed shows up only in the live app.
-- Words that come back after a To Do document line was restyled lose bold and links.
-
-## Gym History draft check
-
-Code review suggests that opening **Edit** twice for the same workout resets the draft. This still needs reproduction. In a test profile, edit the name and weight, collapse the card, then tap its pencil again. Repeat using the hold menu. Both paths should keep the edits until Save or Cancel. Check `beginEditing` in `components/gym-history-view.tsx` and cover the result in `components/gym-history-number-editing.test.tsx`.
+- The browser suite uses fixtures for campus services; run `npm run check:feeds` on demand to verify live UTD endpoints against the parsers.
 
 ## Device checks and decisions
 
@@ -50,14 +43,6 @@ Decide who gets in. Before turning it on, make an exception for `/calendar/*` (t
 
 **Done when:** #665 is closed with a yes or a no.
 
-### 3. Ask Joel and Arav when the chore week should start
-
-Weeks are counted in UTC (`mondayKeyOf` in `lib/suite/suite-model.ts`), so the chore week changes on Sunday at 6 PM Dallas time in winter and 7 PM in summer. Midnight going into Monday is probably what people expect.
-
-If they want it changed, use `America/Chicago` dates there. The same function dates XP, quests and the rotation, so test the week before and after the change, and both daylight-saving weekends. Existing records must keep their week.
-
-**Done when:** they have answered and, if it changes, tests cover Sunday evening in winter and summer.
-
 ## Next feature, when Josh says so
 
 ### 4. One Ocean
@@ -68,13 +53,7 @@ It earns no XP, sends no notifications, and works exactly as today when alone or
 
 ## Smaller cleanup
 
-### 5. Check the winter break hours before January 4
-
-Rec Center West's hours for January 4 to 10 came from a page that may change. Compare them with [UREC](https://urec.utdallas.edu/) before January 4, 2027.
-
-**Done when:** Gym and Campus hours show the official hours for that week.
-
-### 6. Retire the Fall 2026 class lists
+### 5. Retire the Fall 2026 class lists
 
 To Do still builds class lists from `lib/personalization/josh-courses.ts`, and for Joel and Arav from the class events in their profiles (`profile-courses.ts`). Ask for the spring classes or confirm there should be none. Tasks carry their list's marker, so never drop or rename a marker: lists that still have tasks must stay reachable.
 

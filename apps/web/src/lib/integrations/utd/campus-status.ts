@@ -209,21 +209,27 @@ const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "
 const MONTH = "(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sept?(?:ember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\\.?";
 const DATE_NUMBER = "(\\d{1,2})(?:st|nd|rd|th)?";
 
+const DAYS_BEFORE_MONTH = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];
+
 /** Published hours for one date, such as "Winter Break: Dec. 17 – Jan. 10 | Closed"; undefined when that date is not listed. */
 function datedHours(value: string, date: { month: number; date: number }): HoursWindow[] | "closed" | undefined {
   const pattern = new RegExp(`^\\s*(?:[^\\n:|]+:\\s*)?(?:${DAY}\\.?,?\\s+)?(${MONTH})\\s*${DATE_NUMBER}(?:\\s*[–—-]\\s*(${MONTH})?\\s*${DATE_NUMBER})?\\s*\\|\\s*(?:(closed)|(${WINDOWS}))`, "gim");
   const ordinal = (month: string, day: string) => (MONTHS.indexOf(month.slice(0, 3).toLowerCase()) + 1) * 100 + Number(day);
+  const dayOfYear = (month: string, day: string) => DAYS_BEFORE_MONTH[MONTHS.indexOf(month.slice(0, 3).toLowerCase())] + Number(day);
   const target = date.month * 100 + date.date;
+  // UREC sometimes appends single-day open hours right below a wider break closure range.
+  let best: { span: number; value: HoursWindow[] | "closed" } | undefined;
   for (const [, firstMonth, firstDay, lastMonth, lastDay, closed, windows] of blockText(value).matchAll(pattern)) {
     const first = ordinal(firstMonth, firstDay);
     const last = lastDay ? ordinal(lastMonth ?? firstMonth, lastDay) : first;
     // A range such as Dec. 17 – Jan. 10 crosses the new year.
     if (first <= last ? target < first || target > last : target < first && target > last) continue;
-    if (closed) return "closed";
-    const parsed = parseWindows(windows);
-    if (parsed.length > 0) return parsed;
+    const span = lastDay ? (dayOfYear(lastMonth ?? firstMonth, lastDay) - dayOfYear(firstMonth, firstDay) + 366) % 366 : 0;
+    const parsed = closed ? "closed" as const : parseWindows(windows);
+    if (parsed !== "closed" && parsed.length === 0) continue;
+    if (!best || span <= best.span) best = { span, value: parsed };
   }
-  return undefined;
+  return best?.value;
 }
 
 function dallasParts(now: Date): { day: number; minutes: number; month: number; date: number } {

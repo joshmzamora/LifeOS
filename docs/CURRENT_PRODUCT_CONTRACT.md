@@ -125,7 +125,7 @@ Events answers one question: what is worth leaving the house for, on campus and 
 
 **Controls:** All, Free, Campus, Music and Sports; the search button finds any other kind by word. Hold a card for I'm in, Share and Not for me. **Not for me** hides that event and its other nights and performances on this device, and isn't offered while someone in the suite is in; **Show N hidden** at the end of the list undoes it. On a computer, `/` searches.
 
-**An event's sheet** has **I'm in**, which the roommates see at once, plus **Add to calendar** (Apple or Google), Directions, the event's own page and Share. Profiles outside the suite don't get I'm in.
+**An event's sheet** has **I'm in**, which the roommates see at once, plus **Add to calendar** (Apple or Google), Directions, the event's own page and Share (shows **Link copied** when copying to the clipboard). Profiles outside the suite don't get I'm in.
 
 **Photos** come straight from the organizers' servers, without a referrer. An event without one shows its kind on the profile's deep color.
 
@@ -141,7 +141,7 @@ Opens from the profile button, the tab bar (when added) or `?view=todo`, on the 
 
 While the editor downloads, **Back to tasks** returns to the current draft. A failed download offers **Try again** on the same screen.
 
-Document starts a freeform document in the current private workspace. It is not part of the shared list. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. If one device restyles, moves or deletes a line while another writes in it, the words it hadn't seen come back once as a normal paragraph: next to the line, or at the end of the document if the line changed first. On the first synced visit with saved tasks, the document imports the original section headings, task text, notes, due dates and checked state. Existing writing is preserved. The private document records the import once, so clearing it later is permanent. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. Track opens from the task lists' ⋯ menu when the saved Track preference is on.
+Document starts a freeform document in the current private workspace. It is not part of the shared list. Write, rename, format, insert tables or checklists, find and replace, navigate headings, print, or download HTML or text. The page saves offline and merges concurrent edits across devices linked to the same workspace. If one device restyles, moves or deletes a line while another writes in it, the words it hadn't seen come back once as a normal paragraph with their inline formatting (bold, italic, links, etc.) preserved: next to the line, or at the end of the document if the line changed first. On the first synced visit with saved tasks, the document imports the original section headings, task text, notes, due dates and checked state. Existing writing is preserved. The private document records the import once, so clearing it later is permanent. Document checkboxes are writing content. Calendar tasks and their deadlines stay available under File → Open task lists. Track opens from the task lists' ⋯ menu when the saved Track preference is on.
 
 ### Task lists
 
@@ -237,7 +237,7 @@ Josh, Joel and Arav each have one shared Cloudflare workspace (`lifeos-shared-<p
 
 - Search, place type, day and open/closed filters come before results.
 - Open/closed filters follow live status and scheduled closures. **Open now** returns to today; **Show closed** adds what is closed. Without any data there is one notice with Try again, and no empty counts.
-- Published break and holiday dates override a facility's weekly hours. A day can list two sessions. In January, spring hours apply once nothing dated or seasonal covers the day.
+- Published break and holiday dates override a facility's weekly hours, and a specific single-day override beats a wider closure range. A day can list two sessions. In January, spring hours apply once nothing dated or seasonal covers the day.
 - The Library and Recreation shortcuts also show closed places. Open now and Clear hide them again.
 - Quick access is a horizontal rail, so search and results stay above the fold.
 - Dining Hall West's row has a contextual View menu action.
@@ -304,7 +304,7 @@ The screen itself is described under [Gym](#gym). These rules hold whatever it l
 
 ### History, progress and recovery
 
-- Completed workouts can be edited in place, deleted with Undo and repeated from their snapshot.
+- Completed workouts can be edited in place (unsaved drafts stay until Save or Cancel and show **Unsaved edits** when collapsed), deleted with Undo and repeated from their snapshot.
 - Tap a strength set number to save optional perceived effort (RPE) from 1 to 10. Lift history shows recorded effort and a collapsible list of actual best weights by rep count. See [Gym research](./GYM_RESEARCH.md) for sources and counting rules.
 - **Equipment weights** in the exercise menu can remember a minimum and step for a strength lift on this device. Each profile and unit has separate settings. They apply to warm-ups, Focus dials and future workout suggestions. The preview and Start use the same increments. Saving or resetting leaves active rows and past numbers intact. Cardio has no load settings.
 - The exercise menu offers a warm-up calculator before any sets have been logged on a strength lift without existing warm-ups. Quick and Standard use the first working weight and adjustable equipment minimum and step. Previewed loads are distinct and lighter than the working weight. Inserting them preserves the working rows. Previous numbers match warm-ups separately.

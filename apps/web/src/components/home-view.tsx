@@ -165,7 +165,7 @@ export function HomeView({ profileName, preferences, store, shared, onChange, on
               <button type="button" className="home-card_title"
                 {...(editing ? { onContextMenu: bind(menu(card)).onContextMenu } : bind(menu(card)))}
                 {...(!editing && pressForDestination(card))}
-                onClick={() => openDestination(card)}>{LABELS[card]}</button>
+                onClick={() => { if (!editing) openDestination(card); }}>{LABELS[card]}</button>
               <MoreButton label={LABELS[card]} onClick={(at) => open(menu(card)(), at)} />
             </header>
             {/* Nothing inside reacts while cards are being arranged. */}

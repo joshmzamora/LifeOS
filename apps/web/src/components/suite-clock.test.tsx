@@ -38,7 +38,8 @@ const names = (label: string) =>
 
 describe("time passing with the app open", () => {
   it("shows the new week's chores when the week turns over without a connection", async () => {
-    vi.setSystemTime("2026-12-13T23:59:00Z");
+    // Sunday 11:59 PM CST in Dallas rolls over to Monday 12:00 AM CST offline.
+    vi.setSystemTime("2026-12-14T05:59:00Z");
     const instances = generateInstances(["2026-12-07", "2026-12-14"], ["2026-12"]);
     let online = true;
     vi.stubGlobal("fetch", vi.fn(async () => {

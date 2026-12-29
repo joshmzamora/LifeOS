@@ -42,10 +42,11 @@ interface GymHistoryViewProps {
 
 // History edits are local to one expanded workout. Keep summaries for every
 // other workout out of that input's render path.
-const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expanded, onExpandedHistoryId, onEdit, onHold, currentYear }: {
+const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expanded, hasDraft, onExpandedHistoryId, onEdit, onHold, currentYear }: {
   workout: GymWorkoutLog;
   unit: GymUnit;
   expanded: boolean;
+  hasDraft: boolean;
   onExpandedHistoryId(id: string | null): void;
   onEdit(workout: GymWorkoutLog): void;
   onHold(workout: GymWorkoutLog, at?: MenuPoint): void;
@@ -56,7 +57,7 @@ const GymHistorySummary = memo(function GymHistorySummary({ workout, unit, expan
   const sets = completedSetCount(workout);
   return <div className="gym-history-card-top">
     <button type="button" className={styles.historySummary} aria-expanded={expanded} {...hold((at) => onHold(workout, at))} onClick={() => onExpandedHistoryId(expanded ? null : workout.id)}>
-      <span><small>{date}</small><strong>{workout.name}</strong><em>{sets} {sets === 1 ? "set" : "sets"} · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
+      <span><small>{date}{hasDraft ? " · Unsaved edits" : ""}</small><strong>{workout.name}</strong><em>{sets} {sets === 1 ? "set" : "sets"} · {formatWorkoutDuration(workoutDurationMinutes(workout))} · {Math.round(workoutVolume(workout)).toLocaleString()} {unit}</em></span>
       <ChevronDown size={18} data-open={expanded} aria-hidden="true" />
     </button>
     <button type="button" className="gym-history-quick-edit" aria-label={`Edit ${workout.name} on ${date}`}
@@ -310,12 +311,16 @@ export function GymHistoryView({
   const [holding, setHolding] = useState<{ workout: GymWorkoutLog; at?: MenuPoint } | null>(null);
   const holdWorkout = useCallback((workout: GymWorkoutLog, at?: MenuPoint) => setHolding({ workout, at }), []);
   const held = holding?.workout;
+  const editingIdRef = useRef<string | null>(null);
+  editingIdRef.current = editing?.id ?? null;
   const beginEditing = useCallback((workout: GymWorkoutLog) => {
-    setEditError(null);
-    setNumberDrafts({});
-    setEditing({ ...workout, exercises: workout.exercises.map((exercise) => ({
-      ...exercise, sets: exercise.sets.map((set) => ({ ...set, cardio: set.cardio ? { ...set.cardio } : undefined })),
-    })) });
+    if (editingIdRef.current !== workout.id) {
+      setEditError(null);
+      setNumberDrafts({});
+      setEditing({ ...workout, exercises: workout.exercises.map((exercise) => ({
+        ...exercise, sets: exercise.sets.map((set) => ({ ...set, cardio: set.cardio ? { ...set.cardio } : undefined })),
+      })) });
+    }
     onExpandedHistoryId(workout.id);
   }, [onExpandedHistoryId]);
 
@@ -391,13 +396,13 @@ export function GymHistoryView({
                 const expanded = expandedHistoryId === workout.id;
                 return <article role="listitem" aria-setsize={visibleHistory.length} aria-posinset={historyIndex + 1}
                   data-history-index={historyIndex} data-workout-id={workout.id} className={styles.historyCard} key={workout.id}>
-              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} onHold={holdWorkout} currentYear={currentYear} />
+              <GymHistorySummary workout={workout} unit={state.unit} expanded={expanded} hasDraft={editing?.id === workout.id} onExpandedHistoryId={onExpandedHistoryId} onEdit={beginEditing} onHold={holdWorkout} currentYear={currentYear} />
               {expanded && (
                 <div className={styles.historyDetails}>
                   {editing?.id === workout.id ? (
                     <form className="gym-history-editor" onSubmit={(event) => {
                       event.preventDefault();
-                      if (!editing.name.trim()) return;
+                      if (!editing.name.trim()) { setEditError("Give this workout a name."); return; }
                       const invalid = editing.exercises.some((exercise) => exercise.sets.some((set) => set.completed
                         && (cardioSetIds.has(set.id)
                           ? !set.cardio?.durationSeconds || set.cardio.durationSeconds <= 0
@@ -471,7 +476,7 @@ export function GymHistoryView({
                       ))}
                       {editError && <div role="alert" className="gym-session-warning">{editError}</div>}
                       <div className="gym-history-edit-actions">
-                        <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+                        <button type="button" onClick={() => { setEditing(null); setEditError(null); setNumberDrafts({}); }}>Cancel</button>
                         <button type="submit">Save changes</button>
                       </div>
                     </form>

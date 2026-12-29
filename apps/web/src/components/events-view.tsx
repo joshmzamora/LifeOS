@@ -5,7 +5,7 @@
  * Everyone keeps their own, so an event goes to that one with a tap, and "I'm in" tells the suite.
  * lib/events/picks.ts decides what shows and in which order.
  */
-import { CalendarPlus, Drama, Dumbbell, EyeOff, ExternalLink, GraduationCap, Handshake, Laugh, MapPin, Music, PartyPopper, Search, Share, Sparkles, Swords, Trees, Trophy, Users, Utensils, X, type LucideIcon } from "lucide-react";
+import { CalendarPlus, Check, Drama, Dumbbell, EyeOff, ExternalLink, GraduationCap, Handshake, Laugh, MapPin, Music, PartyPopper, Search, Share, Sparkles, Swords, Trees, Trophy, Users, Utensils, X, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHold, useHoldMenu } from "@/components/hold-menu";
 import { ModalSheet } from "@/components/modal-sheet";
@@ -47,10 +47,16 @@ export function EventArt({ event, eager }: { event: UtdEventCandidate; eager?: b
   );
 }
 
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  return `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
 function Going({ people }: { people: SuitePersonId[] }) {
   if (!people.length) return null;
   return (
-    <span className="event-going" role="img" aria-label={`${people.map(personLabel).join(" and ")} ${people.length === 1 ? "is" : "are"} in`}>
+    <span className="event-going" role="img" aria-label={`${joinNames(people.map(personLabel))} ${people.length === 1 ? "is" : "are"} in`}>
       {people.map((person) => <i key={person}>{personLabel(person).charAt(0)}</i>)}
     </span>
   );
@@ -105,7 +111,11 @@ interface SheetProps {
 export function EventSheet({ event, me, going, onToggle, onHide, onClose }: SheetProps) {
   const [reading, setReading] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<number | null>(null);
+  useEffect(() => () => { if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current); }, []);
   const joined = me !== null && going.includes(me);
+  const others = going.filter((person) => person !== me);
   const place = event.location ?? event.venue;
   const entry = { title: titleOf(event), start: event.start, end: event.end, url: event.url, allDay: event.allDay, ...(place ? { place } : {}) };
   const facts = [priceLabel(event) ?? event.cost, hasFreeFood(event) && "Free food", milesText(event), repeatText(event)].filter(Boolean);
@@ -120,7 +130,7 @@ export function EventSheet({ event, me, going, onToggle, onHide, onClose }: Shee
           {joined ? "You’re in" : "I’m in"}
         </button>
       )}
-      {going.length > 0 && <p className="event-sheet_going"><Going people={going} /> {joined && going.length === 1 ? "Just you so far" : `${going.filter((person) => person !== me).map(personLabel).join(" and ")} ${going.length === 1 || (joined && going.length === 2) ? "is" : "are"} in${joined ? " too" : ""}`}</p>}
+      {going.length > 0 && <p className="event-sheet_going"><Going people={going} /> {joined && !others.length ? "Just you so far" : `${joinNames(others.map(personLabel))} ${others.length === 1 ? "is" : "are"} in${joined ? " too" : ""}`}</p>}
       {event.description && <p className="event-sheet_text" data-open={reading || undefined} onClick={() => setReading(true)}>{descriptionText(event.description)}</p>}
       <div className="event-sheet_links">
         {adding ? <>
@@ -130,18 +140,30 @@ export function EventSheet({ event, me, going, onToggle, onHide, onClose }: Shee
           : <a className="lifeos-action" href={googleCalendarUrl(entry)} target="_blank" rel="noreferrer"><CalendarPlus size={17} aria-hidden="true" /> Add to calendar</a>}
         {place && <a className="lifeos-action" href={directionsUrl(place)} target="_blank" rel="noreferrer"><MapPin size={17} aria-hidden="true" /> Directions</a>}
         <a className="lifeos-action" href={event.url} target="_blank" rel="noreferrer"><ExternalLink size={17} aria-hidden="true" /> {priceLabel(event) && priceLabel(event) !== "Free" ? "Tickets & info" : "More info"}</a>
-        <button type="button" className="lifeos-action" onClick={() => void shareEvent(event)}><Share size={17} aria-hidden="true" /> Share</button>
+        <button type="button" className="lifeos-action" onClick={() => void shareEvent(event).then((result) => {
+          if (result !== "copied") return;
+          setCopied(true);
+          if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current);
+          copiedTimer.current = window.setTimeout(() => setCopied(false), 2000);
+        })}>{copied ? <Check size={17} aria-hidden="true" /> : <Share size={17} aria-hidden="true" />} {copied ? "Link copied" : "Share"}</button>
       </div>
       {onHide && <button type="button" className="event-sheet_hide" onClick={onHide}>Not for me</button>}
     </ModalSheet>
   );
 }
 
-async function shareEvent(event: UtdEventCandidate): Promise<void> {
+async function shareEvent(event: UtdEventCandidate): Promise<"shared" | "copied" | null> {
   try {
-    if (navigator.share) await navigator.share({ title: titleOf(event), url: event.url });
-    else await navigator.clipboard.writeText(event.url);
-  } catch { /* Closing the share sheet is not an error. */ }
+    if (navigator.share) {
+      await navigator.share({ title: titleOf(event), url: event.url });
+      return "shared";
+    }
+    await navigator.clipboard.writeText(event.url);
+    return "copied";
+  } catch {
+    /* Closing the share sheet is not an error. */
+    return null;
+  }
 }
 
 /** What the suite keeps of an event, or nothing when it can't: an assistant may save one without a proper link. */
@@ -368,12 +390,15 @@ export function EventsView() {
         {problem && (
           <p className="simple-notice lifeos-retry" role="status"><span>{events ? "Some events couldn’t load." : "Events couldn’t load."}</span><button type="button" className="lifeos-action" onClick={() => void retry()}>Try again</button></p>
         )}
-        {showPlans && (
-          <section aria-label="Your plans">
-            <h2>{plans.some(({ going }) => me && going.includes(me)) ? "You’re going" : `${[...new Set(plans.flatMap(({ going }) => going))].map(personLabel).join(" and ")} ${new Set(plans.flatMap(({ going }) => going)).size === 1 ? "is" : "are"} going`}</h2>
-            {rows(plans.map(({ event }) => event), "plans", 5)}
-          </section>
-        )}
+        {showPlans && (() => {
+          const everyone = [...new Set(plans.flatMap(({ going }) => going))];
+          return (
+            <section aria-label="Your plans">
+              <h2>{me && everyone.includes(me) ? "You’re going" : `${joinNames(everyone.map(personLabel))} ${everyone.length === 1 ? "is" : "are"} going`}</h2>
+              {rows(plans.map(({ event }) => event), "plans", 5)}
+            </section>
+          );
+        })()}
         {events === null && waiting && <div className="suite-skeleton events-skeleton" role="status" aria-label="Loading events"><span /><span /><span /></div>}
         {top && <EventPoster lead {...cardProps(top)} />}
         {today.length > 0 && <section><h2>{evening ? "Also tonight" : "Also today"}</h2>{rows(today, "today", SHOWN)}</section>}
