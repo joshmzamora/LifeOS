@@ -1,6 +1,6 @@
 "use client";
 
-import { pressFor } from "@/lib/navigation/view-preload";
+import { useTaskEditorPress } from "./task-editor-press";
 import type { Task } from "@lifeos/core";
 import type { CSSProperties, Ref } from "react";
 import { Check, Ellipsis } from "lucide-react";
@@ -90,7 +90,7 @@ export interface SimpleTodoTaskListProps {
   onActivePointerChange?(id: string | null): void;
 }
 
-function EditableTaskTitle({ task, rename, onHold, onEditingChange }: { task: Task; onHold(): void; rename(id: string, title: string): Promise<void>; onEditingChange?(id: string, editing: boolean): void }) {
+function EditableTaskTitle({ task, due, rename, onHold, onEditingChange }: { task: Task; due: string | null; onHold(): void; rename(id: string, title: string): Promise<void>; onEditingChange?(id: string, editing: boolean): void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -131,29 +131,53 @@ function EditableTaskTitle({ task, rename, onHold, onEditingChange }: { task: Ta
     void rename(id, draft).catch(() => undefined);
   }, []);
 
-  if (draft === null) return <button ref={titleButton} className={styles.itemText} data-lifeos-task-edit="true" type="button" aria-label={`Edit ${task.title}`} {...hold(onHold)} onClick={() => { cancelled.current = false; openedTitle.current = task.title; setDraft(task.title); onEditingChange?.(task.id, true); }}><span>{task.title}</span></button>;
-
-  return <div className="todo-title-editor">
-    <textarea
-      className={styles.inlineTitle}
-      aria-label="Task name"
-      aria-describedby={error ? errorId : undefined}
-      aria-invalid={Boolean(error)}
-      aria-busy={busy}
-      readOnly={busy}
-      autoFocus
-      value={draft}
-      ref={node => { if (node) { node.style.height = "auto"; node.style.height = `${node.scrollHeight}px`; } }}
-      onChange={event => { setDraft(event.target.value); setError(null); }}
-      onBlur={() => void save()}
-      onKeyDown={event => {
-        if (event.nativeEvent.isComposing || busy) return;
-        if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void save(true); }
-        if (event.key === "Escape") { event.preventDefault(); cancelled.current = true; setDraft(null); onEditingChange?.(task.id, false); setError(null); requestAnimationFrame(() => titleButton.current?.focus()); }
+  const dueId = due ? `${errorId}-due` : undefined;
+  const date = due && <small id={dueId} className="todo-task-due">{due}</small>;
+  if (draft === null) return (
+    <button
+      ref={titleButton}
+      className={styles.itemText}
+      data-lifeos-task-edit="true"
+      type="button"
+      aria-label={`Edit ${task.title}`}
+      aria-describedby={dueId}
+      {...hold(onHold)}
+      onClick={() => {
+        cancelled.current = false;
+        openedTitle.current = task.title;
+        setDraft(task.title);
+        onEditingChange?.(task.id, true);
       }}
-    />
-    {error && <p id={errorId} role="alert">{error}</p>}
-  </div>;
+    >
+      <span>{task.title}</span>
+      {date}
+    </button>
+  );
+
+  return <>
+    <div className="todo-title-editor">
+      <textarea
+        className={styles.inlineTitle}
+        aria-label="Task name"
+        aria-describedby={error ? errorId : undefined}
+        aria-invalid={Boolean(error)}
+        aria-busy={busy}
+        readOnly={busy}
+        autoFocus
+        value={draft}
+        ref={node => { if (node) { node.style.height = "auto"; node.style.height = `${node.scrollHeight}px`; } }}
+        onChange={event => { setDraft(event.target.value); setError(null); }}
+        onBlur={() => void save()}
+        onKeyDown={event => {
+          if (event.nativeEvent.isComposing || busy) return;
+          if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void save(true); }
+          if (event.key === "Escape") { event.preventDefault(); cancelled.current = true; setDraft(null); onEditingChange?.(task.id, false); setError(null); requestAnimationFrame(() => titleButton.current?.focus()); }
+        }}
+      />
+      {error && <p id={errorId} role="alert">{error}</p>}
+    </div>
+    {date}
+  </>;
 }
 
 const TodoTaskRow = memo(function TodoTaskRow({
@@ -174,6 +198,7 @@ const TodoTaskRow = memo(function TodoTaskRow({
   virtualIndex,
   totalCount,
 }: Omit<SimpleTodoTaskListProps, "items" | "completingIds"> & { task: Task; completing: boolean; currentDay: string; rowRef?: Ref<HTMLLIElement>; style?: CSSProperties; virtualIndex: number; totalCount: number }) {
+  const { task: taskPress } = useTaskEditorPress();
   const dueAt = todoDueTime(task);
   const today = dueAt === null ? null : new Date(`${currentDay}T00:00:00`);
   const dueState = today ? todoDueStateAt(dueAt, today.getTime()) : "none";
@@ -226,12 +251,11 @@ const TodoTaskRow = memo(function TodoTaskRow({
             </button>
 
               <div className="todo-task-copy">
-                <EditableTaskTitle task={task} onHold={() => onSelectTask(task)} rename={onRenameTask} onEditingChange={onEditingChange} />
-                {due && !task.completed && <small className="todo-task-due">{due}</small>}
+                <EditableTaskTitle task={task} due={due} onHold={() => onSelectTask(task)} rename={onRenameTask} onEditingChange={onEditingChange} />
               </div>
 
 
-              <button className={styles.rowOptions} type="button" aria-label={`Options for ${task.title}`} {...pressFor.task} onClick={() => onSelectTask(task)}>
+              <button className={styles.rowOptions} type="button" aria-label={`Options for ${task.title}`} {...taskPress} onClick={() => onSelectTask(task)}>
                 <Ellipsis aria-hidden="true" size={18} />
               </button>
 

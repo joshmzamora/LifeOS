@@ -2,6 +2,7 @@
 
 /** What each Home card shows. Cards read the same sources as their full screens and never keep their own copy. */
 import { pressFor } from "@/lib/navigation/view-preload";
+import { useTaskEditorPress } from "./task-editor-press";
 import { ArrowUpRight, Check, Plus } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { openDestination, pressForDestination } from "@/components/navigation";
@@ -77,6 +78,7 @@ interface TodoCardProps {
 }
 
 export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
+  const { task: taskPress } = useTaskEditorPress();
   const [title, setTitle] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -113,7 +115,7 @@ export function TodoCard({ shared, onOpenTask }: TodoCardProps) {
                 <button type="button" className="home-check" aria-label={`Complete ${task.title}`}
                   onClick={() => { setError(null); playHaptic("success"); void shared.mutate("update", task.id, { completed: true })
                     .catch(() => setError("Couldn’t complete that task. Try again.")); }}><Check size={13} strokeWidth={3} aria-hidden="true" /><TouchClick /></button>
-                <button type="button" className="home-row-main" {...pressFor.task} onClick={() => onOpenTask(task.id)}>
+                <button type="button" className="home-row-main" {...taskPress} onClick={() => onOpenTask(task.id)}>
                   <strong>{task.title}</strong>{due !== null && <small className="todo-task-due">{displayDate(new Date(due))}</small>}
                 </button>
               </li>

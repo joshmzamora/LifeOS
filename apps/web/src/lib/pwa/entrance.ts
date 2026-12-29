@@ -55,9 +55,9 @@ export function blocksIn(root: Element, most = MOST_BLOCKS): HTMLElement[] {
 function play(blocks: HTMLElement[], from: From, wait = 0): void {
   const timing = from !== "below" ? motionToken("--t-state") : motionToken("--t-spring", "--spring");
   blocks.forEach((block, index) => {
-    // Keep the title and its controls at the same tap targets across tabs,
-    // even when a lazy screen arrives as one small block.
-    if (from !== "below" && (block.matches("h1") || block.querySelector("h1"))) return;
+    // A short campus panel can still be showing loading rows when the tab
+    // opens. Sliding that container would move the title when it arrives.
+    if (from !== "below" && (block.matches("h1, .lifeos-content-panel") || block.querySelector("h1"))) return;
     playing.push(block.animate([{ opacity: FIRST_SEEN[from], transform: START[from] }, { opacity: 1, transform: "none" }],
       { ...timing, delay: wait + index * STEP_MS[from], fill: "backwards" }));
   });

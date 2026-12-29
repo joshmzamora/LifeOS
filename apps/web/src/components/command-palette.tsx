@@ -10,6 +10,7 @@ import { ModalSheet } from "@/components/modal-sheet";
 import { DESTINATIONS, OPEN_COMMANDS_EVENT, openDestination, pressForDestination } from "@/components/navigation";
 import { gymRotation, readGymScreen } from "@/lib/gym/gym-model";
 import { pressFor } from "@/lib/navigation/view-preload";
+import { useTaskEditorPress } from "./task-editor-press";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { saveAppearance } from "@/lib/preferences/appearance";
 import type { TabKey } from "@/lib/preferences/preferences";
@@ -76,6 +77,7 @@ export function CommandPalette(props: CommandPaletteProps) {
 }
 
 function Palette({ destinations, tasks, onOpenTask, onAddTask, onClose }: CommandPaletteProps & { onClose(): void }) {
+  const { task: taskPress } = useTaskEditorPress();
   const [query, setQuery] = useState("");
   const [at, setAt] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -105,12 +107,12 @@ function Palette({ destinations, tasks, onOpenTask, onAddTask, onClose }: Comman
         if (item.completed || isChore(item)) continue;
         const title = item.title.toLocaleLowerCase();
         if (!words.every(word => title.includes(word))) continue;
-        results.push({ label: item.title, hint: "Task", icon: NotebookPen, press: pressFor.task, run: () => onOpenTask(item.id) });
+        results.push({ label: item.title, hint: "Task", icon: NotebookPen, press: taskPress, run: () => onOpenTask(item.id) });
         if (--remaining === 0) break;
       }
     }
     return results;
-  }, [commands, task, tasks, onOpenTask]);
+  }, [commands, task, tasks, onOpenTask, taskPress]);
   const shown = [...matches.map(({ label, hint, icon }) => ({ label, hint, icon })), ...(task ? [{ label: `Add task “${task}”`, hint: "To Do", icon: Plus }] : [])];
   const selected = Math.max(0, Math.min(at, shown.length - 1));
 

@@ -5,7 +5,7 @@
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import dynamic from "next/dynamic";
 import { EmbeddedGymSurface } from "@/components/embedded-gym-surface";
 import { viewLoaders } from "@/lib/navigation/view-preload";
@@ -20,10 +20,33 @@ import type { UtdDiningLocation } from "@/lib/integrations/utd/dining";
 import { UtdCampusLoadingRows } from "@/components/utd-campus-loading";
 import type { CampusStatusResponse, DiningResponse } from "@/components/utd-campus-types";
 
+type DiningPanel = Awaited<ReturnType<typeof viewLoaders.DhwMenuPanel>>["DhwMenuPanel"];
+
+/** Reveal the menu when its shared import resolves. A Suspense fallback can
+ * otherwise linger after the menu is ready when switching out of Gym. */
+function DhwMenuPanel(props: ComponentProps<DiningPanel>) {
+  const [Panel, setPanel] = useState<DiningPanel | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (Panel || failed) return;
+    let current = true;
+    void viewLoaders.DhwMenuPanel().then(module => {
+      if (current) setPanel(() => module.DhwMenuPanel);
+    }, () => {
+      if (current) setFailed(true);
+    });
+    return () => { current = false; };
+  }, [Panel, failed]);
+
+  if (Panel) return <Panel {...props} />;
+  if (!failed) return <UtdCampusLoadingRows />;
+  return <div className="simple-notice lifeos-retry" role="status">
+    <span>Couldn’t open Dining.</span>
+    <button type="button" className="lifeos-action" onClick={() => setFailed(false)}>Try again</button>
+  </div>;
+}
+
 // Each shortcut warms only its own panel alongside the shared hub.
-const DhwMenuPanel = dynamic(() => viewLoaders.DhwMenuPanel().then((m) => m.DhwMenuPanel), {
-  loading: UtdCampusLoadingRows,
-});
 const RcwGymPanel = dynamic(() => viewLoaders.RcwGymPanel().then((m) => m.RcwGymPanel));
 const UtdHoursPanel = dynamic(() => viewLoaders.UtdHoursPanel().then((m) => m.UtdHoursPanel));
 

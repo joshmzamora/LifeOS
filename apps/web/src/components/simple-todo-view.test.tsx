@@ -4,7 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import type { TodoTaskPatch } from "@/lib/storage/shared-todos";
 import type { Task } from "@lifeos/core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { viewLoaders } from "@/lib/navigation/view-preload";
+import { prepareOnPress } from "@/lib/navigation/view-preload";
+import { TaskEditorPress } from "./task-editor-press";
 import { SimpleTodoView } from "./simple-todo-view";
 import { personalTodoList, todoListMarker } from "@/lib/todos/simple-todo-model";
 
@@ -17,8 +18,8 @@ const mutate = vi.fn<(operation: string, id: string, input: TodoTaskPatch, notes
 const retry = vi.fn(async () => undefined);
 const openTask = vi.fn();
 
-async function render(tasks: Task[] = [], trackOpenRequest = 0, onTrackRequestHandled?: (request: number) => void) {
-  await act(async () => { root.render(createElement(SimpleTodoView, { shared: { tasks, status: "All changes saved", mutate, retry, flush: retry, locked: false, lockNotice: null, lockEnded: null }, workSessions: [], onAddDetailed: () => undefined, onOpenTask: openTask, trackOpenRequest, onTrackRequestHandled })); });
+async function render(tasks: Task[] = [], trackOpenRequest = 0, onTrackRequestHandled?: (request: number) => void, taskPress?: () => void) {
+  await act(async () => { root.render(createElement(TaskEditorPress, { value: { task: taskPress && prepareOnPress(taskPress) } }, createElement(SimpleTodoView, { shared: { tasks, status: "All changes saved", mutate, retry, flush: retry, locked: false, lockNotice: null, lockEnded: null }, workSessions: [], onAddDetailed: () => undefined, onOpenTask: openTask, trackOpenRequest, onTrackRequestHandled }))); });
 }
 
 async function click(text: string) {
@@ -644,8 +645,8 @@ describe("document checklist editing", () => {
   const base = { id: "detail", title: "Assignment", completed: false, priority: "normal" as const, schedulingType: "flexible" as const, createdAt: "2026-10-05T12:00:00Z", updatedAt: "2026-10-05T12:00:00Z" };
 
   it("only prepares task details on an options press and leaves activation to click", async () => {
-    const load = vi.spyOn(viewLoaders, "TodoTaskActions").mockRejectedValue(new Error("offline"));
-    await render([base]);
+    const load = vi.fn();
+    await render([base], 0, undefined, load);
     const options = host.querySelector<HTMLButtonElement>('button[aria-label="Options for Assignment"]')!;
     expect(load).not.toHaveBeenCalled();
     await act(async () => {
@@ -660,7 +661,10 @@ describe("document checklist editing", () => {
 
   it("edits text directly and saves once on Enter without changing other fields", async () => {
     await render([{ ...base, notes: todoListMarker("academic:phys"), due: "2027-01-01T12:00:00Z" }]);
-    await click("Assignment");
+    const edit = host.querySelector<HTMLButtonElement>('button[aria-label="Edit Assignment"]')!;
+    const date = edit.querySelector<HTMLElement>(".todo-task-due")!;
+    expect(edit.getAttribute("aria-describedby")).toBe(date.id);
+    await act(async () => date.click());
     expect(openTask).not.toHaveBeenCalled();
     await fill('textarea[aria-label="Task name"]', "Finish assignment");
     await act(async () => host.querySelector('textarea[aria-label="Task name"]')!.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true })));

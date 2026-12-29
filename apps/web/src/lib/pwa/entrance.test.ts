@@ -61,6 +61,21 @@ it("keeps the whole title row still on tab changes and preserves launch motion",
   expect(played).toContainEqual(expect.objectContaining({ on: "header", from: "translateY(22px)" }));
 });
 
+it("keeps a short campus panel anchored while a lazy title replaces its loading rows", async () => {
+  const panel = document.getElementById("screen")!;
+  panel.className = "lifeos-content-panel";
+  panel.innerHTML = '<div class="utd-campus-loading"></div>';
+  size(panel, 0, 120);
+  enterScreen("right");
+  const title = Object.assign(document.createElement("h1"), { id: "dining" });
+  const menu = Object.assign(document.createElement("section"), { id: "menu" });
+  size(title, 0, 44);
+  size(menu, 44, 240);
+  panel.replaceChildren(title, menu);
+  await settle();
+  expect(played.map(({ on }) => on)).toEqual(["menu"]);
+});
+
 it("moves only what a control switches", () => {
   enterAfter(document.getElementById("views")!, "left");
   expect(played.map(({ on }) => on)).toEqual(["one", "two"]);

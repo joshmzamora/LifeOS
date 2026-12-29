@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
+import { listLoaders } from "@/lib/navigation/list-preload";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { viewLoaders } from "@/lib/navigation/view-preload";
 import { TodoWorkspace } from "./todo-workspace";
 
 vi.mock("./todo-document-editor", () => ({
@@ -78,7 +78,7 @@ it("keeps an unsent task draft while the document is open", async () => {
 });
 
 it("lets the user retry a missing editor without losing the draft", async () => {
-  const load = vi.spyOn(viewLoaders, "TodoDocumentEditor").mockRejectedValueOnce(new Error("offline"));
+  const load = vi.spyOn(listLoaders, "TodoDocumentEditor").mockRejectedValueOnce(new Error("offline"));
   await click("Open document");
   expect(host.textContent).toContain("Couldn’t open the document");
   await click("Try again");
@@ -88,10 +88,10 @@ it("lets the user retry a missing editor without losing the draft", async () => 
 });
 
 it("ignores a late editor download after Back to tasks", async () => {
-  const editor = await viewLoaders.TodoDocumentEditor();
+  const editor = await listLoaders.TodoDocumentEditor();
   let finish!: (value: typeof editor) => void;
   const pending = new Promise<typeof editor>(resolve => { finish = resolve; });
-  vi.spyOn(viewLoaders, "TodoDocumentEditor").mockReturnValueOnce(pending);
+  vi.spyOn(listLoaders, "TodoDocumentEditor").mockReturnValueOnce(pending);
   await click("Open document");
   await click("Back to tasks");
   await act(async () => finish(editor));

@@ -3,7 +3,7 @@ import type { AddressInfo } from "node:net";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, webkit, type BrowserContext, type Page } from "@playwright/test";
-import { expect, openDockTab, openDocument, openMoreScreen, startInApp, test } from "./fixtures";
+import { expect, openDockTab, openDocument, openMoreScreen, openSettingsGroup, startInApp, test } from "./fixtures";
 
 /**
  * Pod's real app and service worker across several releases. A small server in front of the local
@@ -128,6 +128,40 @@ for (const [name, engine] of [["Chromium, cut connections", chromium], ["WebKit,
       await expectGym(last);
     });
 
+    test("Settings verifies and saves an update without reloading the open app", async () => {
+      const page = await launch(1);
+      await page.waitForFunction(() => navigator.serviceWorker.controller);
+      await page.setViewportSize({ width: 320, height: 568 });
+      await openMoreScreen(page, "Settings");
+      await openSettingsGroup(page, "Advanced");
+      const region = page.getByRole("region", { name: "Offline access" });
+      const button = region.getByRole("button", { name: "Check now" });
+      const status = region.getByRole("status");
+      await button.click();
+      await expect(status).toContainText("Up to date");
+      expect(await region.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+      expect(await button.evaluate((el: HTMLElement) => el.offsetHeight)).toBeGreaterThanOrEqual(44);
+
+      Object.assign(server.site, { release: 2, downloads: 0, filesBeforeFailure: 3 });
+      await button.click();
+      await expect(status).toContainText("update isn’t ready");
+      expect((await savedFiles(page)).home).toBe("r1");
+      server.site.filesBeforeFailure = Infinity;
+      await button.click();
+      await expect(status).toContainText("Update saved", { timeout: 15_000 });
+      expect((await savedFiles(page)).home).toBe("r2");
+      await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+
+      server.site.down = true;
+      await button.click();
+      await expect(status).toContainText("Pod can open offline");
+      await page.reload();
+      await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
+      // Verify that the page actually booted from the new release with the server down.
+      expect(await page.evaluate(() => [...document.scripts].some(script => script.src.includes(".r2.js")))).toBe(true);
+      await expectGym(page);
+    });
+
     test("an interrupted update leaves the old app working and continues later", async () => {
       const page = await launch(1);
       await page.waitForFunction(() => navigator.serviceWorker.controller);
@@ -173,16 +207,25 @@ for (const [name, engine] of [["Chromium, cut connections", chromium], ["WebKit,
       // Browsers may throttle automatic update checks across rapid reloads.
       // Exercise both migrations with the new worker actually controlling the page.
       async function changeWorker(page: Page, script: string, release: number) {
+        // A navigation can already have an automatic update in flight. Keep the
+        // old controller before switching the server so we cannot miss a fast
+        // controllerchange or mistake a completed update check for activation.
+        await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+        const previous = await page.evaluateHandle(() => navigator.serviceWorker.controller);
         server.site.worker = script;
         server.site.release = release;
-        await page.evaluate(async () => {
-          const registration = await navigator.serviceWorker.ready;
-          const changed = new Promise<void>(resolve => {
-            navigator.serviceWorker.addEventListener("controllerchange", () => resolve(), { once: true });
-          });
-          await registration.update();
-          await changed;
-        });
+        try {
+          await expect.poll(() => page.evaluate(async old => {
+            const registration = await navigator.serviceWorker.ready;
+            if (navigator.serviceWorker.controller === old && !registration.installing && !registration.waiting) {
+              await registration.update();
+            }
+            const current = navigator.serviceWorker.controller;
+            return current !== old && current?.state === "activated" && current === registration.active;
+          }, previous), { timeout: 30_000, intervals: [500, 1_000, 2_000] }).toBe(true);
+        } finally {
+          await previous.dispose();
+        }
       }
 
       await changeWorker(old, worker, 3);

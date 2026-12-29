@@ -1,11 +1,11 @@
 "use client";
 
-import { viewLoaders } from "@/lib/navigation/view-preload";
+import { listLoaders } from "@/lib/navigation/list-preload";
 import { Activity, useCallback, useEffect, useRef, useState, type ComponentProps } from "react";
 import { countUse } from "@/lib/stats/count";
 import { SimpleTodoView } from "./simple-todo-view";
 
-type Editor = Awaited<ReturnType<typeof viewLoaders.TodoDocumentEditor>>["TodoDocumentEditor"];
+type Editor = Awaited<ReturnType<typeof listLoaders.TodoDocumentEditor>>["TodoDocumentEditor"];
 
 /** Opens on the task lists, which each profile shares across every device. The document stays private to one workspace. */
 export function TodoWorkspace({ trackOpenRequest, onTrackRequestHandled, ...props }: ComponentProps<typeof SimpleTodoView>) {
@@ -18,7 +18,7 @@ export function TodoWorkspace({ trackOpenRequest, onTrackRequestHandled, ...prop
   useEffect(() => {
     if (screen !== "document" || DocumentEditor) return;
     let current = true;
-    void viewLoaders.TodoDocumentEditor().then(module => {
+    void listLoaders.TodoDocumentEditor().then(module => {
       if (current) setDocumentEditor(() => module.TodoDocumentEditor);
     }, () => {
       if (current) setScreen("failed");

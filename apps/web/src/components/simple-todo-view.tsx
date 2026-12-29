@@ -4,7 +4,8 @@
  * Owns document-like To Do UI; each class/list has a direct inline checklist entry, without a global quick-add.
  * See root AGENTS.md and docs/CURRENT_PRODUCT_CONTRACT.md for the full contract.
  */
-import { pressFor, viewLoaders } from "@/lib/navigation/view-preload";
+import { listLoaders, listPress } from "@/lib/navigation/list-preload";
+import { useTaskEditorPress } from "./task-editor-press";
 import { countUse } from "@/lib/stats/count";
 import type { WorkSession } from "@lifeos/core";
 import { Clock3, Ellipsis, FileText, Plus } from "lucide-react";
@@ -40,11 +41,12 @@ interface SimpleTodoViewProps {
 }
 
 const MOBILE_LIST_VIEWPORT = "(max-width: 720px), (max-width: 1024px) and (max-height: 500px) and (orientation: landscape)";
-const TrackerDashboardV2 = dynamic(() => viewLoaders.TrackerDashboardV2().then(module => module.TrackerDashboardV2), {
+const TrackerDashboardV2 = dynamic(() => listLoaders.TrackerDashboardV2().then(module => module.TrackerDashboardV2), {
   loading: () => <p role="status">Loading tracking…</p>,
 });
 
 export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask, onOpenDocument, trackOpenRequest = 0, onTrackRequestHandled }: SimpleTodoViewProps) {
+  const { add: addPress } = useTaskEditorPress();
   const { sections } = useOptionalSections();
   const [mobileCompleted, setMobileCompleted] = useState(false);
   const [desktopCompletedOpen, setDesktopCompletedOpen] = useState(false);
@@ -252,8 +254,8 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
             <details className={styles.moreActions}>
               <summary aria-label="Task options"><Ellipsis size={18} aria-hidden="true" /></summary>
               <div className={styles.actionMenu}>
-                <button type="button" {...pressFor.add} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); onAddDetailed(); }}>Task details</button>
-                {sections.track && <button type="button" {...pressFor.track} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); countUse("track"); changeTab("daily"); }}>Track</button>}
+                <button type="button" {...addPress} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); onAddDetailed(); }}>Task details</button>
+                {sections.track && <button type="button" {...listPress.track} onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); countUse("track"); changeTab("daily"); }}>Track</button>}
                 {activeListRemovable && <button type="button" onClick={event => { event.currentTarget.closest("details")?.removeAttribute("open"); removeList(selectedList, activeLabel); }} aria-label={`Remove ${activeLabel}`}>Remove list</button>}
               </div>
             </details>
@@ -265,7 +267,7 @@ export function SimpleTodoView({ shared, workSessions, onAddDetailed, onOpenTask
           <input className="lifeos-field" type="search" aria-label="Search tasks" placeholder="Search tasks"
             value={searchQuery} onChange={event => setSearchQuery(event.target.value)} />
           {searchQuery && <button type="button" className="lifeos-action" onClick={() => setSearchQuery("")}>Clear</button>}
-          {onOpenDocument && !searchQuery && <button type="button" className="lifeos-action" aria-label="Open document" {...pressFor.document} onClick={onOpenDocument}><FileText size={17} aria-hidden="true" /> Document</button>}
+          {onOpenDocument && !searchQuery && <button type="button" className="lifeos-action" aria-label="Open document" {...listPress.document} onClick={onOpenDocument}><FileText size={17} aria-hidden="true" /> Document</button>}
           {searchTerms.length > 0 && <span role="status" className={styles.searchCount}>{searchCount === 0 ? "No matches" : `${searchCount} found`}</span>}
         </div>
       )}
