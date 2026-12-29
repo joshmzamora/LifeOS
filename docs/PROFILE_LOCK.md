@@ -2,6 +2,18 @@
 
 An option in Settings. Off by default, and with it off nothing about Pod changes. Someone who turns it on makes a passkey; from then on the server gives out or changes that person's shared To Do list only for devices that signed in as them.
 
+## What happens on this device?
+
+| Action or message | Effect on the task list |
+| --- | --- |
+| **Switch** profiles | Pod reloads the selected profile. Switching leaves the previous profile’s session and saved data in place. |
+| **Unlock to sync** | A saved copy may still open. Edits wait for an unlock. A device without a saved copy shows the locked state. |
+| **Sign out here** | Pod tries to send waiting changes, signs out, clears this profile’s task snapshots on this device and reloads. Unsent edits remain queued until the next unlock. |
+| Sign out a different device | The server ends that session. A copy already saved on the other device can remain visible. |
+| **Turn off** the lock | The tasks remain. Anyone selecting that profile can access the list again. |
+
+For local sign-out, follow `signOutHere` in `apps/web/src/components/profile-lock-settings.tsx` through `forgetTodoSnapshots` in `apps/web/src/lib/todos/todo-local-store.ts`. Clearing snapshots must preserve the pending queue. [Workspace linking](../README.md#what-follows-you-to-another-device) is a separate action.
+
 ## Threat model
 
 **What is protected.** One thing: the list in `lifeos-shared-<josh|joel|arav>-todos-v1`, on the server: reading it, changing it, its live connection, recovery and import into or out of it, and every other route that could reach the same store.
@@ -40,7 +52,7 @@ An option in Settings. Off by default, and with it off nothing about Pod changes
 - **Origin:** a request from a page that isn't Pod's is refused on every `/api` route and on both live connections, once, in `custom-worker.ts`. For the lock's own changes the origin must be present. A request without one can't come from a web page, so scripts such as the Canvas bridge keep working.
 - **Passkeys:** checked with `@simplewebauthn/server` (exact version, loaded only when needed): challenge, origin, address, signature, user verification and counter. Challenges are random, stored in the object, valid for 5 minutes and deleted when first used. Each kind has its own room.
 - **Recovery code:** 20 characters (100 random bits), shown once. The lock doesn't start until the person has typed its last four characters. It works until it is replaced; only a hash is stored.
-- **Signed out:** the server answers 401 with `lock: "on"`. The app keeps the saved list and every queued change, says "Unlock to sync", and sends them after unlocking. Versions from before the lock treat it as being offline and also keep their queue.
+- **When the server rejects a session:** the server answers 401 with `lock: "on"`. The app keeps the saved list and every queued change, says "Unlock to sync", and sends them after unlocking. Versions from before the lock treat it as being offline and also keep their queue.
 - **Logs:** no code logs a token, code, credential or address. Request limits use a hash of the network address, in memory only.
 
 ## Another device

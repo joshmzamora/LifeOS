@@ -24,6 +24,19 @@ See the [product contract](docs/CURRENT_PRODUCT_CONTRACT.md) for screen behavior
 
 There is intentionally no My Calendar week view, More page, Today, Inbox, Coordinator, Notes, Plan Day, browser-assistant bridge, notification or workspace-backup UI in the current product. Do not route new work through those retired generations unless the product explicitly brings one back.
 
+## What follows you to another device?
+
+| What you open | Where to find the same data |
+| --- | --- |
+| To Do task lists | Select the same resident profile. Each resident has a separate list. A locked list needs an unlock to sync. |
+| To Do → Document, Gym, calendar and **Just you** chores | Use the same profile and linked workspace. Matching task lists alone don’t confirm a link. |
+| Shared chores, suite XP and Tide | The three resident profiles share these. A visitor doesn’t join the suite. |
+| Gym position within an exercise | Each device remembers its own place in the workout. |
+
+**Link a second device.** On the device with the data you want, open **Settings → Use Pod on another device → Create a code**. Select the same profile on the second device, enter the code under **Use Pod on another device** and tap **Link**. The code works once and expires in 30 minutes. Keep codes and pairing links private. A link can also unlock the profile’s protected list.
+
+**If Pod warns about unsent changes**, choose **Not now** when linking or **Stay linked** when unlinking. Reconnect and let edits finish syncing first. Unlinking returns the joining device to its previous workspace. Changes still waiting belong to the workspace where you made them.
+
 ## Architecture
 
 ```text
@@ -39,18 +52,18 @@ Tasks describe intent, deadline, priority, estimate, completion, and To Do list 
 
 ### To Do
 
-The current To Do stack is intentionally split by responsibility. Mobile To Do uses one composer, a flat button menu (not dropdowns), and a document-style checklist:
+To Do opens on task lists. The **Document** button opens a separate editor in the active workspace.
 
 - `apps/web/src/components/simple-todo-view.tsx` — UI and interaction state.
 - `apps/web/src/lib/todos/simple-todo-model.ts` — list classification, ordering, and due-state rules.
 - `apps/web/src/lib/todos/simple-todo-persistence.ts` — tab/custom-class state and old simple-To-Do migration reads.
 - `apps/web/src/lib/todos/todo-local-store.ts` — offline queue, snapshot cache, and import markers.
 - `apps/web/src/lib/todos/use-simple-todo-task-creation.ts` — task creation and old simple-To-Do migration.
-- `apps/web/src/lib/hooks/use-shared-todos.ts` — automatic original Josh shared-list synchronization, device-workspace recovery and live updates.
+- `apps/web/src/lib/hooks/use-shared-todos.ts` — resident task list synchronization, device-workspace recovery and live updates.
 - `apps/web/src/lib/storage/shared-todos.ts` — validated operation format and deterministic projection.
-- `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — authoritative persistence, tombstones, WebSocket fan-out, and best-effort legacy Josh recovery.
+- `apps/web/src/worker/lifeos-user-with-shared-todos.ts` — authoritative persistence, tombstones, WebSocket fan-out, and recovery from older device workspaces.
 
-Josh’s To Do now uses the original global Cloudflare Durable Object across devices without login or pairing; the Worker automatically restores tasks from older device-specific workspaces. Joel and Arav each have the same kind of list of their own. By default, anyone using a profile can read or change its list. The [optional To Do lock](docs/PROFILE_LOCK.md) protects a list independently of profile selection. Old local cache and queue keys remain intact; other Calendar and preference data stay isolated by profile/workspace.
+For migration and queue rules, see [workspace and profile scope](docs/STATE_COMPATIBILITY.md#workspace-and-profile-scope). The [To Do lock guide](docs/PROFILE_LOCK.md) explains how cached copies behave after sign-out.
 
 ## Local development
 
