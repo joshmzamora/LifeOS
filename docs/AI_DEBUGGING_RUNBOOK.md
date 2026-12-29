@@ -57,7 +57,10 @@ For a regression, use a test workspace. Run `npm test -- src/lib/storage/gym-syn
 
 ## Scenario: fix slow or blank UTD Dining
 
-Follow `utd-hub.tsx` → `utd-campus-panel.tsx` → `utd-dining-panel.tsx` → `client-view-cache.ts` → `app/api/integrations/utd/dining/menu/route.ts`. A menu fetch must not depend on completed gym/campus-status requests. Cache keys include local dining date and location ID; never display stale dishes from another date. If a cached same-day menu exists, display it while the background refresh runs; a failed update must not erase the visible menu. Distinguish "official source unavailable" from a true absence of dishes.
+1. Record the selected Dallas date, meal, venue and exact message. Try the [Dining checks](../README.md#check-dining-and-campus-hours) first. An active filter can hide dishes even when the feed is healthy.
+2. Trace `utd-hub.tsx` → `utd-campus-panel.tsx` → `utd-dining-panel.tsx`. The menu request should proceed independently of campus and open-status requests. The alternative venues view requires current evidence that the hall is closed today.
+3. Compare the venue and date in `lib/integrations/utd/client-view-cache.ts` with the request to `app/api/integrations/utd/dining/menu/route.ts`. A retry can still return saved data. Check the [two cache layers](../apps/web/src/lib/integrations/utd/README.md#dining-refresh) before attributing the delay to the service worker.
+4. Compare [live feed results](VALIDATION_AND_RELEASE.md#interpreting-live-campus-checks) with `npm run test:e2e -- dining.e2e.ts` in `apps/web`. The browser fixtures cover a failed status feed, a failed refresh with saved dishes and favorites. A passing fixture cannot verify today’s live menu.
 
 ## Scenario: fix a To Do sync bug
 

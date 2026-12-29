@@ -33,6 +33,20 @@ npm run test:e2e   # builds the Worker, starts it with empty local state, runs i
 npm run check:feeds # on-demand smoke check of live UTD endpoints (never runs in CI)
 ```
 
+## Interpreting live campus checks
+
+Run `npm run check:feeds` from the repository root. [The script](../scripts/check-live-feeds.mjs) reads public sources directly. It does not exercise the deployed Worker, the device cache or the rendered screens.
+
+| Check | What a pass establishes | What still needs checking |
+| --- | --- | --- |
+| UREC | The parser returned at least one facility. | Confirm the specific facility, Dallas date and applicable break or holiday hours. |
+| Library | The parser returned a value for today’s hours. | A closed day can pass. Check the date before reporting an outage. |
+| Parking | The parser found at least one garage. | Check the garage in question. Zero available spaces is a valid count. |
+| Dining | The periods endpoint returned parseable JSON. A missing or non-array `periods` field also reports zero. | Check the selected meal and its dishes separately. Zero periods alone establishes neither closure nor an outage. |
+| Localist | The next-seven-days query returned at least one event. | Other campus and Dallas event sources are outside this check. |
+
+A Dining HTTP 403 produces **WARN**. A warning alone leaves the command successful. Any **FAIL** sets a nonzero exit status. Record the Dallas date, source, counts and warnings alongside the exit status. Use the [Dining runbook](AI_DEBUGGING_RUNBOOK.md#scenario-fix-slow-or-blank-utd-dining) to investigate what the user saw.
+
 ## iPhone end-to-end tests
 
 `npm run test:e2e` (Playwright, `apps/web/e2e/*.e2e.ts`) runs real user flows at an iPhone 15 viewport in WebKit against the real OpenNext Worker with local Durable Objects:

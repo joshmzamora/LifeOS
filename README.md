@@ -35,6 +35,18 @@ See the [product contract](docs/CURRENT_PRODUCT_CONTRACT.md) for screen behavior
 
 There is intentionally no My Calendar week view, More page, Today, Inbox, Coordinator, Notes, Plan Day, browser-assistant bridge, notification or workspace-backup UI in the current product. Do not route new work through those retired generations unless the product explicitly brings one back.
 
+### Check Dining and campus hours
+
+In **Dining**, tap **Today** and check the selected meal. The hall’s open status and the menu load separately. An empty menu alone can’t tell you whether the hall is closed.
+
+| What you see | What to try |
+| --- | --- |
+| **No dishes match** | Tap **Show the full menu** to clear filters. |
+| **No menu yet** or **The menu couldn’t load** | Tap **Try again** or follow **Dine On Campus** to check the source. |
+| **Showing saved dishes** | Pod kept a menu for the selected date after a refresh failed. Check again before making a trip. |
+
+In **Campus hours**, **Change day** changes the dining schedule. Gym and library cards still show today’s hours. Check [UREC](https://urec.utdallas.edu/) for another day’s recreation schedule.
+
 ## What follows you to another device?
 
 | What you open | Where to find the same data |
@@ -42,6 +54,7 @@ There is intentionally no My Calendar week view, More page, Today, Inbox, Coordi
 | To Do task lists | Select the same resident profile. Each resident has a separate list. A locked list needs an unlock to sync. |
 | To Do → Document, Gym, calendar and **Just you** chores | Use the same profile and linked workspace. Matching task lists alone don’t confirm a link. |
 | Shared chores, suite XP and Tide | The three resident profiles share these. A visitor doesn’t join the suite. |
+| Dining favorites | Saved on this device for the selected profile. |
 | Gym position within an exercise | Each device remembers its own place in the workout. |
 
 **Link a second device.** On the device with the data you want, open **Settings → Use Pod on another device → Create a code**. Select the same profile on the second device, enter the code under **Use Pod on another device** and tap **Link**. The code works once and expires in 30 minutes. Keep codes and pairing links private. A link can also unlock the profile’s protected list.
