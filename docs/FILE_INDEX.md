@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 799 files in 44 sections (including this index).
+**Coverage:** 800 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -601,6 +601,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 ## apps/web/src/lib/navigation
 
 - `apps/web/src/lib/navigation/list-preload.ts` — To Do owns the shared document and Track imports for press and activation.
+- `apps/web/src/lib/navigation/restore-scroll.ts` — Navigation restores saved scroll positions as delayed content grows and stops on the first input.
 - `apps/web/src/lib/navigation/view-preload.ts` — Idle and intent preloading of secondary view JavaScript.
 
 ## apps/web/src/lib/offline

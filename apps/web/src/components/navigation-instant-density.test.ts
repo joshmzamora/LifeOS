@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { readSource } from "@/test/read-source";
+import { restoreScroll } from "@/lib/navigation/restore-scroll";
 import { prepareOnPress, shareViewLoad, settleViewPreload, schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
 
 describe("instant navigation and compact shared layout", () => {
@@ -118,8 +118,15 @@ describe("instant navigation and compact shared layout", () => {
   });
 
   it("restores view scroll positions without smooth animated transitions", () => {
-    const hook = readSource(import.meta.url, "../lib/hooks/use-app-navigation.ts");
-    expect(hook).toContain('behavior: "instant" as ScrollBehavior');
+    const workspace = document.createElement("div");
+    workspace.scrollTo = vi.fn();
+    const page = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    try {
+      const cancel = restoreScroll(workspace, 320, 10);
+      cancel?.();
+      expect(page).toHaveBeenCalledWith({ top: 10, behavior: "instant" });
+      expect(workspace.scrollTo).toHaveBeenCalledWith({ top: 320, behavior: "instant" });
+    } finally { page.mockRestore(); }
   });
 });
 

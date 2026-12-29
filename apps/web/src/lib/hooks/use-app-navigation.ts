@@ -4,6 +4,7 @@
  * Only owner of route/history/scroll restoration; do not duplicate navigation state in UI.
  * See root AGENTS.md and docs/RUNTIME_DATA_FLOW.md for cross-file invariants.
  */
+import { restoreScroll } from "@/lib/navigation/restore-scroll";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { isDesktop } from "@/lib/hooks/use-desktop";
 import { loadPreferences } from "@/lib/preferences/preferences";
@@ -78,8 +79,11 @@ export function useAppNavigation() {
       const savedView = stored(KEY);
       // Explicit To Do links still work while the list is hidden from the shell.
       const launch = url.searchParams.get("view") === null && savedView === null ? startScreen() : null;
-      if (launch?.section) {
-        url.hash = launch.section;
+      // A Home Screen relaunch can carry the session but lose its URL.
+      const savedSection = !url.searchParams.has("view") && !url.hash && savedView === "utd"
+        ? resolveUtdTab(stored("lifeos.utd-tab.v1")) : null;
+      if (launch?.section || savedSection) {
+        url.hash = launch?.section ?? savedSection ?? "";
         history.replaceState({ ...history.state }, "", url);
       }
       const requested = launch?.view ?? url.searchParams.get("view") ?? savedView;
@@ -102,6 +106,7 @@ export function useAppNavigation() {
     const previousRestoration = history.scrollRestoration;
     history.scrollRestoration = "manual";
     const onPageHide = () => saveScroll(current.current);
+    const onVisibility = () => { if (document.hidden) onPageHide(); };
     const onPop = () => {
       dropScreenMotion();
       saveScroll(current.current);
@@ -113,11 +118,13 @@ export function useAppNavigation() {
     };
     window.addEventListener("popstate", onPop);
     window.addEventListener("pagehide", onPageHide);
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
       delete document.documentElement.dataset.lifeosNavigationManaged;
       history.scrollRestoration = previousRestoration;
       window.removeEventListener("popstate", onPop);
       window.removeEventListener("pagehide", onPageHide);
+      document.removeEventListener("visibilitychange", onVisibility);
     };
   }, []);
 
@@ -139,24 +146,8 @@ export function useAppNavigation() {
       }
     } catch { /* An invalid saved position opens at the top. */ }
     if (initial && !page && !top) return;
-    const restore = () => {
-      window.scrollTo({ top: page, behavior: "instant" as ScrollBehavior });
-      document.querySelector(".workspace")?.scrollTo({ top, behavior: "instant" as ScrollBehavior });
-    };
-    restore();
-    if (!page && !top) return;
-
-    // A retained screen may need a frame to regain its height. Never rewind
-    // a wheel, keyboard or touch gesture that began in the meantime.
-    const inputs = ["pointerdown", "touchstart", "wheel", "keydown"];
-    const detach = () => inputs.forEach(input => window.removeEventListener(input, stop, true));
-    const frame = requestAnimationFrame(() => { detach(); restore(); });
-    function stop() {
-      cancelAnimationFrame(frame);
-      detach();
-    }
-    for (const input of inputs) window.addEventListener(input, stop, { capture: true, passive: true });
-    return stop;
+    const workspace = document.querySelector(".workspace");
+    if (workspace) return restoreScroll(workspace, top, page);
   }, [activeView, ready]);
   return { activeView, ready, navigate };
 }

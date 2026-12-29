@@ -6,6 +6,7 @@
  */
 import { profileLocalStorage, profileSessionStorage } from "@/lib/storage/profile-storage";
 
+import { restoreScroll } from "@/lib/navigation/restore-scroll";
 import { usePreferences } from "@/lib/preferences/use-lifeos-preferences";
 import { ChevronLeft } from "lucide-react";
 import { Activity, useLayoutEffect, useRef, useState } from "react";
@@ -91,33 +92,9 @@ export function UtdHub({ onBack }: { onBack?: () => void }) {
       profileSessionStorage().setItem("lifeos.utd-tab.v1", activeTab);
     } catch {}
 
-    const savedTop = scrollByTab.current[activeTab] ?? 0;
-    let interacted = false;
-    const stop = () => { interacted = true; };
-    const restoreScroll = () => {
-      if (interacted) return;
-      const content = contentRef.current;
-      if (content) content.scrollTop = savedTop;
-      scrolledTab.current = activeTab;
-    };
-    restoreScroll();
-    if (savedTop === 0) return;
-    const inputs = ["pointerdown", "touchstart", "wheel", "keydown"];
-    for (const input of inputs) window.addEventListener(input, stop, { passive: true });
-    let secondFrame: number | undefined;
-    const firstFrame = window.requestAnimationFrame(() => {
-      restoreScroll();
-      secondFrame = window.requestAnimationFrame(restoreScroll);
-    });
-    const detach = () => inputs.forEach(input => window.removeEventListener(input, stop));
-    const settleTimer = window.setTimeout(() => { detach(); restoreScroll(); }, 120);
-
-    return () => {
-      detach();
-      window.cancelAnimationFrame(firstFrame);
-      if (secondFrame !== undefined) window.cancelAnimationFrame(secondFrame);
-      window.clearTimeout(settleTimer);
-    };
+    const content = contentRef.current;
+    scrolledTab.current = activeTab;
+    if (content) return restoreScroll(content, scrollByTab.current[activeTab] ?? 0);
   }, [activeTab]);
 
   function rememberCurrentScroll(tab = activeTab) {
