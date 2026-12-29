@@ -283,3 +283,24 @@ for (const touch of [false, true]) {
     await expect.poll(() => content.evaluate(el => Math.round(el.scrollTop))).toBe(touch ? 0 : 1200);
   });
 }
+
+test("a stalled retired push lookup cannot trap a profile switch", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { configurable: true, value: true });
+    Object.defineProperty(navigator.serviceWorker, "getRegistration", {
+      configurable: true,
+      value: () => {
+        sessionStorage.setItem("test.pushLookup", "pending");
+        return new Promise(() => {});
+      },
+    });
+  });
+  await page.goto("/?view=utd#gym");
+  await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+  await page.locator(".profile-corner").getByRole("button").click();
+  await page.getByRole("button", { name: "Switch", exact: true }).click();
+  expect(await page.evaluate(() => sessionStorage.getItem("test.pushLookup"))).toBe("pending");
+  await page.getByRole("dialog", { name: "Who are you?" }).getByRole("button", { name: /^Joel/ }).click();
+  await expect(page.getByRole("button", { name: "Profile and more, current profile Joel" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+});

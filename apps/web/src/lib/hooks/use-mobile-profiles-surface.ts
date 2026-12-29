@@ -63,7 +63,15 @@ function workspaceFor(profileId: ProfileId): string {
 export async function switchProfile(profileId: ProfileId | null, lookup = legacySubscription()): Promise<void> {
   rememberCurrentWorkspace(currentProfileId());
   const nextWorkspace = profileId && workspaceFor(profileId);
-  await lookup.then(subscription => subscription?.unsubscribe()).catch(() => undefined);
+  // An old browser registration or unsubscribe request can hang indefinitely.
+  // Give cleanup a short head start. The registrar retries on the new page.
+  const cleanup = lookup.then(subscription => subscription?.unsubscribe()).catch(() => undefined);
+  let timeout: number | undefined;
+  try {
+    await Promise.race([cleanup, new Promise<void>(resolve => { timeout = window.setTimeout(resolve, 250); })]);
+  } finally {
+    window.clearTimeout(timeout);
+  }
   setPersonalProfileOverride(profileLocalStorage(), profileId);
   if (nextWorkspace) setWorkspaceId(nextWorkspace);
 }

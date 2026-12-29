@@ -6,6 +6,7 @@ import { PERSONAL_PROFILE_STORAGE_KEY, setPersonalProfileOverride } from "@/lib/
 import { DEFAULT_PREFERENCES } from "@/lib/preferences/preferences";
 import { PreferencesProvider } from "@/lib/preferences/use-lifeos-preferences";
 import { MobileProfilesSurface } from "./mobile-profiles-surface";
+import { switchProfile } from "@/lib/hooks/use-mobile-profiles-surface";
 
 // The real one keeps the profile the page opened with, and these tests need three.
 vi.mock("@/lib/storage/profile-storage", async (original) => ({ ...await original<typeof import("@/lib/storage/profile-storage")>(), profileLocalStorage: () => localStorage }));
@@ -113,5 +114,40 @@ it("checks for an old subscription while choosing and leaves it alone on cancel"
     host.remove();
     localStorage.clear();
     vi.unstubAllGlobals();
+  }
+});
+
+it("switches immediately when cleanup finishes and clears the fallback", async () => {
+  vi.useFakeTimers();
+  try {
+    const unsubscribe = vi.fn(async () => true);
+    const subscription = { unsubscribe } as unknown as PushSubscription;
+    await switchProfile("joel", Promise.resolve(subscription));
+    expect(unsubscribe).toHaveBeenCalledOnce();
+    expect(localStorage.getItem(PERSONAL_PROFILE_STORAGE_KEY)).toBe("joel");
+    expect(vi.getTimerCount()).toBe(0);
+  } finally {
+    localStorage.clear();
+    vi.useRealTimers();
+  }
+});
+
+it("a stuck unsubscribe cannot block a switch or overwrite a later choice", async () => {
+  vi.useFakeTimers();
+  try {
+    let finish!: (ok: boolean) => void;
+    const pending = new Promise<boolean>(resolve => { finish = resolve; });
+    const subscription = { unsubscribe: () => pending } as unknown as PushSubscription;
+    const first = switchProfile("joel", Promise.resolve(subscription));
+    await vi.advanceTimersByTimeAsync(250);
+    await first;
+    expect(localStorage.getItem(PERSONAL_PROFILE_STORAGE_KEY)).toBe("joel");
+    await switchProfile("arav", Promise.resolve(null));
+    finish(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(localStorage.getItem(PERSONAL_PROFILE_STORAGE_KEY)).toBe("arav");
+  } finally {
+    localStorage.clear();
+    vi.useRealTimers();
   }
 });

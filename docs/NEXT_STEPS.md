@@ -11,6 +11,11 @@ Paths are relative to `apps/web/src/` unless they start with `docs/`.
 - The browser suite uses fixtures for campus services, so a changed feed shows up only in the live app.
 - Words that come back after a To Do document line was restyled lose bold and links.
 
+## Next performance checks
+
+1. Compare installed startup and the first usable tap after a long absence on a physical iPhone. Check profile switching with a weak connection. WebKit covers a stalled subscription lookup.
+2. Profile large Gym histories and long task lists under the same workload before and after changes. Check scrolling and editing together.
+
 ## Only Josh can do these
 
 ### 1. Try it on a real iPhone

@@ -1,8 +1,12 @@
 # LifeOS: start here for every AI coding session
 
-Updated 2026-12-27. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
+Updated 2026-12-28. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
 
-## Where things stand (December 27, 2026)
+## Where things stand (December 28, 2026)
+
+- #783–785 improved first taps, offline checks, update recovery and same-session screen restoration. A fresh launch still honors the preferred start tab.
+- A stalled browser subscription lookup left a profile switch stuck in WebKit for the entire 10-second test. The switch now limits that cleanup to 250 ms and keeps the reload boundary. Check the profile and open screen after switching. The deadline does not cover sign-in or saving changes.
+- Use the production performance suite for first-tap and warm-return measurements. Physical iPhone timing is still unverified.
 
 Simple Gym opens the workout as a list. Type into a row, then tap its check. The top bar keeps Finish and Focus mode available while scrolling. Focus mode and Detailed Gym share the one-lift controls. Both views edit the same active workout. Keep the history and offline recovery paths covered when changing either layout.
 
