@@ -29,7 +29,8 @@ import { SharedSuiteProvider } from "@/lib/hooks/use-shared-suite";
 import { useSharedTodos } from "@/lib/hooks/use-shared-todos";
 import { useFreeFinishedTime } from "@/lib/work-sessions/use-free-finished-time";
 import { warmLifeOSView } from "@/lib/integrations/utd/client-view-cache";
-import { pressFor, viewLoaders, preloadLifeOSView, schedulePrimaryViewPreloads } from "@/lib/navigation/view-preload";
+import { TaskEditorPress } from "./task-editor-press";
+import { pressFor, prepareOnPress, preloadLifeOSView, schedulePrimaryViewPreloads, settleViewPreload, shareViewLoad } from "@/lib/navigation/view-preload";
 import { ChevronRight, Dumbbell } from "lucide-react";
 import { requestGymOpen } from "@/lib/gym/gym-open-request";
 import { completedSetCount, gymAfter, GYM_STORAGE_KEY, type ActiveGymWorkout } from "@/lib/gym/gym-model";
@@ -67,8 +68,14 @@ const currentScreen = (view: AppView): Screen => view === "utd" ? { view, sectio
 const sameScreen = (left: Screen, right: Screen) => left.view === right.view && left.section === right.section;
 
 // Editors are only needed after an explicit action, not to display a saved plan.
-const AddItemSheet = dynamic(() => viewLoaders.AddItemSheet().then(module => module.AddItemSheet));
-const TodoTaskActions = dynamic(() => viewLoaders.TodoTaskActions().then(module => module.TodoTaskActions));
+const loadTask = shareViewLoad(() => import("@/components/todo-task-actions"));
+const loadAdd = shareViewLoad(() => import("@/components/add-item-sheet"));
+const taskEditorPress = {
+  task: prepareOnPress(() => { void settleViewPreload(loadTask()); }),
+  add: prepareOnPress(() => { void settleViewPreload(loadAdd()); }),
+};
+const AddItemSheet = dynamic(() => loadAdd().then(module => module.AddItemSheet));
+const TodoTaskActions = dynamic(() => loadTask().then(module => module.TodoTaskActions));
 const RoutineSheet = dynamic(() => import("@/components/routine-sheet").then(module => module.RoutineSheet));
 
 export function LifeOSApp() {
@@ -250,6 +257,7 @@ export function LifeOSApp() {
   return (
     <PreferencesProvider value={preferences}>
     <SharedSuiteProvider>
+    <TaskEditorPress value={taskEditorPress}>
       <div className="app-shell" data-active-view={activeView}>
         <MobilePwaLaunchScreen ready={navigationReady && preferencesReady} onOpened={onOpened} />
         <MobileProfilesSurface />
@@ -357,6 +365,7 @@ export function LifeOSApp() {
           />
         )}
       </div>
+    </TaskEditorPress>
     </SharedSuiteProvider>
     </PreferencesProvider>
   );

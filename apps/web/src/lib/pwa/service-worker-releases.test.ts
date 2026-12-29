@@ -22,6 +22,30 @@ describe("saved files across releases", () => {
     expect(CACHE).toBe("lifeos-shell-v38");
   });
 
+  it("checks the manifest on reopen without downloading the same page or reading every script", async () => {
+    const phone = await phoneWith();
+    phone.log.length = 0;
+    await launch(phone);
+    expect(phone.log.filter(line => line.startsWith("fetch "))).toEqual(["fetch /pod-assets.json"]);
+    expect(phone.log.filter(line => line.startsWith("match /_next/"))).toEqual([]);
+    expect(phone.log).not.toContain("put /");
+    expect(phone.log).not.toContain("put /__pod/release/A");
+    expect(await phone.reopensOffline()).toBe(true);
+  });
+
+  it("repairs an evicted script even with a matching build and a similarly named URL", async () => {
+    const phone = await phoneWith();
+    const path = chunk("A-1");
+    const store = phone.caches.get(CACHE)!;
+    store.set(path + "?old", store.get(path)!);
+    store.delete(path);
+    phone.log.length = 0;
+    await launch(phone);
+    expect(phone.log).toContain("fetch " + path);
+    expect(store.has(path)).toBe(true);
+    expect(await phone.reopensOffline()).toBe(true);
+  });
+
   it("keeps only the current and previous release after five of them", async () => {
     const phone = await phoneWith();
     for (const build of ["B", "C", "D", "E"]) {
@@ -122,9 +146,11 @@ describe("saved files across releases", () => {
     phone.now += 60 * 60_000;
     phone.caches.get(CACHE)!.set(chunk("junk-0"), phone.store.get(chunk("A-0"))!);
     phone.log.length = 0;
-    // C is saved again by the launch itself, so lose it after that.
+    // Force a repair, then lose the selected record between saving and cleanup.
+    phone.caches.get(CACHE)!.delete("/__pod/release/C");
     phone.open();
-    while (!phone.log.includes("put /")) await phone.settle(1);
+    for (let step = 0; step < 200 && !phone.log.includes("put /"); step++) await phone.settle(1);
+    expect(phone.log).toContain("put /");
     phone.caches.get(CACHE)!.delete(`/__pod/${lost}`);
     await phone.settle();
     expect(phone.log.filter((line) => line.startsWith("delete"))).toEqual([]);

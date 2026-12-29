@@ -11,6 +11,7 @@ import { DeviceLinkSettings } from "./device-link-settings";
 import { ProfileLockSettings } from "./profile-lock-settings";
 import { browserActiveProfileId } from "@/lib/personalization/profile-access";
 import { useCounting } from "@/lib/stats/use-counting";
+import { checkOfflineApp } from "@/lib/pwa/reload-app";
 import { preloadLifeOSView } from "@/lib/navigation/view-preload";
 import { CalendarFeedSettings } from "./calendar-feed-settings";
 import { ConfirmActionSheet } from "./confirm-action-sheet";
@@ -48,6 +49,27 @@ function PodStatsLink() {
   );
 }
 
+function OfflineAppCheck() {
+  const [checking, setChecking] = useState(false);
+  const [status, setStatus] = useState("Check for updates and save Pod on this device.");
+  async function check() {
+    setChecking(true);
+    try {
+      setStatus(await checkOfflineApp());
+    } catch {
+      setStatus("Couldn’t check the saved files. Try again.");
+    } finally {
+      setChecking(false);
+    }
+  }
+  return (
+    <section className="simple-notice lifeos-retry" aria-label="Offline access">
+      <span><strong>Offline access</strong><br /><span role="status">{checking ? "Checking app files…" : status}</span></span>
+      <button type="button" className="lifeos-action" disabled={checking} onClick={check}>Check now</button>
+    </section>
+  );
+}
+
 export function SettingsView({
   onBack,
   routines,
@@ -80,6 +102,7 @@ export function SettingsView({
 
         {/* Rarely or never needed again, and some of it can't be made again, so it is here and not gone. */}
         <SettingsGroup label="Advanced" icon={Wrench}>
+          <OfflineAppCheck />
           <div className={preferenceStyles.preferenceList}>
             <div className={preferenceStyles.preferenceRow}>
               <span>Planning day</span>

@@ -33,23 +33,38 @@ function withShellLock(work) {
   return locks ? locks.request("pod-shell", work) : work();
 }
 
+async function readManifest() {
+  const manifest = await fetch("/pod-assets.json", { cache: "no-store" });
+  if (!manifest.ok || manifest.redirected) throw new Error("No asset list");
+  const { build, files } = await manifest.json();
+  if (typeof build !== "string" || !build || !Array.isArray(files) || !files.length) throw new Error("Invalid asset list");
+  for (const file of files) {
+    if (typeof file !== "string" || !/^\/_next\/static\/chunks\/[\w./~-]+\.(js|css)$/.test(file) || file.includes("..")) throw new Error("Invalid asset");
+  }
+  return { build, files };
+}
+
+/** On a normal reopen, a matching build and complete set of immutable files
+ * need only a key scan. A partial record or evicted file takes the repair path. */
+async function alreadySaved(cache, { build, files }) {
+  if ((await cache.match("/"))?.headers.get(BUILD_HEADER) !== build) return false;
+  const record = await readRecord(cache, recordPath(RELEASE_RECORD, build)).catch(() => undefined);
+  if (!Array.isArray(record?.files)) return false;
+  const expected = new Set(files);
+  if (expected.size !== record.files.length || !record.files.every(file => expected.delete(file))) return false;
+  const saved = new Set((await cache.keys()).map(request => request.url));
+  return files.every(file => saved.has(new URL(file, self.location.origin).href));
+}
+
 /** The home page the server has now, with the list of files its release needs. */
-async function readLatest(response) {
+async function readLatest(response, { build, files }) {
   const latest = response ?? await fetch("/", { cache: "no-store" });
   // A redirect is a sign-in or error page, not the app.
   if (!latest.ok || latest.redirected) return undefined;
   const html = await latest.text();
+  if (!html.includes(build)) throw new Error("App and assets are from different releases");
   const assets = new Set([...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map((match) => match[1].replaceAll("&amp;", "&")));
-  const manifest = await fetch("/pod-assets.json", { cache: "no-store" });
-  if (!manifest.ok || manifest.redirected) throw new Error("No asset list");
-  const { build, files } = await manifest.json();
-  if (typeof build !== "string" || !build || !html.includes(build) || !Array.isArray(files) || !files.length) {
-    throw new Error("App and assets are from different releases");
-  }
-  for (const file of files) {
-    if (!/^\/_next\/static\/chunks\/[\w./~-]+\.(js|css)$/.test(file) || file.includes("..")) throw new Error("Invalid asset");
-    assets.add(file);
-  }
+  for (const file of files) assets.add(file);
   const headers = new Headers(latest.headers);
   // The body is saved as plain text.
   headers.delete("content-encoding");
@@ -90,12 +105,14 @@ async function saveRelease(cache, { build, html, headers, files }) {
 
 /** Replace the saved shell only once everything it needs is saved too. Resolves to its build. */
 let refreshing;
-function refreshShell(response, installing = false) {
+function refreshShell(response, { installing = false, reopening = false } = {}) {
   // Concurrent openings must not let a slower, older download win.
   refreshing ??= withShellLock(async () => {
-    const release = await readLatest(response);
-    if (!release) return undefined;
+    const manifest = await readManifest();
     const cache = await caches.open(CACHE_NAME);
+    if (reopening && await alreadySaved(cache, manifest)) return manifest.build;
+    const release = await readLatest(response, manifest);
+    if (!release) return undefined;
     try {
       await saveRelease(cache, release);
     } catch (error) {
@@ -183,7 +200,7 @@ self.addEventListener("install", (event) => {
     // This cache may be serving the current version. Failing the install keeps that one, and
     // the browser tries again on a later launch.
     await cache.addAll(APP_SHELL.filter((path) => path !== "/"));
-    await refreshShell(undefined, true);
+    await refreshShell(undefined, { installing: true });
     if (!await cache.match("/")) throw new Error("App shell unavailable");
   }));
   self.skipWaiting();
@@ -242,7 +259,7 @@ self.addEventListener("fetch", (event) => {
       if (cachedShell) {
         event.waitUntil((async () => {
           try {
-            if (await refreshShell()) await cleanUp();
+            if (await refreshShell(undefined, { reopening: true })) await cleanUp();
           } catch {
             // Keep the saved shell when offline or only partly updated; retry on the next navigation.
           }

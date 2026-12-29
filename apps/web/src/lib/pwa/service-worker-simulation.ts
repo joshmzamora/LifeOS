@@ -128,6 +128,7 @@ export class Phone {
 
   private fetchFromServer(input: string): Response {
     const path = pathOf(input);
+    this.log.push(`fetch ${path}`);
     if (this.offline || (this.flaky && this.random() < this.flaky)) throw new TypeError("Load failed");
     if (this.missing.has(path)) return new Response("", { status: 404 });
     if (path === "/") return new Response(this.html(this.live), { headers: { "content-type": "text/html", "content-encoding": "br", "content-length": "7" } });
@@ -153,7 +154,10 @@ export class Phone {
       }, true);
     };
     return {
-      match: (key: string | { url: string }) => this.step(worker, () => this.read(entries().get(keyOf(key)))),
+      match: (key: string | { url: string }) => this.step(worker, () => {
+        this.log.push(`match ${keyOf(key)}`);
+        return this.read(entries().get(keyOf(key)));
+      }),
       keys: () => this.step(worker, () => [...entries().keys()].map((path) => ({ url: ORIGIN + path }))),
       put: write,
       addAll: async (keys: string[]) => { for (const key of keys) await write(key, await this.step(worker, () => this.fetchFromServer(key))); },

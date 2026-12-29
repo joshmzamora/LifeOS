@@ -51,6 +51,19 @@ test.describe("To Do on iPhone", () => {
     const pacing = classList.locator(".simple-todo-view_pacing");
     await expect(pacing).toContainText(/\d+ due this week/);
     await expect(pacing).toContainText(/h left|m left/);
+
+    await expect(page.getByText("Task saved.")).toBeVisible();
+    await page.getByRole("button", { name: "Close task options" }).click();
+    const edit = classList.getByRole("button", { name: `Edit ${title}`, exact: true });
+    const date = edit.locator(".todo-task-due");
+    await expect(date).toBeVisible();
+    expect(await edit.evaluate((el: HTMLElement) => el.offsetHeight)).toBeGreaterThanOrEqual(44);
+    await date.tap();
+    const editor = classList.getByRole("textbox", { name: "Task name" });
+    await expect(editor).toHaveValue(title);
+    await editor.press("Escape");
+    await expect(edit).toBeVisible();
+    await expect(classList.getByRole("button", { name: `Mark ${title} complete` })).toBeVisible();
   });
 
   test("queues a task while offline and syncs it when the connection returns", async ({ page, context, browser, baseURL }) => {

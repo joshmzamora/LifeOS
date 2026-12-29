@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { viewLoaders } from "@/lib/navigation/view-preload";
 import { UtdCampusPanel } from "./utd-campus-panel";
 import { fetchClientViewSnapshot } from "@/lib/integrations/utd/client-view-cache";
 import type { CampusStatusResponse, DiningResponse } from "./utd-campus-types";
@@ -22,9 +23,8 @@ vi.mock("@/components/utd-dining-panel", async () => {
 });
 vi.mock("next/dynamic", async () => {
   const { createElement } = await import("react");
-  const { DhwMenuPanel } = await import("@/components/utd-dining-panel");
   return {
-    default: (loader: () => unknown) => String(loader).includes("DhwMenuPanel") ? DhwMenuPanel : String(loader).includes("UtdHoursPanel")
+    default: (loader: () => unknown) => String(loader).includes("UtdHoursPanel")
       ? ({ campus, dining, loading }: { campus: CampusStatusResponse | null; dining: DiningResponse | null; loading: boolean }) =>
         createElement("output", { "data-testid": "hours-status" },
           `${campus?.recreation[0]?.name ?? "no campus"}|${dining?.locations[0]?.venue ?? "no dining"}|${loading ? "loading" : "ready"}`)
@@ -74,6 +74,17 @@ afterEach(async () => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
+});
+
+it("retries a missing Dining module and reuses the status already loaded", async () => {
+  fetchMock.mockImplementationOnce(async () => diningResponse("Dining Hall West updated"));
+  const load = vi.spyOn(viewLoaders, "DhwMenuPanel").mockRejectedValueOnce(new Error("offline"));
+  await mount("dining");
+  expect(host.textContent).toContain("Couldn’t open Dining");
+  await act(async () => host.querySelector<HTMLButtonElement>(".lifeos-retry button")!.click());
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(host.textContent).toContain("Dining Hall West updated|ready");
+  expect(fetchMock).toHaveBeenCalledOnce();
 });
 
 it("skips hidden-tab polling and refreshes through the cache on resume", async () => {

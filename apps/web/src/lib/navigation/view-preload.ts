@@ -32,10 +32,6 @@ export const viewLoaders = {
   GymSurface: shareViewLoad(() => import("@/components/gym-surface")),
   UtdHoursPanel: shareViewLoad(() => import("@/components/utd-hours-panel")),
   TodoWorkspace: shareViewLoad(() => import("@/components/todo-workspace")),
-  TodoTaskActions: shareViewLoad(() => import("@/components/todo-task-actions")),
-  TodoDocumentEditor: shareViewLoad(() => import("@/components/todo-document-editor")),
-  TrackerDashboardV2: shareViewLoad(() => import("@/components/tracker-dashboard-v2")),
-  AddItemSheet: shareViewLoad(() => import("@/components/add-item-sheet")),
   TideOcean: shareViewLoad(() => import("@/components/tide-ocean")),
   TideView: shareViewLoad(() => import("@/components/tide-view")),
   SettingsView: shareViewLoad(() => import("@/components/settings-view")),
@@ -94,10 +90,6 @@ export const pressFor = {
     preloadLifeOSView("utd", "gym");
     void settleViewPreload(viewLoaders.GymSurface());
   }),
-  task: prepareOnPress(() => { void settleViewPreload(viewLoaders.TodoTaskActions()); }),
-  add: prepareOnPress(() => { void settleViewPreload(viewLoaders.AddItemSheet()); }),
-  document: prepareOnPress(() => { void settleViewPreload(viewLoaders.TodoDocumentEditor()); }),
-  track: prepareOnPress(() => { void settleViewPreload(viewLoaders.TrackerDashboardV2()); }),
 };
 
 // Optional chunks can parse/evaluate during an urgent tab switch. Wait until
