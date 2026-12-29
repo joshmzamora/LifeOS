@@ -88,7 +88,15 @@ The `README.md` includes manual OpenNext commands for an explicitly requested re
 
 ## Stale-client checklist
 
-When merged code is not visible: compare main SHA vs deployed build → inspect Safari standalone vs browser context → inspect service-worker cache/update state → confirm old tabs/clients have reloaded → finally debug UI. Do not bump versions blindly or delete offline/user data to force a new first paint.
+Check each layer in order. Record where the first mismatch occurs. Keep the existing shell cache, IndexedDB and pending changes intact.
+
+1. **Source.** Identify the runtime change and its merge SHA on `main`. A later documentation commit can have a different SHA without changing the app. GitHub Actions is disabled. Check the PR’s local validation evidence.
+2. **Cloudflare.** Inspect **Workers Builds: lifeos** for the relevant SHA. A pending, missing or failed result leaves publication unconfirmed. If a docs-only commit has no build, check build watch paths and the most recent runtime commit.
+3. **Live site.** Fetch `/pod-assets.json`, `/` and `/sw.js` from production outside the installed app. The manifest’s `build` is an app build ID, separate from the Git SHA. Confirm it appears in the HTML. Check that the HTML’s static scripts and styles belong to the manifest and each listed file is available. For a byte comparison, use the matching Worker build’s `apps/web/.open-next/assets` and compare the service worker to `apps/web/public/sw.js`. Report availability separately from byte equality.
+4. **Saved copy.** On the affected device, use [Offline access](../README.md#pwa-behavior). The check compares the saved shell and file list with the network manifest when reachable. A response from the service worker alone cannot prove a download finished. If an update is incomplete, reconnect and retry.
+5. **Open screen.** Finish or preserve drafts before reopening. Retest in the original context, such as the installed PWA or a Safari tab. Record which one you actually checked. A successful server check alone says nothing about which version an open page is running.
+
+For interrupted updates, run `npm test -- src/lib/pwa/reload-app.test.ts src/lib/pwa/service-worker-releases.test.ts src/lib/pwa/service-worker-contract.test.ts` in `apps/web`. The [browser suite](#iphone-end-to-end-tests) covers interrupted downloads in `offline-releases.e2e.ts`.
 
 ## Completion report
 
