@@ -11,6 +11,7 @@ Cloudflare Workers Builds is connected to the GitHub repository and automaticall
 | Cache or PWA service worker | Focused cache/worker tests + worker build | Offline/online transition, reload, stale code after update, installed iOS |
 | Storage / migrations / commands | Affected tests, typecheck, Worker build | Old snapshots, retries, idempotency, profile switch, duplicate/conflicting updates |
 | Scheduling and timezone | Scheduler/date tests with explicit timezone | DST, overnight, recurrence, task/work-session boundaries |
+| Campus feed parsers | Affected parser tests; `npm run check:feeds` on demand | Live UREC, Library, Parking, and Localist responses; Dining HTTP 403 is warned (never spoofed) |
 
 ## Available commands (run only when needed)
 
@@ -29,6 +30,7 @@ npm run typecheck
 npm test
 npm run build:worker
 npm run test:e2e   # builds the Worker, starts it with empty local state, runs iPhone WebKit flows
+npm run check:feeds # on-demand smoke check of live UTD endpoints (never runs in CI)
 ```
 
 ## iPhone end-to-end tests

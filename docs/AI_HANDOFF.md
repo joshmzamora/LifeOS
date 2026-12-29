@@ -1,18 +1,20 @@
 # Pod (LifeOS) handoff
 
-Updated 2026-12-28. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
+Updated 2026-12-29. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
 
-## Where things stand (December 28, 2026)
+## Where things stand (December 29, 2026)
 
-[PR #787](https://github.com/joshmzamora/LifeOS/pull/787) merged as [`677a421`](https://github.com/joshmzamora/LifeOS/commit/677a421ad17b27d2fd91402a02fe7d02c0205cb5). Cloudflare reported success. The live shell, service worker and all 71 listed assets matched the expected release. An installed phone may still have an older copy.
+[PR #790](https://github.com/joshmzamora/LifeOS/pull/790) merged as [`d08e331`](https://github.com/joshmzamora/LifeOS/commit/d08e3318bcf27b5a58f5cc9614b3250b1a1d4fe7). **Workers Builds: lifeos** reported `success`. The live PWA on a physical phone was not verified.
 
 | Area | Evidence and limits |
 | --- | --- |
-| Opening and returning (#783–785) | First taps, offline checks, update recovery and same-session screen restoration changed. A fresh launch honors the preferred start tab. Physical iPhone timings remain unverified. |
-| Switching profiles (#786) | A stalled subscription lookup blocked a WebKit test for 10 seconds. Cleanup now has a 250 ms limit. Saving and sign-in have separate timing. |
-| Long lists (#787) | In mobile WebKit, total scroll height grew by 324 px in To Do and 338 px in Gym History on uniform 5,000-row lists. After the fix, both repeats measured zero growth. Frame times still varied. Drafts survived scrolling away and back in separate 1,000-row checks. |
+| Gym History drafts (#790) | Reopening **Edit** via the pencil or hold menu now keeps unsaved edits until Save or Cancel; collapsed edited rows show `· Unsaved edits`, Cancel resets errors/number drafts, and whitespace-only names show an alert. Covered by `gym-history-number-editing.test.tsx`. |
+| To Do document recovery (#790) | Unseen text recovered after a concurrent block restyle/move/delete now keeps bold, italic, links, and other inline marks in both `words first` and `restyle first` orders, with exact `ContentString` clocks in `returned-text-v1`. Covered by `todo-document-recovery.test.ts`. |
+| UREC hours & feed check (#790) | `datedHours` now prefers the narrowest matching override so Rec Center West's Jan 4–10 open hours aren't shadowed by `Dec. 17 – Jan. 10th \| Closed`. Verified against live `https://urec.utdallas.edu/`. Added on-demand `npm run check:feeds` (4/5 passed; Dining API returned HTTP 403). |
+| Suite week rollover (#790) | `mondayKeyOf` now uses `America/Chicago` (with `longestWeeklyStreak` anchored at midday UTC and `demo-suite.ts` anchored at `06:00Z` clamped to `now`), matching the product contract. Tests cover CST, CDT, and both DST weekends. |
+| Opening, profiles & long lists (#783–787) | First taps, offline checks, 250 ms retired-notification cleanup bound, and zero scroll-height growth on uniform 5,000-row lists in mobile WebKit. Physical iPhone timings remain unverified. |
 
-For #787, 116 targeted unit tests, 11 browser checks and four performance cases passed. The full unit run was interrupted and has no confirmed result. See [next steps](NEXT_STEPS.md) for real-device checks and the separate Gym History draft risk.
+For #790, `npm run lint`, `npm run typecheck`, `npm test` (1,671 web + 6 core + 25 scheduler tests green after updating `suite-clock.test.tsx` to Dallas midnight), `npm run build:worker`, and `npm run docs:check` passed. `npm run test:e2e` was **not run** (Playwright browsers absent in that VM). See [next steps](NEXT_STEPS.md) for remaining real-device checks and decisions.
 
 Simple Gym opens the workout as a list. Type into a row, then tap its check. The top bar keeps Finish and Focus mode available while scrolling. Focus mode and Detailed Gym share the one-lift controls. Both views edit the same active workout. Keep the history and offline recovery paths covered when changing either layout.
 
