@@ -20,7 +20,7 @@ Pod is a shared campus app for three roommates. It brings workouts, tasks, dinin
 Pod is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav start with the same five customizable tabs:
 
 - **Events** — what is worth going to on campus and around Dallas, with I'm in for the suite and a tap to add it to your own calendar.
-- **Gym** — Choose a routine or an empty workout, edit weights and reps in the list, then check off each set. Focus mode shows one lift at a time. History, progress and Rec Center West hours are available from Gym.
+- **[Gym](docs/GYM.md)** — Start a plan, log sets, switch to Focus mode or review a finished workout. The guide includes screenshots and [steps to correct a saved session](docs/GYM.md#correct-a-finished-workout).
 - **Chores** — Simple checklist or Detailed shared suite rotation, shared added chores and each roommate's private chores.
 - **Dining** — Dining Hall West menus and open status.
 - **Tide** — an orca the three roommates look after together: chores feed it, workouts train it, and its home grows with every weekly goal they meet (`docs/ORCA.md`).
