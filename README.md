@@ -1,8 +1,8 @@
 # Pod
 
-Pod (the repository, Worker and saved data keep its earlier name, LifeOS) is an AI-independent personal scheduling and task system built with Next.js and Cloudflare Workers. The app keeps calendar data, tasks, routines, WorkSessions, and profile-specific state under LifeOS control; deterministic application logic owns scheduling and mutations.
+Pod is a shared campus app for three roommates. It brings workouts, tasks, dining menus and chores together on an iPhone Home Screen or in a desktop browser. The repository, Cloudflare Worker and stored data still use the name LifeOS.
 
-**Try it:** [the website](https://lifeos.joshmzamora27.workers.dev/get) has a demo and 18 Home Screen icons to choose from.
+[Try the demo or install Pod](https://lifeos.joshmzamora27.workers.dev/get) · [Run locally](#local-development) · [Check offline access](#pwa-behavior) · [See next steps](docs/NEXT_STEPS.md)
 
 ## Current product
 
@@ -14,9 +14,13 @@ Pod is used mostly as an installed iPhone PWA, with a desktop layout as well. Jo
 - **Dining** — Dining Hall West menus and open status.
 - **Tide** — an orca the three roommates look after together: chores feed it, workouts train it, and its home grows with every weekly goal they meet (`docs/ORCA.md`).
 
-The round button at the top right is the current profile. It opens Profiles, which also holds **Tide**, **Campus hours**, **Settings** (tabs, layouts, colors, routines, calendar, devices), UT Dallas links and Appearance.
+### Find a screen
 
-Desktop shows the same destinations in a sidebar. The current behavior contract is `docs/CURRENT_PRODUCT_CONTRACT.md`; `docs/UI_ARCHITECTURE.md` maps the screen to its files.
+- **Phone** — Tap your profile in the top right to find **To Do**, **Campus hours**, **Settings** and other screens missing from your tab bar. Scroll to the top if the button is hidden. Tap **Back** to return to the previous tab.
+- **Desktop** — Open **Home** for a daily overview or use the sidebar to go directly to a screen.
+- **Shared devices** — Check the active profile before editing. **Switch** reloads Pod with the selected profile. The optional [Face ID lock](docs/PROFILE_LOCK.md) protects that profile’s To Do list only.
+
+See the [product contract](docs/CURRENT_PRODUCT_CONTRACT.md) for screen behavior and the [UI guide](docs/UI_ARCHITECTURE.md) to find the components behind each screen.
 
 There is intentionally no My Calendar week view, More page, Today, Inbox, Coordinator, Notes, Plan Day, browser-assistant bridge, notification or workspace-backup UI in the current product. Do not route new work through those retired generations unless the product explicitly brings one back.
 
@@ -81,13 +85,20 @@ npm run build:worker
 
 ## PWA behavior
 
-Desktop browsers run LifeOS directly. Phones and tablets are designed around the installed PWA. The service worker, install handoff, editor recovery, and native touch gestures are active parts of the current app.
+Before leaving Wi-Fi, open **Settings → Advanced → Offline access → Check now** on the device you plan to use.
 
-The browser keeps a workspace identifier and last-known-good local state where needed for recovery/offline reads. Durable Object data remains authoritative.
+| What Pod reports | What to do |
+| --- | --- |
+| Ready to open offline | The app files are saved. Fresh menus and cross-device sync still need a connection. |
+| Update saved | Finish your work, then reopen Pod to use the new version. Checking leaves the current screen and drafts in place. |
+| Update pending, offline copy available | Keep using the saved version and check again when connected. |
+| Offline access unavailable or incomplete | Reopen Pod online and run the check again before relying on offline access. |
+
+This check covers app files. To confirm a task or workout has synced, reconnect and check the same profile on another device. See [runtime and recovery](docs/RUNTIME_DATA_FLOW.md) for how Pod handles pending edits.
 
 ## Deployment
 
-**Production uses Cloudflare Workers Builds connected to GitHub `main`.** Merging/pushing to `main` triggers a Cloudflare build and, when it succeeds and the production deploy command is configured, an automatic deployment. Check the commit's **Workers Builds: lifeos** status in GitHub or the Cloudflare Workers production Builds page. A successful check means the Cloudflare production build completed. Validation is performed locally before merging; no GitHub Actions jobs are needed. Older already-open browser/PWA sessions may need to reload to receive new UI.
+Cloudflare Workers Builds publishes runtime changes from `main`. Documentation paths may be excluded by build settings. For an app release, check **Workers Builds: lifeos** on the exact merge commit and verify the live assets. An already-open PWA may still be using an older copy. Follow the [release guide](docs/VALIDATION_AND_RELEASE.md) for verification.
 
 Cloudflare production Build settings should target `joshmzamora/LifeOS` → `main`, with build command `npm run build:worker` and deploy command `npm run deploy --workspace @lifeos/web` from the repository root. The default `wrangler deploy` command should not replace the OpenNext deploy command.
 
@@ -130,9 +141,7 @@ Branches are short-lived. Delete merged PR branches using GitHub's native branch
 
 ## Roadmap
 
-The ordered list of what to do next, with steps and a finish line for each, is `docs/NEXT_STEPS.md`.
-
-Potential future work should build on the existing typed command/proposal and deterministic scheduling layers instead of restoring removed UI generations. Potential additions include authenticated multi-device workspaces and additional native integrations. Calendar import currently lives in the Outlook ICS integration rather than a separate import package.
+[Next steps](docs/NEXT_STEPS.md) tracks open decisions, device checks and completion criteria. [The handoff](docs/AI_HANDOFF.md) records recent work and the limits of the available test evidence.
 
 ## License
 
