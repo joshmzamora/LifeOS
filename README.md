@@ -4,6 +4,17 @@ Pod is a shared campus app for three roommates. It brings workouts, tasks, dinin
 
 [Try the demo or install Pod](https://lifeos.joshmzamora27.workers.dev/get) · [Run locally](#local-development) · [Check offline access](#pwa-behavior) · [See next steps](docs/NEXT_STEPS.md)
 
+## Install Pod on iPhone
+
+1. Open [Pod in Safari](https://lifeos.joshmzamora27.workers.dev/get). Pick a color and icon style.
+2. Tap **Add to Home Screen** on the page. Wait for Pod’s instructions to appear. The page may reload to apply your icon.
+3. In Safari, tap **Share → Add to Home Screen**. If the action is missing, look under **Edit Actions**. Turn on **Open as Web App** if offered, then tap **Add**.
+4. Launch Pod from the new icon. If **Who are you?** appears, choose your profile or **Just looking around**. Before going offline, [check the saved app files](#pwa-behavior).
+
+**Trying Pod first?** The demo uses sample data. Its edits stay in the preview. **Just look around** opens the actual app in your browser and remembers that choice. Return to [the install page](https://lifeos.joshmzamora27.workers.dev/get) whenever you want to add an icon.
+
+**Android or desktop** — Open the same page and tap **Add to Home Screen** or **Install Pod**. Follow the browser prompt or choose **Android** or **Computer** in the instructions.
+
 ## Current product
 
 Pod is used mostly as an installed iPhone PWA, with a desktop layout as well. Josh, Joel and Arav start with the same five customizable tabs:
