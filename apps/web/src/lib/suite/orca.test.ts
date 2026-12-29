@@ -29,7 +29,9 @@ describe("shared orca", () => {
     const chore = event("c1", "joel", "chore", 10, "2026-12-13T20:00:00Z");
     const line = (now: string) => { const state = orcaState({ xpEvents: [chore] }, new Date(now)); return momentLine(state.moments[0], state, "josh"); };
     expect(line("2026-12-13T23:00:00Z")).toBe("Joel fed Tide · 1 of 6 fish");
-    expect(line("2026-12-14T01:00:00Z")).toBe("Joel fed Tide");
+    // Sunday 7:00 PM CST is still this week in Dallas; Monday 12:00 AM CST rolls over.
+    expect(line("2026-12-14T01:00:00Z")).toBe("Joel fed Tide · 1 of 6 fish");
+    expect(line("2026-12-14T06:00:00Z")).toBe("Joel fed Tide");
   });
 
   it("credits the new helper when a different person redoes a chore", () => {

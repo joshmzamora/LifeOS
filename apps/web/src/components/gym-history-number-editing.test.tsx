@@ -310,4 +310,53 @@ describe("Gym History mobile number editing", () => {
       expect(view.host.querySelector('[role="alert"]')?.textContent).toContain("Completed sets need");
     } finally { view.cleanup(); }
   });
+
+  it("keeps unsaved edits when collapsing and reopening Edit via the pencil or hold menu", () => {
+    const view = mountHistory();
+    try {
+      view.open();
+      view.type(view.input("Edit workout name"), "Push heavy");
+      view.type(view.input("Bench Press set 1 weight"), "155");
+
+      // Collapse the card, then reopen via the pencil button.
+      const summary = view.host.querySelector<HTMLButtonElement>("button[aria-expanded='true']")!;
+      act(() => summary.click());
+      expect(view.host.querySelector(".gym-history-editor")).toBeNull();
+      expect(view.host.textContent).toContain("Unsaved edits");
+      view.open();
+      expect(view.input("Edit workout name").value).toBe("Push heavy");
+      expect(view.input("Bench Press set 1 weight").value).toBe("155");
+
+      // Collapse again, then reopen via the hold/context menu Edit action.
+      HTMLDialogElement.prototype.showModal = vi.fn(function (this: HTMLDialogElement) { this.open = true; });
+      HTMLDialogElement.prototype.close = vi.fn(function (this: HTMLDialogElement) { this.open = false; });
+      act(() => view.host.querySelector<HTMLButtonElement>("button[aria-expanded='true']")!.click());
+      const collapsed = view.host.querySelector<HTMLButtonElement>("button[aria-expanded='false']")!;
+      act(() => collapsed.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 20, clientY: 20 })));
+      const menuEdit = [...document.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.trim() === "Edit");
+      if (!menuEdit) throw new Error("Missing hold menu Edit action");
+      act(() => menuEdit.click());
+      expect(view.input("Edit workout name").value).toBe("Push heavy");
+      expect(view.input("Bench Press set 1 weight").value).toBe("155");
+
+      // Cancelling discards the draft so the next Edit starts from saved data.
+      const cancel = [...view.host.querySelectorAll<HTMLButtonElement>(".gym-history-edit-actions button")].find((button) => button.textContent === "Cancel")!;
+      act(() => cancel.click());
+      expect(view.host.textContent).not.toContain("Unsaved edits");
+      view.open();
+      expect(view.input("Edit workout name").value).toBe("Push");
+      expect(view.input("Bench Press set 1 weight").value).toBe("135");
+    } finally { view.cleanup(); }
+  });
+
+  it("shows an error instead of silently ignoring a whitespace-only workout name", () => {
+    const view = mountHistory();
+    try {
+      view.open();
+      view.type(view.input("Edit workout name"), "   ");
+      view.save();
+      expect(view.onUpdateHistory).not.toHaveBeenCalled();
+      expect(view.host.querySelector('[role="alert"]')?.textContent).toContain("name");
+    } finally { view.cleanup(); }
+  });
 });

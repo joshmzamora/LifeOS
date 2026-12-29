@@ -31,7 +31,8 @@ const WEEKS = 13;
  */
 export function demoSuite(now: Date): SuiteSnapshot {
   const monday = mondayKeyOf(now);
-  const weekStart = Date.parse(`${monday}T00:00:00Z`);
+  // 06:00Z is Monday midnight CST (1:00 AM CDT); clamping avoids future timestamps right after CDT midnight.
+  const weekStart = Math.min(Date.parse(`${monday}T06:00:00Z`), now.getTime());
   const { weekMondays, monthKeys } = suitePeriodWindow(now);
   const instances = generateInstances(weekMondays, monthKeys, SUITE_EPOCH_MONDAY);
   const xpEvents: XpEvent[] = [];

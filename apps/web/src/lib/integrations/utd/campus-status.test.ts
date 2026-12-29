@@ -254,4 +254,39 @@ describe("UTD campus status parsers", () => {
   it("does not present a stale seasonal UREC schedule as current hours", () => {
     expect(parseUtdRecreationStatuses(UREC_HTML, new Date("2026-09-05T17:00:00Z"))).toEqual([]);
   });
+
+  it("prefers single-day Rec Center West Jan 4-10 hours over the broader winter closure range above them", () => {
+    const urecDec29Html = `
+      <h2>Upcoming Adjusted Hours</h2>
+      <h3>Activity Center</h3>
+      <p>Dec. 12 &#8211; Jan. 10th | Closed<br>Mon, Jan 11 | 7 a.m. &#8211; 10 p.m.</p>
+      <h3>Rec Center West</h3>
+      <p>
+        Dec. 17 &#8211; Jan. 10th | Closed<br>
+        Mon, Jan 4 | 10 a.m. &#8211; 8 p.m.<br>
+        Tues, Jan 5 | 10 a.m. &#8211; 8 p.m.<br>
+        Wed, Jan 6 | 10 a.m. &#8211; 8 p.m.<br>
+        Thur, Jan 7 | 10 a.m. &#8211; 8 p.m.<br>
+        Fri, Jan 8 | 10 a.m. &#8211; 8 p.m.<br>
+        Sat, Jan 9 | 10 a.m. &#8211; 8 p.m.<br>
+        Sun, Jan 10 | Noon &#8211; 8 p.m.<br>
+        Mon, Jan 11 | 10 a.m. &#8211; 8 p.m.
+      </p>
+      <h2>Facility Hours Fall 2026</h2>
+      <h3>Activity Center</h3>
+      <p>Mon – Thu | 7 a.m. – 1 a.m.</p>
+      <h3>Rec Center West</h3>
+      <p>Mon – Thu | 7 a.m. – 1 a.m.</p>
+    `;
+    // Jan 3 stays closed inside Dec 17 - Jan 10.
+    expect(hoursOf(urecDec29Html, "2027-01-03T18:00:00Z")["rec-center-west"]).toBe("Closed");
+    // Jan 4-10 single-day lines override the wider closure range.
+    expect(parseUtdRecreationStatuses(urecDec29Html, new Date("2027-01-04T18:00:00Z")).find((status) => status.id === "rec-center-west"))
+      .toMatchObject({ hoursToday: "10:00 AM – 8:00 PM", open: true, closesAt: "8:00 PM" });
+    expect(parseUtdRecreationStatuses(urecDec29Html, new Date("2027-01-10T17:00:00Z")).find((status) => status.id === "rec-center-west"))
+      .toMatchObject({ hoursToday: "12:00 PM – 8:00 PM", open: false, opensAt: "12:00 PM" });
+    // Activity Center remains closed on Jan 4 and reopens Jan 11.
+    expect(hoursOf(urecDec29Html, "2027-01-04T18:00:00Z")["activity-center"]).toBe("Closed");
+    expect(hoursOf(urecDec29Html, "2027-01-11T18:00:00Z")["activity-center"]).toBe("7:00 AM – 10:00 PM");
+  });
 });

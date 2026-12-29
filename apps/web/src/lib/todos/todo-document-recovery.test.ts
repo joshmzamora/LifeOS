@@ -393,3 +393,68 @@ it("converges without losing or repeating words in random editing", () => {
   // The same runs do lose words without the recovery, so they exercise it.
   expect(lostBefore).toBeGreaterThan(10);
 }, 60_000);
+
+function deltasOf(update: Uint8Array) {
+  const doc = new Y.Doc();
+  Y.applyUpdate(doc, update);
+  const deltas: Array<Array<{ insert: string; attributes?: Record<string, unknown> }>> = [];
+  const walk = (type: Y.XmlElement | Y.XmlFragment) => type.toArray().forEach(child => {
+    if (child instanceof Y.XmlText) deltas.push(child.toDelta());
+    else if (child instanceof Y.XmlElement) walk(child);
+  });
+  walk(doc.getXmlFragment("body"));
+  return deltas;
+}
+
+describe.each([["words first", true], ["restyle first", false]])("preserves inline formatting when recovering unseen text (%s)", (_, wordsFirst) => {
+  it("keeps bold, italic, and links on recovered paragraphs", () => {
+    const pod = new Pod();
+    const [phone, laptop] = devices(pod, 2);
+    phone.editor.commands.insertContentAt(phone.find("Plan") + "Plan".length, [
+      { type: "text", text: " " },
+      { type: "text", text: "urgent", marks: [{ type: "bold" }] },
+      { type: "text", text: " " },
+      { type: "text", text: "note", marks: [{ type: "italic" }] },
+      { type: "text", text: " " },
+      { type: "text", text: "docs", marks: [{ type: "link", attrs: { href: "https://example.com" } }] },
+    ]);
+    laptop.restyle("Plan", "heading");
+    (wordsFirst ? [phone, laptop] : [laptop, phone]).forEach(device => device.sync());
+    settle([phone, laptop]);
+
+    const recovered = deltasOf(pod.content).find(parts => parts.map(part => part.insert).join("").includes("urgent"));
+    expect(recovered, JSON.stringify(deltasOf(pod.content))).toBeDefined();
+    expect(recovered?.find(part => part.insert === "urgent")?.attributes, JSON.stringify(recovered)).toMatchObject({ bold: {} });
+    expect(recovered?.find(part => part.insert === "note")?.attributes, JSON.stringify(recovered)).toMatchObject({ italic: {} });
+    expect(recovered?.find(part => part.insert === "docs")?.attributes?.link, JSON.stringify(recovered)).toMatchObject({ href: "https://example.com" });
+  });
+
+  it("drops the formatted copy when a third device deletes the original words after reading them", () => {
+    const pod = new Pod();
+    const [phone, laptop, tablet] = devices(pod, 3);
+    phone.editor.commands.insertContentAt(phone.find("Plan") + "Plan".length, [
+      { type: "text", text: " " },
+      { type: "text", text: "urgent", marks: [{ type: "bold" }] },
+    ]);
+    laptop.restyle("Plan", "heading");
+    if (wordsFirst) {
+      phone.sync();
+      tablet.sync();
+      tablet.erase("urgent");
+      laptop.sync();
+      tablet.sync();
+    } else {
+      laptop.sync();
+      phone.sync();
+      tablet.sync();
+      // In restyle-first, the recovered copy is the only alive instance of "urgent".
+      const recovered = deltasOf(pod.content).find(parts => parts.map(part => part.insert).join("").includes("urgent"));
+      expect(recovered?.find(part => part.insert === "urgent")?.attributes).toMatchObject({ bold: {} });
+      tablet.erase("urgent");
+      tablet.sync();
+    }
+    settle([phone, laptop, tablet]);
+    expect(count(pod.lines, "urgent")).toBe(0);
+  });
+});
+

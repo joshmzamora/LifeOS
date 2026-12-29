@@ -71,10 +71,34 @@ function parseIsoDateMs(value: string): number {
   return Number.isFinite(ms) ? ms : utcMidnightMs(new Date());
 }
 
-/** Monday (YYYY-MM-DD, UTC) of the week containing the instant. */
+const SUITE_TIME_ZONE = "America/Chicago";
+const chicagoDayFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: SUITE_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+function chicagoMidnightUtcMs(date: Date): number {
+  try {
+    const parts = chicagoDayFormat.formatToParts(date);
+    const year = Number(parts.find((part) => part.type === "year")?.value);
+    const month = Number(parts.find((part) => part.type === "month")?.value);
+    const day = Number(parts.find((part) => part.type === "day")?.value);
+    if (Number.isInteger(year) && Number.isInteger(month) && Number.isInteger(day) && year >= 1 && year <= 9999) {
+      return Date.UTC(year, month - 1, day);
+    }
+  } catch {
+    // Extreme timestamps can throw RangeError in Intl.DateTimeFormat.
+  }
+  return utcMidnightMs(date);
+}
+
+/** Monday (YYYY-MM-DD, America/Chicago) of the week containing the instant. */
 export function mondayKeyOf(value: Date | string | number = new Date()): string {
   const date = value instanceof Date ? value : new Date(value);
-  const day = utcMidnightMs(Number.isFinite(date.getTime()) ? date : new Date());
+  const valid = Number.isFinite(date.getTime()) ? date : new Date();
+  const day = chicagoMidnightUtcMs(valid);
   const weekday = new Date(day).getUTCDay();
   const sinceMonday = (weekday + 6) % 7;
   return isoDateOfMs(day - sinceMonday * DAY_MS);

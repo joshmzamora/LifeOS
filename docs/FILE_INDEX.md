@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 800 files in 44 sections (including this index).
+**Coverage:** 801 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -930,6 +930,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `scripts/canvas-bridge-plan.test.mjs` — Test filtering, deduplication and assignment reconciliation.
 - `scripts/canvas-bridge.mjs` — Read the local Canvas MCP session and apply scoped LifeOS changes.
 - `scripts/canvas-bridge.test.mjs` — Test sync request sequencing and failure handling.
+- `scripts/check-live-feeds.mjs` — On-demand smoke check (`npm run check:feeds`) validating live UTD hours, parking, dining, and events responses against Pod's parsers.
 - `scripts/install-canvas-bridge.ps1` — Pair a local Windows sync task with an encrypted workspace key.
 - `scripts/run-canvas-bridge.ps1` — Run the local Canvas sync task with the paired workspace.
 - `scripts/tide-usdz.py` — Turns `tide-v1.glb` into an animated USDZ (needs usd-core, numpy, pillow and matplotlib).
