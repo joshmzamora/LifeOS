@@ -2,7 +2,7 @@
 
 Generated inventory of repository files. Descriptions are maintained by humans and preserved by `npm run docs:index`. Use this for navigation, not as a replacement for reading source and scoped `AGENTS.md`.
 
-**Coverage:** 801 files in 44 sections (including this index).
+**Coverage:** 805 files in 44 sections (including this index).
 
 ## Repository root
 
@@ -876,6 +876,7 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/DESIGN_SYSTEM.md` — Rules, tokens, parts and verification steps for the one stylesheet, `lifeos.css`.
 - `docs/DOCUMENTATION_MAINTENANCE.md` — How to keep the docs and file index current.
 - `docs/FILE_INDEX.md` — This inventory of every tracked file.
+- `docs/GYM.md` — Illustrated guide to planning, logging and correcting workouts in Simple Gym.
 - `docs/GYM_RESEARCH.md` — Gym feature comparison, sources and product decisions for training tools.
 - `docs/NEXT_STEPS.md` — Ordered list of what to do next: steps, owning files and a finish line for each.
 - `docs/ORCA.md` — Tide, the shared suite orca: files, design rules, moment counting, styling and how to extend it.
@@ -893,6 +894,9 @@ Generated inventory of repository files. Descriptions are maintained by humans a
 - `docs/archive/upcoming-ui-product-contract.md` — Archived: superseded Upcoming contract; folded into CURRENT_PRODUCT_CONTRACT.md.
 - `docs/archive/upcoming-ui-research-sources.md` — Archived: sources for Upcoming UI research (background only).
 - `docs/archive/upcoming-ui-research.md` — Archived: Upcoming UI research (background only).
+- `docs/gym/bench.png` — Gym guide screenshot of the built-in Smith Bench Press exercise guide.
+- `docs/gym/recap.png` — Gym guide screenshot showing the session recap and next targets.
+- `docs/gym/workout.png` — Gym guide screenshot showing logged and pending sets in the workout list.
 
 ## packages/AGENTS.md
 
