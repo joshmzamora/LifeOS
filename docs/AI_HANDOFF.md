@@ -1,13 +1,18 @@
-# LifeOS: start here for every AI coding session
+# Pod (LifeOS) handoff
 
 Updated 2026-12-28. For what to work on next, see [`NEXT_STEPS.md`](./NEXT_STEPS.md). This is an orientation document, not a substitute for reading current source code.
 
 ## Where things stand (December 28, 2026)
 
-- #783–785 improved first taps, offline checks, update recovery and same-session screen restoration. A fresh launch still honors the preferred start tab.
-- A stalled browser subscription lookup left a profile switch stuck in WebKit for the entire 10-second test. The switch now limits that cleanup to 250 ms and keeps the reload boundary. Check the profile and open screen after switching. The deadline does not cover sign-in or saving changes.
-- On uniform 5,000-row lists in mobile WebKit, measured scroll height grew by 324 px in To Do and 338 px in Gym History during steady scrolling. With updated estimates, growth was zero in both repeats. Drafts survived scrolling away and back in separate 1,000-row checks. Frame times still varied.
-- Use the production performance suite for first-tap and warm-return measurements. Physical iPhone timing is still unverified.
+[PR #787](https://github.com/joshmzamora/LifeOS/pull/787) merged as [`677a421`](https://github.com/joshmzamora/LifeOS/commit/677a421ad17b27d2fd91402a02fe7d02c0205cb5). Cloudflare reported success. The live shell, service worker and all 71 listed assets matched the expected release. An installed phone may still have an older copy.
+
+| Area | Evidence and limits |
+| --- | --- |
+| Opening and returning (#783–785) | First taps, offline checks, update recovery and same-session screen restoration changed. A fresh launch honors the preferred start tab. Physical iPhone timings remain unverified. |
+| Switching profiles (#786) | A stalled subscription lookup blocked a WebKit test for 10 seconds. Cleanup now has a 250 ms limit. Saving and sign-in have separate timing. |
+| Long lists (#787) | In mobile WebKit, total scroll height grew by 324 px in To Do and 338 px in Gym History on uniform 5,000-row lists. After the fix, both repeats measured zero growth. Frame times still varied. Drafts survived scrolling away and back in separate 1,000-row checks. |
+
+For #787, 116 targeted unit tests, 11 browser checks and four performance cases passed. The full unit run was interrupted and has no confirmed result. See [next steps](NEXT_STEPS.md) for real-device checks and the separate Gym History draft risk.
 
 Simple Gym opens the workout as a list. Type into a row, then tap its check. The top bar keeps Finish and Focus mode available while scrolling. Focus mode and Detailed Gym share the one-lift controls. Both views edit the same active workout. Keep the history and offline recovery paths covered when changing either layout.
 
@@ -39,10 +44,6 @@ Run installation and build checks with Node 22 and the committed lockfile. Run b
 | #750 | Saving a set no longer reads the whole Gym history back |
 | #751 | Less work before the first paint; finished tasks free their reserved time |
 
-**Waiting for Josh:** the real-iPhone checks (Face ID, tilt, sounds, AR, opening), the two-phone check, making the repository private, and deleting finished branches from a computer. Details are in [`NEXT_STEPS.md`](./NEXT_STEPS.md).
-
-See [device results](NEXT_STEPS.md) for checks already done. Test the workout list, soft keyboard, haptics and installed launch on a physical iPhone before drawing conclusions from WebKit timings.
-
 **Things that cost time, so you don't repeat them**
 
 - A Playwright server left over from a stopped run keeps answering on its port with old data (`reuseExistingServer`). If several specs fail oddly, stop it or use a fresh `E2E_PORT`.
@@ -61,14 +62,14 @@ See [device results](NEXT_STEPS.md) for checks already done. Test the workout li
 
 ## Product in one paragraph
 
-Pod is a personal scheduling, tasks, routines, and campus companion: Next.js 16 + React 19, Cloudflare Worker + SQLite Durable Objects, client offline caches, installed-phone PWA. Josh, Joel and Arav start with the same customizable shell on phone and desktop: Events, Gym, Chores, Dining and Tide tabs by default (up to 5 customizable tabs); **Tide** is a shared orca in a full screen of water ([`ORCA.md`](./ORCA.md)); and a profile button that opens Profiles plus the More screens (Tide, Campus hours, Settings). Gym and Chores default to Simple layouts with Detailed XP/quest/program views available in Settings. Personalized profile data stays isolated by profile/workspace, **except two user-explicit shared modes**: Josh's original shared To Do list, and the shared suite (all three profiles: suite chores, shared added chores, XP and Tide's name) — both use one predictable Cloudflare Durable Object without login. Never carry either exception over to Calendar, Gym details, or other profiles' To Do; do not hardcode personal information into shared UI. [`UI_ARCHITECTURE.md`](./UI_ARCHITECTURE.md) maps the screen to its source files.
+Pod runs on Next.js 16 and React 19 with a Cloudflare Worker, SQLite Durable Objects and local offline caches. On phones, the profile button opens Profiles and screens missing from the dock, including To Do by default. Gym and Chores start in Simple mode. Detailed layouts are available in Settings. Each resident profile has its own To Do list across devices. Suite chores and Tide are shared across profiles. Keep Calendar and individual workout details scoped to the correct workspace. See the [screen map](UI_ARCHITECTURE.md) and [data boundaries](RUNTIME_DATA_FLOW.md).
 
 ## Guardrails that must survive future edits
 
 Full current behavior is in `docs/CURRENT_PRODUCT_CONTRACT.md`, and the reasons behind it are in `docs/DECISIONS.md`. The rules most often broken by accident:
 
 - **Look:** one stylesheet, one set of tokens, the same parts on every screen (`docs/DESIGN_SYSTEM.md`). Blur is only for floating chrome. Write unprefixed `backdrop-filter` only.
-- **Dock:** up to five tabs each profile chooses (Events, Gym, Chores and Dining by default) . The profile button (Profiles + More) is at the top right, not in the bar. The sidebar lists Home, those tabs, then every other screen. No floating +.
+- **Dock:** up to five tabs each profile chooses (Events, Gym, Chores, Dining and Tide by default). The profile button (Profiles + More) is at the top right, not in the bar. The sidebar lists Home, those tabs, then every other screen. No floating +.
 - **Tide:** never punishes absence, weekly goals only, one celebration per moment (`docs/ORCA.md`).
 - **To Do:** opens on the profile's shared task lists with their flat phone picker. Open document opens the private rich-text document. Inline per-list entry, no global quick-add. Don't touch list markers or legacy storage keys.
 - **Performance:** cached content first, quiet refresh, lazy secondary screens, no startup waterfalls.

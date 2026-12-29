@@ -1,8 +1,8 @@
 # Next steps
 
-Started 2026-12-16. This is the to-do list for LifeOS itself: what is worth doing next, where the code is and how to know it is finished. [`CURRENT_PRODUCT_CONTRACT.md`](./CURRENT_PRODUCT_CONTRACT.md) describes how the app works now, and [`DECISIONS.md`](./DECISIONS.md) says why.
+Use this list for unfinished work. [Current product behavior](CURRENT_PRODUCT_CONTRACT.md) and [decision history](DECISIONS.md) live separately. Scheduled runs still need an issue labeled `agent-ready` under the [coordination rules](AGENT_COORDINATION.md).
 
-**How to use it.** To start one, tell an agent "do step 4 in `docs/NEXT_STEPS.md`". Delete a step in the same PR that finishes it. Line numbers go stale, so this file names files and functions instead. This list does not authorize scheduled or self-directed runs: those still need an issue labeled `agent-ready` ([`AGENT_COORDINATION.md`](./AGENT_COORDINATION.md)).
+**Time-sensitive** — Check Rec Center West’s January 4–10 hours before January 4, 2027 (step 5).
 
 Paths are relative to `apps/web/src/` unless they start with `docs/`.
 
@@ -11,28 +11,28 @@ Paths are relative to `apps/web/src/` unless they start with `docs/`.
 - The browser suite uses fixtures for campus services, so a changed feed shows up only in the live app.
 - Words that come back after a To Do document line was restyled lose bold and links.
 
-## Next performance checks
+## Gym History draft check
 
-1. Compare installed startup and the first usable tap after a long absence on a physical iPhone. Check profile switching with a weak connection. WebKit covers a stalled subscription lookup.
-2. Check mixed-height Gym History and To Do lists on iPhone with larger text. Scroll away from an open edit and back, then check draft contents and position. Profile remaining long frames during steady scrolling.
+Code review suggests that opening **Edit** twice for the same workout resets the draft. This still needs reproduction. In a test profile, edit the name and weight, collapse the card, then tap its pencil again. Repeat using the hold menu. Both paths should keep the edits until Save or Cancel. Check `beginEditing` in `components/gym-history-view.tsx` and cover the result in `components/gym-history-number-editing.test.tsx`.
 
-## Only Josh can do these
+## Device checks and decisions
 
 ### 1. Try it on a real iPhone
 
-Automated checks cover WebKit and headless Chromium. Installed iPhone behavior still needs a device check.
+Use the [offline access check](../README.md#pwa-behavior) first. Record the device, iOS version, text size and whether Pod was installed. Keep simulator results separate.
 
-1. Open the installed app. Force-quit it and reopen it once, so it loads the newest version.
-2. Hold a tab, drag it somewhere else, remove one and add one. Close and reopen the app and check the order stayed.
-3. Start a workout in Gym, enter weights on two rows, switch to Focus mode and back, then finish. Check that the sets appear in History.
-4. Add a chore, check it off, and confirm a roommate's phone shows it.
-5. Open To Do as Josh, Joel and Arav.
-6. On a computer, open the site in Chrome or Edge. Drag a Home card, and press Ctrl+K and the number keys.
-7. Check off a chore, tick a task and log a set. Each clicks once.
-8. In Tide's **Extras**, try Sounds, Tilt the water and Tide in your room. The water should stay level when the phone tips.
-9. Watch the opening from a cold start, and the hand-over from iOS's own launch image.
+| Flow | Check |
+| --- | --- |
+| Launch and return | Watch the transition from the iOS launch image. Try the first tap after a cold start and again after several hours away. |
+| Navigation | Hold a tab, reorder it, remove one and add one. Reopen Pod and check the order. Switch profiles on a weak connection and confirm the selected profile, open tab and To Do list. |
+| Gym | Enter weights on two rows, switch to Focus and back, then finish. Confirm both sets appear in History. |
+| Long lists | With larger text and wrapped titles, scroll away from a draft and back in both To Do and Gym History. Check the text and scroll position. Note any visible pauses. |
+| Feedback and sync | Check a task, log a set and finish a chore. Each action should click once. Confirm the shared chore updates on a second phone. |
+| Tide | In **Extras**, try Sounds, Tilt the water and Tide in your room. Check that the water stays level when the phone tips. |
 
-**Done when:** each item works, or the broken ones are written down with a screenshot.
+**Desktop companion check** — In Chrome or Edge, drag a Home card and try Ctrl+K and the number keys.
+
+**Done when** each flow has a recorded result. Include steps and a screenshot for any failure, with personal details hidden.
 
 ### 1b. Run the iPhone test page
 
@@ -90,4 +90,4 @@ To Do still builds class lists from `lib/personalization/josh-courses.ts`, and f
 1. Branch from the latest `main`.
 2. Make the change and its test, then run `npm run lint`, `npm run typecheck`, `npm test` and the matching e2e file ([`VALIDATION_AND_RELEASE.md`](./VALIDATION_AND_RELEASE.md)).
 3. Update the docs the change affects, and delete the step here.
-4. Open a PR and merge it. Cloudflare publishes `main` by itself; check that **Workers Builds: lifeos** passed.
+4. Merge the validated PR. For runtime changes, verify the Cloudflare build and live assets using the [release guide](VALIDATION_AND_RELEASE.md).
