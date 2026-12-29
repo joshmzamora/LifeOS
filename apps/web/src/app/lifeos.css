@@ -1474,7 +1474,8 @@ input[role="switch"]:checked::before { transform: translateX(20px); }
 .simple-todo-view_section > ul:not(:empty) { overflow: hidden; }
 .simple-todo-view_section > ul:empty { display: none; }
 .simple-todo-view_item { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 6px 3px 6px 16px; transition: opacity var(--t-state) var(--ease); }
-.simple-todo-view_item + .simple-todo-view_item { border-top: 1px solid var(--line); }
+/* The first mounted row changes during scrolling. Keep the divider with its task. */
+.simple-todo-view_item:not([data-index="0"]) { border-top: 1px solid var(--line); }
 .simple-todo-view_item[data-dragging="true"] { opacity: .45; }
 /* The tick is drawn first, then the row leaves (use-simple-todo-task-actions.ts). */
 .simple-todo-view_item[data-completing="true"] { opacity: 0; transition-delay: var(--t-state); }

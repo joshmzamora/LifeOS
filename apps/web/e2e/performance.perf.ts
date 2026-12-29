@@ -141,7 +141,11 @@ function frameIntervals(page: import("@playwright/test").Page, selector: string,
     const previousScrollBehavior = element.style.scrollBehavior;
     element.style.scrollBehavior = "auto";
     let previous = performance.now();
-    const max = element.scrollHeight - element.clientHeight;
+    const initialHeight = element.scrollHeight;
+    const max = initialHeight - element.clientHeight;
+    const row = element.querySelector(rowSelector)?.closest<HTMLElement>("[data-index]");
+    if (!row?.offsetHeight) throw new Error("Expected a mounted virtual row before scrolling");
+    const rowHeight = row.offsetHeight;
     for (let frame = 0; frame < 60; frame++) {
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       const now = performance.now();
@@ -152,7 +156,7 @@ function frameIntervals(page: import("@playwright/test").Page, selector: string,
     }
     intervals.sort((a, b) => a - b);
     element.style.scrollBehavior = previousScrollBehavior;
-    return { p95: intervals[Math.floor(intervals.length * 0.95)] ?? 0, max: intervals.at(-1) ?? 0, peakRows };
+    return { p95: intervals[Math.floor(intervals.length * 0.95)] ?? 0, max: intervals.at(-1) ?? 0, peakRows, rowHeight, heightChange: element.scrollHeight - initialHeight };
   }, { rowSelector, jump });
 }
 
@@ -240,6 +244,9 @@ test(`profiles production To Do virtualization with ${count} tasks`, async ({ pa
   const jump = await frameIntervals(page, ".workspace", "[data-lifeos-task-row]", true);
   console.log(`PERF_TODO_${count}`, JSON.stringify({ firstTaskMs, topCount, bottomCount, initialNodes, idle, scroll, jump }));
   expect(Math.max(topCount, bottomCount, scroll.peakRows, jump.peakRows)).toBeLessThan(60);
+  // These fixtures have uniform, collapsed rows. Walking the list should
+  // not move the end of the scroll range by more than a single row.
+  expect(Math.abs(scroll.heightChange)).toBeLessThanOrEqual(scroll.rowHeight);
   if (process.env.E2E_SCROLL_CONTROLS === "1") console.log(`CONTROL_TODO_${count}`, JSON.stringify(await scrollControls(page, ".workspace", "[data-lifeos-task-row]")));
   const search = page.getByRole("searchbox", { name: "Search tasks" });
   const searchStart = Date.now();
@@ -281,6 +288,9 @@ test(`profiles production Gym History virtualization with ${count} workouts`, as
   const jump = await frameIntervals(page, ".gym-surface_mainScroll", ".gym-surface_historyCard", true);
   console.log(`PERF_HISTORY_${count}`, JSON.stringify({ firstWorkoutMs, topCount, bottomCount, initialNodes, idle, scroll, jump }));
   expect(Math.max(topCount, bottomCount, scroll.peakRows, jump.peakRows)).toBeLessThan(60);
+  // These fixtures have uniform, collapsed rows. Walking the list should
+  // not move the end of the scroll range by more than a single row.
+  expect(Math.abs(scroll.heightChange)).toBeLessThanOrEqual(scroll.rowHeight);
   if (process.env.E2E_SCROLL_CONTROLS === "1") console.log(`CONTROL_HISTORY_${count}`, JSON.stringify(await scrollControls(page, ".gym-surface_mainScroll", ".gym-surface_historyCard")));
   const search = page.getByRole("searchbox", { name: "Search workout history" });
   const started = Date.now();

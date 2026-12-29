@@ -10,6 +10,7 @@ import { useHold } from "@/components/hold-menu";
 import { TouchClick } from "@/components/touch-click";
 import { toDateInputValue } from "@/lib/dates/calendar";
 import { displayDate } from "@/lib/dates/display-date";
+import { useDesktop } from "@/lib/hooks/use-desktop";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 import {
   todoDueStateAt,
@@ -19,7 +20,10 @@ import {
 import { simpleTodoViewStyles as styles } from "@/components/lifeos-style-classes";
 
 const VIRTUAL_INITIAL_RECT = { width: 420, height: 640 };
-const estimateTodoRowSize = () => 48;
+// One tap target, 6px padding on each side and a divider after the first row.
+// Wrapped titles and editors continue to use their measured heights.
+const estimateTodoRowSize = (index: number) => index === 0 ? 56 : 57;
+const estimateDesktopRowSize = (index: number) => index === 0 ? 50 : 51;
 
 function dueLabel(dueAt: number | null, dueState: ReturnType<typeof todoDueStateAt>, today: Date): string | null {
   if (dueAt === null) return null;
@@ -265,6 +269,7 @@ const TodoTaskRow = memo(function TodoTaskRow({
 
 export function SimpleTodoTaskList({ items, completingIds, searchItems, ...props }: SimpleTodoTaskListProps) {
   const currentDay = useLocalDay();
+  const desktop = useDesktop();
   const searchQuery = props.searchQuery ?? "";
   const searchTerms = useMemo(() => searchQuery.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean), [searchQuery]);
   const listRef = useRef<HTMLUListElement>(null);
@@ -308,7 +313,7 @@ export function SimpleTodoTaskList({ items, completingIds, searchItems, ...props
     count: visibleItems.length,
     getScrollElement,
     initialRect: VIRTUAL_INITIAL_RECT,
-    estimateSize: estimateTodoRowSize,
+    estimateSize: desktop ? estimateDesktopRowSize : estimateTodoRowSize,
     overscan: 5,
     scrollMargin,
     getItemKey,

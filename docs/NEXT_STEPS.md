@@ -14,7 +14,7 @@ Paths are relative to `apps/web/src/` unless they start with `docs/`.
 ## Next performance checks
 
 1. Compare installed startup and the first usable tap after a long absence on a physical iPhone. Check profile switching with a weak connection. WebKit covers a stalled subscription lookup.
-2. Profile large Gym histories and long task lists under the same workload before and after changes. Check scrolling and editing together.
+2. Check mixed-height Gym History and To Do lists on iPhone with larger text. Scroll away from an open edit and back, then check draft contents and position. Profile remaining long frames during steady scrolling.
 
 ## Only Josh can do these
 

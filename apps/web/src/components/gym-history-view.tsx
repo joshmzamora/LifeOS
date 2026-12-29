@@ -21,7 +21,9 @@ import { gymSurfaceStyles as styles } from "@/components/lifeos-style-classes";
 import { useLocalDay } from "@/lib/dates/use-local-day";
 
 const VIRTUAL_INITIAL_RECT = { width: 420, height: 640 };
-const estimateGymHistoryRowSize = () => 78;
+// Collapsed date, title and set summary at the default phone text size.
+// The virtualizer measures expanded cards and wrapped names separately.
+const estimateGymHistoryRowSize = () => 91;
 
 interface GymHistoryViewProps {
   state: GymState;
