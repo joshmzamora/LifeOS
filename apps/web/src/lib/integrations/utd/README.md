@@ -1,17 +1,11 @@
 # UT Dallas integration boundaries
 
-LifeOS treats UT Dallas as an opt-in external campus source.
+Pod reads public UT Dallas feeds directly on the Dining, Gym, Campus hours, and Events screens.
 
-- The master UT Dallas integration is off by default.
-- Opting in turns on every public UT Dallas source at once; each public source can still be disabled independently afterward.
-- When enabled, UT Dallas gets its own navigation tab on desktop, iPhone and iPad instead of adding a large campus surface to Today.
-- The UTD tab owns campus discovery, Dining information, official campus tools, student portals and per-source controls.
-- External campus events remain candidates until the user explicitly selects **Add to LifeOS**.
-- Only after that action does the event become a fixed LifeOS calendar commitment and affect deterministic planning.
-- Dining is informational only and never creates calendar commitments. It is the default UTD tab and fetches the menu independently of campus/open-status feeds. Cached menu for the *same day* is shown immediately while revalidating (normal 30-minute freshness; up to 24-hour same-day stale display).
-- Comet Calendar is read through Localist's public read-only API and normalized before reaching the client.
-- Comet Calendar and UTD Dining Services are fetched independently so one upstream failure cannot take down the rest of the campus hub.
-- Public-source failures degrade to neutral unavailable states with official-source shortcuts rather than exposing upstream HTTP failures as broken LifeOS UI.
-- External event command IDs are deterministic from the Localist event/instance ID, preventing duplicate LifeOS IDs on repeated imports.
-- NetID-only systems are never scraped and LifeOS never asks for a NetID password. They remain official portal links until a supported authorization/API path exists.
-- Public reference systems can be selected as campus tools without granting them schedule authority.
+- **Dining** (`dining.ts`, `dining-menu.ts`) is informational only and fetches menus independently of open-status and campus-status feeds. Cached menus for the *same day* paint immediately while revalidating (normal 30-minute freshness; up to 24-hour same-day stale display). Mismatched-day or malformed responses are rejected before painting or overwriting cache.
+- **Hours** (`campus-status.ts`) parses McDermott Library, UREC (Activity Center, Rec Center West, Natatorium), and PS1/PS3/PS4 parking garages in `America/Chicago`. Published holiday/break dates override regular weekly hours, and a narrower dated entry (such as a single-day `Mon, Jan 4 | 10 a.m. – 8 p.m.`) beats a broader closure range listed above it (such as `Dec. 17 – Jan. 10th | Closed`). Ties break in favor of the later entry.
+- **Events** (`localist.ts`, `clubs.ts`, `sidearm.ts`, `acm.ts`, `upcoming-sources.ts`) read public campus feeds alongside Dallas feeds; nothing auto-writes to a personal calendar. Users export explicitly to Apple or Google Calendar.
+- Public-source failures degrade independently to neutral unavailable states with official-source links and retry actions, never erasing cached same-day data.
+- NetID-only systems (eLearning/Canvas, Galaxy, CourseBook, Comet Card) remain official portal links and are never scraped.
+- Never disguise the client to bypass provider blocking (for example, DineOnCampus returning HTTP 403 to non-browser clients).
+- Run `npm run check:feeds` from the repository root on demand to smoke-check live UTD endpoints against these parsers; the browser suite stays fixture-backed.

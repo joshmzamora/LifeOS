@@ -4,6 +4,13 @@ This is a dated record of **why** LifeOS works the way it does, newest first. Cu
 
 When a decision changes, add a new entry and update the contract. Never edit the contract into a history log.
 
+## 2026-12-29 — Local week rollover, specific UREC overrides, formatted doc recovery and live feed checks
+
+- **Chore weeks roll over in `America/Chicago`:** `mondayKeyOf` previously used UTC, flipping weeks on Sunday evening in Dallas (6 PM CST / 7 PM CDT) and disagreeing with the contract. Moving it to `America/Chicago` keeps existing stored `periodKey` records unchanged and aligns quests, XP, rotation and offline clock rollover with midnight going into Monday local time.
+- **Specific UREC dates beat wide break closures:** Live `urec.utdallas.edu` appended daily Jan 4–10 Rec Center West openings below `Dec. 17 – Jan. 10th | Closed`. Picking the narrowest matching override (with later entries breaking ties) prevents broad holiday ranges from hiding published daily openings.
+- **To Do document recovery keeps inline formatting:** Dropping bold and links made concurrent restyles feel destructive. Preserving active `ContentFormat` marks while tracking exact `ContentString` clocks keeps recovery lossless without changing older-client compatibility.
+- **On-demand live feed check (`npm run check:feeds`):** Browser tests stay fixture-backed for speed and determinism, while the manual script runs Pod's actual UTD parsers against live endpoints. DineOnCampus returns HTTP 403 to non-browser clients and is reported as a warning rather than bypassed.
+
 ## 2026-12-25 — Making plans in Events
 
 Roommates can coordinate short outings from Events without adding another tab. Profiles can be selected by anyone with the link, so sharing requires a deliberate tap with a visibility notice. Fixed choices and short windows keep calendar contents and free-form personal details out of the shared record. The optional `meetups` field is independent of campus event RSVPs. A reply or cancellation references the original invitation ID and cannot recreate a closed invitation.
