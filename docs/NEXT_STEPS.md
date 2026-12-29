@@ -8,7 +8,15 @@ Paths are relative to `apps/web/src/` unless they start with `docs/`.
 
 - The browser suite uses fixtures for campus services; run `npm run check:feeds` on demand to verify live UTD endpoints against the parsers.
 
-## Device linking test
+## Gym browser tests
+
+### Install page demo
+
+At `2abed15`, the [demo test](../apps/web/e2e/front-door.e2e.ts) found seven **Log set 1** buttons in Upper A. Each exercise has one. An isolated WebKit replay scoped the button to the **Smith Bench Press** region and passed the full scenario, including the checks for demo isolation.
+
+**Next change** — Scope the click to that exercise in the tracked test and rerun the install suite. Keep the list layout in this scenario so it covers the default experience.
+
+### Device linking test
 
 At `f07b7fa`, 10 of 11 WebKit cases in [device-link.e2e.ts](../apps/web/e2e/device-link.e2e.ts) passed. The workout case timed out before unlinking because it looked for **Smith Bench Press weight** in the default set list. A separate replay that tapped **Focus mode** immediately after **Start Upper A** passed the original workout, XP and task assertions.
 

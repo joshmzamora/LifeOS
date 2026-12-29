@@ -14,6 +14,7 @@ Read `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/RUNTIME_DATA_FLOW.md` first. This 
 
 | Symptom | Start at | Before changing |
 | --- | --- | --- |
+| Unexpected launch page, icon or profile | [Installation and first launch](#installation-and-first-launch) | Record the URL, browser or installed mode and whether this device has opened Pod before |
 | PWA waits forever | `components/mobile-pwa-launch-screen.tsx`, `lib/hooks/use-lifeos-store.ts` | Distinguish cached-ready from live refresh; preserve seven-second fail-open |
 | Old UI still appears after merge | deployed revision, `public/sw.js`, `components/service-worker-registrar.tsx` | Confirm actual device is serving current build; do not assume code regression |
 | Gym workout missing | [Missing Gym data](#missing-gym-data) | Check profile, device linking, save warnings and unfinished sessions before touching storage |
@@ -25,6 +26,20 @@ Read `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/RUNTIME_DATA_FLOW.md` first. This 
 | Wrong date / DST / schedule | `lib/dates/`, `lib/planning/`, `packages/scheduler/` | Use explicit timezone; test spring/fall DST, overnight and recurring cases |
 | Floating nav/editor overlaps keyboard | `app/lifeos.css`, `lib/pwa/native-app-chrome-runtime.ts` | Verify visual viewport, safe-area, keyboard and sheet active states |
 | AI proposes changing stored content | `lib/commands/`, `server/life-change-proposals.ts`, `packages/commands/` | Validate explicit approval, revision and exact command scope |
+
+## Installation and first launch
+
+Start with the [iPhone installation steps](../README.md#install-pod-on-iphone). Reproduce first visits in a fresh test context. Leave the user’s saved workspaces and offline edits intact.
+
+| Symptom | What to check |
+| --- | --- |
+| The install page stopped appearing | In `apps/web/src/app/layout.tsx`, the browser redirect applies to a bare `/` without a query or fragment. **Just look around** sets `pod.front-door.v1`. Use `/get` to reopen the installer directly. |
+| A different icon appears after installation | Compare the chosen style with the HTML after tapping **Add to Home Screen**. In `components/front-door.tsx`, a selection different from the served icon loads `/get/<id>?add`. For Varsity with One ring, expect `/icons/varsity-ring-180.png` and manifest start URL `/?icon=varsity-ring`. The default Pod word icon starts at `/`. |
+| The icon is right but the app colors differ | `lib/brand/first-launch.ts` preserves an existing profile’s appearance. Compare with a new test profile before diagnosing a broken icon. |
+| **Who are you?** appears again after an interrupted launch | The installed app keeps `pod.profile-pending.v1` until a profile or guest choice is saved. Complete the choice and reopen. If it repeats, inspect whether the choice persisted. |
+| Edits made in the tour disappeared | `/get/demo` uses temporary data. Reproduce in the app before investigating sync. |
+
+Run `npm run test:e2e -- front-door.e2e.ts` from `apps/web` for routing, demo isolation, first launch and icon metadata. For an actual iPhone, record the icon shown on the Home Screen, the first screen after opening it and the screen after reopening. WebKit emulation cannot confirm the installed icon.
 
 ## Missing Gym data
 
