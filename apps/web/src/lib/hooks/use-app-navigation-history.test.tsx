@@ -125,3 +125,58 @@ it.each(["wheel", "touchstart", "keydown", "pointerdown"])("does not rewind a ne
     vi.useRealTimers();
   }
 });
+
+it("restores a saved Gym session from the icon and respects explicit links", async () => {
+  const session = profileSessionStorage();
+  session.setItem("lifeos.active-view.v1", "utd");
+  session.setItem("lifeos.utd-tab.v1", "gym");
+  history.replaceState({}, "", "/");
+  await act(async () => root.render(<Shell />));
+  expect(location.hash).toBe("#gym");
+  expect(preloadLifeOSView).toHaveBeenCalledWith("utd", "gym");
+  await traverseTo("/?view=utd#dining");
+  expect(selectedTab()).toBe("Dining");
+});
+
+it("saves the current screen offset when the phone backgrounds without pagehide", async () => {
+  history.replaceState({}, "", "/?view=roommates");
+  await act(async () => root.render(<><div className="workspace" /><Shell /></>));
+  host.querySelector(".workspace")!.scrollTop = 580;
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  try {
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(profileSessionStorage().getItem("lifeos.scroll:roommates")).toBe("[0,580]");
+  } finally {
+    hidden.mockRestore();
+  }
+});
+
+it.each([false, true])("restores after a late resize unless a gesture took over (interacted: %s)", async interacted => {
+  vi.useFakeTimers();
+  try {
+    let resize = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal("ResizeObserver", class {
+      constructor(callback: () => void) { resize = callback; }
+      observe() {}
+      disconnect = disconnect;
+    });
+    history.replaceState({}, "", "/?view=roommates");
+    profileSessionStorage().setItem("lifeos.scroll:roommates", "[0,460]");
+    await act(async () => root.render(<><div className="workspace"><section /></div><Shell /></>));
+    await act(async () => vi.advanceTimersByTimeAsync(500));
+    const scroll = vi.mocked(Element.prototype.scrollTo);
+    scroll.mockClear();
+    if (interacted) window.dispatchEvent(new Event("touchstart"));
+    resize();
+    if (interacted) expect(scroll).not.toHaveBeenCalled();
+    else expect(scroll).toHaveBeenCalledWith({ top: 460, behavior: "instant" });
+    await act(async () => vi.advanceTimersByTimeAsync(4_000));
+    expect(disconnect).toHaveBeenCalled();
+    scroll.mockClear();
+    resize();
+    expect(scroll).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});

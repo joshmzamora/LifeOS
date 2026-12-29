@@ -247,3 +247,39 @@ test("a second tap can return to Events while Dining is still loading", async ({
   await expect(dock.getByRole("button", { name: "Events" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
 });
+
+test("a Home Screen reopen in the same session keeps Gym and honors a Dining link", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { configurable: true, value: true }));
+  await page.goto("/?view=utd#gym");
+  await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Gym", level: 1 })).toBeVisible();
+  await expect(page).toHaveURL(/view=utd#gym$/);
+  await page.goto("/?view=utd#dining");
+  await expect(page.getByRole("heading", { name: "Dining", level: 1 })).toBeVisible();
+});
+
+for (const touch of [false, true]) {
+  test(`a slow menu ${touch ? "leaves a new gesture alone" : "restores the saved offset"}`, async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("lifeos.profile-state.josh.v1:lifeos.utd-scroll.v1", '{"dining":1200}'));
+    let release!: () => void;
+    const waiting = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/api/integrations/utd/dining/menu**", async route => {
+      await waiting;
+      await route.fulfill({ json: {
+        periods: ["Breakfast", "Lunch", "Dinner"].map(name => ({ id: name, name, categories: Array.from({ length: 40 }, (_, i) => ({
+          id: `grill-${i}`, name: `Grill ${i}`, items: [{ id: `dish-${i}`, name: `Burger ${i}`, labels: [] }],
+        })) })),
+        unavailable: false, date: new URL(route.request().url()).searchParams.get("date"), fetchedAt: new Date().toISOString(), source: "Dine On Campus",
+      } });
+    });
+    await page.goto("/?view=utd#dining");
+    const content = page.locator(".utd-hub_content");
+    await expect(page.getByRole("heading", { name: "Dining", level: 1 })).toBeVisible();
+    await page.waitForTimeout(450);
+    if (touch) await content.dispatchEvent("touchstart");
+    release();
+    await expect.poll(() => content.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(1300);
+    await expect.poll(() => content.evaluate(el => Math.round(el.scrollTop))).toBe(touch ? 0 : 1200);
+  });
+}
