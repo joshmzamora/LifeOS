@@ -1,11 +1,11 @@
 # AI debugging runbook: follow the state, not the symptom
 
-Read `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/RUNTIME_DATA_FLOW.md` first. This is a practical routing guide, not permission to change unrelated code. No CI dispatch or deployment without explicit authorization.
+Read `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/RUNTIME_DATA_FLOW.md` first. This is a practical routing guide, not permission to change unrelated code. Run checks locally. Only trigger a manual deployment when explicitly requested.
 
 ## Triage before editing
 
 1. Reproduce or trace the reported path. Record view, device class, Safari/PWA vs browser, theme, online/offline, and whether the error is first launch, tab revisit, or only after deployment.
-2. Confirm branch/commit in source and compare with the actually deployed revision when relevant. Old service-worker assets can make correct code appear broken. Do **not** repeatedly increment service-worker cache versions to hide a stale deployment.
+2. Confirm branch/commit in source and compare with the actually deployed revision when relevant. Old service-worker assets can make correct code appear broken. Do **not** rename the service worker’s shell cache. Activation can delete files still needed by open pages.
 3. Determine the real owner: **UI state, local cache, API/network, worker persistence, or remote public source**. Read nearest scoped `AGENTS.md` and owner tests.
 4. State an expected behavior and a failure hypothesis. Change the canonical owner once; avoid adding competing CSS overrides, duplicate hooks or a second persistence path.
 5. Verify success **and failure** behavior, especially profile switching, offline, date boundaries, and long content. Note any checks you could not run.
@@ -16,6 +16,7 @@ Read `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/RUNTIME_DATA_FLOW.md` first. This 
 | --- | --- | --- |
 | PWA waits forever | `components/mobile-pwa-launch-screen.tsx`, `lib/hooks/use-lifeos-store.ts` | Distinguish cached-ready from live refresh; preserve seven-second fail-open |
 | Old UI still appears after merge | deployed revision, `public/sw.js`, `components/service-worker-registrar.tsx` | Confirm actual device is serving current build; do not assume code regression |
+| Gym workout missing | [Missing Gym data](#missing-gym-data) | Check profile, device linking, save warnings and unfinished sessions before touching storage |
 | To Do draft disappears/duplicates | `todo-task-composer.tsx`, `lib/todos/todo-draft.ts`, `lib/hooks/use-shared-todos.ts` | Trace queue-before-ack; preserve unsaved suffix and profile scope |
 | To Do shows wrong list | `lib/todos/simple-todo-model.ts`, `use-simple-todo-lists.ts` | Check Personal/class markers and unknown list preservation |
 | Dining blank/spinning | `utd-dining-panel.tsx`, `utd-campus-panel.tsx`, `lib/integrations/utd/client-view-cache.ts` | Check date+venue key, same-day saved menu, independent status fetch |
@@ -24,6 +25,20 @@ Read `AGENTS.md`, `docs/AI_HANDOFF.md`, `docs/RUNTIME_DATA_FLOW.md` first. This 
 | Wrong date / DST / schedule | `lib/dates/`, `lib/planning/`, `packages/scheduler/` | Use explicit timezone; test spring/fall DST, overnight and recurring cases |
 | Floating nav/editor overlaps keyboard | `app/lifeos.css`, `lib/pwa/native-app-chrome-runtime.ts` | Verify visual viewport, safe-area, keyboard and sheet active states |
 | AI proposes changing stored content | `lib/commands/`, `server/life-change-proposals.ts`, `packages/commands/` | Validate explicit approval, revision and exact command scope |
+
+## Missing Gym data
+
+First preserve the device that still has the workout. If there’s a save warning, [export a private backup](../README.md#missing-a-workout-on-another-device) before closing Pod. Never put a backup, workspace key or personal workout details in a bug report.
+
+| Observation | Next check |
+| --- | --- |
+| Visible on one device only | Confirm both devices share a profile and linked workspace. Matching profile names alone do not establish a Gym link. |
+| History lacks a session that was in progress | Check Gym Home for an active or recovered workout. Unfinished sessions stay separate from completed logs. |
+| Import button missing | Check for an active workout on the destination. Leave it intact. The import control returns when the session ends. |
+| Import rejected | Check the selected profile and original export. The app validates the format, profile ID and Gym state. Keep the original file unchanged. |
+| Devices disagree after reconnecting | Trace queued writes and revision conflicts in `lib/storage/personal-state-client.ts`. See [Gym recovery and conflicts](RUNTIME_DATA_FLOW.md#gym-manual-recovery-and-conflict-ui) before attempting a merge. |
+
+For a regression, use a test workspace. Run `npm test -- src/lib/storage/gym-sync-safety.test.ts src/lib/storage/gym-sync-survival.test.ts` from `apps/web`. Record any failing seed. For a browser reproduction, use `e2e/gym-recovery.e2e.ts` with the [Worker test setup](VALIDATION_AND_RELEASE.md#iphone-end-to-end-tests).
 
 ## Scenario: fix slow or blank UTD Dining
 
@@ -39,7 +54,7 @@ Start with `apps/web/src/app/lifeos.css`, the only stylesheet. Find the part in 
 
 ## Scenario: release appears unchanged
 
-Cloudflare Workers Builds **automatically builds and deploys eligible `main` pushes when its build succeeds**; GitHub Actions validation is independent and runs on pull requests targeting `main` (see `.github/workflows/ci.yml`). CI cancels in-progress runs superseded by newer commits on the same ref, so verify checks for the actual latest SHA rather than treating a cancelled older run as a failed validation. A merged PR does not prove the Cloudflare build passed. Check the commit's **Workers Builds: lifeos** result, production Worker version, installed service worker/cache, and network responses. Existing browser tabs/PWAs may need a reload. Only after comparing the served revision should you change code or bump cache version. Ask before manually triggering a deployment.
+Follow the [release and stale-client checklist](VALIDATION_AND_RELEASE.md#stale-client-checklist). Capture the merge SHA, Cloudflare result, live manifest build and device’s offline status separately. If the saved app is current but data is missing, trace the affected feature’s sync path. Refreshing app files cannot replay a lost edit.
 
 ## How to report
 

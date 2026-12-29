@@ -94,7 +94,16 @@ Before leaving Wi-Fi, open **Settings → Advanced → Offline access → Check 
 | Update pending, offline copy available | Keep using the saved version and check again when connected. |
 | Offline access unavailable or incomplete | Reopen Pod online and run the check again before relying on offline access. |
 
-This check covers app files. To confirm a task or workout has synced, reconnect and check the same profile on another device. See [runtime and recovery](docs/RUNTIME_DATA_FLOW.md) for how Pod handles pending edits.
+This check covers app files. After reconnecting, check tasks under the same resident profile. For Gym, the other device must also be linked to the same workspace. See [runtime and recovery](docs/RUNTIME_DATA_FLOW.md) for how Pod handles pending edits.
+
+### Missing a workout on another device?
+
+1. Check the profile on both devices and whether they’re linked under **Settings → Use Pod on another device**. If Pod warns that changes may still be unsent, cancel the link change and keep the original device intact.
+2. If the original device still shows the workout, open **Gym → History → Backup and recovery → Export backup** there. Keep the file private.
+3. To transfer the workout, open that same profile on the destination device. Go to **Backup and recovery**, choose **Import backup** and review the confirmation. Import is available when there’s no active workout on that device. It merges the backup with existing workouts.
+4. Check the workout date, exercises and sets in History. Keep the export until you’ve confirmed the result.
+
+If the workout is still missing, follow the [Gym troubleshooting guide](docs/AI_DEBUGGING_RUNBOOK.md#missing-gym-data) before clearing anything.
 
 ## Deployment
 
