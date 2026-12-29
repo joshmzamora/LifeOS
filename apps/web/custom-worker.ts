@@ -16,6 +16,7 @@ export { LifeOSUserWithSharedSuite as LifeOSUser } from "./src/worker/lifeos-use
 
 type LifeOSWorkerEnv = CloudflareEnv & {
   LIFEOS_CALENDAR_FEEDS: DurableObjectNamespace<LifeOSCalendarFeed>;
+  API_LIMIT?: RateLimit;
 };
 
 const CALENDAR_FEED_PATH = /^\/calendar\/([a-f0-9]{64})\.ics$/;
@@ -32,9 +33,18 @@ async function calendarFeedResponse(request: Request, env: LifeOSWorkerEnv, toke
   });
 }
 
+/** There is no login, so a script that knows the address could use up the day's storage writes for everyone. */
+async function askedTooOften(request: Request, env: LifeOSWorkerEnv, path: string): Promise<boolean> {
+  const address = request.headers.get("cf-connecting-ip");
+  if (!address || !env.API_LIMIT || !/^\/(?:api|calendar)\//.test(path) || address === "127.0.0.1" || address === "::1") return false;
+  // The limiter being down must not take the app down.
+  return !(await env.API_LIMIT.limit({ key: address }).catch(() => ({ success: true }))).success;
+}
+
 export default {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (await askedTooOften(request, env as LifeOSWorkerEnv, url.pathname)) return Response.json({ error: "Too many requests. Try again in a minute." }, { status: 429, headers: { "retry-after": "60" } });
     if (url.pathname === "/api/device-link") return deviceLinkResponse(request, env);
     if (url.pathname === "/api/shared-suite/live") {
       const route = suiteRoute(request, true);

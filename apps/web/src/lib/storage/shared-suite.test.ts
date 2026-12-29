@@ -147,6 +147,10 @@ describe("shared-suite operations", () => {
       expect(sharedChoreDone({ ...chore, repeat: "biweekly" }, new Date("2026-12-27T12:00:00Z"))).toBe(true);
       expect(sharedChoreDone({ ...chore, repeat: "biweekly" }, new Date("2026-12-28T12:00:00Z"))).toBe(false);
       expect(sharedChoreDone({ ...chore, repeat: "monthly" }, new Date("2027-01-02T12:00:00Z"))).toBe(false);
+      // The evening of the 31st in Dallas is January in UTC, and still counts for December.
+      const late = { ...chore, repeat: "monthly" as const, completedAt: "2027-01-01T01:00:00Z" };
+      expect(sharedChoreDone(late, new Date("2027-01-01T03:00:00Z"))).toBe(true);
+      expect(sharedChoreDone(late, new Date("2027-01-10T12:00:00Z"))).toBe(false);
       // 5 AM UTC is still the same evening in the apartment.
       expect(sharedChoreDone({ ...chore, repeat: "daily" }, new Date("2026-12-17T05:00:00Z"))).toBe(true);
       expect(sharedChoreDone({ ...chore, repeat: "daily" }, new Date("2026-12-17T07:00:00Z"))).toBe(false);

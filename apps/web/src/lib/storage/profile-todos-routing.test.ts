@@ -36,6 +36,12 @@ describe("cross-device task sync", () => {
     expect(new Set(lists).size).toBe(3);
   });
 
+  it("never recovers one person's shared list into another's", () => {
+    for (const source of [sharedTodoWorkspaceForProfile("joel", "phone_12345678"), "lifeos-shared-suite-v1"]) {
+      expect(profileTodoRoute(new Request("https://lifeos.test/api/shared-todos", { headers: { "x-lifeos-workspace": source, "x-lifeos-profile": "josh" } }))!.sourceWorkspaceId).toBeNull();
+    }
+  });
+
   it("keeps tasks without a profile in their own workspace", () => {
     for (const profile of ["none"]) {
       const workspace = `${profile}_workspace_12345678`;

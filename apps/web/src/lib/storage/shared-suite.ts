@@ -16,7 +16,6 @@ import {
   SUITE_EPOCH_MONDAY,
   isSuitePersonId,
   mondayKeyOf,
-  monthKeyOf,
   weekIndexForMonday,
   type SuiteInstance,
   type SuitePersonId,
@@ -118,7 +117,8 @@ export function sharedChoreDone(chore: SharedChore, now: Date): boolean {
   if (chore.repeat === "daily") return apartmentDay.format(new Date(chore.completedAt)) === apartmentDay.format(now);
   if (chore.repeat === "biweekly") return weekIndexForMonday(mondayKeyOf(now)) - weekIndexForMonday(mondayKeyOf(chore.completedAt)) < 2;
   if (chore.repeat === "weekly") return mondayKeyOf(chore.completedAt) === mondayKeyOf(now);
-  if (chore.repeat === "monthly") return monthKeyOf(chore.completedAt) === monthKeyOf(now);
+  // Dallas's month: the evening of the 31st is already next month in UTC.
+  if (chore.repeat === "monthly") return apartmentDay.format(new Date(chore.completedAt)).slice(0, 7) === apartmentDay.format(now).slice(0, 7);
   return true;
 }
 

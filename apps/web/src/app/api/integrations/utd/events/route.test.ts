@@ -34,11 +34,14 @@ it.each(["acmutd.co", "urec.utdallas.edu", "page=3"])("serves the other sources 
   expect(await response).toMatchObject({ unavailable: false, events: [{ title: "Career Expo" }] });
 });
 
-/** Page numbers in `down` fail; the club site always answers with one event. */
-async function events(total: number | undefined, down: number[]) {
+/** Page numbers in `down` fail; the clubs and the Comets answer unless `closed`. */
+async function events(total: number | undefined, down: number[], closed = "") {
   vi.stubGlobal("fetch", vi.fn(async (input: string | URL) => {
     const url = new URL(String(input));
-    if (!url.pathname.endsWith("/api/2/events")) return new Response("down", { status: 503 });
+    if (!url.pathname.endsWith("/api/2/events")) {
+      const answers = /utdcomets\.com|trpc|clubs/i.test(url.href) && !(closed && url.href.includes(closed));
+      return answers ? url.host === "utdcomets.com" ? new Response("<html></html>") : Response.json([]) : new Response("down", { status: 503 });
+    }
     const page = Number(url.searchParams.get("page"));
     if (down.includes(page)) return new Response("down", { status: 503 });
     const start = new Date(Date.now() + 86_400_000).toISOString();
@@ -53,6 +56,10 @@ it("marks the list incomplete, and caches it briefly, when a page of the main ca
   expect(partial.body).toMatchObject({ unavailable: false, incomplete: true });
   expect(partial.cache).toContain("max-age=30,");
   expect((await events(2, [])).body.incomplete).toBeUndefined();
+});
+
+it("marks it incomplete when the Comets or the clubs are missing, so a phone keeps its fuller list", async () => {
+  for (const source of ["utdcomets.com", "clubs.utdnebula.com"]) expect((await events(1, [], source)).body.incomplete, source).toBe(true);
 });
 
 it("doesn't expect pages the calendar doesn't have", async () => {

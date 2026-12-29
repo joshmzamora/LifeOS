@@ -1,6 +1,7 @@
 import { getCloudflareContext } from "@opennextjs/cloudflare";
-import { loadDiningMenu, validLocationId, type DiningMenuBody } from "@/lib/integrations/utd/dining-menu";
-import { DINING_MENU_OBJECT, DINING_MENU_PATH } from "@/worker/dining-menu-store";
+import { loadDiningMenu, unavailableMenu, type DiningMenuBody } from "@/lib/integrations/utd/dining-menu";
+import { DHW_LOCATION_ID } from "@/lib/integrations/utd/client-view-cache";
+import { DINING_MENU_OBJECT, DINING_MENU_PATH, isStoredMenuDay } from "@/worker/dining-menu-store";
 
 const RETRY_SOON = "public, max-age=20, s-maxage=30, stale-while-revalidate=90";
 
@@ -19,15 +20,16 @@ function localDateInDallas(now = new Date()): string {
   return `${values.year}-${values.month}-${values.day}`;
 }
 
-/** One stored copy serves everyone. Without the Worker (next dev), ask the provider directly. */
+/** One stored copy serves everyone, and only it asks the provider, which refuses the app when asked too often.
+ * Without the Worker (next dev), ask the provider directly. */
 async function sharedMenu(locationId: string, date: string): Promise<DiningMenuBody> {
   try {
     const { env } = getCloudflareContext();
     const stub = env.LIFEOS_USERS.get(env.LIFEOS_USERS.idFromName(DINING_MENU_OBJECT));
     const response = await stub.fetch(`https://lifeos.internal${DINING_MENU_PATH}?${new URLSearchParams({ locationId, date })}`);
     if (response.ok) return await response.json() as DiningMenuBody;
-  } catch { /* Fall through to the provider. */ }
-  return loadDiningMenu(locationId, date);
+  } catch { /* The store is unreachable. */ }
+  return process.env.NODE_ENV === "production" ? unavailableMenu() : loadDiningMenu(locationId, date);
 }
 
 export async function GET(request: Request): Promise<Response> {
@@ -35,12 +37,15 @@ export async function GET(request: Request): Promise<Response> {
   const locationId = requestUrl.searchParams.get("locationId")?.trim() ?? "";
   const requestedDate = requestUrl.searchParams.get("date")?.trim() || localDateInDallas();
 
-  if (!validLocationId(locationId)) {
-    return Response.json({ error: "A valid Dine On Campus locationId is required." }, { status: 400 });
+  if (locationId !== DHW_LOCATION_ID) {
+    return Response.json({ error: "Only Dining Hall West has a menu here." }, { status: 400 });
   }
   if (!validDate(requestedDate)) {
     return Response.json({ error: "date must use YYYY-MM-DD." }, { status: 400 });
   }
+
+  // Nothing is posted that far away, so there is nothing to ask for.
+  if (!isStoredMenuDay(requestedDate)) return Response.json({ ...unavailableMenu(), unavailable: false, message: undefined, date: requestedDate });
 
   const menu = await sharedMenu(locationId, requestedDate);
   return Response.json(menu, {

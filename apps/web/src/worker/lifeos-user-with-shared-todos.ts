@@ -65,6 +65,8 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     this.todoStorage = state.storage;
     this.todoState = state;
     this.todoEnv = env;
+    // Answered without waking this object for every open tab's keep-alive.
+    state.setWebSocketAutoResponse?.(new WebSocketRequestResponsePair("ping", "pong"));
     state.storage.sql.exec(`CREATE TABLE IF NOT EXISTS shared_todo_ops (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS shared_todo_deleted (id TEXT PRIMARY KEY);
       CREATE TABLE IF NOT EXISTS shared_todo_snapshot (id INTEGER PRIMARY KEY, payload TEXT NOT NULL);
@@ -228,6 +230,14 @@ export class LifeOSUserWithSharedTodos extends LifeOSUserWithCalendarFeed {
     const marker = `original-josh-list-v1:${sourceWorkspaceId}`;
     if (this.hasTodoMigration(marker)) return;
     if (!this.pendingRows(sourceWorkspaceId, "started", "").length) {
+      // Most devices never had a list of their own. Don't copy the whole shared list to find that out:
+      // anyone can ask with a made-up workspace, and every copied row counts against the day's writes.
+      const first = await withTimeout(this.readDeviceTodos(sourceWorkspaceId), DEVICE_RECOVERY_TIMEOUT_MS).catch(() => null);
+      if (first?.snapshot?.tasks?.length === 0) {
+        this.todoStorage.sql.exec("INSERT OR IGNORE INTO shared_todo_migrations (id) VALUES (?)", marker);
+        return;
+      }
+      if (this.hasTodoMigration(marker) || this.pendingRows(sourceWorkspaceId, "started", "").length) return this.restoreDeviceTodos(sourceWorkspaceId);
       this.todoStorage.transactionSync(() => {
         this.addPending(sourceWorkspaceId, "started", "");
         for (const task of this.readTodos().tasks) this.addPending(sourceWorkspaceId, "version", task.id, task);

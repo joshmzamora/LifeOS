@@ -21,6 +21,8 @@ async function fetchSource(url: string, revalidate: number): Promise<SourceResul
         accept: "text/html,application/xhtml+xml",
         "user-agent": "LifeOS/1.0 (+UT Dallas campus integration)",
       },
+      // One page that never answers must not hold up the others.
+      signal: AbortSignal.timeout(8_000),
       next: { revalidate },
     });
     if (!response.ok) return { ok: false, text: "", status: response.status };

@@ -18,6 +18,9 @@ const BACKOFF_MS = [MINUTE, 5 * MINUTE, 15 * MINUTE];
 
 type Row = { payload: string | null; saved_at: number; failures: number; retry_at: number };
 
+/** Today, yesterday and the two weeks the provider posts. */
+export const isStoredMenuDay = (date: string) => Math.abs(Date.parse(`${date}T12:00:00Z`) - Date.now() - 6.5 * DAY) <= 8 * DAY;
+
 export class DiningMenuStore {
   private readonly pending = new Map<string, Promise<DiningMenuBody>>();
 
@@ -29,9 +32,8 @@ export class DiningMenuStore {
   async serve(request: Request): Promise<Response> {
     const query = new URL(request.url).searchParams;
     const date = query.get("date") ?? "";
-    const day = Date.parse(`${date}T12:00:00Z`);
-    // Anything else goes to the provider directly, so callers can't fill the table.
-    if (query.get("locationId") !== DHW_LOCATION_ID || !(Math.abs(day - Date.now() - 6.5 * DAY) <= 8 * DAY)) {
+    // Nothing else, so callers can't fill the table.
+    if (query.get("locationId") !== DHW_LOCATION_ID || !isStoredMenuDay(date)) {
       return new Response(null, { status: 404 });
     }
     return Response.json(await this.menu(date), { headers: { "cache-control": "no-store" } });

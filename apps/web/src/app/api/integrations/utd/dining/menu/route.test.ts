@@ -1,4 +1,5 @@
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { DHW_LOCATION_ID } from "@/lib/integrations/utd/client-view-cache";
 import { GET } from "./route";
 
 const DATE = "2026-11-14";
@@ -18,11 +19,12 @@ async function load(failing: string[], listing: unknown = LISTING) {
     if (failing.includes(id)) return new Response("busy", { status: 429 });
     return Response.json({ menu: { periods: meal(id, id[0].toUpperCase() + id.slice(1)) } });
   }));
-  const response = await GET(new Request(`https://lifeos.example/api/integrations/utd/dining/menu?locationId=dhw&date=${DATE}`));
+  const response = await GET(new Request(`https://lifeos.example/api/integrations/utd/dining/menu?locationId=${DHW_LOCATION_ID}&date=${DATE}`));
   return { response, body: await response.json() as { periods: Array<{ id: string }>; unavailable: boolean; incomplete?: boolean } };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(`${DATE}T15:00:00Z`)); });
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it("returns every meal when the provider answers fully", async () => {
   const { body } = await load([]);
@@ -41,4 +43,13 @@ it("marks the menu incomplete when one meal could not be loaded", async () => {
 it("reports an outage instead of an unposted menu when no meal could be loaded", async () => {
   const { body } = await load(["breakfast", "lunch", "dinner"], { periods: LISTING.periods });
   expect(body).toMatchObject({ unavailable: true, periods: [] });
+});
+
+it("never asks the provider for another hall or a day nobody posts", async () => {
+  const provider = vi.fn();
+  vi.stubGlobal("fetch", provider);
+  const get = (query: string) => GET(new Request(`https://lifeos.example/api/integrations/utd/dining/menu?${query}`));
+  expect((await get(`locationId=whatever123&date=${DATE}`)).status).toBe(400);
+  expect(await (await get(`locationId=${DHW_LOCATION_ID}&date=1999-01-01`)).json()).toMatchObject({ periods: [], unavailable: false });
+  expect(provider).not.toHaveBeenCalled();
 });

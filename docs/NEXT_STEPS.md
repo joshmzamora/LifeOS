@@ -53,7 +53,25 @@ Only update a tracker that exists, except before trackers have ever been set up.
 
 **Done when:** the acceptance list in #667 passes, with before and after numbers.
 
+### 15. Send less when nothing changed
+
+`lib/storage/personal-state-client.ts` downloads all six private states in full at every opening, focus and minute, including the whole Gym history. Send the known revision and answer 304, as `/api/todo-document` does. The suite's XP history (`shared-suite.ts`) has the same problem and never shrinks.
+
+**Done when:** a minute with no changes downloads almost nothing.
+
+### 16. Serve campus events from one saved copy
+
+`/api/integrations/utd/events` asks 14 sites on every refresh and waits for the slowest. Dallas events already come from one stored copy (`worker/events-store.ts`); do the same for campus.
+
+### 17. Show when the server refuses a save
+
+`personal-state-client.ts` reports a refused save (400 or 413) as "offline" and retries forever. Say it once in the bar for changes that didn't save.
+
 ## Smaller cleanup
+
+### 18. Delete server code nothing uses
+
+Each was searched for on 2026-12-23: most of `lib/integrations/utd/upcoming-radar.ts` (keep `dedupeUpcomingEvents` and its helpers), `importLegacyJosh` in `worker/lifeos-user-with-shared-todos.ts` (keep `/shared-todos/migration`), `handlePlanningRequest` in `server/planning.ts`, the `/notification-coordination` route, the classes-only calendar export, and `isDiningServiceWindowOpen` / `scheduledDiningOpenState`. Never drop a table.
 
 ### 10. Retire the Fall 2026 class lists
 

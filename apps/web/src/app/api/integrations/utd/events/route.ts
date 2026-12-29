@@ -138,7 +138,7 @@ async function loadAthleticsEvents(): Promise<UtdEventCandidate[]> {
     signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
-  if (!response.ok) return [];
+  if (!response.ok) throw new Error(`Source answered ${response.status}.`);
   return normalizeUtdAthleticsPage(await response.text());
 }
 
@@ -151,7 +151,7 @@ async function loadUtdClubsEvents(days: number): Promise<UtdEventCandidate[]> {
     signal: AbortSignal.timeout(SOURCE_TIMEOUT_MS),
     next: { revalidate: 300 },
   });
-  if (!response.ok) return [];
+  if (!response.ok) throw new Error(`Source answered ${response.status}.`);
   const now = Date.now();
   return normalizeUtdClubsResponse(await response.json(), now, now + days * 24 * 60 * 60 * 1_000);
 }
@@ -255,6 +255,9 @@ export async function GET(request: Request): Promise<Response> {
   const sourceAvailable = [localistEvents, athleticsEvents, clubsEvents, acmEvents, specialtyEvents, studentEmailEvents].some((items) => items.length > 0);
   if (!sourceAvailable) return unavailableEvents();
 
+  // Without the calendar, the Comets' games or the clubs this is not the full list, and a phone must not
+  // replace its saved one with it. A department's own page being down is not worth a warning.
+  const complete = localist.complete && athleticsResult.status === "fulfilled" && clubsResult.status === "fulfilled";
   let events = mergeUtdEventSources(localistEvents, athleticsEvents);
   events = mergeUtdEventSources(events, clubsEvents);
   events = mergeUtdEventSources(events, acmEvents);
@@ -266,14 +269,13 @@ export async function GET(request: Request): Promise<Response> {
     {
       events,
       unavailable: false,
-      // Most events come from the main calendar; without it this is not the full list.
-      ...(localist.complete ? {} : { incomplete: true }),
+      ...(complete ? {} : { incomplete: true }),
       fetchedAt: new Date().toISOString(),
       source: "Public UT Dallas event sources",
       sourceUrl: CALENDAR_URL,
       sources: EVENT_SOURCES,
     },
-    { headers: { "cache-control": localist.complete
+    { headers: { "cache-control": complete
       ? "public, max-age=120, s-maxage=300, stale-while-revalidate=900"
       : "public, max-age=30, s-maxage=60, stale-while-revalidate=180" } },
   );

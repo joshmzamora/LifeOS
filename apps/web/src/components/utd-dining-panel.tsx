@@ -131,7 +131,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
       if (date === today || (!followToday && date > today)) return;
       // Installed PWAs can stay mounted overnight. A saved yesterday menu must
       // never remain the default after Dallas crosses into a new day.
-      const saved = readDiningMenuSnapshot(location?.id ?? DHW_LOCATION_ID, today, DINING_MENU_STALE_MAX_AGE_MS);
+      const saved = readDiningMenuSnapshot(DHW_LOCATION_ID, today, DINING_MENU_STALE_MAX_AGE_MS);
       if (saved && !saved.unavailable && saved.periods.length > 0) lastGoodMenu.current = { date: today, value: saved };
       setFollowToday(true);
       setDate(today);
@@ -155,11 +155,11 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
       window.removeEventListener("focus", syncDay);
       document.removeEventListener("visibilitychange", syncDay);
     };
-  }, [date, followToday, location?.id]);
+  }, [date, followToday]);
 
   useEffect(() => {
     let cancelled = false;
-    const locationId = location?.id ?? DHW_LOCATION_ID;
+    const locationId = DHW_LOCATION_ID;
     const load = async () => {
       const cache = diningMenuCache(locationId, date);
       const saved = readDiningMenuSnapshot(locationId, date, DINING_MENU_STALE_MAX_AGE_MS);
@@ -236,7 +236,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
     };
     void load();
     return () => { cancelled = true; };
-  }, [date, location?.id, retryCount]);
+  }, [date, retryCount]);
 
   const resolvedPeriodId = followCurrentPeriod && menu
     ? preferredDiningMenuPeriodId(menu.periods, date, clock)
@@ -265,7 +265,7 @@ export function DhwMenuPanel({ location, places = [], loadingLocations }: { loca
     dietFilter,
   ), [activePeriod, menuQuery, dietFilter]);
   const showDate = (nextDate: string) => {
-    const saved = readDiningMenuSnapshot(location?.id ?? DHW_LOCATION_ID, nextDate, DINING_MENU_STALE_MAX_AGE_MS);
+    const saved = readDiningMenuSnapshot(DHW_LOCATION_ID, nextDate, DINING_MENU_STALE_MAX_AGE_MS);
     // Swap data by date immediately so switching days never flashes yesterday's dishes.
     if (saved && !saved.unavailable && saved.periods.length > 0) lastGoodMenu.current = { date: nextDate, value: saved };
     setFollowToday(nextDate === dallasDate());

@@ -96,6 +96,18 @@ describe("shared profile tasks", () => {
     expect((await desktop.read()).tasks).toHaveLength(1);
   });
 
+  it("doesn't copy the list to look at a device that never had one", async () => {
+    const empty = service();
+    const env = { LIFEOS_USERS: { idFromName: (name: string) => name, get: () => ({ fetch: (url: string) => empty.worker.fetch(new Request(url)) }) } } as unknown as CloudflareEnv;
+    const global = service([], env);
+    for (let n = 0; n < 5; n += 1) await global.send(`op-${n}`, `task-${n}`, "create", { title: `Task ${n}` });
+    const writes = () => (global.db.prepare("SELECT total_changes() AS n").get() as { n: number }).n;
+    const before = writes();
+    await global.worker.fetch(new Request("https://test/shared-todos", { headers: { "x-lifeos-todo-source-workspace": "made-up-1" } }));
+    expect(writes() - before).toBe(1);
+    expect((await global.read()).tasks).toHaveLength(5);
+  });
+
   it("preserves divergent same-ID edits as separate recovered copies", async () => {
     const desktop = service();
     await desktop.send("desktop-a", "same-task", "create", { title: "Updated on desktop" });

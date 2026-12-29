@@ -31,5 +31,6 @@ export function profileTodoRoute(request: Request, live = false): { workspaceId:
   const profile = live ? url.searchParams.get("profile") : request.headers.get(TODO_PROFILE_HEADER);
   if (!source || !WORKSPACE_ID_PATTERN.test(source) || !["josh", "joel", "arav", "none"].includes(profile ?? "")) return null;
   const workspaceId = sharedTodoWorkspaceForProfile(profile!, source);
-  return { workspaceId, sourceWorkspaceId: source !== workspaceId ? source : null, importJosh: false };
+  // A shared place is nobody's old device: recovering "from" Joel's list would copy it into Josh's.
+  return { workspaceId, sourceWorkspaceId: source !== workspaceId && !source.startsWith("lifeos-") ? source : null, importJosh: false };
 }

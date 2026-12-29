@@ -40,6 +40,10 @@
       "storage": "sqlite"
     }
   },
+  "ratelimits": [
+    // Per address. Three roommates share one, and an open phone asks about 20 times a minute.
+    { "name": "API_LIMIT", "namespace_id": "2712", "simple": { "limit": 400, "period": 60 } }
+  ],
   "observability": {
     "enabled": true
   }

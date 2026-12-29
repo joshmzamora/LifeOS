@@ -46,6 +46,7 @@ async function fetchDineOnCampus(date: string): Promise<DiningSourceResult> {
         accept: "application/json",
         "user-agent": "LifeOS/1.0 (+UT Dallas campus integration)",
       },
+      signal: AbortSignal.timeout(8_000),
       next: { revalidate: 60 },
     });
     if (!response.ok) return { ok: false, locations: [], schedule: [], upstreamStatus: response.status };
@@ -74,6 +75,7 @@ async function fetchAuxiliaryDining(): Promise<DiningSourceResult> {
         accept: "text/html,application/xhtml+xml",
         "user-agent": "LifeOS/1.0 (+UT Dallas campus integration)",
       },
+      signal: AbortSignal.timeout(8_000),
       next: { revalidate: 180 },
     });
     if (!response.ok) return { ok: false, locations: [], schedule: fallbackSchedule, upstreamStatus: response.status };
